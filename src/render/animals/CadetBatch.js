@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeObject } from '../../engine/Entity.js';
 import { ownerInfo } from '../palette.js';
 import {
   ANIMAL_VARIANTS,
@@ -596,14 +597,7 @@ export class CadetBatch {
   }
 
   dispose() {
-    const geometries = new Set();
-    const materials = new Set();
-    this.group.traverse((object) => {
-      if (object.geometry) geometries.add(object.geometry);
-      if (object.material) materials.add(object.material);
-    });
-    geometries.forEach((geometry) => geometry.dispose());
-    materials.forEach((material) => material.dispose());
+    disposeObject(this.group, { disposeTextures: false });
     this.group.removeFromParent();
     this.variantCache.clear();
     this.motion = new WeakMap();
