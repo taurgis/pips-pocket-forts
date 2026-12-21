@@ -11,6 +11,7 @@ import {
   smoothstep,
   splitLinkSegments,
   linkCurveParams,
+  lookupRoadCurve,
   evalLinkCurve,
   evalLinkCurveDerivative,
 } from './cadet-spatial.js';
@@ -55,6 +56,7 @@ export class PathBatch {
     this.fortId = new Array(32);
     this.fortIndex = new Map();
     this.fortCount = 0;
+    this.roadCurves = null;
 
     // 1. Winding storybook cobblestone road ribbon (width 0.56, len 1 along Y, thickness 0.23 along Z).
     const roadGeo = new THREE.BoxGeometry(0.56, 1, 0.23, 1, 24, 1);
@@ -251,6 +253,11 @@ export class PathBatch {
     return mesh;
   }
 
+  /** Install solved non-overlapping curves from BoardScene. */
+  setRoadCurves(roadCurves) {
+    this.roadCurves = roadCurves || null;
+  }
+
   /** Rebuild the flat fort arrays from the positions map (once per sync). */
   updateForts(positions) {
     let n = 0;
@@ -362,7 +369,8 @@ export class PathBatch {
       if (L < 1e-6) continue;
       const skipA = this.fortIndex.has(link.a) ? this.fortIndex.get(link.a) : -1;
       const skipB = this.fortIndex.has(link.b) ? this.fortIndex.get(link.b) : -1;
-      const curve = linkCurveParams(link.a, link.b, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
+      const curve = lookupRoadCurve(this.roadCurves, link.a, link.b)
+        || linkCurveParams(link.a, link.b, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
       const aStr = String(link.a);
       const bStr = String(link.b);
       const key = aStr < bStr ? `${aStr}|${bStr}` : `${bStr}|${aStr}`;
@@ -395,7 +403,8 @@ export class PathBatch {
       const info = ownerInfo(stream.owner);
       const skipA = this.fortIndex.has(stream.from) ? this.fortIndex.get(stream.from) : -1;
       const skipB = this.fortIndex.has(stream.to) ? this.fortIndex.get(stream.to) : -1;
-      const curve = linkCurveParams(stream.from, stream.to, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
+      const curve = lookupRoadCurve(this.roadCurves, stream.from, stream.to)
+        || linkCurveParams(stream.from, stream.to, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
 
       const segs = this.linkSegments(a, b, stream.from, stream.to, OVERLAY_ENDPOINT_INSET, OVERLAY_THIRD_ZONE);
       for (let s = 0; s < segs && activeCount < capacity; s++) {

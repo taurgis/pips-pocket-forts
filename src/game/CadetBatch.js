@@ -27,6 +27,7 @@ import {
   clearanceScaleAt,
   fortReach,
   linkCurveParams,
+  lookupRoadCurve,
   evalLinkCurve,
   evalLinkCurveDerivative,
 } from './cadet-spatial.js';
@@ -235,6 +236,11 @@ export class CadetBatch {
     this.variantCache.clear();
   }
 
+  /** Install solved non-overlapping curves so marching animals match the exact roads. */
+  setRoadCurves(roadCurves) {
+    this.roadCurves = roadCurves || null;
+  }
+
   /** Variant index for a tower id (no group override) — mirrors FortBatch. */
   variantIndexForTower(towerId) {
     const explicit = this.towerVariants ? resolveVariantIndex(this.towerVariants.get(towerId)) : -1;
@@ -406,7 +412,8 @@ export class CadetBatch {
         // Follow the procedural winding cobblestone road whenever clearance stays safe.
         const skipA = this.fortIndex.has(group.from) ? this.fortIndex.get(group.from) : -1;
         const skipB = this.fortIndex.has(group.to) ? this.fortIndex.get(group.to) : -1;
-        const curve = linkCurveParams(group.from, group.to, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
+        const curve = lookupRoadCurve(this.roadCurves, group.from, group.to)
+          || linkCurveParams(group.from, group.to, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
         if (curve.arc !== 0 || curve.sWave !== 0) {
           const t = dist / L;
           const off = evalLinkCurve(curve.arc, curve.sWave, t);

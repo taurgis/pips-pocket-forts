@@ -545,6 +545,193 @@ export function evalLinkCurveDerivative(arc, sWave, t) {
   return arc * Math.PI * c1 + sWave * Math.PI * (2 * c2 * s1 + s2 * c1);
 }
 
+/**
+ * Exact minimum world-space distance from point (px, pz) to the curved road
+ * polyline for link (ax, az) -> (bx, bz) with parameters { arc, sWave }.
+ */
+export function pointCurvedLinkDistance(px, pz, ax, az, bx, bz, curve, samples = 14) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const L = Math.hypot(dx, dz);
+  if (L < 1e-6) return Math.hypot(px - ax, pz - az);
+  const ux = dx / L;
+  const uz = dz / L;
+  const arc = curve?.arc || 0;
+  const sWave = curve?.sWave || 0;
+
+  let minD2 = Infinity;
+  let prevX = ax;
+  let prevZ = az;
+  for (let i = 1; i <= samples; i++) {
+    const t = i / samples;
+    const off = (arc !== 0 || sWave !== 0) ? evalLinkCurve(arc, sWave, t) : 0;
+    const currX = ax + dx * t + uz * off;
+    const currZ = az + dz * t - ux * off;
+    const sx = currX - prevX;
+    const sz = currZ - prevZ;
+    const len2 = sx * sx + sz * sz;
+    const proj = len2 > 1e-9 ? Math.max(0, Math.min(1, ((px - prevX) * sx + (pz - prevZ) * sz) / len2)) : 0;
+    const cx = prevX + sx * proj;
+    const cz = prevZ + sz * proj;
+    const d2 = (px - cx) * (px - cx) + (pz - cz) * (pz - cz);
+    if (d2 < minD2) minD2 = d2;
+    prevX = currX;
+    prevZ = currZ;
+  }
+  return Math.sqrt(minD2);
+}
+
+/**
+ * Look up a solved road curve for directed pair (idA -> idB), automatically
+ * flipping `arc` sign when queried in reverse direction so A->B and B->A trace
+ * the exact same world-space path.
+ */
+export function lookupRoadCurve(roadCurves, idA, idB) {
+  if (!roadCurves) return null;
+  const aStr = String(idA);
+  const bStr = String(idB);
+  const flip = aStr > bStr;
+  const key = flip ? `${bStr}|${aStr}` : `${aStr}|${bStr}`;
+  const curve = roadCurves.get(key);
+  if (!curve) return null;
+  return flip ? { arc: -curve.arc, sWave: curve.sWave } : curve;
+}
+
+/**
+ * Smart deterministic road-curve solver for an entire board.
+ * Chooses expressive storybook meanders (arc + S-wave) while actively avoiding:
+ *  - third forts (clearance >= 1.85 wu)
+ *  - overlapping or hugging other roads (interior clearance >= 1.15 wu)
+ *  - stepping outside the island interior margins
+ */
+export function solveRoadCurves(links, positions, { worldWidth = 16.5, worldDepth = 13.0 } = {}) {
+  const solved = new Map();
+  const forts = [];
+  for (const [id, p] of positions) forts.push({ id: String(id), x: p.x, z: p.z });
+
+  const entries = [];
+  const seen = new Set();
+  for (const link of links || []) {
+    const aId = Array.isArray(link) ? link[0] : link.a;
+    const bId = Array.isArray(link) ? link[1] : link.b;
+    const aStr = String(aId);
+    const bStr = String(bId);
+    const lo = aStr < bStr ? aStr : bStr;
+    const hi = aStr < bStr ? bStr : aStr;
+    const key = `${lo}|${hi}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const a = positions.get(lo);
+    const b = positions.get(hi);
+    if (!a || !b) continue;
+    const L = Math.hypot(b.x - a.x, b.z - a.z);
+    entries.push({ key, lo, hi, ax: a.x, az: a.z, bx: b.x, bz: b.z, L });
+  }
+
+  // Solve longest links first so broad scenic arcs claim open space naturally.
+  entries.sort((e1, e2) => e2.L - e1.L || (e1.key < e2.key ? -1 : 1));
+
+  const maxX = worldWidth * 0.46;
+  const maxZ = worldDepth * 0.46;
+  const solvedSegments = [];
+  const scales = [1.0, 0.72, 0.48, 0.25, 0];
+
+  const sampleInterior = (entry, curve, count = 9) => {
+    const dx = entry.bx - entry.ax;
+    const dz = entry.bz - entry.az;
+    const ux = dx / entry.L;
+    const uz = dz / entry.L;
+    const pts = [];
+    for (let i = 1; i <= count; i++) {
+      const t = 0.18 + (0.64 * (i - 1)) / Math.max(1, count - 1);
+      const off = evalLinkCurve(curve.arc, curve.sWave, t);
+      pts.push({ x: entry.ax + dx * t + uz * off, z: entry.az + dz * t - ux * off });
+    }
+    return pts;
+  };
+
+  for (const entry of entries) {
+    if (entry.L < 3.4) {
+      const flat = { arc: 0, sWave: 0 };
+      solved.set(entry.key, flat);
+      solvedSegments.push({ entry, curve: flat, pts: sampleInterior(entry, flat, 5) });
+      continue;
+    }
+
+    const h = hashLinkKey(entry.key);
+    const prefArcSign = (h & 1) ? 1 : -1;
+    const prefSSign = (h & 2) ? 1 : -1;
+    const baseArc = Math.min(0.68, (entry.L - 3.0) * 0.16);
+    const baseSWave = entry.L >= 5.2 ? Math.min(0.34, (entry.L - 4.8) * 0.10) : 0;
+
+    let bestCurve = { arc: 0, sWave: 0 };
+    let bestPts = sampleInterior(entry, bestCurve, 7);
+    let bestScore = -Infinity;
+
+    for (const s of scales) {
+      const signPairs = s === 0
+        ? [[1, 1]]
+        : [
+            [prefArcSign, prefSSign],
+            [-prefArcSign, prefSSign],
+            [prefArcSign, -prefSSign],
+            [-prefArcSign, -prefSSign],
+          ];
+      for (const [aSign, wSign] of signPairs) {
+        const candidate = { arc: aSign * baseArc * s, sWave: wSign * baseSWave * s };
+        const pts = sampleInterior(entry, candidate, 9);
+
+        let minFort = Infinity;
+        let minRoad = Infinity;
+        let outOfBounds = false;
+
+        for (const p of pts) {
+          if (Math.abs(p.x) > maxX || Math.abs(p.z) > maxZ) {
+            outOfBounds = true;
+            break;
+          }
+          for (const f of forts) {
+            if (f.id === entry.lo || f.id === entry.hi) continue;
+            const df = Math.hypot(p.x - f.x, p.z - f.z);
+            if (df < minFort) minFort = df;
+          }
+          for (const other of solvedSegments) {
+            // Skip clearance checks against links sharing an endpoint fort right next to it,
+            // only measuring separation across interior spans.
+            const sharesFort = other.entry.lo === entry.lo || other.entry.lo === entry.hi
+              || other.entry.hi === entry.lo || other.entry.hi === entry.hi;
+            for (const op of other.pts) {
+              const dr = Math.hypot(p.x - op.x, p.z - op.z);
+              if (!sharesFort || dr < 1.15) {
+                if (dr < minRoad) minRoad = dr;
+              }
+            }
+          }
+        }
+
+        if (outOfBounds) continue;
+        // Prefer expressive curves that clear every third fort (>= 1.85) and every other road (>= 1.15).
+        const fortPenalty = minFort < 1.85 ? (1.85 - minFort) * 8 : 0;
+        const roadPenalty = minRoad < 1.15 ? (1.15 - minRoad) * 10 : 0;
+        const expressiveness = s * 1.4 + Math.min(0.6, Math.max(0, minRoad - 1.15) * 0.25);
+        const prefBonus = (aSign === prefArcSign ? 0.08 : 0) + (wSign === prefSSign ? 0.04 : 0);
+        const score = expressiveness + prefBonus - fortPenalty - roadPenalty;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestCurve = candidate;
+          bestPts = pts;
+        }
+      }
+    }
+
+    solved.set(entry.key, bestCurve);
+    solvedSegments.push({ entry, curve: bestCurve, pts: bestPts });
+  }
+
+  return solved;
+}
+
 // ---------------------------------------------------------------------------
 // Clearance metadata interface (for the FortBatch / animal-variants owners)
 // ---------------------------------------------------------------------------

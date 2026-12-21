@@ -16,7 +16,14 @@ import { ArticulatedCadetBatch } from './ArticulatedCadetBatch.js';
 import { Effects } from './Effects.js';
 import { ParticleBudget, QUALITY_PRESETS } from '../engine/QualityManager.js';
 import { FORT_TOP_Y, LABEL_ANCHOR_Y, LABEL_HALF_W, LABEL_VIEW_H } from './LabelBatch.js';
-import { linkCurveParams, evalLinkCurve } from './cadet-spatial.js';
+import {
+  linkCurveParams,
+  lookupRoadCurve,
+  solveRoadCurves,
+  pointCurvedLinkDistance,
+  evalLinkCurve,
+  evalLinkCurveDerivative,
+} from './cadet-spatial.js';
 import {
   createTerrainSurfaceTexture,
   createIslandSideTexture,
@@ -528,6 +535,12 @@ export class BoardScene {
     this.pathBatch = new PathBatch(this.levelRoot, Math.max(32, level.links.length * 2), this.biome.path);
     this.cadetBatch = createCadetBatch(this.levelRoot);
     this.cadetBatch.attach(this.levelRoot);
+    this.roadCurves = solveRoadCurves(this.linkObjects, this.positions, {
+      worldWidth: this.worldWidth,
+      worldDepth: this.worldDepth,
+    });
+    this.pathBatch.setRoadCurves?.(this.roadCurves);
+    this.cadetBatch.setRoadCurves?.(this.roadCurves);
     // Wire the per-level animal-variant salt explicitly (audit R6): BOTH batches get
     // the SAME level id and the SAME explicit tower→variant map, derived with
     // animal-variants' own variantIndexFor — so a fort's habitat and its marching
@@ -902,13 +915,48 @@ export class BoardScene {
     const random = seededRandom(this.level.id * 3571 + 19);
     const candidates = [];
     const towers = [...this.positions.values()];
-    const links = this.level.links.map(([a, b]) => [this.positions.get(a), this.positions.get(b)]);
-    for (let attempt = 0; attempt < 400 && candidates.length < 30; attempt++) {
-      const x = (random() - 0.5) * (this.worldWidth + 0.8);
-      const z = (random() - 0.5) * (this.worldDepth + 0.8);
-      if (towers.some((position) => Math.hypot(x - position.x, z - position.z) < 1.65)) continue;
-      if (links.some(([a, b]) => pointSegmentDistance(x, z, a, b) < 0.65)) continue;
-      if (candidates.some((position) => Math.hypot(x - position.x, z - position.z) < 0.85)) continue;
+    const links = this.level.links.map(([a, b]) => {
+      const pa = this.positions.get(a);
+      const pb = this.positions.get(b);
+      const curve = lookupRoadCurve(this.roadCurves, a, b) || { arc: 0, sWave: 0 };
+      return { a, b, pa, pb, curve };
+    });
+
+    const clearsAllCurvedRoads = (x, z, minDist) => links.every(
+      (link) => pointCurvedLinkDistance(x, z, link.pa.x, link.pa.z, link.pb.x, link.pb.z, link.curve) >= minDist,
+    );
+
+    // First pass: place scenic focal trees nestled cleanly inside the concave
+    // inner pockets of curved roads so bends feel intentionally routed around them.
+    for (const link of links) {
+      if (candidates.length >= 10) break;
+      const absArc = Math.abs(link.curve.arc);
+      if (absArc < 0.28) continue;
+      const dx = link.pb.x - link.pa.x;
+      const dz = link.pb.z - link.pa.z;
+      const L = Math.hypot(dx, dz);
+      if (L < 3.6) continue;
+      const ux = dx / L;
+      const uz = dz / L;
+      const midOff = evalLinkCurve(link.curve.arc, link.curve.sWave, 0.5);
+      // Pocket side is opposite the curve bulge.
+      const side = link.curve.arc > 0 ? -1 : 1;
+      const fx = link.pa.x + dx * 0.5 + uz * (midOff + side * 1.48);
+      const fz = link.pa.z + dz * 0.5 - ux * (midOff + side * 1.48);
+      if (Math.abs(fx) > this.worldWidth * 0.44 || Math.abs(fz) > this.worldDepth * 0.44) continue;
+      if (towers.some((position) => Math.hypot(fx - position.x, fz - position.z) < 1.85)) continue;
+      if (!clearsAllCurvedRoads(fx, fz, 1.25)) continue;
+      if (candidates.some((position) => Math.hypot(fx - position.x, fz - position.z) < 0.95)) continue;
+      candidates.push({ x: fx, z: fz, scale: 0.92 + random() * 0.35, rotation: random() * Math.PI * 2 });
+    }
+
+    // Second pass: ambient island trees strictly clearing every curved road & fort.
+    for (let attempt = 0; attempt < 550 && candidates.length < 30; attempt++) {
+      const x = (random() - 0.5) * (this.worldWidth + 0.4);
+      const z = (random() - 0.5) * (this.worldDepth + 0.4);
+      if (towers.some((position) => Math.hypot(x - position.x, z - position.z) < 1.75)) continue;
+      if (!clearsAllCurvedRoads(x, z, 1.28)) continue;
+      if (candidates.some((position) => Math.hypot(x - position.x, z - position.z) < 0.92)) continue;
       candidates.push({ x, z, scale: 0.72 + random() * 0.55, rotation: random() * Math.PI * 2 });
     }
     this.treeData = candidates;
@@ -940,7 +988,14 @@ export class BoardScene {
     this.treeTrunks.receiveShadow = this.treeCrowns.receiveShadow = true;
     this.environment.add(this.treeTrunks, this.treeCrowns);
 
-    this.rockData = candidates.filter((_, index) => index % 3 === 0).slice(0, 10).map((item) => ({ x: item.x + 0.45, z: item.z - 0.35, scale: 0.55 + random() * 0.45 }));
+    this.rockData = candidates
+      .filter((_, index) => index % 3 === 0)
+      .map((item) => ({ x: item.x + 0.45, z: item.z - 0.35, scale: 0.55 + random() * 0.45 }))
+      .filter((rock) => (
+        !towers.some((p) => Math.hypot(rock.x - p.x, rock.z - p.z) < 1.55)
+        && clearsAllCurvedRoads(rock.x, rock.z, 1.0)
+      ))
+      .slice(0, 10);
     this.rockMesh = new THREE.InstancedMesh(
       new THREE.DodecahedronGeometry(0.38, 0),
       // Meadow keeps the legacy lavender; other biomes tint rocks with biome.rock.
@@ -1797,7 +1852,8 @@ export class BoardScene {
         fortZ.push(p.z);
         idx++;
       }
-      const curve = linkCurveParams(fromId, toId, a.x, a.z, b.x, b.z, fortX, fortZ, idx, skipA, skipB);
+      const curve = lookupRoadCurve(this.roadCurves, fromId, toId)
+        || linkCurveParams(fromId, toId, a.x, a.z, b.x, b.z, fortX, fortZ, idx, skipA, skipB);
       const off = evalLinkCurve(curve.arc, curve.sWave, progress);
       point.x += (dz / L) * off;
       point.z -= (dx / L) * off;
@@ -1869,11 +1925,16 @@ export class BoardScene {
 
       if (kind === 'bridge') {
         placedVisualBridge = true;
-        const midX = (a.x + b.x) / 2;
-        const midZ = (a.z + b.z) / 2;
+        const curve = lookupRoadCurve(this.roadCurves, idA, idB) || { arc: 0, sWave: 0 };
+        const ux = dx / L;
+        const uz = dz / L;
+        const midOff = evalLinkCurve(curve.arc, curve.sWave, 0.5);
+        const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, 0.5) / L;
+        const midX = (a.x + b.x) / 2 + uz * midOff;
+        const midZ = (a.z + b.z) / 2 - ux * midOff;
         const bridge = new THREE.Group();
         bridge.position.set(midX, 0.21, midZ);
-        bridge.rotation.y = yaw;
+        bridge.rotation.y = Math.atan2(ux + uz * dOff, uz - ux * dOff);
         const water = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 1.05), waterMat);
         water.position.y = 0.01;
         bridge.add(water);
@@ -1892,14 +1953,16 @@ export class BoardScene {
         }
         this.specialGroup.add(bridge);
       } else if (kind === 'tunnel') {
+        const curve = lookupRoadCurve(this.roadCurves, idA, idB) || { arc: 0, sWave: 0 };
         const ux = dx / L;
         const uz = dz / L;
         for (const end of [0, 1]) {
-          const pos = end === 0 ? a : b;
-          const dir = end === 0 ? 1 : -1;
+          const tPortal = end === 0 ? Math.min(0.2, 1.15 / L) : Math.max(0.8, 1 - 1.15 / L);
+          const off = evalLinkCurve(curve.arc, curve.sWave, tPortal);
+          const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, tPortal) / L;
           const portal = new THREE.Group();
-          portal.position.set(pos.x + ux * dir * 1.15, 0.2, pos.z + uz * dir * 1.15);
-          portal.rotation.y = yaw + (end === 1 ? Math.PI : 0);
+          portal.position.set(a.x + dx * tPortal + uz * off, 0.2, a.z + dz * tPortal - ux * off);
+          portal.rotation.y = Math.atan2(ux + uz * dOff, uz - ux * dOff) + (end === 1 ? Math.PI : 0);
           const arch = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.72, 0.44), stoneMat);
           arch.position.y = 0.36;
           portal.add(arch);

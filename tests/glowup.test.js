@@ -662,3 +662,40 @@ test('adaptive AI Director wakes up against rushes, eases when player is cornere
   const actions = stepAdaptiveAI(gOver, aiOver, 2, getDifficulty(null, 'tactician'));
   assert.ok(actions.some((a) => a.to === 'pThin' && a.action === 'opened'), 'AI punishes thin overextended player fort');
 });
+
+test('solveRoadCurves keeps parallel roads separated, inside bounds, and pointCurvedLinkDistance tracks bends', async () => {
+  const { solveRoadCurves, lookupRoadCurve, pointCurvedLinkDistance, evalLinkCurve } = await import('../src/game/cadet-spatial.js');
+  const positions = new Map([
+    ['a1', { x: -4.5, z: -0.9 }],
+    ['b1', { x: 4.5, z: -0.9 }],
+    ['a2', { x: -4.5, z: 0.9 }],
+    ['b2', { x: 4.5, z: 0.9 }],
+  ]);
+  const links = [['a1', 'b1'], ['a2', 'b2']];
+  const solved = solveRoadCurves(links, positions, { worldWidth: 16.5, worldDepth: 13.0 });
+  const c1 = lookupRoadCurve(solved, 'a1', 'b1');
+  const c2 = lookupRoadCurve(solved, 'a2', 'b2');
+  const c1Rev = lookupRoadCurve(solved, 'b1', 'a1');
+  assert.ok(c1 && c2, 'both parallel roads solved');
+  assert.equal(c1Rev.arc, -c1.arc, 'lookupRoadCurve flips arc symmetrically for reversed endpoints');
+  assert.equal(c1Rev.sWave, c1.sWave, 'sWave preserved symmetrically');
+
+  // Verify interior samples stay cleanly separated (>= 1.0 wu) and inside safe island margins.
+  for (let i = 1; i <= 9; i++) {
+    const t = 0.15 + (0.7 * (i - 1)) / 8;
+    const off1 = evalLinkCurve(c1.arc, c1.sWave, t);
+    const off2 = evalLinkCurve(c2.arc, c2.sWave, t);
+    const z1 = -0.9 - off1;
+    const z2 = 0.9 - off2;
+    assert.ok(Math.abs(z1) <= 13.0 * 0.46 + 0.1, `road 1 stays inside island margin (z=${z1})`);
+    assert.ok(Math.abs(z2) <= 13.0 * 0.46 + 0.1, `road 2 stays inside island margin (z=${z2})`);
+    assert.ok(Math.abs(z2 - z1) >= 1.0, `parallel roads never overlap (gap=${Math.abs(z2 - z1)})`);
+  }
+
+  // pointCurvedLinkDistance reflects the actual curved bend rather than the straight chord.
+  const arcCurve = { arc: 1.0, sWave: 0 };
+  const onBend = pointCurvedLinkDistance(0, -1.0, -4, 0, 4, 0, arcCurve);
+  const onChord = pointCurvedLinkDistance(0, 0, -4, 0, 4, 0, arcCurve);
+  assert.ok(onBend < 0.05, `point sitting on curve bend should be near zero distance (got ${onBend})`);
+  assert.ok(onChord > 0.9, `point sitting on straight chord should be ~1.0 from arc (got ${onChord})`);
+});
