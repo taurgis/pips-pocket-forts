@@ -14,6 +14,9 @@
  * They must stay cheap (no per-frame allocations) for iPad Air 2.
  */
 
+import { createFeature as createHintPaw } from './hint-paw.js';
+import { createFeature as createIncoming } from './incoming.js';
+
 /**
  * Events emitted by main.js:
  * - `levelStart` { level, game, index }
@@ -30,7 +33,10 @@ export const EVENTS = Object.freeze([
 ]);
 
 /** Registered feature factories, in render order. Add new features here. */
-const FEATURES = [];
+const FEATURES = [
+  createHintPaw,
+  createIncoming,
+];
 
 /**
  * @typedef {object} FeatureContext
