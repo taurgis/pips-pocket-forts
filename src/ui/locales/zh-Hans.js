@@ -289,7 +289,7 @@ export default {
     p2: '没有广告，没有账号，没有应用内购买。',
     p3: '无需联网。进度只保存在这台设备上。',
     licences: '开源许可',
-    licencesText: 'Pocket Forts 使用免费软件制作：Three.js 和 Vite（MIT），以及 Bricolage Grotesque 和 Manrope 字体（SIL Open Font Licence）。',
+    licencesText: 'Pocket Forts 使用免费软件制作：Three.js、Vite 和 Workbox（MIT），以及 Bricolage Grotesque 和 Manrope 字体（SIL Open Font Licence）。',
     showFull: '显示完整许可文本',
     loading: '加载中…',
     failed: '暂时无法加载完整文本。',

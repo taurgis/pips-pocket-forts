@@ -161,7 +161,7 @@ export const nl = {
     p2: 'Geen reclame, geen accounts, geen aankopen in het spel.',
     p3: 'Werkt offline. Je voortgang blijft op dit apparaat.',
     licences: 'Opensourcelicenties',
-    licencesText: 'Pocket Forts is gebouwd met vrije software: Three.js en Vite (MIT), en de lettertypes Bricolage Grotesque en Manrope (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts is gebouwd met vrije software: Three.js, Vite en Workbox (MIT), en de lettertypes Bricolage Grotesque en Manrope (SIL Open Font Licence).',
     showFull: 'Toon de volledige licentietekst',
     loading: 'Laden…',
     failed: 'De volledige tekst kon nu niet geladen worden.',

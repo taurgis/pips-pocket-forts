@@ -206,7 +206,7 @@ export default {
     p2: 'Niente pubblicità, niente account, niente acquisti in-app.',
     p3: 'Funziona offline. I progressi restano su questo dispositivo.',
     licences: 'Licenze open source',
-    licencesText: 'Pocket Forts è creato con software libero: Three.js e Vite (MIT), e i font Bricolage Grotesque e Manrope (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts è creato con software libero: Three.js, Vite e Workbox (MIT), e i font Bricolage Grotesque e Manrope (SIL Open Font Licence).',
     showFull: 'Mostra il testo completo della licenza', loading: 'Caricamento…',
     failed: 'Al momento non è stato possibile caricare il testo completo.',
   },

@@ -193,7 +193,7 @@ export default {
     privacyTitle: 'Privacidade', p1: 'Nenhum dado é coletado. Nenhum rastreamento.',
     p2: 'Sem anúncios, sem contas, sem compras no app.', p3: 'Funciona sem internet. Seu progresso fica neste aparelho.',
     licences: 'Licenças de código aberto',
-    licencesText: 'Pocket Forts é feito com software livre: Three.js e Vite (MIT), e as fontes Bricolage Grotesque e Manrope (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts é feito com software livre: Three.js, Vite e Workbox (MIT), e as fontes Bricolage Grotesque e Manrope (SIL Open Font Licence).',
     showFull: 'Mostrar o texto completo da licença', loading: 'Carregando…', failed: 'Não foi possível carregar o texto completo agora.',
   },
   soundInvite: { text: 'Quer ouvir o Pip? Toque no alto-falante!' },

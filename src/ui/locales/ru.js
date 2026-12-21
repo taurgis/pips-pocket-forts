@@ -212,7 +212,7 @@ export default {
     p2: 'Без рекламы, без аккаунтов, без покупок в игре.',
     p3: 'Работает без интернета. Прогресс хранится только на этом устройстве.',
     licences: 'Открытые лицензии',
-    licencesText: 'Pocket Forts сделана на свободном ПО: Three.js и Vite (MIT), а также шрифты Bricolage Grotesque и Manrope (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts сделана на свободном ПО: Three.js, Vite и Workbox (MIT), а также шрифты Bricolage Grotesque и Manrope (SIL Open Font Licence).',
     showFull: 'Показать полный текст лицензии', loading: 'Загрузка…',
     failed: 'Сейчас не удалось загрузить полный текст.',
   },

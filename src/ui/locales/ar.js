@@ -222,7 +222,7 @@ export default {
     p1: 'لا نجمع أي بيانات. لا تتبّع.', p2: 'لا إعلانات، لا حسابات، لا مشتريات داخل اللعبة.',
     p3: 'تعمل دون إنترنت. يبقى التقدّم على هذا الجهاز.',
     licences: 'تراخيص المصادر المفتوحة',
-    licencesText: 'صُنعت Pocket Forts ببرمجيات حرّة: Three.js وVite (رخصة MIT)، والخطّان Bricolage Grotesque وManrope (رخصة SIL Open Font Licence).',
+    licencesText: 'صُنعت Pocket Forts ببرمجيات حرّة: Three.js وVite وWorkbox (رخصة MIT)، والخطّان Bricolage Grotesque وManrope (رخصة SIL Open Font Licence).',
     showFull: 'عرض نص الرخصة كاملًا', loading: 'جارٍ التحميل…', failed: 'تعذّر تحميل النص الكامل الآن.',
   },
   soundInvite: { text: 'هيّا نسمع بيب! المس السمّاعة!' },

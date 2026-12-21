@@ -189,7 +189,7 @@ export default {
     p2: 'Reklam yok, hesap yok, uygulama içi satın alma yok.',
     p3: 'İnternetsiz çalışır. İlerlemeniz bu cihazda kalır.',
     licences: 'Açık kaynak lisansları',
-    licencesText: 'Pocket Forts özgür yazılımla yapıldı: Three.js ve Vite (MIT), Bricolage Grotesque ve Manrope yazı tipleri (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts özgür yazılımla yapıldı: Three.js, Vite ve Workbox (MIT), Bricolage Grotesque ve Manrope yazı tipleri (SIL Open Font Licence).',
     showFull: 'Tam lisans metnini göster', loading: 'Yükleniyor…', failed: 'Tam metin şu anda yüklenemedi.',
   },
   soundInvite: { text: 'Pip’i duymak ister misin? Hoparlöre dokun!' },
