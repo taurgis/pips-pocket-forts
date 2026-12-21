@@ -94,3 +94,21 @@ when `dailyLevel` is set; restart/easier-try pass `dailyLevel` so a retry replay
 - 8 mirror/rotation transforms limit raw layout variety; biome + family + troop numbers carry most of the day-to-day
   difference.
 - Dates after 2035 are unverified by the oracle.
+
+## Update 2026-12-21: neutrals first
+
+Players reported that the island of the day started them right next to the
+computer. Cause: the campaign generator (chapters 3–6) links every player start
+straight to the enemy and puts all neutral forts behind it (the "enemy
+backbone"); the daily island reused it. Measured on 540 daily islands: the
+enemy was always one road away and half the time it was the only road.
+
+Fix (daily only, campaign levels unchanged so the 200-level audit stands):
+`buildExtraLevel(seed, { neutralsFirst: true })` puts the neutral reserve in
+the middle column and the computer on the far side; the player and every enemy
+link to their nearest reserve fort; against two colours the player gets a home
+side second start. Enemies are now 3–4 roads away. Budgets were retuned (bands
+4–6 +10/−3 troops, slower cadence; band 6 capped at two colours) and the bot
+oracle re-baked `daily-salts.js` for 2026–2030 (10,956 pairs, 21% re-rolled,
+all pass ≥3 profiles incl. a slow one). `tests/daily.test.js` guards the
+start distance.

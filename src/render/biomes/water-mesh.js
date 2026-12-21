@@ -56,7 +56,8 @@ const smooth = (x, a, b) => {
   return t * t * (3 - 2 * t);
 };
 
-function waterMaterial(palette, bankColor, uniforms) {
+function waterMaterial(palette, bankColor, uniforms, tier = 'high') {
+  const low = tier === 'low';
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: uniforms.uTime,
@@ -65,6 +66,7 @@ function waterMaterial(palette, bankColor, uniforms) {
       uFoam: { value: new THREE.Color(palette.foam) },
       uBank: { value: new THREE.Color(bankColor) },
     },
+    ...(low ? { defines: { LOW_TIER: 1 } } : {}),
     vertexShader: /* glsl */`
       attribute vec4 aWater;
       varying vec4 vW;
@@ -81,6 +83,31 @@ function waterMaterial(palette, bankColor, uniforms) {
       uniform vec3 uBank;
       varying vec4 vW;
       const float EDGE = ${WATER_EDGE.toFixed(4)};
+      #ifdef LOW_TIER
+      void main() {
+        float a = abs(vW.x);
+        float kind = vW.z;
+        vec3 col;
+        float alpha;
+        if (kind < 1.5) {
+          // Creek / pond: static depth tint with linear edge fade.
+          float depth = clamp(a / EDGE, 0.0, 1.0);
+          float water = clamp((EDGE + 0.035 - a) / 0.07, 0.0, 1.0);
+          vec3 w = mix(uDeep, uShallow, depth);
+          float bankMask = clamp((1.0 - a) / (1.0 - EDGE), 0.0, 1.0) * 0.88;
+          col = mix(uBank, w, water);
+          alpha = max(water, bankMask) * vW.w;
+        } else {
+          // Waterfall sheet: static vertical tint with linear side/bottom fade.
+          float t = vW.y;
+          col = mix(uShallow, uDeep, clamp(0.35 + 0.25 * t, 0.0, 1.0));
+          float side = clamp((1.0 - a) / 0.2, 0.0, 1.0);
+          float bottom = clamp((1.0 - t) / 0.38, 0.0, 1.0);
+          alpha = side * bottom * 0.97;
+        }
+        gl_FragColor = vec4(col, alpha);
+      }
+      #else
       void main() {
         float a = abs(vW.x);
         float kind = vW.z;
@@ -113,10 +140,11 @@ function waterMaterial(palette, bankColor, uniforms) {
         }
         gl_FragColor = vec4(col, alpha);
       }
+      #endif
     `,
     transparent: true,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: low ? THREE.FrontSide : THREE.DoubleSide,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
@@ -242,7 +270,7 @@ function buildWaterGeometry(island, river, tier) {
     const z = pond.z + Math.sin(a) * rim * wob;
     ring.push(buf.v(x, island.heightAt(x, z) + lift, z, 1, 0, 1, 1));
   }
-  for (let k = 0; k < ringN; k++) buf.tri(centre, ring[k], ring[(k + 1) % ringN]);
+  for (let k = 0; k < ringN; k++) buf.tri(centre, ring[(k + 1) % ringN], ring[k]);
   // --- waterfall sheet over the cliff ---
   const m = river.mouth;
   const my = island.heightAt(m.x, m.z) + lift;
@@ -260,8 +288,8 @@ function buildWaterGeometry(island, river, tier) {
     const ids = [];
     for (const side of [-1, 1]) ids.push(buf.v(cx + px * side * w, y, cz + pz * side * w, side, t, 2, 1));
     if (last) {
-      buf.tri(last[0], ids[0], last[1]);
-      buf.tri(last[1], ids[0], ids[1]);
+      buf.tri(last[0], last[1], ids[0]);
+      buf.tri(last[1], ids[1], ids[0]);
     }
     last = ids;
   }
@@ -351,7 +379,7 @@ export function buildWaterSystem(island, river, biome, tier, random) {
   group.name = 'Creek, waterfall and mist';
   const uniforms = { uTime: { value: 0 } };
   const { geometry, mouthY } = buildWaterGeometry(island, river, tier);
-  const material = waterMaterial(palette, bankColor(biome), uniforms);
+  const material = waterMaterial(palette, bankColor(biome), uniforms, tier);
   const water = new THREE.Mesh(geometry, material);
   water.name = 'Creek';
   water.frustumCulled = false;
