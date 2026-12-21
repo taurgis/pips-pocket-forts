@@ -19,6 +19,7 @@ import { PathBatch } from './PathBatch.js';
 import { CadetBatch } from '../animals/CadetBatch.js';
 import { ArticulatedCadetBatch } from '../animals/ArticulatedCadetBatch.js';
 import { Effects } from './Effects.js';
+import { BalloonFlightBatch } from '../animals/BalloonFlightBatch.js';
 import { ParticleBudget, QUALITY_PRESETS } from '../QualityManager.js';
 import { FORT_TOP_Y, LABEL_ANCHOR_Y, LABEL_HALF_W, LABEL_VIEW_H } from './LabelBatch.js';
 import {
@@ -538,6 +539,10 @@ export class BoardScene {
     this.setupShockwaves();
     this.buildEnvironment();
     this.buildSpecialFeatures();
+    if (Array.isArray(level.balloonIds) && level.balloonIds.length > 0) {
+      this.balloonFlights = new BalloonFlightBatch(this.levelRoot, { tier: preset?.tier, effects: this.effects });
+      this.balloonFlights.reducedMotion = this.reducedMotion;
+    }
     this.setQuality(preset);
     this.resetCamera();
   }
@@ -549,6 +554,8 @@ export class BoardScene {
     this.fortBatch?.dispose();
     this.pathBatch?.dispose();
     this.cadetBatch?.dispose();
+    this.balloonFlights?.dispose();
+    this.balloonFlights = null;
     this.effects?.dispose();
     if (this.shockwaveMesh) {
       this.shockwaveMesh.dispose();
@@ -565,7 +572,6 @@ export class BoardScene {
       this.specialGroup.removeFromParent();
       this.specialGroup = null;
       this.specialBalloons = [];
-      this.skyArcMesh = null;
     }
     if (this.environment) disposeEnvironment(this.environment);
     this.levelRoot.removeFromParent();
@@ -719,6 +725,7 @@ export class BoardScene {
     this.reducedMotion = reduced;
     this.fortBatch?.setReducedMotion(reduced);
     if (this.cadetBatch) this.cadetBatch.reducedMotion = reduced;
+    if (this.balloonFlights) this.balloonFlights.reducedMotion = reduced;
     this.refreshWeather();
     if (reduced) {
       this.levelRoot.position.y = 0;
@@ -746,6 +753,7 @@ export class BoardScene {
     const activeBudget = this.particleBudget;
     this.fortBatch?.setQuality(preset);
     this.cadetBatch?.setQuality?.(preset);
+    this.balloonFlights?.setQuality(preset);
     this.engine.setSkyGradient?.(preset.tier !== 'low');
     this.effects?.setQuality(preset, activeBudget);
     if (this.sun) {
@@ -1829,6 +1837,7 @@ export class BoardScene {
     this.fortBatch.sync(game.towers, dt, elapsed);
     this.pathBatch.sync(this.linkObjects, game.streams, this.positions, elapsed, this.reducedMotion);
     this.cadetBatch.sync(game.groups, this.positions, elapsed, view);
+    this.balloonFlights?.sync(game.groups, this.positions, elapsed, view, game.streams);
     this.effects.update(dt);
     this.updateShockwaves(dt);
     this.updateClouds(elapsed);
@@ -1838,7 +1847,7 @@ export class BoardScene {
       for (const update of this.featureUpdaters) update(elapsed, this.reducedMotion);
     }
     this.updateBalloon(elapsed);
-    this.updateSpecialFeatures(elapsed, game);
+    this.updateSpecialFeatures(elapsed);
     if (this.mode === 'menu' && !this.reducedMotion) {
       this.levelRoot.position.y = Math.sin(elapsed * 0.72) * 0.11;
       this.levelRoot.rotation.y = Math.sin(elapsed * 0.2) * 0.045;
@@ -1930,12 +1939,11 @@ export class BoardScene {
    * - Wooden Arch Bridges with flowing blue stream under `'bridge'` links
    * - Stone Tunnel Portals with warm glowing lanterns at both ends of `'tunnel'` links
    * - Floating Balloon Treehouses tethered above `level.balloonIds` forts
-   * - Lightweight sky-arc dot pool shown when airborne Balloon streams are active
+   * (air-route balloons and sky trails live in animals/BalloonFlightBatch.js)
    */
   buildSpecialFeatures() {
     this.specialGroup = new THREE.Group();
     this.specialBalloons = [];
-    this.skyArcMesh = null;
     this.levelRoot.add(this.specialGroup);
 
     const linkKinds = this.level.linkKinds || {};
@@ -2045,20 +2053,9 @@ export class BoardScene {
       this.specialGroup.add(rig);
       this.specialBalloons.push({ rig, baseY: 2.55, phase: pos.x * 0.7 + pos.z * 0.5 });
     }
-
-    // Sky-arc dot pool for active Balloon Treehouse air streams.
-    if (balloonIds.length > 0) {
-      const maxDots = 96;
-      const dotGeo = new THREE.SphereGeometry(0.11, 8, 6);
-      const dotMat = new THREE.MeshBasicMaterial({ color: '#fff3a6', toneMapped: false });
-      this.skyArcMesh = new THREE.InstancedMesh(dotGeo, dotMat, maxDots);
-      this.skyArcMesh.count = 0;
-      this.skyArcMesh.frustumCulled = false;
-      this.specialGroup.add(this.skyArcMesh);
-    }
   }
 
-  updateSpecialFeatures(elapsed, game) {
+  updateSpecialFeatures(elapsed) {
     if (!this.specialGroup) return;
     if (this.specialBalloons?.length && !this.reducedMotion) {
       for (const item of this.specialBalloons) {
@@ -2066,36 +2063,6 @@ export class BoardScene {
         item.rig.rotation.y = Math.sin(elapsed * 0.9 + item.phase) * 0.14;
       }
     }
-    if (!this.skyArcMesh) return;
-    const airStreams = (game?.streams || []).filter((s) => s.kind === 'air');
-    let count = 0;
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    const dotsPerStream = 12;
-    for (const stream of airStreams) {
-      const a = this.positions.get(stream.from);
-      const b = this.positions.get(stream.to);
-      if (!a || !b) continue;
-      color.set(ownerInfo(stream.owner).light);
-      for (let i = 0; i < dotsPerStream && count < 96; i++) {
-        const flow = this.reducedMotion ? 0 : (elapsed * 0.45) % 1;
-        const t = ((i + 0.5) / dotsPerStream + flow) % 1;
-        dummy.position.set(
-          a.x + (b.x - a.x) * t,
-          a.y + 0.45 + Math.sin(t * Math.PI) * 3.1,
-          a.z + (b.z - a.z) * t,
-        );
-        const s = 0.75 + Math.sin(t * Math.PI) * 0.45;
-        dummy.scale.setScalar(s);
-        dummy.updateMatrix();
-        this.skyArcMesh.setMatrixAt(count, dummy.matrix);
-        this.skyArcMesh.setColorAt(count, color);
-        count++;
-      }
-    }
-    this.skyArcMesh.count = count;
-    this.skyArcMesh.instanceMatrix.needsUpdate = true;
-    if (this.skyArcMesh.instanceColor) this.skyArcMesh.instanceColor.needsUpdate = true;
   }
 
   hitTest(raycaster) { return this.fortBatch?.hitTest(raycaster) || null; }
@@ -2108,10 +2075,15 @@ export class BoardScene {
     this.dragSnapId = this.dragGroup.visible && snappedPos ? snapTargetId : null;
     if (!this.dragGroup.visible) {
       if (this.dragTargetRing) this.dragTargetRing.visible = false;
+      this.balloonFlights?.clearPlan();
       return;
     }
     const start = this.positions.get(fromId);
-    if (!start) { this.dragGroup.visible = false; return; }
+    if (!start) { this.dragGroup.visible = false; this.balloonFlights?.clearPlan(); return; }
+    // Balloon Treehouses fly: show a dashed sky arc instead of the straight ground guide.
+    const airDrag = Boolean(this.balloonFlights && this.level?.balloonIds?.includes(fromId));
+    if (airDrag) this.balloonFlights.setPlan(start, endPoint);
+    else this.balloonFlights?.clearPlan();
     this.dragDirection.subVectors(endPoint, start).setY(0);
     const length = this.dragDirection.length();
     if (length < 0.01) { this.dragGroup.visible = false; return; }
@@ -2122,6 +2094,7 @@ export class BoardScene {
     this.dragLine.position.copy(this.dragMiddle);
     this.dragLine.quaternion.copy(this.dragQuaternion);
     this.dragLine.scale.set(1, length, 1);
+    this.dragLine.visible = !airDrag;
     this.dragDot.position.copy(endPoint);
     this.dragDot.position.y = 0.65;
     if (this.dragLineMaterial) {

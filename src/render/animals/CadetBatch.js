@@ -403,6 +403,8 @@ export class CadetBatch {
       const a = positions.get(group.from);
       const b = positions.get(group.to);
       if (!a || !b) continue;
+      // Air groups ride balloons (BalloonFlightBatch), never the walking pipeline.
+      if (group.kind === 'air') continue;
       const variantIndex = this.variantIndexForGroup(group);
       const variant = this.variants[variantIndex];
       if (variant.count >= this.maxCadets) continue;
@@ -449,7 +451,7 @@ export class CadetBatch {
       }
       const segLen = L - trimA - trimB;
       const dist = trimA + progress * segLen;
-      const isAir = group.kind === 'air';
+      const isAir = false; // air groups are skipped above (balloons); branch kept to avoid merge churn
       const isTunnel = group.kind === 'tunnel';
       let px = a.x + ux * dist;
       let pz = a.z + uz * dist;
