@@ -55,6 +55,7 @@ Every statement is marked as either:
 | [playtest/protocol.md](playtest/protocol.md) | R10: kindvriendelijk playtest-protocol (toestemming, observeer-niet-help-script, waarnemingsblad, rapportage) |
 | [mastery-goals.md](research/mastery-goals.md) | R12: Pips uitdaging: optionele icoon-doelen per level (gegenereerd), uitdagingsmedaille los van sterren, bot-oracle voor haalbaarheid |
 | [tactical-stickers.md](research/tactical-stickers.md) | R8 v2: Pips album met 28 tactische stickers (geen level-beloning), 14 honden, pure feat-tracker, bot-oracle verdeling, onderzoek naar gezond beloningsontwerp voor kinderen |
+| [medals.md](research/medals.md) | Medailles met gevoel van prestatie: competentie-gekoppeld en deterministisch, gelaagde SVG-medaille (lint, rand, embleem, tier per hoofdstuk), onthulling ~1,1 s, beloningsgeluid, rustige variant, medaillekast zonder druk |
 
 ### Visuals, dieren, eilanden en interactie
 
