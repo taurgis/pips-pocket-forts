@@ -13,6 +13,7 @@
  * Features must never change game rules; they only read state and draw UI.
  * They must stay cheap (no per-frame allocations) for iPad Air 2.
  */
+import { createFeature as createAlbum } from './album.js';
 
 /**
  * Events emitted by main.js:
@@ -30,7 +31,7 @@ export const EVENTS = Object.freeze([
 ]);
 
 /** Registered feature factories, in render order. Add new features here. */
-const FEATURES = [];
+const FEATURES = [createAlbum];
 
 /**
  * @typedef {object} FeatureContext
