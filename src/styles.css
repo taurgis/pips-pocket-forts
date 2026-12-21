@@ -601,7 +601,7 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 .modal-card.corner-card { height: min(760px, calc(100vh - 40px)); height: min(760px, calc(100dvh - 40px)); display: flex; flex-direction: column; overflow: hidden; }
 .modal-card.corner-card > * { flex: none; }
 .modal-card.corner-card > .corner-shell { flex: 1 1 auto; min-height: 0; }
-.corner-panes { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-radius: 18px; }
+.corner-panes { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 18px; }
 .modal-card.corner-card .modal-actions { margin-top: 12px; }
 .corner-shell { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; margin-top: 6px; }
 .corner-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
