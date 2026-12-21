@@ -50,7 +50,7 @@ test('the how-to modal reads the pictures through the shared renderer and keeps 
 });
 
 test('left-handed layout: store-backed switch, body class and mirrored HUD / camera / paw / counter', () => {
-  assert.match(ui, /id="left-switch"/);
+  assert.match(ui, /'left-switch'/);
   assert.match(ui, /onSetting\('leftHanded'/);
   assert.match(ui, /classList\.toggle\('layout-left', Boolean\(this\.store\.leftHanded\)\)/);
   assert.match(main, /key === 'leftHanded'/);

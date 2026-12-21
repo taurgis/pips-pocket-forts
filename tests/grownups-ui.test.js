@@ -46,3 +46,35 @@ test('the sound invitation never starts audio by itself', () => {
   assert.ok(!/audio|ensure|AudioContext/.test(invite));
   assert.match(invite, /onSetting\('soundInvited', true\)/);
 });
+
+test('child settings: three icon cards with big switch tiles and every existing hook id', () => {
+  const start = ui.indexOf('renderSettings(card, close) {');
+  const end = ui.indexOf('renderGate(card, close) {');
+  const child = ui.slice(start, end);
+  assert.equal((child.match(/class="set-card"/g) || []).length, 3);
+  for (const id of ['sound-switch', 'read-switch', 'motion-switch', 'left-switch', 'open-grownups', 'settings-done']) assert.match(child, new RegExp(id));
+  assert.match(child, /role="switch" aria-checked=/);
+  assert.match(child, /data-setting-locale=/);
+  assert.ok(!/buymeacoffee|SUPPORT_URL|reset-go|export-text/.test(child), 'no grown-up things in the child panel');
+  assert.match(css, /\.tile-switch \{ position: relative; min-height: 88px;/);
+});
+
+test('grown-ups corner: five sections as sidebar/tab nav, danger zone separated, no :has()', () => {
+  const start = ui.indexOf('renderGrownups(card, close) {');
+  const end = ui.indexOf('renderAbout(card) {');
+  const corner = ui.slice(start, end);
+  for (const id of ['time', 'game', 'saves', 'access', 'about']) assert.match(corner, new RegExp(`\\['${id}', '`));
+  assert.match(corner, /data-corner-tab/);
+  assert.match(corner, /aria-current="page"/);
+  assert.match(corner.slice(corner.indexOf('class="danger-zone"')), /id="reset-go"/);
+  assert.ok(corner.indexOf('id="export-text"') < corner.indexOf('class="danger-zone"'), 'danger zone comes last in the saves pane');
+  assert.match(css, /@media \(min-width: 900px\) \{\s*\.corner-shell \{ grid-template-columns: 220px 1fr;/);
+  assert.ok(!/:has\(/.test(css), 'iOS 15.0-15.3 has no :has()');
+  assert.match(ui, /openGate\('reset'/);
+  assert.match(ui, /grownups\.resetAsk/);
+});
+
+test('phone menu top bar: language picker and install fold away so the gear is never clipped', () => {
+  assert.match(css, /\.topbar-actions \.language-picker, #install-button \{ display: none; \}/);
+  assert.match(html, /id="menu-settings"/);
+});

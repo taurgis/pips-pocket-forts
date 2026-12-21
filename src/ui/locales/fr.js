@@ -64,6 +64,7 @@ export const fr = {
   toast: { holdRestart: 'Maintiens le bouton pour recommencer', easierOn: 'Essai plus facile ! Pip a un peu ralenti l’ordinateur.', captured: 'Fort conquis !', combo: 'Double capture ! ×{count}', superCombo: 'Super série ! ×{count} !', tierUp: 'Fort amélioré ! Animaux plus rapides !', comeback: 'Courage ! Tes forts reprennent des forces !', lost: 'Un fort bleu a besoin d’aide !', stopped: 'Marche arrêtée', invalid: 'Ces forts ne sont pas reliés', speech: 'Cet appareil n’a pas de voix de lecture pour cette langue.', offlineReady: 'Prêt à jouer hors ligne !', installed: 'Pocket Forts est sur ton écran d’accueil !', balloon: 'Fort Ballon ! Survole tous les chemins !', tunnel: 'Tunnel secret ! Extra rapide !' },
   pause: { title: 'Petite pause', subtitle: 'Ton île t’attendra.', resume: 'Continuer à jouer', restart: 'Recommencer', map: 'Carte des îles', menu: 'Menu principal' },
   settings: {
+    on: 'Activé', off: 'Désactivé', soundGroup: 'Son & voix', comfortGroup: 'Jouer confortablement',
     leftHand: 'Disposition gaucher', leftHandHelp: 'Place les boutons de l’autre côté de l’écran.',
     title: 'Réglages', grownups: 'Coin des grands', grownupsHelp: 'Pour les parents : temps de jeu, difficulté, sauvegardes.', language: 'Langue', ai: 'Adversaire ordinateur', auto: 'Auto', relaxed: 'Doux', tactician: 'Malin',
     aiHelp: 'Le mode Auto s’ajuste entre les parties. L’ordinateur ne reçoit jamais de troupes en plus.', quality: 'Graphismes', high: 'Élevés', balanced: 'Équilibrés', battery: 'Économie d’énergie',
@@ -92,6 +93,7 @@ export const fr = {
     aiUp: 'La prochaine bataille sera un peu plus difficile.', aiDown: 'Pip te laissera plus de place la prochaine fois.', newBest: 'Nouveau record !',
   },
   grownups: {
+    access: 'Accessibilité', secAbout: 'À propos & soutien', danger: 'Zone de danger', dangerHelp: 'Attention : impossible de revenir en arrière.', sections: 'Rubriques', accessHelp: 'Votre enfant peut aussi les changer dans les réglages rapides.',
     title: 'Coin des grands',
     intro: 'Réservé aux parents et accompagnants. Rien ne quitte cet appareil.',
     time: 'Temps de jeu',

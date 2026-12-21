@@ -559,6 +559,7 @@ export class UI {
       this.modalData = { next: 'grownups', back: null, challenge: makeChallenge() };
     }
     card.classList.toggle('how-card-sheet', this.modalType === 'how');
+    card.classList.toggle('corner-card', this.modalType === 'grownups');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
@@ -604,19 +605,27 @@ export class UI {
     }
   }
 
-  /** Quick settings for everyone: language, sound, calm motion. Grown-up things live behind the gate. */
+  /** Quick settings for everyone: three icon-first cards. Grown-up things live behind the gate. */
   renderSettings(card, close) {
-    const localeButtons = LOCALES.map((locale) => `<button type="button" data-setting-locale="${locale.id}" data-fk="loc-${locale.id}" class="${getLocale() === locale.id ? 'active' : ''}" aria-pressed="${getLocale() === locale.id}">${locale.name}</button>`).join('');
-    card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-list">
-      <div class="setting-row"><span class="setting-label">${t('settings.language')}</span><div class="segmented">${localeButtons}</div></div>
-      <div class="setting-row"><span class="setting-label">${t('settings.sound')}</span><button id="sound-switch" class="switch" type="button" role="switch" aria-checked="${!this.store.muted}" aria-label="${t('settings.sound')}"></button></div>
-      <div class="setting-row"><span class="setting-label">${t('settings.motion')}</span><button id="motion-switch" class="switch" type="button" role="switch" aria-checked="${this.store.reducedMotion}" aria-label="${t('settings.motion')}"></button><p class="setting-help">${t('settings.motionHelp')}</p></div>
-      <div class="setting-row"><span class="setting-label">${t('settings.leftHand')}</span><button id="left-switch" class="switch" type="button" role="switch" aria-checked="${this.store.leftHanded}" aria-label="${t('settings.leftHand')}"></button><p class="setting-help">${t('settings.leftHandHelp')}</p></div>
-      <div class="setting-row"><button id="open-grownups" class="secondary-button grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button></div>
-      </div><div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
+    const loc = getLocale();
+    const localeButtons = LOCALES.map((locale) => `<button type="button" data-setting-locale="${locale.id}" data-fk="loc-${locale.id}" class="${loc === locale.id ? 'active' : ''}" aria-pressed="${loc === locale.id}">${locale.name}</button>`).join('');
+    const tile = (id, iconName, label, on) => `<button id="${id}" class="tile-switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon(iconName, 'tile-icon')}<span class="tile-label">${label}</span><span class="tile-state" aria-hidden="true">${t(on ? 'settings.on' : 'settings.off')}</span></button>`;
+    card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-cards">
+      <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row">
+        ${tile('sound-switch', this.store.muted ? 'mute' : 'sound', t('settings.sound'), !this.store.muted)}
+        ${tile('read-switch', 'book', t('grownups.readAloud'), this.store.readAloud)}
+      </div></section>
+      <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row">
+        ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion)}
+        ${tile('left-switch', 'hand', t('settings.leftHand'), this.store.leftHanded)}
+      </div></section>
+      <section class="set-card" aria-labelledby="sc-lang"><h3 id="sc-lang">${icon('globe', 'small')}${t('settings.language')}</h3><div class="segmented segmented--lang">${localeButtons}</div></section>
+      </div><button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
+      <div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelectorAll('[data-setting-locale]').forEach((button) => { button.onclick = () => this.callbacks.onLocale(button.dataset.settingLocale); });
     card.querySelector('#motion-switch').onclick = () => this.callbacks.onReducedMotion(!this.store.reducedMotion);
     card.querySelector('#sound-switch').onclick = () => this.callbacks.onToggleSound();
+    card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);
     card.querySelector('#left-switch').onclick = () => this.callbacks.onSetting('leftHanded', !this.store.leftHanded);
     card.querySelector('#open-grownups').onclick = () => this.openGate('grownups', { type: 'settings', data: {} });
     card.querySelector('#settings-done').onclick = () => this.closeModal();
@@ -692,7 +701,7 @@ export class UI {
         if (data.back?.type === 'result') this.goto('result', { ...data.back.data, rest: null });
         else this.closeModal();
       } else if (data.next === 'reset') this.goto('reset');
-      else this.goto('grownups');
+      else { this.cornerSection = 'time'; this.goto('grownups'); }
       return;
     }
     // Calm failure: a new question, no scolding, short cooldown after three misses.
@@ -711,36 +720,38 @@ export class UI {
     const aiButtons = [['auto', 'settings.auto'], ['relaxed', 'settings.relaxed'], ['tactician', 'settings.tactician']].map(([mode, key]) => `<button type="button" data-fk="ai-${mode}" data-ai-mode="${mode}" class="${this.store.aiMode === mode ? 'active' : ''}" aria-pressed="${this.store.aiMode === mode}">${t(key)}</button>`).join('');
     const qualityButtons = [['auto', 'settings.auto'], ['high', 'settings.high'], ['balanced', 'settings.balanced'], ['battery', 'settings.battery']].map(([mode, key]) => `<button type="button" data-fk="q-${mode}" data-quality-mode="${mode}" class="${this.store.qualityMode === mode ? 'active' : ''}" aria-pressed="${this.store.qualityMode === mode}">${t(key)}</button>`).join('');
     const stats = this.callbacks.getQualityStats();
+    const sw = (id, label, on, help = '') => `<div class="setting-row setting-row--switch"><div class="setting-text"><span class="setting-label">${label}</span>${help ? `<p class="setting-help">${help}</p>` : ''}</div><button id="${id}" class="switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}"></button></div>`;
+    const sections = [['time', 'clock', t('grownups.time')], ['game', 'spark', t('grownups.game')], ['saves', 'save', t('grownups.saves')], ['access', 'person', t('grownups.access')], ['about', 'info', t('grownups.secAbout')]];
+    if (!sections.some(([id]) => id === this.cornerSection)) this.cornerSection = 'time';
+    const cur = this.cornerSection;
+    const nav = sections.map(([id, ic, label]) => `<button type="button" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></button>`).join('');
+    const pane = (id, title, body) => `<section id="pane-${id}" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="gs-${id}"><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.title')}</h2><p>${t('grownups.intro')}</p>
-      <section class="corner-section" aria-labelledby="gs-time"><h3 id="gs-time">${t('grownups.time')}</h3>
-        <div class="setting-row"><span class="setting-label">${t('grownups.limit')}</span>${seg('limit', LIMIT_CHOICES, p.limitMin, (v) => (v ? t('grownups.minutes', { count: v }) : t('grownups.off')), 'limit')}<p class="setting-help">${t('grownups.limitHelp', { extra: EXTRA_MINUTES })} ${t('grownups.today', { count: minutesToday(this.store) })}</p></div>
-        <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>
-      </section>
-      <section class="corner-section" aria-labelledby="gs-game"><h3 id="gs-game">${t('grownups.game')}</h3>
-        <div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
+      <div class="corner-shell"><nav class="corner-nav" aria-label="${t('grownups.sections')}">${nav}</nav><div class="corner-panes">
+      ${pane('time', t('grownups.time'), `<div class="setting-row"><span class="setting-label">${t('grownups.limit')}</span>${seg('limit', LIMIT_CHOICES, p.limitMin, (v) => (v ? t('grownups.minutes', { count: v }) : t('grownups.off')), 'limit')}<p class="setting-help">${t('grownups.limitHelp', { extra: EXTRA_MINUTES })} ${t('grownups.today', { count: minutesToday(this.store) })}</p></div>
+        <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>`)}
+      ${pane('game', t('grownups.game'), `<div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
         <div class="setting-row"><span class="setting-label">${t('settings.quality')}</span><div class="segmented">${qualityButtons}</div><span class="performance-badge">${t('settings.performance', { quality: t(`quality.${stats.tier}`), fps: stats.fps })}</span></div>
-        <div class="setting-row"><span class="setting-label">${t('settings.sound')}</span><button id="sound-switch" class="switch" type="button" role="switch" aria-checked="${!this.store.muted}" aria-label="${t('settings.sound')}"></button></div>
-        <div class="setting-row"><span class="setting-label">${t('grownups.readAloud')}</span><button id="read-switch" class="switch" type="button" role="switch" aria-checked="${this.store.readAloud}" aria-label="${t('grownups.readAloud')}"></button><p class="setting-help">${t('grownups.readAloudHelp')}</p></div>
-        ${this.installHandler ? `<div class="setting-row"><span class="setting-label">PWA</span><button id="settings-install" class="secondary-button" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}
-      </section>
-      <section class="corner-section" aria-labelledby="gs-saves"><h3 id="gs-saves">${t('grownups.saves')}</h3>
-        <div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
+        ${this.installHandler ? `<div class="setting-row"><span class="setting-label">PWA</span><button id="settings-install" class="secondary-button compact" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}`)}
+      ${pane('saves', t('grownups.saves'), `<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.importTitle')}</span><textarea id="import-text" class="save-text" rows="3" aria-label="${t('grownups.importTitle')}" placeholder="${t('grownups.importHelp')}"></textarea><p id="import-message" class="setting-help" role="status"></p><button id="import-go" class="secondary-button compact" type="button">${t('grownups.importButton')}</button></div>
-        <div class="setting-row"><span class="setting-label">${t('grownups.reset')}</span><p class="setting-help">${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>
-      </section>
-      <section class="corner-section" aria-labelledby="gs-about"><h3 id="gs-about">${t('grownups.about')}</h3>
-        <div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
-        <div class="setting-row support-row"><span class="setting-label">${t('grownups.support')}</span><p class="setting-help">${t('grownups.supportHelp')}</p><a class="secondary-button compact support-link" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">☕ ${t('grownups.supportButton')}</a></div>
-      </section>
+        <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}
+      ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, t('settings.motionHelp'))}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
+      ${pane('about', t('grownups.secAbout'), `<div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
+        <div class="setting-row support-row"><span class="setting-label">${t('grownups.support')}</span><p class="setting-help">${t('grownups.supportHelp')}</p><a class="secondary-button compact support-link" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">☕ ${t('grownups.supportButton')}</a></div>`)}
+      </div></div>
       <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
     this.callbacks.onSave?.();
     card.querySelector('#export-text').value = exportSave();
+    card.querySelectorAll('[data-corner-tab]').forEach((button) => { button.onclick = () => { this.cornerSection = button.dataset.cornerTab; this.renderModal(false); }; });
     card.querySelectorAll('[data-limit]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('limitMin', Number(button.dataset.limit)); });
     card.querySelectorAll('[data-break]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('breakEvery', Number(button.dataset.break)); });
     card.querySelectorAll('[data-ai-mode]').forEach((button) => { button.onclick = () => this.callbacks.onAIMode(button.dataset.aiMode); });
     card.querySelectorAll('[data-quality-mode]').forEach((button) => { button.onclick = () => this.callbacks.onQualityMode(button.dataset.qualityMode); });
     card.querySelector('#sound-switch').onclick = () => this.callbacks.onToggleSound();
     card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);
+    card.querySelector('#motion-switch').onclick = () => this.callbacks.onReducedMotion(!this.store.reducedMotion);
+    card.querySelector('#left-switch').onclick = () => this.callbacks.onSetting('leftHanded', !this.store.leftHanded);
     const install = card.querySelector('#settings-install');
     if (install) install.onclick = () => this.installHandler?.();
     card.querySelector('#export-copy').onclick = async (event) => {
