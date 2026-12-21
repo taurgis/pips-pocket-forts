@@ -1875,6 +1875,10 @@ export class BoardScene {
         this.dragTargetRing.scale.setScalar(pulse);
       }
     }
+    if (this.mode === 'menu' && this.levelRoot) {
+      this.levelRoot.position.y = 0;
+      this.levelRoot.rotation.y = 0;
+    }
     this.fortBatch.setInteraction(interaction);
     this.fortBatch.sync(game.towers, dt, elapsed);
     this.pathBatch.sync(this.linkObjects, game.streams, this.positions, elapsed, this.reducedMotion);
@@ -1910,16 +1914,21 @@ export class BoardScene {
     const out = this._fortScreenOut || (this._fortScreenOut = { x: 0, y: 0, visible: false });
     const pos = this.positions.get(towerId);
     const camera = this.engine?.camera;
-    const canvas = this.engine?.renderer?.domElement;
-    if (!pos || !camera || !canvas) { out.visible = false; return out; }
+    const canvas = this.engine?.renderer?.domElement || this.engine?.canvas;
+    if (!pos || !camera || (!this.engine?.canvasRect && !canvas)) { out.visible = false; return out; }
     const v = this._fortScreenVec || (this._fortScreenVec = new THREE.Vector3());
     v.set(pos.x, pos.y ?? 0.2, pos.z).project(camera);
-    const rect = canvas.getBoundingClientRect();
+    const rect = this.engine.canvasRect || this.engine.updateCanvasRect?.() || canvas.getBoundingClientRect();
     out.x = rect.left + (v.x * 0.5 + 0.5) * rect.width;
     out.y = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
-    out.visible = v.z > -1 && v.z < 1 && out.x >= rect.left && out.x <= rect.right && out.y >= rect.top && out.y <= rect.bottom;
+    const right = rect.right ?? (rect.left + rect.width);
+    const bottom = rect.bottom ?? (rect.top + rect.height);
+    out.visible = v.z > -1 && v.z < 1 && out.x >= rect.left && out.x <= right && out.y >= rect.top && out.y <= bottom;
     return out;
   }
+
+  /** Small bounce on one fort (e.g. "not yours yet" feedback). */
+  pulseFort(towerId) { this.fortBatch?.pulse(towerId); }
 
   capture(towerId, owner, celebrate = false) {
     const position = this.positions.get(towerId);
@@ -2331,6 +2340,28 @@ export class BoardScene {
     this.camTween = null;
     this.rig.zoom *= factor;
     this.applyCamera();
+  }
+
+  refreshAfterContextRestore(sim = null, interaction = {}, view = null, elapsed = 0) {
+    const markTexture = (tex) => { if (tex?.isTexture) tex.needsUpdate = true; };
+    this.root.traverse((obj) => {
+      const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+      for (const mat of mats) {
+        for (const key of ['map', 'alphaMap', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'aoMap']) {
+          markTexture(mat[key]);
+        }
+        if (mat.uniforms) {
+          for (const uniform of Object.values(mat.uniforms)) markTexture(uniform?.value);
+        }
+      }
+    });
+    if (this.engine?.renderer?.shadowMap) this.engine.renderer.shadowMap.needsUpdate = true;
+    if (this.biome) {
+      this.engine.setEnvironment(this.biome.sky);
+      if (this.engine.scene.fog) this.engine.scene.fog.color.set(this.biome.fog);
+    }
+    this.applyCamera();
+    if (sim) this.update(0, elapsed, sim, interaction, view);
   }
 
   dispose() {

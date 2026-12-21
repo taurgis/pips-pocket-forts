@@ -161,6 +161,8 @@ test('musicGainFor: ratio-based duck/pause, mute on master, brightness/tension s
   assert.equal(visibilityAction({ hidden: true }), 'suspend');
   assert.equal(visibilityAction({ hidden: false, paused: false }), 'resume');
   assert.equal(visibilityAction({ hidden: false, paused: true }), 'none');
+  assert.equal(visibilityAction({ hidden: false, paused: false, muted: true }), 'none');
+  assert.equal(visibilityAction({ hidden: true, paused: false, muted: true }), 'suspend');
 });
 
 test('themeForMood: menu/celebrate fixed, battle follows the level theme', () => {
@@ -269,3 +271,251 @@ test('engine drives the real scheduler path with bounded nodes and voices (mock 
   assert.ok(ctx.created.byType.osc > 0 && ctx.created.byType.src > 0);
   assert.ok(stats.bar > 20);
 });
+
+// Controllable browser-like environment for AudioManager lifecycle tests (timers, visibility, AudioContext).
+function withMockBrowserAudio(fn) {
+  const saved = {
+    window: globalThis.window,
+    document: globalThis.document,
+  };
+  const intervals = new Map();
+  const timeouts = new Map();
+  const listeners = new Map();
+  let nextIntervalId = 1;
+  let nextTimeoutId = 1;
+  let contextsCreated = 0;
+  let lastContext = null;
+
+  const makeParam = () => ({
+    value: 0,
+    calls: [],
+    setValueAtTime(...a) { this.calls.push(['setValueAtTime', ...a]); },
+    linearRampToValueAtTime(...a) { this.calls.push(['linearRampToValueAtTime', ...a]); },
+    exponentialRampToValueAtTime(...a) { this.calls.push(['exponentialRampToValueAtTime', ...a]); },
+    setTargetAtTime(v, t, tc) { this.value = v; this.calls.push(['setTargetAtTime', v, t, tc]); },
+    cancelScheduledValues(...a) { this.calls.push(['cancelScheduledValues', ...a]); },
+  });
+
+  class MockAudioContext {
+    constructor() {
+      contextsCreated++;
+      this.state = 'running';
+      this.currentTime = 1;
+      this.sampleRate = 22050;
+      this.destination = {};
+      this.onstatechange = null;
+      this.suspendCalls = 0;
+      this.resumeCalls = 0;
+      this.closeCalls = 0;
+      lastContext = this;
+    }
+    createGain() { return { gain: makeParam(), connect() {}, disconnect() {} }; }
+    createBiquadFilter() { return { type: 'lowpass', frequency: makeParam(), Q: makeParam(), connect() {}, disconnect() {} }; }
+    createDynamicsCompressor() { return { threshold: makeParam(), knee: makeParam(), ratio: makeParam(), attack: makeParam(), release: makeParam(), connect() {}, disconnect() {} }; }
+    createConvolver() { return { buffer: null, connect() {}, disconnect() {} }; }
+    createBuffer(channels, length, sampleRate) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { numberOfChannels: channels, length, sampleRate, getChannelData: (c) => data[c] };
+    }
+    createOscillator() { return { type: 'sine', frequency: makeParam(), detune: makeParam(), connect() {}, start() {}, stop() {} }; }
+    createBufferSource() { return { buffer: null, connect() {}, start() {}, stop() {} }; }
+    suspend() {
+      this.suspendCalls++;
+      this.state = 'suspended';
+      return Promise.resolve();
+    }
+    resume() {
+      this.resumeCalls++;
+      this.state = 'running';
+      return Promise.resolve();
+    }
+    close() {
+      this.closeCalls++;
+      this.state = 'closed';
+      return Promise.resolve();
+    }
+  }
+
+  const doc = {
+    hidden: false,
+    addEventListener(type, handler) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(handler);
+    },
+    removeEventListener(type, handler) {
+      listeners.get(type)?.delete(handler);
+    },
+    setHidden(hidden) {
+      this.hidden = hidden;
+      for (const handler of listeners.get('visibilitychange') || []) handler();
+    },
+  };
+
+  globalThis.document = doc;
+  globalThis.window = {
+    location: { search: '' },
+    AudioContext: MockAudioContext,
+    setInterval(cb, ms) {
+      const id = nextIntervalId++;
+      intervals.set(id, { cb, ms });
+      return id;
+    },
+    clearInterval(id) { intervals.delete(id); },
+    setTimeout(cb, ms) {
+      const id = nextTimeoutId++;
+      timeouts.set(id, { cb, ms });
+      return id;
+    },
+    clearTimeout(id) { timeouts.delete(id); },
+  };
+
+  const env = {
+    doc,
+    intervals,
+    timeouts,
+    get contextsCreated() { return contextsCreated; },
+    get lastContext() { return lastContext; },
+    flushTimeouts() {
+      for (const [id, entry] of [...timeouts.entries()]) {
+        timeouts.delete(id);
+        entry.cb();
+      }
+    },
+  };
+
+  const restore = () => {
+    if (saved.window === undefined) delete globalThis.window;
+    else globalThis.window = saved.window;
+    if (saved.document === undefined) delete globalThis.document;
+    else globalThis.document = saved.document;
+  };
+
+  try {
+    const result = fn(env);
+    if (result && typeof result.then === 'function') return result.finally(restore);
+    restore();
+    return result;
+  } catch (error) {
+    restore();
+    throw error;
+  }
+}
+
+test('muted ensure() skips AudioContext and scheduler; force override creates context without scheduler', () => withMockBrowserAudio((env) => {
+  const audio = new AudioManager(true, { seed: 7 });
+  audio.ensure();
+  assert.equal(env.contextsCreated, 0, 'no AudioContext created while muted');
+  assert.equal(env.intervals.size, 0, 'no scheduler interval started while muted');
+  assert.equal(audio.getStats().state, 'locked');
+
+  // Debug recording override creates context without starting scheduler while muted.
+  audio.ensure({ force: true });
+  assert.equal(env.contextsCreated, 1);
+  assert.equal(env.intervals.size, 0, 'scheduler stays stopped while muted');
+  audio.destroy();
+}));
+
+test('mute-to-unmute-to-mute lifecycle ramps gain, clears timer immediately, and suspends after fade', () => withMockBrowserAudio((env) => {
+  const audio = new AudioManager(true, { seed: 7 });
+  audio.setMuted(false);
+  audio.ensure();
+  assert.equal(env.contextsCreated, 1);
+  assert.equal(env.lastContext.state, 'running');
+  assert.equal(env.intervals.size, 1);
+  const [[, timer]] = env.intervals.entries();
+  assert.equal(timer.ms, SCHEDULER_INTERVAL_MS);
+  assert.equal(audio.pipSay('Hello Pip!', 'cheer'), true);
+
+  audio.setMuted(true);
+  const rampCalls = audio.master.gain.calls.filter(([op]) => op === 'setTargetAtTime');
+  assert.ok(rampCalls.some(([, value, , tc]) => value === 0 && tc === 0.025), 'ramps master.gain to 0 with 25 ms fade');
+  assert.equal(env.intervals.size, 0, 'musicTimer cleared immediately on mute');
+  assert.equal(env.timeouts.size, 1, 'fade-out suspend timer scheduled');
+  assert.equal(env.lastContext.state, 'running', 'waits for fade before suspending');
+
+  env.flushTimeouts();
+  assert.equal(env.lastContext.state, 'suspended', 'suspends AudioContext after fade window');
+  assert.equal(env.lastContext.suspendCalls, 1);
+  assert.equal(env.intervals.size, 0);
+  audio.destroy();
+}));
+
+test('rapid mute-then-unmute cancels pending suspend timer and restarts scheduler cleanly', () => withMockBrowserAudio((env) => {
+  const audio = new AudioManager(false, { seed: 7 });
+  audio.ensure();
+  assert.equal(env.intervals.size, 1);
+
+  audio.setMuted(true);
+  assert.equal(env.intervals.size, 0);
+  assert.equal(env.timeouts.size, 1);
+
+  // Unmute before the fade-out suspend timeout fires.
+  env.lastContext.currentTime = 5;
+  audio.setMuted(false);
+  assert.equal(env.timeouts.size, 0, 'pending suspend timeout cancelled');
+  assert.equal(env.intervals.size, 1, 'scheduler restarted');
+  assert.ok(audio.sequencer.nextTime > 5, 'sequencer resynchronized');
+
+  // Flushing any remaining timeouts must not suspend the running context.
+  env.flushTimeouts();
+  assert.equal(env.lastContext.state, 'running');
+  assert.equal(env.lastContext.suspendCalls, 0);
+  audio.destroy();
+}));
+
+test('visibility transitions, setPaused(false), onstatechange, and destroy enforce mute and hidden guards', async () => withMockBrowserAudio(async (env) => {
+  const audio = new AudioManager(false, { seed: 7 });
+  audio.ensure();
+  assert.equal(env.intervals.size, 1);
+
+  // Hide tab: stops scheduler and suspends immediately.
+  env.doc.setHidden(true);
+  assert.equal(env.intervals.size, 0);
+  assert.equal(env.lastContext.state, 'suspended');
+
+  // setPaused(false) while hidden must not resume or start scheduler.
+  audio.setPaused(true);
+  audio.setPaused(false);
+  await Promise.resolve();
+  assert.equal(env.lastContext.state, 'suspended');
+  assert.equal(env.intervals.size, 0);
+
+  // Mute while hidden, then return to tab: must stay suspended with 0 intervals.
+  audio.setMuted(true);
+  env.doc.setHidden(false);
+  await Promise.resolve();
+  assert.equal(env.lastContext.state, 'suspended');
+  assert.equal(env.intervals.size, 0);
+
+  // setPaused(false) and onstatechange while muted must not resume or restart scheduler.
+  audio.setPaused(false);
+  await Promise.resolve();
+  assert.equal(env.lastContext.state, 'suspended');
+  assert.equal(env.intervals.size, 0);
+
+  env.lastContext.state = 'running';
+  env.lastContext.onstatechange();
+  assert.equal(env.intervals.size, 0, 'onstatechange does not restart scheduler while muted');
+  env.lastContext.state = 'suspended';
+
+  // Unmute while visible resumes context and restarts scheduler; hide + show unmuted also resumes.
+  audio.setMuted(false);
+  await Promise.resolve();
+  assert.equal(env.lastContext.state, 'running');
+  assert.equal(env.intervals.size, 1);
+
+  env.doc.setHidden(true);
+  assert.equal(env.intervals.size, 0);
+  assert.equal(env.lastContext.state, 'suspended');
+  env.doc.setHidden(false);
+  await Promise.resolve();
+  assert.equal(env.lastContext.state, 'running');
+  assert.equal(env.intervals.size, 1);
+
+  // destroy() clears both musicTimer and any pending mute-suspend timer.
+  audio.setMuted(true);
+  assert.equal(env.timeouts.size, 1);
+  audio.destroy();
+  assert.equal(env.intervals.size, 0);
+  assert.equal(env.timeouts.size, 0);
+}));

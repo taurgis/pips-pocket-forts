@@ -28,7 +28,7 @@ const KEY_ZOOM_FACTOR = 1.18;
  * Fort gestures always win over camera gestures so streams never move the camera.
  */
 export class GameInput {
-  constructor({ canvas, engine, board, getGame, onAction, onInvalid, onSelection, onPause, interceptAttempt }) {
+  constructor({ canvas, engine, board, getGame, onAction, onInvalid, onSelection, onPause, interceptAttempt, onNotYours }) {
     this.canvas = canvas;
     this.engine = engine;
     this.board = board;
@@ -37,6 +37,8 @@ export class GameInput {
     this.onInvalid = onInvalid || (() => {});
     this.onSelection = onSelection || (() => {});
     this.onPause = onPause || (() => {});
+    // A drag that starts on a fort that is not blue (yet): friendly hint, never a pan.
+    this.onNotYours = onNotYours || (() => {});
     // Optional: lets "think time" queue a move instead of opening the stream now.
     this.interceptAttempt = interceptAttempt || (() => null);
     this.enabled = false;
@@ -83,7 +85,7 @@ export class GameInput {
   }
 
   setRay(event) {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this.engine?.canvasRect || this.engine?.updateCanvasRect?.() || this.canvas.getBoundingClientRect();
     this.pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.engine.camera);
   }
@@ -170,7 +172,7 @@ export class GameInput {
       // Near miss with a finger: a selected fort's valid target first (tap-tap),
       // then one of your own forts to drag from; anything else stays a pan.
       const target = this.selectedId ? this.nearFort(event, (t) => t.id !== this.selectedId && this.validIds.includes(t.id)) : null;
-      id = target || this.nearFort(event, (t) => t.owner === 'player') || id;
+      id = target || this.nearFort(event, (t) => t.owner === 'player') || id || this.nearFort(event, () => true);
     }
     if (this.selectedId && id && id !== this.selectedId) {
       const source = towerById(game, this.selectedId);
@@ -191,8 +193,14 @@ export class GameInput {
       this.board.setDrag(true, id, this.board.groundPoint(this.raycaster, this.ground));
       this.emitSelection();
       event.preventDefault();
+    } else if (tower) {
+      // A fort that is not yours (yet). Players often press it a moment too early,
+      // while it is still being captured: the map must not slide away. A drag
+      // gets a friendly "not yours yet" hint instead; a tap simply deselects.
+      this.gesture = { type: 'hold', id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
+      this.capture(event.pointerId);
     } else {
-      // Empty ground or non-player fort: a press candidate that pans on drag and deselects on tap.
+      // Empty ground: a press candidate that pans on drag and deselects on tap.
       // No preventDefault here so clicking the canvas still focuses it (keyboard controls).
       this.gesture = { type: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, slop: touch ? TOUCH_PAN_THRESHOLD : PAN_THRESHOLD };
       this.capture(event.pointerId);
@@ -292,6 +300,11 @@ export class GameInput {
         event.preventDefault();
         return;
       }
+      if (gesture.type === 'hold') {
+        if (fromStart > DRAG_THRESHOLD) gesture.moved = true;
+        event.preventDefault();
+        return;
+      }
       if (gesture.type === 'pan') {
         if (!gesture.moved) {
           if (fromStart > (gesture.slop || PAN_THRESHOLD)) {
@@ -323,8 +336,12 @@ export class GameInput {
       }
     }
     if (event.pointerType === 'mouse' && !gesture) {
+      if (!this.selectedId) {
+        if (this.canvas.style.cursor !== 'grab') this.canvas.style.cursor = 'grab';
+        return;
+      }
       const id = this.hit(event);
-      const isValidTarget = Boolean(this.selectedId && id && id !== this.selectedId && this.validIds.includes(id));
+      const isValidTarget = Boolean(id && id !== this.selectedId && this.validIds.includes(id));
       const cursor = isValidTarget ? 'pointer' : 'grab';
       if (this.canvas.style.cursor !== cursor) this.canvas.style.cursor = cursor;
     }
@@ -354,6 +371,9 @@ export class GameInput {
       if (id && id !== gesture.from) this.attempt(gesture.from, id);
       else if (gesture.moved) this.clearSelection();
       else this.emitSelection(); // A simple tap keeps the source selected for tap-tap.
+    } else if (gesture.type === 'hold' && this.enabled) {
+      this.clearSelection();
+      if (gesture.moved && this.playing()) this.onNotYours(gesture.id);
     } else if (gesture.type === 'pan' && !gesture.moved && this.enabled) {
       this.clearSelection(); // A tap on empty ground deselects.
     }

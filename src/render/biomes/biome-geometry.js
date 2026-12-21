@@ -141,6 +141,19 @@ export function dressingClear(island, x, z, clear = DRESSING_CLEAR) {
   return true;
 }
 
+/** Pull (x, z) inward toward island.center if it lies outside the coast. */
+function ensureOnIsland(island, x, z) {
+  if (!island || island.contains(x, z)) return { x, z };
+  const { x: cx, z: cz } = island.center;
+  for (let i = 1; i <= 20; i++) {
+    const t = i / 20;
+    const px = x + (cx - x) * t;
+    const pz = z + (cz - z) * t;
+    if (island.contains(px, pz)) return { x: px, z: pz };
+  }
+  return { x: cx, z: cz };
+}
+
 /**
  * First lateral offset (from `candidates`) at which a landmark side piece of footprint
  * radius `r` at (x0 + dx·off, z0 + dz·off) stays on land and off the play corridor;
@@ -282,21 +295,37 @@ export function createTerrain(style, ctx) {
     if (sideMap) p.map = sideMap;
     return new THREE.MeshStandardMaterial(p);
   };
+  const addFallbackSlab = ({
+    shape,
+    height,
+    bevel,
+    baseColor,
+    materialExtra,
+    castShadow = true,
+    tops,
+  }) => {
+    const base = new THREE.Mesh(
+      extrudedSlab(shape, height, bevel),
+      sideMatParams(baseColor, materialExtra),
+    );
+    base.position.y = -0.12;
+    base.castShadow = castShadow;
+    base.receiveShadow = true;
+    group.add(base, ...tops);
+  };
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
   if (style === 'forest') {
     // Rootstack Reach floor: soil base, moss top, chunky root-flare skirt on the rim.
     if (!island) {
-      const base = new THREE.Mesh(
-        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.5),
-        sideMatParams(terrain.base || biome.earth),
-      );
-      base.position.y = -0.12;
-      base.castShadow = true;
-      base.receiveShadow = true;
-      group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      addFallbackSlab({
+        shape: roundedRectShape(width, depth, 1.75),
+        height: 1.5,
+        baseColor: terrain.base || biome.earth,
+        castShadow: true,
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+      });
     }
     const flare = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.3, 1.0, 6),
@@ -323,8 +352,9 @@ export function createTerrain(style, ctx) {
       [new THREE.BoxGeometry(1.9, 0.12, 0.58).translate(0, 1.78, 0), '#58895c'],
     ];
     const arch = coloredMesh(archParts, { flatShading: true });
-    const archSpot = island ? island.anchor('back', 1.3) : { x: 0, z: -depth / 2 + 0.55 };
-    arch.position.set(archSpot.x, 0.12, archSpot.z);
+    const rawArchSpot = island ? island.anchor('back', 1.3) : { x: 0, z: -depth / 2 + 0.55 };
+    const archSpot = ensureOnIsland(island, rawArchSpot.x, rawArchSpot.z);
+    arch.position.set(archSpot.x, island ? island.heightAt(archSpot.x, archSpot.z) - 0.01 : 0.12, archSpot.z);
     arch.castShadow = true;
     group.add(arch);
     return group;
@@ -389,9 +419,10 @@ export function createTerrain(style, ctx) {
       [new THREE.CylinderGeometry(0.11, 0.19, 1.5, 4).rotateY(Math.PI / 4).translate(1.3, 0.75, -0.05), '#e8cb8e'],
       [new THREE.ConeGeometry(0.14, 0.28, 4).rotateY(Math.PI / 4).translate(1.3, 1.62, -0.05), '#ffd35c'],
     ], { flatShading: true });
-    const antSpot = island ? fitLandmark(island, 'back', 1.8, 2.45) : { x: 0, z: -depth / 2 + 0.7, scale: 1 };
-    antiquity.position.set(antSpot.x, 0.12, antSpot.z);
-    antiquity.scale.setScalar(antSpot.scale);
+    const rawAntSpot = island ? fitLandmark(island, 'back', 1.8, 2.45) : { x: 0, z: -depth / 2 + 0.7, scale: 1 };
+    const antPos = ensureOnIsland(island, rawAntSpot.x, rawAntSpot.z);
+    antiquity.position.set(antPos.x, island ? island.heightAt(antPos.x, antPos.z) - 0.01 : 0.12, antPos.z);
+    antiquity.scale.setScalar(rawAntSpot.scale);
     antiquity.castShadow = true;
     group.add(antiquity);
     return group;
@@ -477,7 +508,9 @@ export function createTerrain(style, ctx) {
       // Audit 2026-12: a fixed ±2.6 offset could plant a pylon on a fort (levels 174/198).
       const off = clearOffset(island, pylonSpot.x, pylonSpot.z, side, 0, [2.6, 3.2, 2.0, 1.5], 0.3);
       if (off === null) { pylon.geometry.dispose(); pylon.material.dispose(); continue; }
-      pylon.position.set(island ? pylonSpot.x + side * off : side * (width / 2 - 0.55), 0.12, pylonSpot.z);
+      const rawPylonX = island ? pylonSpot.x + side * off : side * (width / 2 - 0.55);
+      const pylonPos = ensureOnIsland(island, rawPylonX, pylonSpot.z);
+      pylon.position.set(pylonPos.x, island ? island.heightAt(pylonPos.x, pylonPos.z) - 0.01 : 0.12, pylonPos.z);
       pylon.castShadow = true;
       group.add(pylon);
     }
@@ -487,23 +520,24 @@ export function createTerrain(style, ctx) {
   if (style === 'volcano') {
     // Basalt Kettle: flat front terrace + broad rounded cinder cone with bowl crater at back.
     if (!island) {
-      const base = new THREE.Mesh(
-        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.4, 0.2),
-        sideMatParams(terrain.base || biome.earth, { flatShading: true }),
-      );
-      base.position.y = -0.12;
-      base.castShadow = true;
-      base.receiveShadow = true;
-      group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      addFallbackSlab({
+        shape: roundedRectShape(width, depth, 1.75),
+        height: 1.4,
+        bevel: 0.2,
+        baseColor: terrain.base || biome.earth,
+        materialExtra: { flatShading: true },
+        castShadow: true,
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+      });
     }
-    const volcanoSpot = island ? island.anchor('back', 1.6) : { x: 0, z: -depth / 2 + 1.1 };
+    const rawVolcanoSpot = island ? island.anchor('back', 1.6) : { x: 0, z: -depth / 2 + 1.1 };
+    const volcanoSpot = ensureOnIsland(island, rawVolcanoSpot.x, rawVolcanoSpot.z);
     const cone = coloredMesh([
       [new THREE.CylinderGeometry(0.55, 1.9, 2.0, 14).translate(0, 1.0, 0), '#4a2c2a'],
       [new THREE.CylinderGeometry(0.42, 0.58, 0.35, 14).translate(0, 2.05, 0), '#2e1a1f'], // crater bowl rim
       [new THREE.CylinderGeometry(0.3, 0.3, 0.1, 14).translate(0, 1.92, 0), '#ff6f61'], // matte lava in the bowl
     ], { flatShading: true });
-    cone.position.set(volcanoSpot.x, 0.1, volcanoSpot.z);
+    cone.position.set(volcanoSpot.x, island ? island.heightAt(volcanoSpot.x, volcanoSpot.z) - 0.01 : 0.1, volcanoSpot.z);
     if (island) {
       for (const s of [1, 0.85, 0.72, 0.6]) {
         let ok = true;
@@ -527,15 +561,16 @@ export function createTerrain(style, ctx) {
       const off = clearOffset(island, volcanoSpot.x, pillarZ, side, 0, [2.45, 2.9, 2.1], 0.55);
       if (off === null) continue;
       const px = side * off;
+      const py = island ? island.heightAt(volcanoSpot.x + px, pillarZ) - 0.01 : 0.12;
       pillarParts.push(
-        [new THREE.BoxGeometry(0.58, 1.3, 0.58).translate(px, 0.65, 0), '#352229'],
-        [new THREE.BoxGeometry(0.72, 0.22, 0.72).translate(px, 1.38, 0), '#4a2c2a'],
-        [new THREE.BoxGeometry(0.32, 0.14, 0.32).translate(px, 1.56, 0), '#ff6f61'],
+        [new THREE.BoxGeometry(0.58, 1.3, 0.58).translate(px, py + 0.65, 0), '#352229'],
+        [new THREE.BoxGeometry(0.72, 0.22, 0.72).translate(px, py + 1.38, 0), '#4a2c2a'],
+        [new THREE.BoxGeometry(0.32, 0.14, 0.32).translate(px, py + 1.56, 0), '#ff6f61'],
       );
     }
     if (pillarParts.length) {
       const pillars = coloredMesh(pillarParts, { flatShading: true });
-      pillars.position.set(volcanoSpot.x, 0.12, pillarZ);
+      pillars.position.set(volcanoSpot.x, 0, pillarZ);
       pillars.castShadow = true;
       group.add(pillars);
     }
@@ -546,16 +581,13 @@ export function createTerrain(style, ctx) {
     // Firefly Constellation: crescent-moon island (concave front bite) + two low
     // meadow terraces on the rim sides. Play rectangle stays fully covered.
     if (island) return group; // the procedural coast already carries the crescent cove + islets
-    const shape = crescentShape(width, depth, 1.75, 0.95);
-    const base = new THREE.Mesh(
-      extrudedSlab(shape, 1.4),
-      sideMatParams(terrain.base || biome.earth),
-    );
-    base.position.y = -0.12;
-    base.castShadow = true;
-    base.receiveShadow = true;
-    group.add(base);
-    group.add(flatTopShape(crescentShape(width - 0.34, depth - 0.34, 1.62, 0.9), 0.13, terrain.top || biome.grass, 1, topMap));
+    addFallbackSlab({
+      shape: crescentShape(width, depth, 1.75, 0.95),
+      height: 1.4,
+      baseColor: terrain.base || biome.earth,
+      castShadow: true,
+      tops: [flatTopShape(crescentShape(width - 0.34, depth - 0.34, 1.62, 0.9), 0.13, terrain.top || biome.grass, 1, topMap)],
+    });
     const terraces = coloredMesh([
       [new THREE.CylinderGeometry(1.5, 1.7, 0.25, 14).translate(-width / 2 - 0.4, 0.02, depth * 0.1), '#55708c'],
       [new THREE.CylinderGeometry(1.3, 1.5, 0.22, 14).translate(width / 2 + 0.4, 0.0, -depth * 0.1), '#4a5f7a'],
@@ -569,31 +601,30 @@ export function createTerrain(style, ctx) {
     // Crescent Tide: crescent sand base with a central green play disc; the exposed
     // sand ring around the disc reads as the beach rim.
     if (island) return group; // sand ring, bay and islets come from the procedural coast
-    const shape = crescentShape(width, depth, 1.75, 1.0);
-    const base = new THREE.Mesh(
-      extrudedSlab(shape, 1.3),
-      sideMatParams(terrain.base || '#f0d9a8'),
-    );
-    base.position.y = -0.12;
-    base.castShadow = true;
-    base.receiveShadow = true;
-    group.add(base);
-    group.add(flatTopShape(crescentShape(width - 0.2, depth - 0.2, 1.7, 0.95), 0.135, '#f0d9a8', 1, topMap));
-    group.add(flatTop(worldWidth + 0.5, worldDepth + 0.5, 1.5, 0.14, terrain.top || '#7fc8a0', 1, topMap));
+    addFallbackSlab({
+      shape: crescentShape(width, depth, 1.75, 1.0),
+      height: 1.3,
+      baseColor: terrain.base || '#f0d9a8',
+      castShadow: true,
+      tops: [
+        flatTopShape(crescentShape(width - 0.2, depth - 0.2, 1.7, 0.95), 0.135, '#f0d9a8', 1, topMap),
+        flatTop(worldWidth + 0.5, worldDepth + 0.5, 1.5, 0.14, terrain.top || '#7fc8a0', 1, topMap),
+      ],
+    });
     return group;
   }
 
   if (style === 'geode') {
     // Echo Geode: open bowl — raised rocky rim wall ringing the flat play disc.
     if (!island) {
-      const base = new THREE.Mesh(
-        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.4),
-        sideMatParams(terrain.base || biome.earth, { flatShading: true }),
-      );
-      base.position.y = -0.12;
-      base.receiveShadow = true;
-      group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      addFallbackSlab({
+        shape: roundedRectShape(width, depth, 1.75),
+        height: 1.4,
+        baseColor: terrain.base || biome.earth,
+        materialExtra: { flatShading: true },
+        castShadow: false,
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+      });
     }
     const rim = new THREE.InstancedMesh(
       new THREE.DodecahedronGeometry(0.5, 0),
