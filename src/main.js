@@ -115,9 +115,26 @@ let demoSwitch = null;
 const DEMO_BOT = { profile: 'aggressive', thinkEvery: 0.6 };
 const DEMO_DIFFICULTY = { cadenceScale: 1, noise: 0.3, coordination: 0.45, prediction: 0.45 };
 
-function createDemo() {
+let demoCount = 0;
+
+/**
+ * The first demo uses the authored islands only (no procedural generation on
+ * the boot path). Later demos, during a scene fade, may pick any chapter, so
+ * the menu shows bridges, tunnels and balloon forts again (a few ms each).
+ */
+function pickDemoLevel() {
+  if (demoCount++ > 0) {
+    for (let tries = 0; tries < 6; tries++) {
+      const level = getLevel(21 + Math.floor(Math.random() * (LEVEL_COUNT - 20)));
+      if (level && level.towers.length >= 7) return level;
+    }
+  }
   const pool = DEMO_POOL.length ? DEMO_POOL : ORIGINAL_LEVELS;
-  const level = pool[Math.floor(Math.random() * pool.length)];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function createDemo() {
+  const level = pickDemoLevel();
   const demoGame = createGame(level);
   demoGame.demoAI = createAdaptiveAI({ seed: Math.floor(Math.random() * 1e9) });
   demoGame.demoBotTimer = DEMO_BOT.thinkEvery; // first move right away
