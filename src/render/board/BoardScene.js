@@ -1991,7 +1991,7 @@ export class BoardScene {
       this.levelRoot.rotation.y = 0;
     }
     this.fortBatch.setInteraction(interaction);
-    this.fortBatch.sync(game.towers, dt, elapsed);
+    this.fortBatch.sync(game.towers, dt, elapsed, game.rules);
     this.pathBatch.sync(this.linkObjects, game.streams, this.positions, elapsed, this.reducedMotion);
     this.cadetBatch.sync(game.groups, this.positions, elapsed, view);
     this.balloonFlights?.sync(game.groups, this.positions, elapsed, view, game.streams);

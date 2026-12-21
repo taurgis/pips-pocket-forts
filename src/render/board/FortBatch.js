@@ -11,6 +11,8 @@ import {
   ANIMAL_VARIANTS,
   createHabitatGeometries,
   createHabitatMaterials,
+  createHabitatUpgradeGeometries,
+  createUpgradeSharedGeometries,
   resolveVariantIndex,
   variantIndexFor,
 } from '../animals/animal-variants.js';
@@ -141,6 +143,18 @@ function makeGlowMaterial() {
  * options.viewportProvider, setCameraProvider(), setViewportProvider(), and
  * the existing static setViewport(width, height) resize hook.
  */
+const DOWNGRADE_DELAY = 1;
+const approach = (value, target, step) => (value < target ? Math.min(target, value + step) : Math.max(target, value - step));
+
+/** Upgrade-kit scale for an animation value 0..1: soft overshoot on the way in. */
+function growScale(t, reduced) {
+  if (t <= 0) return 0;
+  if (reduced || t >= 1) return 1;
+  const c = 1.6; // easeOutBack, peak ~1.06
+  const u = t - 1;
+  return 1 + (c + 1) * u * u * u + c * u * u;
+}
+
 export class FortBatch {
   constructor(parent, maxForts = 16, options = {}) {
     // labels: 'atlas' (default — LabelBatch, 1 draw call for all labels) or
@@ -226,8 +240,22 @@ export class FortBatch {
       const structureMesh = this.instance(structure, this.materials.habitatStructure, maxForts, false, false);
       const accentMesh = this.instance(accent, this.materials.habitatAccent, maxForts, false, true);
       structureMesh.visible = accentMesh.visible = false;
-      return { id: variant.id, structure: structureMesh, accent: accentMesh, hull: null, topY: structure.boundingBox.max.y };
+      // Upgrade kits (docs/research/fort-upgrade-looks.md): tier 2 adds kit2,
+      // tier 3 adds kit3 on top of it. Vertex-colored, matte, same material as
+      // the structure; slots mirror habitatIndex; hidden while no fort shows them.
+      const kits = createHabitatUpgradeGeometries(variant.id);
+      const kit2 = this.instance(kits.tier2, this.materials.habitatStructure, maxForts, false, false);
+      const kit3 = this.instance(kits.tier3, this.materials.habitatStructure, maxForts, false, false);
+      kit2.visible = kit3.visible = false;
+      return { id: variant.id, structure: structureMesh, accent: accentMesh, kit2, kit3, hull: null, topY: structure.boundingBox.max.y };
     });
+    // Shared tier grammar for every hut: a gold trim band on the platform from
+    // tier 2, a gold star finial on the flag pole at tier 3 (one draw call each,
+    // only while some fort shows it). Owner colour stays on ring + flag.
+    const shared = createUpgradeSharedGeometries();
+    this.trim = this.instance(shared.trim, this.materials.habitatStructure, maxForts, false, false);
+    this.star = this.instance(shared.star, this.materials.habitatStructure, maxForts, false, false);
+    this.trim.visible = this.star.visible = false;
     this.labels = new Group();
     this.group.add(this.labels);
     this.labelBatch = this.labelMode === 'atlas' ? this._createLabelBatch() : null;
@@ -309,10 +337,11 @@ export class FortBatch {
         sprite.renderOrder = 20;
         this.labels.add(sprite);
       }
-      return { id: tower.id, owner: tower.owner, troops: -1, pulse: 0, phase: index * 1.73, position: positions.get(tower.id), sprite, data, variantIndex: 0, habitatIndex: 0 };
+      return { id: tower.id, owner: tower.owner, troops: -1, pulse: 0, phase: index * 1.73, position: positions.get(tower.id), sprite, data, variantIndex: 0, habitatIndex: 0, tier: 1, kit2: 0, kit3: 0 };
     });
     for (const mesh of this.meshes) mesh.count = this.states.length;
     if (this.glow) this.glow.count = this.states.length;
+    this.trim.count = this.star.count = this.states.length;
     this.assignHabitats();
   }
 
@@ -423,26 +452,53 @@ export class FortBatch {
     this.habitats.forEach((habitat, index) => {
       habitat.structure.count = slots[index];
       habitat.accent.count = slots[index];
+      habitat.kit2.count = slots[index];
+      habitat.kit3.count = slots[index];
       habitat.structure.visible = slots[index] > 0;
       habitat.accent.visible = slots[index] > 0;
     });
   }
 
-  sync(towers, dt, elapsed) {
+  sync(towers, dt, elapsed, rules = null) {
     const labelEntries = [];
     const anchorWork = this._anchorWork;
     anchorWork.count = 0;
     const updateGlow = Boolean(this.glow && this.glow.visible);
+    let kitsShown2 = false;
+    let kitsShown3 = false;
     for (let i = 0; i < this.states.length; i++) {
       const state = this.states[i];
       const tower = towers[i];
       if (!tower || !state.position) continue;
-      if (state.owner !== tower.owner || state.troops !== tower.troops) {
+      const captured = state.owner !== tower.owner;
+      if (captured || state.troops !== tower.troops) {
         state.owner = tower.owner;
         state.troops = tower.troops;
         if (this.labelMode === 'sprites' && state.data) updateTroopLabel(state.data, tower.troops, tower.owner);
       }
       state.pulse = Math.max(0, state.pulse - dt * 1.8);
+      // Upgrade kits grow in (with a small overshoot) and shrink out gently on a
+      // downgrade; reduced motion snaps. Show only a strength that is real: neutrals never, enemies only when their
+      // tier bonus applies (rules.enemyTiers). Going up is instant; going down
+      // waits DOWNGRADE_DELAY so a fort streaming troops around 12/28 never
+      // flickers between looks (docs/research/fort-upgrade-looks.md).
+      const owned = tower.owner === 'player' || (tower.owner !== 'neutral' && rules?.enemyTiers === true);
+      const simTier = owned ? (tower.tier || 1) : 1;
+      if (simTier >= state.tier) {
+        state.tier = simTier;
+        state.downTimer = 0;
+      } else if (captured) {
+        state.tier = simTier; // captured: the new owner starts from its own look
+        state.downTimer = 0;
+      } else {
+        state.downTimer = (state.downTimer || 0) + dt;
+        if (state.downTimer >= DOWNGRADE_DELAY) { state.tier = simTier; state.downTimer = 0; }
+      }
+      const kitStep = this.reducedMotion ? 1 : dt * 3.2;
+      state.kit2 = approach(state.kit2, state.tier >= 2 ? 1 : 0, kitStep);
+      state.kit3 = approach(state.kit3, state.tier >= 3 ? 1 : 0, kitStep);
+      if (state.kit2 > 0) kitsShown2 = true;
+      if (state.kit3 > 0) kitsShown3 = true;
       const info = ownerInfo(tower.owner);
       const spring = state.pulse > 0 && !this.reducedMotion ? 1 + Math.sin((1 - state.pulse) * Math.PI * 4) * state.pulse * 0.16 : 1;
       const x = state.position.x;
@@ -466,6 +522,13 @@ export class FortBatch {
       // stays inside the cadet clearance circle — see class docstring).
       this.matrix(habitat.structure, state.habitatIndex, x, PLATFORM_Y, z, spring, spring, spring, 0);
       this.matrix(habitat.accent, state.habitatIndex, x, PLATFORM_Y, z, spring, spring, spring, 0, info.color);
+      const k2 = growScale(state.kit2, this.reducedMotion);
+      const k3 = growScale(state.kit3, this.reducedMotion);
+      // Kits scale about the fort centre (x/z) and grow up from the platform;
+      // a zero scale hides the instance without a draw call per fort.
+      this.matrix(habitat.kit2, state.habitatIndex, x, PLATFORM_Y, z, spring * k2, spring * k2, spring * k2, 0);
+      this.matrix(habitat.kit3, state.habitatIndex, x, PLATFORM_Y, z, spring * k3, spring * k3, spring * k3, 0);
+      this.matrix(this.trim, i, x, 0, z, k2 > 0 ? 1 : 0, k2, k2 > 0 ? 1 : 0, 0);
       // Flag pole + flag ride the building top; the atlas world anchor starts above them.
       this.matrix(this.pole, i, x, worldTop - 0.05, z, 1, 1, 1, 0);
       // Keep the flag transform and owner tint static between intentional
@@ -473,6 +536,7 @@ export class FortBatch {
       // pixels (direct occlusion, not a shadow-map effect). The capture spring
       // still moves pole/flag through worldTop; selection keeps its own tint pulse.
       this.matrix(this.flag, i, x, worldTop + 0.37, z, 1, 1, 1, FLAG_YAW, info.color);
+      this.matrix(this.star, i, x, worldTop - 0.05 + 0.72, z, k3, k3, k3, 0);
       if (this.labelMode === 'sprites' && state.sprite) {
         state.sprite.position.set(x, worldTop + 1.1, z);
       } else if (this.labelBatch) {
@@ -525,8 +589,16 @@ export class FortBatch {
       this.glow.instanceMatrix.needsUpdate = true;
       if (this.glow.instanceColor) this.glow.instanceColor.needsUpdate = true;
     }
+    this.trim.visible = kitsShown2;
+    this.star.visible = kitsShown3;
+    if (kitsShown2) this.trim.instanceMatrix.needsUpdate = true;
+    if (kitsShown3) this.star.instanceMatrix.needsUpdate = true;
     for (const habitat of this.habitats) {
       if (habitat.structure.count === 0) continue;
+      habitat.kit2.visible = kitsShown2;
+      habitat.kit3.visible = kitsShown3;
+      if (kitsShown2) habitat.kit2.instanceMatrix.needsUpdate = true;
+      if (kitsShown3) habitat.kit3.instanceMatrix.needsUpdate = true;
       habitat.structure.instanceMatrix.needsUpdate = true;
       habitat.accent.instanceMatrix.needsUpdate = true;
       if (habitat.accent.instanceColor) habitat.accent.instanceColor.needsUpdate = true;
@@ -860,6 +932,8 @@ export class FortBatch {
       if (habitat.structure.receiveShadow !== habitatShadows) habitatShadowChanged = true;
       habitat.structure.castShadow = habitatShadows;
       habitat.structure.receiveShadow = habitatShadows;
+      habitat.kit2.castShadow = habitat.kit3.castShadow = habitatShadows;
+      habitat.kit2.receiveShadow = habitat.kit3.receiveShadow = habitatShadows;
       habitat.structure.visible = habitat.structure.count > 0;
       habitat.accent.visible = habitat.accent.count > 0;
     }
@@ -892,10 +966,18 @@ export class FortBatch {
           this.group.add(habitat.hull);
         }
         habitat.hull.visible = true;
+        // Upgrade kits share the ink line so they read as part of the hut;
+        // the hull draws nothing while its kit is hidden.
+        if (!habitat.kitHulls) {
+          habitat.kitHulls = [habitat.kit2, habitat.kit3].map((kit) => createOutlineHull(kit, this.materials.outline));
+          for (const hull of habitat.kitHulls) this.group.add(hull);
+        }
+        for (const hull of habitat.kitHulls) hull.visible = true;
       }
     } else {
       for (const habitat of this.habitats) {
         if (habitat.hull) habitat.hull.visible = false;
+        if (habitat.kitHulls) for (const hull of habitat.kitHulls) hull.visible = false;
       }
     }
   }
