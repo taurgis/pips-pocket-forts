@@ -606,6 +606,7 @@ export class BoardScene {
     this.rockData = null;
     this.groundCoverMesh = null;
     this.groundCoverData = null;
+    this.accentMesh = null;
     this.silhouetteMesh = null;
     this.silhouetteData = null;
     this.cloudMesh = null;
@@ -617,6 +618,7 @@ export class BoardScene {
     this.propAnchor = null;
     this.balloon = null;
     this.balloonBase = null;
+    this.skyDome = null;
     this.haloMaterial = null;
     this.haloMesh = null;
     this.featureSystems = null;
@@ -784,25 +786,30 @@ export class BoardScene {
         this.sun.shadow.map = null;
       }
     }
+    const rank = tierRank(preset.tier);
+    const showSecondary = rank >= 1;
     if (this.treeTrunks) {
       this.treeTrunks.count = this.treeCrowns.count = Math.min(preset.decorations, this.treeData.length);
       this.rockMesh.count = Math.min(Math.ceil(preset.decorations / 3), this.rockData.length);
     }
     if (this.groundCoverMesh) {
       this.groundCoverMesh.count = Math.min(Math.ceil(preset.decorations * this.groundCoverFactor), this.groundCoverData.length);
+      this.groundCoverMesh.visible = showSecondary;
     }
+    if (this.accentMesh) this.accentMesh.visible = showSecondary;
+    if (this.propGroup) this.propGroup.visible = showSecondary;
     if (this.cloudMesh) this.cloudMesh.count = Math.min(preset.clouds * 4, this.cloudData.length);
     if (this.silhouetteMesh) this.silhouetteMesh.count = Math.min(preset.clouds * 2 + 2, this.silhouetteData.length);
     // Feature systems: minTier gates visibility (draw-call budgets), applyQuality
     // scales instance counts within their pre-allocated capacities.
     if (this.featureSystems) {
-      const rank = tierRank(preset.tier);
       for (const system of this.featureSystems) {
         system.group.visible = rank >= tierRank(system.minTier);
         if (system.applyQuality) system.applyQuality(preset);
       }
     }
-    if (this.haloMesh) this.haloMesh.visible = tierRank(preset.tier) >= 1;
+    if (this.skyDome) this.skyDome.visible = showSecondary;
+    if (this.haloMesh) this.haloMesh.visible = showSecondary;
     this.refreshWeather();
     this.updateBalloonVisibility();
     // Mesh resolution, relief and scatter density are tier-dependent: swap just the island
@@ -1064,6 +1071,7 @@ export class BoardScene {
     const kept = spots.filter((spot) => !this.treeData.some((tree) => Math.hypot(spot.x - tree.x, spot.z - tree.z) < 0.5));
     const accents = buildAccentMesh(this.island, kept);
     this.accentTriangles = accents.triangles;
+    this.accentMesh = accents.mesh;
     this.environment.add(accents.mesh);
   }
 
@@ -1713,7 +1721,7 @@ export class BoardScene {
 
   /** Animated prop parts (windmill blades, hologram, lantern flicker). */
   updateProps(elapsed) {
-    if (!this.propSpinners) return;
+    if (!this.propSpinners || !this.propGroup?.visible) return;
     const t = this.reducedMotion ? 0 : elapsed;
     for (const spin of this.propSpinners) spin(t);
   }
@@ -1758,7 +1766,9 @@ export class BoardScene {
     });
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     skyDome.name = 'Storybook sky gradient';
+    skyDome.visible = tierRank(this.preset.tier) >= 1;
     skyDome.renderOrder = -10;
+    this.skyDome = skyDome;
     this.environment.add(skyDome);
 
     // Floating island aura / cloud-ripple halo (medium & high tiers only).
