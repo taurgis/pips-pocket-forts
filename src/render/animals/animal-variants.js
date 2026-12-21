@@ -530,7 +530,7 @@ function treehouseHabitat(v) {
   return { structure, accent };
 }
 
-function cottageHabitat(v) {
+function cottageHabitat() {
   const structure = merge([
     // shaded stone base strip + warm cream plaster walls (open-ended saves hidden cap tris)
     shadedPart(new THREE.CylinderGeometry(0.62, 0.66, 0.14, 8, 1, true), STONE_DARK, STONE, { y: 0.07, ry: Math.PI / 8 }),

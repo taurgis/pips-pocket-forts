@@ -987,7 +987,7 @@ function buildSnowman(ctx) {
   return { group, minTier: 'medium' };
 }
 
-function buildAurora(ctx) {
+function buildAurora() {
   const group = new THREE.Group();
   group.name = 'Aurora ribbons';
   const materials = [];

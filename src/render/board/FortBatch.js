@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { Group, Sprite, SpriteMaterial } from 'three';
 import { ownerInfo } from '../palette.js';
@@ -40,14 +39,6 @@ export const SELECTION_Y = 0.135;
 export const SELECTION_INNER_RADIUS = 1.14;
 export const SELECTION_OUTER_RADIUS = 1.24;
 export const SELECTION_POLYGON_OFFSET = -0.5;
-
-function transformed(geometry, x, y, z, rx = 0, ry = 0, rz = 0) {
-  geometry.rotateX(rx);
-  geometry.rotateY(ry);
-  geometry.rotateZ(rz);
-  geometry.translate(x, y, z);
-  return geometry;
-}
 
 function makeFlagGeometry() {
   const shape = new THREE.Shape();

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ANIMAL_VARIANTS, CADET_SCALE as VARIANT_CADET_SCALE, INK, CREAM } from './animal-variants.js';
+import { ANIMAL_VARIANTS, CADET_SCALE as VARIANT_CADET_SCALE } from './animal-variants.js';
 import { buildSpeciesModel } from './animal-models.js';
 import { RIG_SPECS, CADET_SCALE, VARIANT_TO_SPECIES } from './animal-rig-data.js';
 
@@ -270,28 +270,9 @@ export function createArticulatedMaterials(partTexture) {
   return { body, accent };
 }
 
-/**
- * Optional depth-material patch for future shadow casting (cadets do not cast
- * shadows today — CadetBatch never sets castShadow). Use as customDepthMaterial
- * if shadows are ever enabled, otherwise shadow poses will not match.
- *
- * @param {{ texture: THREE.DataTexture }} partTexture - GPU part-transform texture wrapper.
- * @returns {THREE.MeshDepthMaterial} Patched depth material matching articulated vertex poses.
- */
-export function createArticulatedDepthMaterial(partTexture) {
-  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  return patchArticulatedMaterial(depth, partTexture, {
-    normals: false,
-    programTag: 'articulated-cadet-depth-v1',
-  });
-}
-
 /** Static per-instance row indices (0..maxCadets-1) as an instanced attribute. */
 export function createInstanceRowAttribute(maxCadets) {
   const arr = new Float32Array(maxCadets);
   for (let i = 0; i < maxCadets; i++) arr[i] = i;
   return new THREE.InstancedBufferAttribute(arr, 1);
 }
-
-/** CREAM re-exported for builders/tests that need the shared palette ink. */
-export { INK, CREAM };
