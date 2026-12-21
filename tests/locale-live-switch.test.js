@@ -209,7 +209,6 @@ test('in-battle features update labels live on locale event without resetting st
   const mockLevel = LEVELS[0];
   const mockGame = createGame(mockLevel);
   const playerTower = mockGame.towers.find((tower) => tower.owner === 'player');
-  mockGame.aiIntent = { type: 'gathering', targetId: playerTower.id, eta: 3 };
   let frozen = false;
   const ctx = {
     layer,
@@ -240,6 +239,7 @@ test('in-battle features update labels live on locale event without resetting st
   assert.equal(pawBtn.getAttribute('aria-label'), t('features.hintPaw.label'));
 
   incoming.onEvent('levelStart', { level: mockLevel, game: mockGame });
+  incoming.onEvent('aiIntent', { phase: 'gathering', owner: 'enemy', target: playerTower.id, sources: ['e1'], strength: 10, delay: 1.5 });
   incoming.update(0.4);
   const sense = layer.querySelector('.pip-sense');
   assert.equal(sense.textContent, t('features.incoming.sense'));

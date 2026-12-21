@@ -368,7 +368,7 @@ test('BoardScene capture triggers shockwave ring without affecting ParticleBudge
 test('PWA module supports standalone check and iOS Safari guide fallback', async () => {
   const { isStandaloneMode, isIOSSafari, initPWA } = await import('../src/platform/pwa-core.js');
   assert.equal(isStandaloneMode({ navigator: { standalone: true } }), true);
-  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' } }), true);
+  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1' } }), true);
 
   let iosGuideOpened = 0;
   let installTrigger = null;
@@ -380,7 +380,7 @@ test('PWA module supports standalone check and iOS Safari guide fallback', async
     {
       registerSW: () => async () => {},
       win: {
-        navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' },
+        navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1' },
         addEventListener() {},
       },
       doc: { visibilityState: 'visible', addEventListener() {} },
@@ -874,7 +874,7 @@ test('engine comeback courage boosts cornered player and turns off on recovery',
 
 test('adaptive AI Director wakes up against rushes, eases when player is cornered, and punishes overextension', async () => {
   const { createGame, toggleStream, PLAYER, ENEMY } = await import('../src/core/simulation.js');
-  const { createAdaptiveAI, stepAdaptiveAI, computeDirectorState } = await import('../src/core/adaptive-ai.js');
+  const { createAdaptiveAI, stepAdaptiveAI, computeDirectorState, INTENT_DELAY } = await import('../src/core/adaptive-ai.js');
   const { getDifficulty } = await import('../src/core/player-model.js');
 
   const gRush = createGame({
@@ -929,7 +929,11 @@ test('adaptive AI Director wakes up against rushes, eases when player is cornere
   toggleStream(gOver, 'pThin', 'pBack', PLAYER);
   const aiOver = createAdaptiveAI({ seed: 11 });
   aiOver.decisions = 1;
-  const actions = stepAdaptiveAI(gOver, aiOver, 2, getDifficulty(null, 'tactician'));
+  const diff = getDifficulty(null, 'tactician');
+  const actions = [
+    ...stepAdaptiveAI(gOver, aiOver, 2, diff),
+    ...stepAdaptiveAI(gOver, aiOver, INTENT_DELAY, diff),
+  ];
   assert.ok(actions.some((a) => a.to === 'pThin' && a.action === 'opened'), 'AI punishes thin overextended player fort');
 });
 

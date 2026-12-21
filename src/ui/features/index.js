@@ -29,13 +29,13 @@ import { createFeature as createReadLine } from './read-line.js';
  * - `menu`       {}
  * - `pause` / `resume` {}
  * - `select`     { towerId } (player picked a source fort, from GameInput)
- * - `capture` / `send` / `stream` / `clash` / `tierUp` (simulation payloads)
+ * - `capture` / `send` / `stream` / `clash` / `tierUp` / `aiIntent` (simulation/AI payloads)
  * - `idle`       { seconds } (player has no open stream; fired once per idle second)
  * - `locale`     { locale } (active language changed)
  */
 export const EVENTS = Object.freeze([
   'levelStart', 'levelEnd', 'menu', 'pause', 'resume', 'select',
-  'capture', 'send', 'stream', 'clash', 'tierUp', 'idle', 'locale',
+  'capture', 'send', 'stream', 'clash', 'tierUp', 'aiIntent', 'idle', 'locale',
 ]);
 
 /** Lightweight features mounted synchronously at boot, in render order. */

@@ -302,7 +302,6 @@ test('incoming.js never reads offsetWidth, centers AI intent with translateX(-50
       links: [['e1', 'p1']],
     });
     toggleStream(game, 'e1', 'p1', ENEMY);
-    game.aiIntent = { type: 'gathering', targetId: 'p1', eta: 2 };
 
     const screenPos = { x: 320, y: 240, visible: true };
     const layer = dom.makeElement('div');
@@ -314,10 +313,11 @@ test('incoming.js never reads offsetWidth, centers AI intent with translateX(-50
       calmMotion: () => false,
     });
 
-    // Initial scan activates bubble and sense chip.
+    // aiIntent activates sense chip synchronously; initial scan activates bubble.
+    feature.onEvent('aiIntent', { phase: 'gathering', owner: ENEMY, target: 'p1', sources: ['e1'], strength: 10, delay: 1.5 });
     feature.update(0.35);
     assert.equal(dom.counts.offsetWidth, 0, 'sense.offsetWidth must never be read');
-    const senseEl = layer.children[layer.children.length - 1];
+    const senseEl = layer.children.find((el) => el.className === 'pip-sense');
     assert.equal(senseEl.style.transform, 'translate(320px, 280px) translateX(-50%)');
 
     // Steady-state frames: zero visibility writes, zero offsetWidth reads.

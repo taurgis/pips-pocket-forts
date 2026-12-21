@@ -98,6 +98,22 @@ export class GameInput {
     // and touch-action in styles.css. No history trap is added, so the browser
     // Back button keeps working.
     this.canvas.addEventListener('wheel', this._onWheel, { passive: false });
+    // Safari (macOS) reports trackpad pinch as non-standard gesture events,
+    // not ctrl+wheel. Swallow them so the page never zooms, and zoom the
+    // camera instead. Touch pinches (iOS) are already handled by pointers.
+    this._gestureScale = 1;
+    this._onGestureStart = (event) => { event.preventDefault(); this._gestureScale = 1; };
+    this._onGestureChange = (event) => {
+      event.preventDefault();
+      const scale = Number(event.scale) || 1;
+      if (this.pointers.size === 0 && this.enabled && this.playing()) {
+        const rect = this.engine?.canvasRect || this.engine?.updateCanvasRect?.() || this.canvas.getBoundingClientRect();
+        this.board.zoomBy(Math.min(1.25, Math.max(0.8, scale / this._gestureScale)), event.clientX - rect.left, event.clientY - rect.top);
+      }
+      this._gestureScale = scale;
+    };
+    this.canvas.addEventListener('gesturestart', this._onGestureStart, { passive: false });
+    this.canvas.addEventListener('gesturechange', this._onGestureChange, { passive: false });
     this.canvas.addEventListener('keydown', this._onKeyDown);
     this._window = typeof window !== 'undefined' ? window : null;
     if (this._window) this._window.addEventListener('blur', this._onWindowBlur);
@@ -117,6 +133,8 @@ export class GameInput {
     this.canvas.removeEventListener('dragstart', this._onDragStart);
     this.canvas.removeEventListener('selectstart', this._onSelectStart);
     this.canvas.removeEventListener('wheel', this._onWheel);
+    this.canvas.removeEventListener('gesturestart', this._onGestureStart);
+    this.canvas.removeEventListener('gesturechange', this._onGestureChange);
     this.canvas.removeEventListener('keydown', this._onKeyDown);
     if (this._window) {
       this._window.removeEventListener('blur', this._onWindowBlur);
@@ -204,7 +222,10 @@ export class GameInput {
         if (this.gesture?.type === 'stream') return;
         if (this.gesture && this.gesture.type !== 'pan' && this.gesture.type !== 'hold') return;
         this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        this.cancelGesture();
+        // Hand the first finger over without releasing its capture: a release
+        // + recapture could fire lostpointercapture and drop that finger.
+        this.gesture = null;
+        this.board.setDrag(false);
         this.startTwoFinger();
         event.preventDefault();
         return;
@@ -233,7 +254,7 @@ export class GameInput {
       this.selectedId = id;
       this.focusId = null;
       this.keyboardIndex = 0;
-      this.gesture = { type: 'stream', from: id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, snapId: null };
+      this.gesture = { type: 'stream', from: id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, snapId: null, slop: touch ? TOUCH_PAN_THRESHOLD : DRAG_THRESHOLD };
       if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
       this.canvas.style.cursor = 'grabbing';
@@ -245,7 +266,7 @@ export class GameInput {
       // A fort that is not yours (yet). Players often press it a moment too early,
       // while it is still being captured: the map must not slide away. A drag
       // gets a friendly "not yours yet" hint instead; a tap simply deselects.
-      this.gesture = { type: 'hold', id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
+      this.gesture = { type: 'hold', id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false, slop: touch ? TOUCH_PAN_THRESHOLD : DRAG_THRESHOLD };
       if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
     } else {
@@ -261,6 +282,7 @@ export class GameInput {
     const [idA, idB] = [...this.pointers.keys()];
     const a = this.pointers.get(idA);
     const b = this.pointers.get(idB);
+    if (!a || !b) { this.gesture = null; return; }
     this.gesture = {
       type: 'two',
       ids: [idA, idB],
@@ -304,12 +326,18 @@ export class GameInput {
       gesture.midY = midY;
       gesture.dist = dist;
       gesture.angle = angle;
+      gesture.startDist = dist;
+      gesture.startZoom = this.board.rig?.zoom || 1;
       return;
     }
+    const rect = this.engine?.canvasRect || this.engine?.updateCanvasRect?.() || this.canvas.getBoundingClientRect();
     if (midX !== gesture.midX || midY !== gesture.midY) this.board.panByScreen(midX - gesture.midX, midY - gesture.midY);
     if (dist !== gesture.dist) {
-      const rect = this.engine?.canvasRect || this.engine?.updateCanvasRect?.() || this.canvas.getBoundingClientRect();
-      this.board.zoomBy(Math.min(1.25, Math.max(0.8, dist / gesture.dist)), midX - rect.left, midY - rect.top);
+      // Zoom follows the finger spread since the gesture engaged (no per-event
+      // clamp that loses part of a fast pinch); BoardScene clamps the limits.
+      const current = this.board.rig?.zoom;
+      const factor = current && gesture.startZoom ? (gesture.startZoom * dist / gesture.startDist) / current : dist / gesture.dist;
+      if (Number.isFinite(factor) && factor > 0) this.board.zoomBy(factor, midX - rect.left, midY - rect.top);
     }
     const deltaAngle = Math.atan2(Math.sin(angle - gesture.angle), Math.cos(angle - gesture.angle));
     if (!gesture.rotateUnlocked) {
@@ -318,7 +346,8 @@ export class GameInput {
         gesture.rotateUnlocked = true;
       }
     } else if (deltaAngle) {
-      this.board.rotateBy(deltaAngle, 0);
+      // Turn around the fingers' midpoint so the map stays under the hand.
+      this.board.rotateBy(deltaAngle, 0, midX - rect.left, midY - rect.top);
     }
     gesture.midX = midX;
     gesture.midY = midY;
@@ -342,7 +371,11 @@ export class GameInput {
       const dy = event.clientY - gesture.y;
       const fromStart = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
       if (gesture.type === 'stream') {
-        if (fromStart > DRAG_THRESHOLD) gesture.moved = true;
+        // Touch uses the same 12px slop as panning: a child's wobbly tap on a
+        // fort stays a tap (tap-tap select keeps working) instead of turning
+        // into a "dragged back onto the source = cancel".
+        const slop = gesture.slop || DRAG_THRESHOLD;
+        if (fromStart > slop) gesture.moved = true;
         this.setRay(event);
         const point = this.board.groundPoint(this.raycaster, this.ground);
         let snapId = null;
@@ -358,14 +391,14 @@ export class GameInput {
             }
           }
         }
-        if (!snapId && event.pointerType !== 'mouse' && fromStart > DRAG_THRESHOLD) snapId = this.nearFort(event, (t) => t.id !== gesture.from && this.validIds.includes(t.id));
+        if (!snapId && event.pointerType !== 'mouse' && fromStart > slop) snapId = this.nearFort(event, (t) => t.id !== gesture.from && this.validIds.includes(t.id));
         gesture.snapId = snapId;
         if (point) this.board.setDrag(true, gesture.from, point, snapId);
         event.preventDefault();
         return;
       }
       if (gesture.type === 'hold') {
-        if (fromStart > DRAG_THRESHOLD) gesture.moved = true;
+        if (fromStart > (gesture.slop || DRAG_THRESHOLD)) gesture.moved = true;
         event.preventDefault();
         return;
       }
@@ -483,14 +516,24 @@ export class GameInput {
     // navigation, in every app state. Zoom itself only applies during play.
     event.preventDefault();
     if (!this.enabled || !this.playing()) return;
-    if (event.deltaX && !event.deltaY) {
+    const rect = this.engine?.canvasRect || this.engine?.updateCanvasRect?.() || this.canvas.getBoundingClientRect();
+    const ax = event.clientX - rect.left;
+    const ay = event.clientY - rect.top;
+    if (event.ctrlKey) {
+      // Trackpad pinch arrives as ctrl+wheel (Chrome/Edge/Firefox): scale is
+      // ~exp(-deltaY/100). Zoom around the cursor like the touch pinch does.
+      if (!event.deltaY) return;
+      this.board.zoomBy(Math.min(1.25, Math.max(0.8, Math.exp(-event.deltaY * 0.01))), ax, ay);
+      return;
+    }
+    if (event.deltaX && (!event.deltaY || (event.deltaMode === 0 && Math.abs(event.deltaX) > Math.abs(event.deltaY)))) {
       this.board.panByScreen(-event.deltaX, 0);
       return;
     }
     if (!event.deltaY) return;
     const scale = event.deltaMode === 1 ? 0.05 : event.deltaMode === 2 ? 1 : 0.0012;
     const factor = Math.min(2, Math.max(0.5, Math.exp(-event.deltaY * scale)));
-    this.board.zoomBy(factor);
+    this.board.zoomBy(factor, ax, ay);
   }
 
   // On-screen camera buttons share the keyboard step sizes.
@@ -545,7 +588,9 @@ export class GameInput {
     const game = this.getGame();
     if (!game || !this.selectedId) {
       this.validIds = [];
-      this.focusId = null;
+      // Keyboard roving focus over your own forts survives while nothing is selected.
+      const focused = game && this.focusId ? towerById(game, this.focusId) : null;
+      if (!focused || focused.owner !== 'player') this.focusId = null;
       return;
     }
     const source = towerById(game, this.selectedId);
@@ -598,7 +643,28 @@ export class GameInput {
       return;
     }
     if (this.cameraKey(event)) return; // WASD pan, Q/E rotate, +/- zoom, R reset.
-    if (!this.selectedId) return;
+    if (!this.selectedId) {
+      // Keyboard-only start (from PR #50): arrows step through your own forts,
+      // Enter/Space picks the highlighted one as the source.
+      const game = this.getGame();
+      if (!game || !this.playing()) return;
+      const own = game.towers.filter((tower) => tower.owner === 'player').map((tower) => tower.id);
+      if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
+        if (!own.length) return;
+        const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+        const at = own.indexOf(this.focusId);
+        this.focusId = own[at < 0 ? (direction > 0 ? 0 : own.length - 1) : (at + direction + own.length) % own.length];
+        this.emitSelection();
+        event.preventDefault();
+      } else if ((event.key === 'Enter' || event.key === ' ') && this.focusId && own.includes(this.focusId)) {
+        this.selectedId = this.focusId;
+        this.focusId = null;
+        this.keyboardIndex = -1;
+        this.emitSelection();
+        event.preventDefault();
+      }
+      return;
+    }
     if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
       this.updateValidTargets();
       if (!this.validIds.length) return;

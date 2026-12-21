@@ -148,8 +148,10 @@ test('habitats are instanced per variant: bounded draws, independent of fort cou
     }
   }
   assert.equal(countInstanced(small.batch), countInstanced(large.batch), 'mesh count is independent of fort count');
-  // 6 shared kit meshes + selection + 5 variants x (structure + accent + ink-outline hull).
-  assert.ok(countInstanced(large.batch) <= 6 + 1 + ANIMAL_VARIANTS.length * 3);
+  // 6 shared kit meshes + selection + upgrade trim/star + 5 variants x (structure +
+  // accent + ink-outline hull + tier-2/tier-3 upgrade kits and their hulls). The
+  // upgrade meshes are hidden (no draw call) until a fort actually upgrades.
+  assert.ok(countInstanced(large.batch) <= 6 + 1 + 2 + ANIMAL_VARIANTS.length * 7);
   small.batch.dispose();
   large.batch.dispose();
 });

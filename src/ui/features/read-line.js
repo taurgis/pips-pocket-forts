@@ -8,11 +8,11 @@
 
 import { injectStyle } from './inject-style.js';
 
-const CSS = `
+export const READ_LINE_CSS = `
 .line-read { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
 .line-read .icon { width: 22px; height: 22px; }
-.line-read-btn { pointer-events: auto; width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex: none; margin: -4px -8px -4px 0; padding: 0; border: 2px solid #173f45; border-radius: 14px; background: #fff; color: #173f45; display: inline-flex; align-items: center; justify-content: center; }
-.line-read-btn:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
+.line-read-btn { pointer-events: auto; width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex: none; margin: -2px -6px -2px 4px; padding: 0; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.75), 0 3px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; font-family: var(--body); }
+.line-read-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .line-read-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .gh-root:not(.gh-on) .line-read-btn, .gh-root.gh-off .line-read-btn { pointer-events: none; visibility: hidden; }
 .line-read-btn[hidden] { display: none; pointer-events: none; }
@@ -21,7 +21,7 @@ const CSS = `
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 4V6l-4 4zm10-1c1 1 1 5 0 6m2-8c2 2 2 8 0 10"/></svg>';
 
 export function createFeature(ctx) {
-  injectStyle('pip-read-line-style', CSS);
+  injectStyle('pip-read-line-style', READ_LINE_CSS);
   let button = null;
   let caption = null;
 

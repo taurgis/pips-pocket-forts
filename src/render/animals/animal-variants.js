@@ -699,6 +699,166 @@ function owlNestHabitat(v) {
   return { structure, accent };
 }
 
+// ---------------------------------------------------------------------------
+// Upgrade kits (docs/research/fort-upgrade-looks.md). Shared grammar on every
+// hut: tier 2 = gold trim band on the platform + a hut-specific "kit2", tier 3
+// = gold star on the flag pole + a hut-specific "kit3" on top of kit2. Kits are
+// vertex-colored and stay inside the habitat clearance budget (see
+// habitatClearanceReport) and below the habitat top + UPGRADE_TOP_MARGIN, so
+// cadets never clip them and troop labels keep their place.
+// ---------------------------------------------------------------------------
+const GOLD = '#f6c94c';
+const GOLD_DARK = '#c9962a';
+export const UPGRADE_TOP_MARGIN = 0.12;
+
+function starGeometry(outer, inner, depth) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  shape.closePath();
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  geometry.translate(0, 0, -depth / 2);
+  return geometry;
+}
+
+/** Shared tier geometries: `trim` (platform band, fort space) and `star` (pole finial, origin at its base). */
+export function createUpgradeSharedGeometries() {
+  const trim = merge([
+    // gold band resting on the platform's top edge, studded with four gold rivets
+    shadedPart(new THREE.TorusGeometry(0.875, 0.035, 4, 32), GOLD_DARK, GOLD, { y: 0.262, rx: Math.PI / 2 }),
+    ...[0, 1, 2, 3].map((i) => part(new THREE.OctahedronGeometry(0.055, 0), GOLD, {
+      x: Math.sin(i * Math.PI / 2 + Math.PI / 4) * 0.875, y: 0.3, z: Math.cos(i * Math.PI / 2 + Math.PI / 4) * 0.875,
+    })),
+  ]);
+  const star = merge([
+    shadedPart(starGeometry(0.075, 0.034, 0.04), GOLD_DARK, GOLD, { y: 0.035 }),
+    part(new THREE.SphereGeometry(0.03, 5, 4), GOLD_DARK, { y: 0 }),
+  ]);
+  for (const geometry of [trim, star]) {
+    geometry.computeBoundingSphere();
+    geometry.computeBoundingBox();
+  }
+  return { trim, star };
+}
+
+const gold = (geometry, transform) => shadedPart(geometry, GOLD_DARK, GOLD, transform);
+const lantern = (x, y, z) => [
+  part(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 4, 1, true), BARK_DARK, { x, y: y + 0.07, z }),
+  part(new THREE.OctahedronGeometry(0.045, 0), WINDOW_GLOW, { x, y, z }),
+];
+
+const UPGRADE_BUILDERS = {
+  treehouse: () => ({
+    // tier 2: lookout pod in the canopy + gold top rail on the deck
+    tier2: merge([
+      shadedPart(new THREE.SphereGeometry(0.15, 6, 4), BARK_DARK, '#c99764', { x: -0.42, y: 1.86, z: 0.25, sy: 0.9 }),
+      shadedPart(new THREE.ConeGeometry(0.17, 0.14, 6, 1, true), THATCH_DARK, '#f2d38a', { x: -0.42, y: 2.02, z: 0.25 }),
+      gold(new THREE.OctahedronGeometry(0.035, 0), { x: -0.42, y: 2.11, z: 0.25 }),
+      part(new THREE.CircleGeometry(0.05, 6), WINDOW_GLOW, { x: -0.42, y: 1.86, z: 0.395 }),
+      gold(new THREE.TorusGeometry(0.505, 0.034, 3, 8), { y: 1.3, rx: Math.PI / 2 }),
+    ]),
+    // tier 3: lantern string under the canopy + gold crown collar at the pole foot
+    tier3: merge([
+      ...lantern(0.42, 1.62, 0.18), ...lantern(-0.42, 1.62, 0.18), ...lantern(0, 1.66, -0.4),
+      gold(new THREE.TorusGeometry(0.1, 0.02, 3, 8), { y: 2.42, rx: Math.PI / 2 }),
+      ...[0, 1, 2, 3, 4].map((i) => gold(new THREE.ConeGeometry(0.03, 0.09, 4), {
+        x: Math.sin((i / 5) * Math.PI * 2) * 0.1, y: 2.47, z: Math.cos((i / 5) * Math.PI * 2) * 0.1,
+      })),
+    ]),
+  }),
+  cottage: () => ({
+    // tier 2: front dormer window + gold ridge knob
+    tier2: merge([
+      shadedPart(new THREE.BoxGeometry(0.26, 0.2, 0.2), '#f0dfbe', CREAM, { y: 0.98, z: 0.5 }),
+      shadedPart(new THREE.ConeGeometry(0.2, 0.14, 4, 1, true), THATCH_DARK, '#f2d38a', { y: 1.15, z: 0.5, ry: Math.PI / 4 }),
+      part(new THREE.CircleGeometry(0.065, 6), WINDOW_GLOW, { y: 0.98, z: 0.605 }),
+      gold(new THREE.SphereGeometry(0.115, 6, 4), { y: 1.52 }),
+    ]),
+    // tier 3: flower crown on the upper roof + gold welcome arch + chimney band
+    tier3: merge([
+      ...[0, 1, 2, 3, 4, 5].map((i) => {
+        const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+        return part(new THREE.OctahedronGeometry(0.058, 0), [FLOWER_PINK, FLOWER_YELLOW, '#ffffff'][i % 3], {
+          x: Math.sin(a) * 0.39, y: 1.22, z: Math.cos(a) * 0.39,
+        });
+      }).filter((_, i) => i !== 2),
+      gold(new THREE.TorusGeometry(0.13, 0.025, 3, 8, Math.PI), { y: 0.2, z: 0.78 }),
+      gold(new THREE.TorusGeometry(0.055, 0.015, 3, 8), { x: 0.24, y: 1.43, z: -0.18, rx: Math.PI / 2 }),
+    ]),
+  }),
+  'fox-den': () => ({
+    // tier 2: back room with a warm window + stone arch with a gold keystone
+    tier2: merge([
+      shadedPart(new THREE.SphereGeometry(0.27, 6, 4), EARTH_DARK, LEAF, { x: -0.36, y: 0.3, z: -0.34, sy: 0.75 }),
+      part(new THREE.CircleGeometry(0.05, 6), WINDOW_GLOW, { x: -0.5, y: 0.34, z: -0.2, ry: -0.8 }),
+      shadedPart(new THREE.TorusGeometry(0.27, 0.05, 3, 8, Math.PI), STONE_DARK, STONE, { y: 0.27, z: 0.64, rx: -0.45 }),
+      gold(new THREE.BoxGeometry(0.08, 0.09, 0.05), { y: 0.51, z: 0.6, rx: -0.45 }),
+    ]),
+    // tier 3: golden archway over the banner + lanterns on the entrance stones
+    tier3: merge([
+      gold(new THREE.TorusGeometry(0.26, 0.022, 3, 10, Math.PI), { y: 0.7, z: 0.42, sy: 0.45 }),
+      gold(new THREE.SphereGeometry(0.035, 5, 4), { x: 0.24, y: 0.71, z: 0.42 }),
+      gold(new THREE.SphereGeometry(0.035, 5, 4), { x: -0.24, y: 0.71, z: 0.42 }),
+      part(new THREE.OctahedronGeometry(0.045, 0), WINDOW_GLOW, { x: 0.22, y: 0.2, z: 0.66 }),
+      part(new THREE.OctahedronGeometry(0.045, 0), WINDOW_GLOW, { x: -0.22, y: 0.18, z: 0.66 }),
+    ]),
+  }),
+  'rabbit-burrow': (v) => ({
+    // tier 2: thatch hood over the main hole + a golden carrot in the garden
+    tier2: merge([
+      shadedPart(new THREE.ConeGeometry(0.2, 0.1, 6, 1, true, -Math.PI / 2, Math.PI), THATCH_DARK, '#f2d38a', { y: 0.47, z: 0.62, rx: 0.35 }),
+      gold(new THREE.ConeGeometry(0.068, 0.26, 6, 1, true), { x: 0.3, y: 0.75, z: 0.06, rx: Math.PI }),
+      part(new THREE.ConeGeometry(0.045, 0.12, 5, 1, true), LEAF, { x: 0.3, y: 0.93, z: 0.06 }),
+    ]),
+    // tier 3: gold rims on the side holes + two sunflowers
+    tier3: merge([
+      gold(new THREE.TorusGeometry(0.14, 0.03, 3, 8), { x: -0.45, y: 0.22, z: 0.6, ry: -0.6 }),
+      gold(new THREE.TorusGeometry(0.14, 0.03, 3, 8), { x: 0.47, y: 0.21, z: 0.6, ry: 0.6 }),
+      ...[[-0.05, 0.62, -0.05], [0.42, 0.4, -0.2]].flatMap(([x, y, z]) => [
+        part(new THREE.CylinderGeometry(0.015, 0.015, 0.26, 4, 1, true), LEAF_DARK, { x, y: y + 0.13, z }),
+        part(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), FLOWER_YELLOW, { x, y: y + 0.28, z, rx: -0.6 }),
+        part(new THREE.CylinderGeometry(0.03, 0.03, 0.025, 6), v.furDark || GOLD_DARK, { x, y: y + 0.283, z: z + 0.004, rx: -0.6 }),
+      ]),
+    ]),
+  }),
+  'owl-nest': () => ({
+    // tier 2: wooden landing ledge + gold ring around the hole
+    tier2: merge([
+      part(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 8, 1, false, -Math.PI / 2, Math.PI), BARK, { y: 0.86, z: 0.24 }),
+      part(new THREE.TorusGeometry(0.14, 0.015, 3, 8, Math.PI), BARK_DARK, { y: 0.86, z: 0.24, rx: Math.PI / 2, rz: Math.PI / 2 - Math.PI / 2 }),
+      gold(new THREE.TorusGeometry(0.135, 0.02, 3, 10), { y: 1.0, z: 0.24 }),
+    ]),
+    // tier 3: crescent moon charm + two star sparkles + gold broken-top rim
+    tier3: merge([
+      part(new THREE.CylinderGeometry(0.008, 0.008, 0.08, 4, 1, true), BARK_DARK, { x: -0.42, y: 1.31, z: 0 }),
+      gold(new THREE.TorusGeometry(0.07, 0.025, 3, 10, 4.2), { x: -0.42, y: 1.2, z: 0, rz: 1.0 }),
+      gold(starGeometry(0.045, 0.02, 0.02), { x: 0.22, y: 1.7, z: 0.22 }),
+      gold(starGeometry(0.045, 0.02, 0.02), { x: -0.2, y: 1.76, z: 0.2 }),
+      gold(new THREE.TorusGeometry(0.23, 0.05, 3, 10), { y: 1.45, rx: Math.PI / 2 }),
+    ]),
+  }),
+};
+
+/**
+ * Hut-specific upgrade kits for one variant: { tier2, tier3 } vertex-colored
+ * geometries in habitat space (origin at the platform centre, facing +Z).
+ */
+export function createHabitatUpgradeGeometries(ref) {
+  const variant = requireVariant(ref);
+  const builder = UPGRADE_BUILDERS[variant.id];
+  if (!builder) throw new Error(`animal-variants: no upgrade kit for "${variant.id}"`);
+  const kits = builder(variant.colors);
+  for (const geometry of [kits.tier2, kits.tier3]) {
+    geometry.computeBoundingSphere();
+    geometry.computeBoundingBox();
+  }
+  return kits;
+}
+
 const HABITAT_BUILDERS = {
   treehouse: treehouseHabitat,
   cottage: cottageHabitat,

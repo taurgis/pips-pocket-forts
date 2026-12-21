@@ -17,9 +17,10 @@ import {
 } from './parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
+import { focusScreen, bindTablist } from './focus-manager.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
-const RESTART_HOLD_MS = 800;
+export const RESTART_HOLD_MS = 800;
 const GATED_MODALS = new Set(['grownups', 'about', 'reset']);
 const cap = (text) => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
 
@@ -41,6 +42,9 @@ export class UI {
     this.toastTimer = null;
     this.coachKey = 'coach.drag';
     this.activeChapter = null;
+    this.chapterTabsEl = null;
+    this.chapterPanelEl = null;
+    this.chapterTablist = null;
     this.activeLevel = null;
     this.fortsLeftCount = null;
     this.elements = {};
@@ -110,15 +114,36 @@ export class UI {
    */
   bindRestartHold(button) {
     let timer = null;
+    let raf = 0;
     let fired = false;
-    const cancel = () => { clearTimeout(timer); timer = null; button.classList.remove('holding'); };
+    const stopProgress = () => {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      button.style.removeProperty('--hold-progress');
+    };
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = null;
+      stopProgress();
+      button.classList.remove('holding');
+    };
     const start = () => {
       if (timer) return;
       fired = false;
+      const startedAt = performance.now();
+      button.style.setProperty('--hold-progress', '0');
       button.classList.add('holding');
+      const tick = () => {
+        if (!timer) return;
+        const progress = Math.min(1, Math.max(0, (performance.now() - startedAt) / RESTART_HOLD_MS));
+        button.style.setProperty('--hold-progress', progress.toFixed(4));
+        if (progress < 1) raf = requestAnimationFrame(tick);
+        else raf = 0;
+      };
+      raf = requestAnimationFrame(tick);
       timer = setTimeout(() => {
         timer = null;
         fired = true;
+        stopProgress();
         button.classList.remove('holding');
         this.callbacks.onRestart();
       }, RESTART_HOLD_MS);
@@ -164,7 +189,8 @@ export class UI {
       if (event.key === 'Enter' && event.target === document.body) { event.preventDefault(); this.gatePress('ok'); return; }
     }
     if (event.key !== 'Tab') return;
-    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled), [href], textarea, [tabindex="0"]')];
+    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled):not([tabindex="-1"]), [href], textarea, [tabindex="0"]')]
+      .filter((el) => !el.closest('[hidden], .is-hidden, .corner-pane:not(.active)'));
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -240,7 +266,7 @@ export class UI {
     }
   }
 
-  showMenu() {
+  showMenu(focusTarget = null) {
     this.hideModal(false);
     this.elements.menu.classList.remove('is-hidden');
     this.elements['level-select'].classList.add('is-hidden');
@@ -249,6 +275,8 @@ export class UI {
     document.body.dataset.screen = 'menu';
     this.updateMenu();
     this.maybeInviteSound();
+    const target = focusTarget || this.elements.menu.querySelector('h1') || document.getElementById('play-button');
+    focusScreen(target);
   }
 
   showGame(level) {
@@ -275,6 +303,7 @@ export class UI {
     const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
     this.activeChapter = chapterOf(currentIndex + 1);
     this.renderLevelGrid();
+    focusScreen(this.elements['level-select'].querySelector('h2') || document.getElementById('map-back'));
   }
 
   scrollBehavior() {
@@ -286,17 +315,43 @@ export class UI {
 
   renderLevelGrid({ focusCurrent = false } = {}) {
     const grid = this.elements['level-grid'];
-    grid.replaceChildren();
     grid.style.display = 'block';
     const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
     const currentLevel = getLevel(currentIndex + 1);
     const currentChapter = chapterOf(currentLevel.id);
     if (!this.activeChapter) this.activeChapter = currentChapter;
-    const chapter = this.activeChapter;
+
+    if (!this.chapterTabsEl || !grid.contains(this.chapterTabsEl) || !this.chapterPanelEl || !grid.contains(this.chapterPanelEl)) {
+      this.chapterTablist?.destroy();
+      grid.replaceChildren();
+      this.chapterTabsEl = this.renderChapterTabs();
+      this.chapterPanelEl = document.createElement('div');
+      this.chapterPanelEl.id = 'chapter-panel';
+      this.chapterPanelEl.setAttribute('role', 'tabpanel');
+      grid.append(this.chapterTabsEl, this.chapterPanelEl);
+      this.chapterTablist = bindTablist(this.chapterTabsEl, {
+        onSelect: (tab) => {
+          this.activeChapter = Number(tab.dataset.chapter);
+          this.renderChapterPanel();
+        },
+      });
+    }
+
+    this.syncChapterTabs();
+    this.chapterTablist.sync(this.activeChapter - 1);
+    this.renderChapterPanel({ focusCurrent });
+  }
+
+  renderChapterPanel({ focusCurrent = false } = {}) {
+    if (!this.chapterPanelEl) return;
+    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    const currentLevel = getLevel(currentIndex + 1);
+    const currentChapter = chapterOf(currentLevel.id);
+    const chapter = this.activeChapter || currentChapter;
     const levels = levelsOfChapter(chapter);
 
-    const tabs = this.renderChapterTabs();
-    grid.append(tabs);
+    this.chapterPanelEl.setAttribute('aria-labelledby', `chapter-tab-${chapter}`);
+    this.chapterPanelEl.replaceChildren();
 
     const header = document.createElement('div');
     header.className = 'chapter-header';
@@ -323,17 +378,16 @@ export class UI {
       });
       header.append(jump);
     }
-    grid.append(header);
 
     const chapterGrid = document.createElement('div');
     chapterGrid.className = 'level-grid';
     for (const level of levels) chapterGrid.append(this.renderLevelButton(level, currentIndex));
-    grid.append(chapterGrid);
 
+    this.chapterPanelEl.append(header, chapterGrid);
     this.elements['map-progress'].textContent = `${this.store.beaten.length} / ${LEVEL_COUNT}`;
 
     const behavior = this.scrollBehavior();
-    const activeTab = tabs.querySelector('.chapter-tab.active');
+    const activeTab = this.chapterTabsEl?.querySelector('.chapter-tab.active');
     if (activeTab && typeof activeTab.scrollIntoView === 'function') {
       activeTab.scrollIntoView({ behavior, inline: 'center', block: 'nearest' });
     }
@@ -354,7 +408,7 @@ export class UI {
   renderChapterTabs() {
     const tabs = document.createElement('div');
     tabs.className = 'chapter-tabs';
-    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', t('select.title'));
     for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
       const levels = levelsOfChapter(chapter);
@@ -365,8 +419,13 @@ export class UI {
       const biome = biomeForLevel(levels[0]);
       const button = document.createElement('button');
       button.type = 'button';
+      button.id = `chapter-tab-${chapter}`;
+      button.dataset.chapter = String(chapter);
       button.className = `chapter-tab${active ? ' active' : ''}${chapterLocked ? ' locked' : ''}`;
-      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', String(active));
+      button.setAttribute('aria-controls', 'chapter-panel');
+      button.setAttribute('tabindex', active ? '0' : '-1');
 
       const accent = document.createElement('span');
       accent.className = 'chapter-tab-biome';
@@ -393,14 +452,38 @@ export class UI {
       const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
       sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
       button.append(progress, sr);
-
-      button.addEventListener('click', () => {
-        this.activeChapter = chapter;
-        this.renderLevelGrid();
-      });
       tabs.append(button);
     }
     return tabs;
+  }
+
+  syncChapterTabs() {
+    if (!this.chapterTabsEl) return;
+    this.chapterTabsEl.setAttribute('aria-label', t('select.title'));
+    for (const button of this.chapterTabsEl.querySelectorAll('[role="tab"]')) {
+      const chapter = Number(button.dataset.chapter);
+      const levels = levelsOfChapter(chapter);
+      const done = levels.filter((level) => this.store.beaten.includes(level.id)).length;
+      const earnedStars = levels.reduce((sum, level) => sum + Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0)), 0);
+      const chapterLocked = levels.every((level) => level.id > this.store.unlocked);
+      button.classList.toggle('locked', chapterLocked);
+      const titleRow = button.querySelector('.chapter-tab-title');
+      if (titleRow) {
+        const lockEl = titleRow.querySelector('.chapter-tab-lock');
+        if (chapterLocked && !lockEl) titleRow.insertAdjacentHTML('afterbegin', icon('lock', 'chapter-tab-lock'));
+        else if (!chapterLocked && lockEl) lockEl.remove();
+        const label = titleRow.querySelector('span');
+        if (label) label.textContent = `${chapter}. ${t(`chapters.${chapter}`)}`;
+      }
+      const progress = button.querySelector('.chapter-tab-meta');
+      if (progress) progress.textContent = earnedStars > 0 ? `${done}/${levels.length} · ★${earnedStars}` : `${done}/${levels.length}`;
+      const sr = button.querySelector('.sr-only');
+      if (sr) {
+        const starText = earnedStars > 0 ? `, ${t('select.stars', { count: earnedStars })}` : '';
+        const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
+        sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
+      }
+    }
   }
 
   renderLevelButton(level, currentIndex) {
@@ -574,7 +657,7 @@ export class UI {
     button.classList.toggle('is-hidden', !handler);
     this.placeSoundInvite();
     button.onclick = this.installHandler;
-    if (this.modalType === 'settings' || this.modalType === 'grownups') this.renderModal(false);
+    if (this.modalType === 'settings' || this.modalType === 'grownups' || this.modalType === 'volume') this.renderModal(false);
   }
 
   showToast(text, duration = 1800, tone = 'info') {
@@ -613,6 +696,37 @@ export class UI {
       apply();
     };
     banner.classList.remove('is-hidden');
+  }
+
+  /**
+   * Invite a grown-up to turn on crash reports after the game hit an error
+   * while they are off. Never covers a running match: it waits until the
+   * player is back on a menu screen.
+   * @param {{ onOpen: () => void, onDismiss: () => void }} handlers
+   */
+  showCrashPrompt({ onOpen, onDismiss }) {
+    if (this.crashPrompt || typeof document === 'undefined') return;
+    const banner = document.createElement('div');
+    banner.id = 'crash-prompt';
+    banner.className = 'update-banner crash-prompt is-hidden';
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+    banner.innerHTML = `${icon('warn')}<span>${t('crash.prompt')}</span><button type="button" class="update-button crash-open">${t('crash.open')}</button><button type="button" class="crash-close" aria-label="${t('crash.dismiss')}">${icon('close')}</button>`;
+    document.body.append(banner);
+    this.crashPrompt = banner;
+    const close = () => { observer?.disconnect(); banner.remove(); };
+    banner.querySelector('.crash-open').onclick = () => { close(); onOpen(); };
+    banner.querySelector('.crash-close').onclick = () => { close(); onDismiss(); };
+    const sync = () => banner.classList.toggle('is-hidden', document.body.dataset.screen === 'game');
+    const observer = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null;
+    observer?.observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    sync();
+  }
+
+  /** Open the grown-ups corner (behind the gate) on the About section. */
+  openCrashSettings() {
+    this.gateInput = '';
+    this.openModal('gate', { next: 'grownups', back: null, section: 'about', challenge: makeChallenge() });
   }
 
   flashCapture() {
@@ -798,6 +912,29 @@ export class UI {
     document.body.classList.toggle('no-voice', !this.readAvailable);
   }
 
+  /** Three big sliders (all sound, music, effects); icons first so non-readers find them. */
+  renderVolume(card, close) {
+    const back = this.modalData?.back;
+    const vol = this.store.volumes || { master: 10, music: 10, sfx: 8 };
+    const row = (key, iconName) => `<div class="vol-row"><label class="vol-label" for="vol-${key}">${icon(iconName, 'vol-icon')}<span>${t(`settings.vol_${key}`)}</span></label><input id="vol-${key}" class="vol-slider" type="range" min="0" max="10" step="1" value="${vol[key]}" data-vol="${key}" aria-valuetext="${vol[key] * 10}%"><output class="vol-value" for="vol-${key}">${vol[key] * 10}%</output></div>`;
+    card.innerHTML = `${close}<span class="modal-kicker">${icon('sound', 'small')}${t('settings.soundGroup')}</span><h2 id="modal-title">${t('settings.volumeTitle')}</h2>
+      ${this.store.muted ? `<div class="vol-muted"><p>${t('settings.volMuted')}</p><button id="vol-unmute" class="secondary-button" type="button">${icon('sound')}${t('settings.volTurnOn')}</button></div>` : ''}
+      <div class="vol-list">${row('master', 'sound')}${row('music', 'music')}${row('sfx', 'spark')}</div>
+      <div class="modal-actions"><button id="volume-back" class="${back ? 'secondary-button' : 'primary-button'}" type="button">${back ? `${icon('back')}${t('common.back')}` : t('settings.close')}</button></div>`;
+    card.querySelectorAll('.vol-slider').forEach((input) => {
+      input.addEventListener('input', () => {
+        const step = Number(input.value);
+        input.setAttribute('aria-valuetext', `${step * 10}%`);
+        input.nextElementSibling.textContent = `${step * 10}%`;
+        input.style.setProperty('--fill', `${step * 10}%`);
+        this.callbacks.onVolume?.(input.dataset.vol, step);
+      });
+      input.style.setProperty('--fill', `${Number(input.value) * 10}%`);
+    });
+    card.querySelector('#vol-unmute')?.addEventListener('click', () => this.callbacks.onToggleSound());
+    card.querySelector('#volume-back').onclick = () => (back ? this.stepBackModal(back.type, back.data) : this.closeModal());
+  }
+
   renderLanguage(card, close) {
     const back = this.modalData?.back;
     card.innerHTML = `${close}<span class="modal-kicker lang-kicker">${icon('globe', 'small')}${t('menu.language')}</span><h2 id="modal-title">${t('language.title')}</h2>
@@ -845,7 +982,7 @@ export class UI {
     card.classList.toggle('lang-card', this.modalType === 'language');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
-      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('read')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
       card.querySelector('#how-done').onclick = () => this.closeModal();
       card.querySelector('#how-read').onclick = () => this.callbacks.onRead();
       if (!this.store.readAloud) card.querySelector('#how-read').classList.add('is-hidden');
@@ -872,6 +1009,8 @@ export class UI {
       this.renderRest(card);
     } else if (this.modalType === 'language') {
       this.renderLanguage(card, close);
+    } else if (this.modalType === 'volume') {
+      this.renderVolume(card, close);
     } else if (this.modalType === 'install-guide') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('installGuide.kicker')}</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
@@ -901,9 +1040,10 @@ export class UI {
     const noVoice = !this.readAvailable;
     const tile = (id, iconName, label, on) => `<button id="${id}" class="tile-switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon(iconName, 'tile-icon')}<span class="tile-label">${label}</span><span class="tile-state" aria-hidden="true">${t(on ? 'settings.on' : 'settings.off')}</span></button>`;
     card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-cards">
-      <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row">
+      <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row tile-row--3">
         ${tile('sound-switch', this.store.muted ? 'mute' : 'sound', t('settings.sound'), !this.store.muted)}
-        ${tile('read-switch', 'book', t('grownups.readAloud'), this.store.readAloud && !noVoice)}
+        ${tile('read-switch', 'read', t('grownups.readAloud'), this.store.readAloud && !noVoice)}
+        <button id="settings-volume" class="tile-switch tile-switch--nav" type="button" aria-haspopup="dialog">${icon('sliders', 'tile-icon')}<span class="tile-label">${t('settings.volume')}</span><span class="tile-state" aria-hidden="true">${icon('chevron', 'small')}</span></button>
       </div>${noVoice ? `<p class="set-note" id="read-note">${t('settings.noVoice')}</p>` : ''}</section>
       <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row">
         ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion)}
@@ -913,6 +1053,7 @@ export class UI {
       </div><button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
       <div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelector('#settings-language').onclick = () => this.showLanguage();
+    card.querySelector('#settings-volume').onclick = () => this.goto('volume', { back: { type: 'settings', data: {} } });
     if (noVoice) {
       const read = card.querySelector('#read-switch');
       read.disabled = true;
@@ -996,7 +1137,7 @@ export class UI {
         if (data.back?.type === 'result') this.stepBackModal('result', { ...data.back.data, rest: null });
         else this.closeModal();
       } else if (data.next === 'reset') this.goto('reset', {}, { replace: true });
-      else { this.cornerSection = 'time'; this.goto('grownups', {}, { replace: true }); }
+      else { this.cornerSection = data.section || 'time'; this.goto('grownups', {}, { replace: true }); }
       return;
     }
     // Calm failure: a new question, no scolding, short cooldown after three misses.
@@ -1019,15 +1160,15 @@ export class UI {
     const sections = [['time', 'clock', t('grownups.time')], ['game', 'spark', t('grownups.game')], ['saves', 'save', t('grownups.saves')], ['access', 'person', t('grownups.access')], ['about', 'info', t('grownups.secAbout')]];
     if (!sections.some(([id]) => id === this.cornerSection)) this.cornerSection = 'time';
     const cur = this.cornerSection;
-    const nav = sections.map(([id, ic, label]) => `<button type="button" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></button>`).join('');
-    const pane = (id, title, body) => `<section id="pane-${id}" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="gs-${id}"><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
+    const nav = sections.map(([id, ic, label]) => `<button type="button" id="corner-tab-${id}" role="tab" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" aria-selected="${cur === id}" aria-controls="pane-${id}" tabindex="${cur === id ? '0' : '-1'}">${icon(ic)}<span>${label}</span></button>`).join('');
+    const pane = (id, title, body) => `<section id="pane-${id}" role="tabpanel" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="corner-tab-${id}"${cur === id ? '' : ' hidden'}><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
     this.callbacks.onSave?.();
     const sessionOnly = (this.callbacks.getStorageHealth?.() ?? getStorageHealth()) === 'sessionOnly';
     const storageNoticeHtml = sessionOnly
       ? `<div id="storage-status-note" class="storage-notice" role="status">${icon('warn')}<span>${t('grownups.storageSessionOnly')}</span></div>`
       : '';
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.title')}</h2><p>${t('grownups.intro')}</p>
-      <div class="corner-shell"><nav class="corner-nav" aria-label="${t('grownups.sections')}">${nav}</nav><div class="corner-panes">
+      <div class="corner-shell"><div class="corner-nav" role="tablist" aria-label="${t('grownups.sections')}">${nav}</div><div class="corner-panes">
       ${pane('time', t('grownups.time'), `<div class="setting-row"><span class="setting-label">${t('grownups.limit')}</span>${seg('limit', LIMIT_CHOICES, p.limitMin, (v) => (v ? t('grownups.minutes', { count: v }) : t('grownups.off')), 'limit')}<p class="setting-help">${t('grownups.limitHelp', { extra: EXTRA_MINUTES })} ${t('grownups.today', { count: minutesToday(this.store) })}</p></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>`)}
       ${pane('game', t('grownups.game'), `<div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
@@ -1038,11 +1179,22 @@ export class UI {
         <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}
       ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, t('settings.motionHelp'))}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
       ${pane('about', t('grownups.secAbout'), `<div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
+        ${this.callbacks.crashReportsAvailable?.() ? sw('crash-switch', t('grownups.crashReports'), Boolean(this.store.crashReports), t('grownups.crashReportsHelp')) : ''}
         <div class="setting-row support-row"><span class="setting-label">${t('grownups.support')}</span><p class="setting-help">${t('grownups.supportHelp')}</p><a class="secondary-button compact support-link" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">☕ ${t('grownups.supportButton')}</a></div>`)}
       </div></div>
       <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelector('#export-text').value = exportSave(this.store);
-    card.querySelectorAll('[data-corner-tab]').forEach((button) => { button.onclick = () => { this.cornerSection = button.dataset.cornerTab; this.renderModal(false); }; });
+    bindTablist(card.querySelector('.corner-nav'), {
+      onSelect: (tab) => {
+        const next = tab.dataset.cornerTab;
+        this.cornerSection = next;
+        card.querySelectorAll('.corner-pane').forEach((paneEl) => {
+          const active = paneEl.id === `pane-${next}`;
+          paneEl.classList.toggle('active', active);
+          paneEl.hidden = !active;
+        });
+      },
+    });
     card.querySelectorAll('[data-limit]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('limitMin', Number(button.dataset.limit)); });
     card.querySelectorAll('[data-break]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('breakEvery', Number(button.dataset.break)); });
     card.querySelectorAll('[data-ai-mode]').forEach((button) => { button.onclick = () => this.callbacks.onAIMode(button.dataset.aiMode); });
@@ -1051,6 +1203,8 @@ export class UI {
     card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);
     card.querySelector('#motion-switch').onclick = () => this.callbacks.onReducedMotion(!this.store.reducedMotion);
     card.querySelector('#left-switch').onclick = () => this.callbacks.onSetting('leftHanded', !this.store.leftHanded);
+    const crash = card.querySelector('#crash-switch');
+    if (crash) crash.onclick = () => this.callbacks.onSetting('crashReports', !this.store.crashReports);
     const install = card.querySelector('#settings-install');
     if (install) install.onclick = () => this.installHandler?.();
     card.querySelector('#export-copy').onclick = async (event) => {

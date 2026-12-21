@@ -137,7 +137,7 @@ test('generation is fast', { skip: Boolean(process.env.CI) }, () => {
   assert.ok(worst < 50, `slowest generation ${worst.toFixed(1)} ms`);
 });
 
-test('daily islands never touch the campaign: separate id space, LEVELS untouched', () => {
+test('daily islands never touch the campaign: separate id space, LEVELS untouched', async () => {
   const before = JSON.stringify(LEVELS);
   for (const day of SAMPLE_DAYS.slice(0, 20)) {
     const level = generateDaily(day, 4);
@@ -149,7 +149,9 @@ test('daily islands never touch the campaign: separate id space, LEVELS untouche
   assert.equal(LEVELS.length, 200);
   // main.js: free play must skip beaten / unlocked / stars / skill model writes.
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(main, /if \(!battleEasy && !daily\)/);
+  assert.match(main, /shouldUpdatePlayerModel\(\{[^}]*\bdaily\b/);
+  const { shouldUpdatePlayerModel } = await import('../src/core/player-model.js');
+  assert.equal(shouldUpdatePlayerModel({ aiMode: 'auto', daily: true, won: false }), false, 'daily never moves the skill model');
   assert.match(main, /if \(!daily\) \{\s*if \(!store\.beaten\.includes/);
   assert.match(main, /earnedStars = daily \? 0/);
   assert.match(main, /hasNext: !daily &&/);
