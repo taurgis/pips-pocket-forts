@@ -5,6 +5,7 @@ import { ANIMAL_VARIANTS } from '../src/render/animals/animal-variants.js';
 import { CadetBatch } from '../src/render/animals/CadetBatch.js';
 import { CADET_BOB_MAX, CADET_GROUND_Y, resetClearanceRegistry } from '../src/render/animals/cadet-spatial.js';
 import { ownerInfo } from '../src/render/palette.js';
+import { QUALITY_PRESETS } from '../src/render/QualityManager.js';
 import { ArticulatedCadetBatch } from '../src/render/animals/ArticulatedCadetBatch.js';
 
 const DT = 1 / 60;
@@ -343,4 +344,136 @@ test('regression: part texture uses full uploads, never multi-row updateRanges',
     assert.ok(v.partTex.data.some((n) => Math.abs(n) > 0.5), 'packed part data is non-zero');
   }
   batch.dispose();
+});
+
+test('setQuality maps low, medium, and high presets to matching animal geometry tiers', () => {
+  const { parent } = makeWorld();
+  const batch = new ArticulatedCadetBatch(parent, 16, { tier: 'low' });
+  const limits = { low: [450, 760], medium: [1000, 1500], high: [2000, 3000] };
+  const trisByTier = {};
+
+  for (const tier of ['low', 'medium', 'high']) {
+    batch.setQuality(QUALITY_PRESETS[tier]);
+    assert.equal(batch.geometryTier, tier, `geometryTier matches ${tier}`);
+    trisByTier[tier] = batch.variants.map((v) => {
+      const total = v.rig.triangles.total;
+      assert.ok(total >= limits[tier][0] && total <= limits[tier][1], `${v.species}/${tier} triangles ${total} within ${limits[tier]}`);
+      assert.equal(v.hull.geometry, v.body.geometry, 'outline hull stays synced with swapped body geometry');
+      return total;
+    });
+  }
+
+  for (let i = 0; i < batch.variants.length; i++) {
+    assert.ok(trisByTier.low[i] < trisByTier.medium[i], `variant ${i}: low < medium`);
+    assert.ok(trisByTier.medium[i] < trisByTier.high[i], `variant ${i}: medium < high`);
+  }
+  batch.dispose();
+});
+
+test('high-tier shadow casting uses customDepthMaterial on body only', () => {
+  const { parent } = makeWorld();
+  const batch = new ArticulatedCadetBatch(parent, 16);
+
+  for (const v of batch.variants) {
+    assert.ok(v.body.customDepthMaterial instanceof THREE.MeshDepthMaterial, `${v.species} body has customDepthMaterial`);
+    assert.equal(v.body.customDepthMaterial, v.depthMaterial);
+    assert.equal(v.body.customDepthMaterial.customProgramCacheKey(), 'articulated-cadet-depth-v1');
+    assert.equal(v.body.castShadow, false, 'castShadow starts false');
+    assert.equal(v.accent.castShadow, false, 'accent castShadow stays false');
+  }
+
+  batch.setQuality(QUALITY_PRESETS.low);
+  for (const v of batch.variants) {
+    assert.equal(v.body.castShadow, false, 'low tier: body castShadow false');
+    assert.equal(v.accent.castShadow, false, 'low tier: accent castShadow false');
+  }
+
+  batch.setQuality(QUALITY_PRESETS.medium);
+  for (const v of batch.variants) {
+    assert.equal(v.body.castShadow, false, 'medium tier: body castShadow false');
+    assert.equal(v.accent.castShadow, false, 'medium tier: accent castShadow false');
+  }
+
+  batch.setQuality(QUALITY_PRESETS.high);
+  for (const v of batch.variants) {
+    assert.equal(v.body.castShadow, true, 'high tier: body castShadow true');
+    assert.equal(v.accent.castShadow, false, 'high tier: accent castShadow false');
+  }
+
+  batch.setQuality({ ...QUALITY_PRESETS.high, shadows: false });
+  for (const v of batch.variants) {
+    assert.equal(v.body.castShadow, false, 'high tier with shadows disabled: body castShadow false');
+    assert.equal(v.accent.castShadow, false);
+  }
+  batch.dispose();
+});
+
+test('contact shadow discs track pose count, groundY + 0.004, scale, doorScale, and hide when empty', () => {
+  const { parent, positions, groups } = makeWorld(6);
+  const batch = new ArticulatedCadetBatch(parent, 32);
+
+  assert.ok(batch.shadow instanceof THREE.InstancedMesh);
+  assert.ok(batch.shadowMaterial instanceof THREE.ShaderMaterial);
+  assert.equal(batch.shadowMaterial.polygonOffset, true);
+  assert.equal(batch.shadowMaterial.depthWrite, false);
+  assert.equal(batch.shadow.castShadow, false);
+  assert.equal(batch.shadow.receiveShadow, false);
+  assert.equal(batch.shadow.visible, false, 'hidden before any poses');
+  assert.equal(batch.shadow.count, 0);
+
+  const observed = [];
+  batch.onPose = (pose, root) => {
+    observed.push({ x: root.x, z: root.z, groundY: pose.groundY, scale: root.scale, doorScale: root.doorScale ?? 1 });
+  };
+  // March far enough to have active poses on the road
+  march(batch, groups, positions, 40);
+  observed.length = 0;
+  batch.sync(groups, positions, 40 * DT);
+
+  assert.ok(batch.legacy.poseCount >= 5, 'active poses present');
+  assert.equal(batch.shadow.count, batch.legacy.poseCount, 'shadow count matches poseCount');
+  assert.equal(batch.shadow.visible, true, 'shadow visible when poses > 0');
+
+  const mat = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+  for (let k = 0; k < batch.legacy.poseCount; k++) {
+    batch.shadow.getMatrixAt(k, mat);
+    mat.decompose(pos, quat, scl);
+    const o = observed[k];
+    assert.ok(Math.abs(pos.x - o.x) < 1e-5, `disc ${k} x matches root`);
+    assert.ok(Math.abs(pos.y - (o.groundY + 0.004)) < 1e-5, `disc ${k} y is groundY + 0.004`);
+    assert.ok(Math.abs(pos.z - o.z) < 1e-5, `disc ${k} z matches root`);
+    const expectedFactor = o.scale * o.doorScale;
+    assert.ok(Math.abs(scl.x - 0.78 * expectedFactor) < 1e-5, `disc ${k} width scaled by scale * doorScale`);
+    assert.ok(Math.abs(scl.z - 0.92 * expectedFactor) < 1e-5, `disc ${k} length scaled by scale * doorScale`);
+  }
+
+  // When poseCount drops to zero, shadow disc is hidden
+  batch.sync([], positions, 41 * DT);
+  assert.equal(batch.legacy.poseCount, 0);
+  assert.equal(batch.shadow.count, 0);
+  assert.equal(batch.shadow.visible, false, 'shadow hidden when poseCount is zero');
+  batch.dispose();
+});
+
+test('dispose releases contact shadow geometry/material and all customDepthMaterials', () => {
+  const { parent, positions, groups } = makeWorld();
+  const batch = new ArticulatedCadetBatch(parent, 16);
+  march(batch, groups, positions, 5);
+
+  let shadowGeoDisposed = 0;
+  let shadowMatDisposed = 0;
+  let depthMatDisposed = 0;
+  batch.shadow.geometry.addEventListener('dispose', () => shadowGeoDisposed++);
+  batch.shadowMaterial.addEventListener('dispose', () => shadowMatDisposed++);
+  for (const v of batch.variants) {
+    v.depthMaterial.addEventListener('dispose', () => depthMatDisposed++);
+  }
+
+  batch.dispose();
+  assert.equal(shadowGeoDisposed, 1, 'shadow geometry disposed');
+  assert.equal(shadowMatDisposed, 1, 'shadow material disposed');
+  assert.equal(depthMatDisposed, batch.variants.length, 'all variant depth materials disposed');
 });

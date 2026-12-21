@@ -34,6 +34,38 @@ const BALLOON_LAYOUT = Object.freeze({
   cx: 1.0, cy: 2.75, cz: -0.8, radius: 0.72, gores: 8,
 });
 
+const SHADOW_Y_OFFSET = 0.015;
+const SHADOW_BASE_DIAMETER = BALLOON_LAYOUT.radius * 2.2;
+
+function createShadowMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uInk: { value: new THREE.Color('#173f45') } },
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+      }
+    `,
+    fragmentShader: /* glsl */`
+      uniform vec3 uInk;
+      varying vec2 vUv;
+      void main() {
+        float d = length( vUv - 0.5 ) * 2.0;
+        float a = ( 1.0 - smoothstep( 0.25, 1.0, d ) ) * 0.28;
+        gl_FragColor = vec4( uInk, a );
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+}
+
 class Geo {
   constructor() { this.pos = []; this.nrm = []; this.col = []; this.idx = []; }
 
@@ -218,7 +250,13 @@ export class BalloonFortBatch {
     this.color = new THREE.Color();
     this.phase = [];
     const standard = (extra = {}) => new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, vertexColors: true, ...extra });
-    this.materials = { ground: standard(), cream: standard(), owner: standard(), outline: createOutlineMaterial({ thickness: 0.02 }) };
+    this.materials = {
+      ground: standard(),
+      cream: standard(),
+      owner: standard(),
+      outline: createOutlineMaterial({ thickness: 0.02 }),
+      shadow: createShadowMaterial(),
+    };
     const mk = (geometry, material, name, tinted = false) => {
       const mesh = new THREE.InstancedMesh(geometry, material, maxForts);
       mesh.name = name;
@@ -236,9 +274,15 @@ export class BalloonFortBatch {
     this.tint = mk(buildAirOwnerGeometry(), this.materials.owner, 'Balloon owner panels', true);
     this.hulls = [this.ground, this.cream, this.tint].map((mesh) => {
       const hull = createOutlineHull(mesh, this.materials.outline);
+      hull.castShadow = false;
+      hull.receiveShadow = false;
       this.group.add(hull);
       return hull;
     });
+    const shadowGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    this.shadow = mk(shadowGeometry, this.materials.shadow, 'Balloon fort contact shadows');
+    this.shadow.visible = false;
+    this.shadow.renderOrder = 2;
     this.meshes = [this.ground, this.cream, this.tint];
   }
 
@@ -252,6 +296,8 @@ export class BalloonFortBatch {
       return p.x * 0.7 + p.z * 0.5;
     });
     for (const mesh of this.meshes) mesh.count = this.ids.length;
+    this.shadow.count = this.ids.length;
+    this.shadow.visible = this.ids.length > 0;
     this.dummy.rotation.set(0, 0, 0);
     this.dummy.scale.set(1, 1, 1);
     for (let i = 0; i < this.ids.length; i++) {
@@ -270,7 +316,17 @@ export class BalloonFortBatch {
 
   setQuality(preset) {
     const outlines = preset?.outlines !== 'none';
-    for (const hull of this.hulls) hull.visible = outlines;
+    const shadows = Boolean(preset?.shadows && preset?.tier !== 'low');
+    for (const hull of this.hulls) {
+      hull.visible = outlines;
+      hull.castShadow = false;
+    }
+    for (const mesh of this.meshes) {
+      mesh.castShadow = shadows;
+      mesh.receiveShadow = false;
+    }
+    this.shadow.castShadow = false;
+    this.shadow.receiveShadow = false;
   }
 
   setReducedMotion(reduced) { this.reducedMotion = reduced; }
@@ -285,12 +341,21 @@ export class BalloonFortBatch {
       // Rotate around the tether anchor line: the balloon leans a little in the breeze.
       d.position.set(p.x, p.y + bob, p.z);
       d.rotation.set(0, 0, sway);
+      d.scale.set(1, 1, 1);
       d.updateMatrix();
       this.cream.setMatrixAt(i, d.matrix);
       this.tint.setMatrixAt(i, d.matrix);
+      // Ground contact shadow disc under the floating balloon envelope.
+      const shadowScale = SHADOW_BASE_DIAMETER * (1 - bob * 0.45);
+      d.position.set(p.x + BALLOON_LAYOUT.cx, p.y + SHADOW_Y_OFFSET, p.z + BALLOON_LAYOUT.cz);
+      d.rotation.set(0, 0, 0);
+      d.scale.set(shadowScale, 1, shadowScale);
+      d.updateMatrix();
+      this.shadow.setMatrixAt(i, d.matrix);
     }
     this.cream.instanceMatrix.needsUpdate = true;
     this.tint.instanceMatrix.needsUpdate = true;
+    this.shadow.instanceMatrix.needsUpdate = true;
   }
 
   sync(towers, elapsed) {
@@ -308,6 +373,8 @@ export class BalloonFortBatch {
 
   dispose() {
     for (const mesh of this.meshes) { mesh.geometry.dispose(); mesh.dispose(); }
+    this.shadow.geometry.dispose();
+    this.shadow.dispose();
     for (const material of Object.values(this.materials)) material.dispose();
     this.group.removeFromParent();
   }

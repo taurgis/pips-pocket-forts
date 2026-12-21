@@ -12,6 +12,7 @@ import {
   buildSpeciesRig,
   createPartTexture,
   createArticulatedMaterials,
+  createArticulatedDepthMaterial,
   createInstanceRowAttribute,
   patchArticulatedMaterial,
   assertScaleConsistency,
@@ -67,11 +68,44 @@ import { ENVELOPE_DATA } from './animal-envelope-data.js';
  */
 /** Outline thickness in rig units (instances are scaled by pose.scale). */
 const OUTLINE_THICKNESS = 0.032; // thin soft-toy seam, not a comic-book stroke
+/** Contact shadow disc footprint in world units (scaled by pose scale and doorScale). */
+const CONTACT_SHADOW_WIDTH = 0.78;
+const CONTACT_SHADOW_LENGTH = 0.92;
+const CONTACT_SHADOW_Y_OFFSET = 0.004;
 
-/** Render tier → animal tessellation tier (one step cheaper; see setQuality). */
-const ANIMAL_GEOMETRY_TIER = { low: 'low', medium: 'low', high: 'medium' };
+/** Render tier → animal tessellation tier (QualityManager downshifts on slow devices). */
+const ANIMAL_GEOMETRY_TIER = { low: 'low', medium: 'medium', high: 'high' };
 function animalGeometryTier(renderTier) {
   return ANIMAL_GEOMETRY_TIER[renderTier] || 'low';
+}
+
+function createContactShadowMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uInk: { value: new THREE.Color('#173f45') } },
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+      }
+    `,
+    fragmentShader: /* glsl */`
+      uniform vec3 uInk;
+      varying vec2 vUv;
+      void main() {
+        float d = length( vUv - 0.5 ) * 2.0;
+        float a = ( 1.0 - smoothstep( 0.25, 1.0, d ) ) * 0.34;
+        gl_FragColor = vec4( uInk, a );
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
 }
 
 export class ArticulatedCadetBatch {
@@ -105,6 +139,21 @@ export class ArticulatedCadetBatch {
     this._root = { x: 0, y: 0, z: 0, yaw: 0, scale: 1, doorScale: 1, doorZ: 0 };
     this._rowAttr = createInstanceRowAttribute(maxCadets);
 
+    // Soft instanced radial contact shadow disc (rendered on every tier, including
+    // custom-shader roads that do not sample Three.js shadow maps).
+    const shadowGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    this.shadowMaterial = createContactShadowMaterial();
+    this.shadow = new THREE.InstancedMesh(shadowGeometry, this.shadowMaterial, maxCadets);
+    this.shadow.name = 'Cadet contact shadows';
+    this.shadow.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.shadow.frustumCulled = false;
+    this.shadow.castShadow = false;
+    this.shadow.receiveShadow = false;
+    this.shadow.count = 0;
+    this.shadow.visible = false;
+    this.shadow.renderOrder = 2;
+    this.group.add(this.shadow);
+
     // Envelope registration (coupling rule 1). Default 'swept': per-species
     // height bands MEASURED by vertex-sweeping the real motion engine through
     // every gait blend speed, idle events, land/stop transitions and reduced
@@ -123,7 +172,9 @@ export class ArticulatedCadetBatch {
       const rig = buildSpeciesRig(species, variant.colors, this.geometryTier);
       const partTex = createPartTexture(maxCadets, rig.partCount);
       const materials = createArticulatedMaterials(partTex);
+      const depthMaterial = createArticulatedDepthMaterial(partTex);
       const body = this.make(rig.body, materials.body, maxCadets, false);
+      body.customDepthMaterial = depthMaterial;
       const accent = this.make(rig.accent, materials.accent, maxCadets, true);
       // Ink outline (high tier): inverted hull sharing the body's instance matrices,
       // with the same per-instance part-transform shader patch applied.
@@ -158,6 +209,7 @@ export class ArticulatedCadetBatch {
         rig,
         partTex,
         materials,
+        depthMaterial,
         body,
         accent,
         hull,
@@ -170,15 +222,15 @@ export class ArticulatedCadetBatch {
   }
 
   /**
-   * Apply a quality preset: animal tessellation tier + ink outlines.
+   * Apply a quality preset: animal tessellation tier, ink outlines, and shadow casting.
    *
-   * Geometry tier is one step cheaper than the render tier, so a medium-tier
-   * tablet (e.g. iPad Air 2 on iOS 15) draws the light ~600–700-triangle
-   * animals; only the high tier gets the medium tessellation.
-   * @param {{tier: string, outlines?: string}} preset quality preset (QUALITY_PRESETS entry)
+   * Each render tier maps to its matching animal geometry tier; QualityManager's
+   * adaptive downshifting drops slow devices to `low` when frame times rise.
+   * @param {{tier: string, outlines?: string, shadows?: boolean}} preset quality preset (QUALITY_PRESETS entry)
    */
   setQuality(preset) {
     const outlines = preset?.outlines === 'all';
+    const castShadow = Boolean(preset?.shadows && preset?.tier === 'high');
     const tier = animalGeometryTier(preset?.tier);
     if (tier !== this.geometryTier) {
       this.geometryTier = tier;
@@ -195,7 +247,11 @@ export class ArticulatedCadetBatch {
         variant.rig = rig;
       }
     }
-    for (const variant of this.variants) if (variant.hull) variant.hull.visible = outlines;
+    for (const variant of this.variants) {
+      variant.body.castShadow = castShadow;
+      variant.accent.castShadow = false;
+      if (variant.hull) variant.hull.visible = outlines;
+    }
   }
 
   make(geometry, material, count, colors) {
@@ -260,10 +316,25 @@ export class ArticulatedCadetBatch {
       this.dummy.updateMatrix();
       variant.body.setMatrixAt(pose.slot, this.dummy.matrix);
       variant.accent.setMatrixAt(pose.slot, this.dummy.matrix);
+      const shadowScale = this._root.scale * (this._root.doorScale ?? 1);
+      this.dummy.position.set(this._root.x, pose.groundY + CONTACT_SHADOW_Y_OFFSET, this._root.z);
+      this.dummy.rotation.set(0, this._root.yaw, 0);
+      this.dummy.scale.set(
+        CONTACT_SHADOW_WIDTH * shadowScale,
+        1,
+        CONTACT_SHADOW_LENGTH * shadowScale,
+      );
+      this.dummy.updateMatrix();
+      this.shadow.setMatrixAt(k, this.dummy.matrix);
       this.packParts(variant, pose.slot);
       variant.accent.setColorAt(pose.slot, this.color.set(ownerInfo(pose.owner).color));
       if (this.onPose) this.onPose(pose, this._root, variant);
     }
+
+    const shadowCount = this.legacy.poseCount;
+    this.shadow.count = shadowCount;
+    this.shadow.visible = shadowCount > 0;
+    if (shadowCount > 0) this.shadow.instanceMatrix.needsUpdate = true;
 
     for (let vi = 0; vi < this.variants.length; vi++) {
       const variant = this.variants[vi];
@@ -319,8 +390,10 @@ export class ArticulatedCadetBatch {
       textures.add(variant.partTex.texture);
       materials.add(variant.materials.body);
       materials.add(variant.materials.accent);
+      materials.add(variant.depthMaterial);
       materials.add(variant.outlineMaterial);
     }
+    if (this.shadowMaterial) materials.add(this.shadowMaterial);
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     textures.forEach((t) => t.dispose());
