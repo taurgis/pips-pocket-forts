@@ -562,8 +562,9 @@ function planAttacks(game, ai, owner, diff, persona, budget, actions) {
     const plan = plans[i];
     if (plan.picks.length > budget - used) continue;
     if (plan.picks.some((entry) => usedSources.has(entry.source.id))) continue;
-    if (shouldTelegraph(plan)) {
+    if (shouldTelegraph(context, ai, owner, plan)) {
       scheduleIntent(game, ai, owner, plan);
+      used += plan.picks.length;
     } else {
       for (const entry of plan.picks) {
         if (openStream(game, actions, entry.source.id, plan.target.id, owner)) used++;
@@ -576,10 +577,23 @@ function planAttacks(game, ai, owner, diff, persona, budget, actions) {
 }
 
 // ---------------------------------------------------------------------------
-// Telegraphing: announce big coordinated attacks on the player.
+// Telegraphing: announce big pushes, coordinated attacks, and dogpiles on the player.
 // ---------------------------------------------------------------------------
-function shouldTelegraph(plan) {
-  return plan.target.owner === PLAYER && (plan.picks.length >= 2 || plan.result.cost >= 14);
+function shouldTelegraph(context, ai, owner, plan) {
+  if (plan.target.owner !== PLAYER) return false;
+  if (plan.picks.length >= 2) return true;
+  if (plan.result.cost >= 8 || plan.result.cost >= finiteOr(plan.target.troops, 0) * 0.75) return true;
+  const targetId = plan.target.id;
+  for (const stream of context.inStreams.get(targetId) || EMPTY) {
+    if (stream.owner !== owner && isEnemy(stream.owner)) return true;
+  }
+  for (const group of context.incoming.get(targetId) || EMPTY) {
+    if (group.owner !== owner && isEnemy(group.owner)) return true;
+  }
+  for (const intent of ai.pending) {
+    if (intent.target === targetId && intent.owner !== owner && isEnemy(intent.owner)) return true;
+  }
+  return false;
 }
 
 function scheduleIntent(game, ai, owner, plan) {
@@ -611,6 +625,7 @@ function publicIntent(intent, delay) {
 
 function launchPending(game, ai, actions) {
   const remaining = [];
+  const contexts = new Map();
   for (const intent of ai.pending) {
     if (ai.clock < intent.executeAt) {
       remaining.push(intent);
@@ -619,9 +634,15 @@ function launchPending(game, ai, actions) {
     const target = towerById(game, intent.target);
     let opened = 0;
     if (target && target.owner !== intent.owner) {
+      let context = contexts.get(intent.owner);
+      if (!context) {
+        context = buildContext(game, intent.owner);
+        contexts.set(intent.owner, context);
+      }
       for (const id of intent.sources) {
         const source = towerById(game, id);
         if (source && source.owner === intent.owner && finiteOr(source.troops, 0) >= 2
+          && !underFire(context, source)
           && openStream(game, actions, id, intent.target, intent.owner)) opened++;
       }
     }
@@ -629,6 +650,7 @@ function launchPending(game, ai, actions) {
     emit(game, 'aiIntent', publicIntent(intent, 0));
   }
   ai.pending = remaining;
+  ai.intent = remaining.length ? remaining[remaining.length - 1] : null;
 }
 
 // ---------------------------------------------------------------------------

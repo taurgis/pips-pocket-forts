@@ -70,6 +70,7 @@ test('utility: AI strikes a fort that is draining itself instead of a bigger qui
   toggleStream(game, 'drain', 'feed', PLAYER);
   const ai = createAdaptiveAI({ seed: 5 });
   stepAdaptiveAI(game, ai, 3, SMART);
+  stepAdaptiveAI(game, ai, INTENT_DELAY, SMART);
   assert.ok(hasStream(game, 'e', 'drain'), 'snipes the draining fort');
   assert.equal(hasStream(game, 'e', 'quiet'), false);
 });
@@ -98,6 +99,7 @@ test('utility: an owned balloon fort sky-drops on a weak fort it has no road to'
   ], [['b', 'mid']], { balloonIds: ['b'] }));
   const ai = createAdaptiveAI({ seed: 2 });
   stepAdaptiveAI(game, ai, 4, { ...SMART, coordination: 0 });
+  stepAdaptiveAI(game, ai, INTENT_DELAY, { ...SMART, coordination: 0 });
   assert.ok(hasStream(game, 'b', 'far'), 'air raid on the weak far fort');
 });
 
@@ -183,6 +185,121 @@ test('a pending announced attack is cancelled when its sources are lost', () => 
   assert.equal(game.streams.length, 0);
 });
 
+test('telegraph: heavy single-source push telegraphs on player fort and launches after INTENT_DELAY', () => {
+  const game = createGame(level([
+    tower('e', ENEMY, 24), tower('p', PLAYER, 4),
+  ], [['e', 'p']], { aiPersonality: 'rusher' }));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  const ai = createAdaptiveAI({ seed: 7 });
+  stepAdaptiveAI(game, ai, 2, { ...SMART, coordination: 0 });
+  assert.equal(events.length, 1);
+  assert.equal(events[0].phase, 'gathering');
+  assert.equal(events[0].owner, ENEMY);
+  assert.equal(events[0].target, 'p');
+  assert.deepEqual(events[0].sources, ['e']);
+  assert.equal(game.streams.length, 0, 'heavy single-source push waits for INTENT_DELAY');
+  stepAdaptiveAI(game, ai, INTENT_DELAY, { ...SMART, coordination: 0 });
+  assert.equal(events.at(-1).phase, 'launch');
+  assert.ok(hasStream(game, 'e', 'p'));
+  assert.equal(ai.intent, null, 'ai.intent clears when ai.pending is empty');
+});
+
+test('telegraph: second enemy color converging on a targeted player fort telegraphs independently', () => {
+  const game = createGame(level([
+    tower('e1', ENEMY, 20), tower('e2', 'enemy2', 30), tower('p', PLAYER, 1),
+  ], [['e1', 'p'], ['e2', 'p']], { aiPersonality: 'rusher' }));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  // enemy1 already has a marching group on player fort p; enemy2 joins and must telegraph too.
+  game.groups.push({ from: 'e1', to: 'p', owner: ENEMY, count: 1, progress: 0.4, kind: 'road' });
+  const ai = createAdaptiveAI({ seed: 11, owner: 'enemy2' });
+  stepAdaptiveAI(game, ai, 2, { ...SMART, coordination: 0 });
+  assert.equal(events.length, 1);
+  assert.equal(events[0].phase, 'gathering');
+  assert.equal(events[0].owner, 'enemy2');
+  assert.equal(events[0].target, 'p');
+  assert.equal(hasStream(game, 'e2', 'p'), false, 'second enemy telegraphs before opening');
+});
+
+test('telegraph: planAttacks deducts plan.picks.length from think-cycle budget when scheduling an intent', () => {
+  // coordination = 0.5 => budget = 3, sourceLimit = 2, maxPlans = 3 for rusher.
+  // e1+e2 schedule a 2-source intent on p (consumes 2 of 3 budget), so at most 1 of e3->n1 / e4->n2 can open.
+  const game = createGame(level([
+    tower('e1', ENEMY, 18), tower('e2', ENEMY, 18), tower('p', PLAYER, 10),
+    tower('e3', ENEMY, 20), tower('n1', NEUTRAL, 2),
+    tower('e4', ENEMY, 20), tower('n2', NEUTRAL, 2),
+  ], [
+    ['e1', 'p'], ['e2', 'p'], ['e3', 'n1'], ['e4', 'n2'],
+  ], { aiPersonality: 'rusher', aiCadence: 4 }));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  const ai = createAdaptiveAI({ seed: 13 });
+  const actions = stepAdaptiveAI(game, ai, 1.9, { cadenceScale: 1, noise: 0, coordination: 0.5, prediction: 1 });
+  assert.equal(ai.decisions, 1, 'exactly one think cycle');
+  assert.equal(events.length, 1, 'coordinated attack on p is scheduled');
+  const scheduledSources = events[0].sources.length;
+  const openedImmediate = actions.filter((a) => a.action === 'opened').length;
+  assert.ok(scheduledSources >= 2, `expected 2-source intent, got ${scheduledSources}`);
+  assert.ok(scheduledSources + openedImmediate <= 3, `budget exceeded: ${scheduledSources} scheduled + ${openedImmediate} opened > 3`);
+  assert.equal(openedImmediate, 1, 'remaining budget of 1 allows exactly one neutral grab');
+});
+
+test('telegraph: launchPending skips underFire sources and emits cancel when zero safe sources remain', () => {
+  // Case 1: all sources come under fire during the 1.5s gathering window -> cancel, 0 streams open.
+  const game = createGame(level([
+    tower('a', ENEMY, 16), tower('b', ENEMY, 16), tower('p', PLAYER, 9),
+  ], [['a', 'p'], ['b', 'p']]));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  const ai = createAdaptiveAI({ seed: 3 });
+  stepAdaptiveAI(game, ai, 2, SMART);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].phase, 'gathering');
+  // Put both sources under fire (troops - incoming < 4).
+  game.groups.push({ from: 'p', to: 'a', owner: PLAYER, count: 14, progress: 0.5, kind: 'road' });
+  game.groups.push({ from: 'p', to: 'b', owner: PLAYER, count: 14, progress: 0.5, kind: 'road' });
+  stepAdaptiveAI(game, ai, INTENT_DELAY, SMART);
+  assert.equal(events.at(-1).phase, 'cancel');
+  assert.equal(hasStream(game, 'a', 'p'), false);
+  assert.equal(hasStream(game, 'b', 'p'), false);
+  assert.equal(ai.intent, null);
+
+  // Case 2: only one of two sources comes under fire -> only the safe source launches.
+  const partial = createGame(level([
+    tower('a', ENEMY, 16), tower('b', ENEMY, 16), tower('p', PLAYER, 9),
+  ], [['a', 'p'], ['b', 'p']]));
+  const partialEvents = [];
+  on(partial, 'aiIntent', (payload) => partialEvents.push(payload));
+  const partialAI = createAdaptiveAI({ seed: 3 });
+  stepAdaptiveAI(partial, partialAI, 2, SMART);
+  partial.groups.push({ from: 'p', to: 'a', owner: PLAYER, count: 14, progress: 0.5, kind: 'road' });
+  stepAdaptiveAI(partial, partialAI, INTENT_DELAY, SMART);
+  assert.equal(partialEvents.at(-1).phase, 'launch');
+  assert.equal(hasStream(partial, 'a', 'p'), false, 'besieged source must not launch');
+  assert.equal(hasStream(partial, 'b', 'p'), true, 'safe source still launches');
+});
+
+test('telegraph: ai.intent tracks newest active pending intent and clears when empty', () => {
+  const game = createGame(level([
+    tower('e1', ENEMY, 30), tower('e2', 'enemy2', 30),
+    tower('p1', PLAYER, 1), tower('p2', PLAYER, 1),
+  ], [['e1', 'p1'], ['e2', 'p2']], { aiPersonality: 'rusher', aiCadence: 4 }));
+  const ai = createAdaptiveAI({ seed: 5 });
+  // Step once so both enemy colors schedule intents on their respective targets.
+  stepAdaptiveAI(game, ai, 1.9, { ...SMART, coordination: 0 });
+  assert.equal(ai.pending.length, 2);
+  assert.equal(ai.intent, ai.pending[1], 'ai.intent points to newest active intent');
+  // Delay the second intent slightly so the first launches while the second stays pending.
+  ai.pending[1].executeAt += 0.5;
+  stepAdaptiveAI(game, ai, INTENT_DELAY, { ...SMART, coordination: 0 });
+  assert.equal(ai.pending.length, 1);
+  assert.equal(ai.intent, ai.pending[0], 'ai.intent stays synced to remaining active intent');
+  stepAdaptiveAI(game, ai, 0.6, { ...SMART, coordination: 0 });
+  assert.equal(ai.pending.length, 0);
+  assert.equal(ai.intent, null, 'ai.intent clears to null when pending empties');
+});
+
 // ---------------------------------------------------------------------------
 // Personalities.
 // ---------------------------------------------------------------------------
@@ -225,6 +342,7 @@ test('personalities change behaviour: a builder grabs the neutral, a rusher goes
     ], [['e', 'n'], ['e', 'p']], { aiPersonality }));
     const ai = createAdaptiveAI({ seed: 9 });
     stepAdaptiveAI(game, ai, 6, { ...SMART, coordination: 0 });
+    stepAdaptiveAI(game, ai, INTENT_DELAY, { ...SMART, coordination: 0 });
     return game.streams.map((s) => `${s.from}>${s.to}`).sort().join(',');
   };
   assert.equal(make('builder'), 'e>n');
