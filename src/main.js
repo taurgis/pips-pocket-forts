@@ -496,9 +496,8 @@ const callbacks = {
     store.muted = !store.muted;
     store.soundChosen = true;
     if (store.muted) stopGuide();
-    if (!store.muted) audio.ensure();
     audio.setMuted(store.muted);
-    if (!store.muted) { audio.capture(1); audio.pipSay(t('soundInvite.text'), 'ask'); } // short friendly chirp: the tap itself is the gesture
+    if (!store.muted) { audio.ensure(); audio.capture(1); audio.pipSay(t('soundInvite.text'), 'ask'); } // short friendly chirp: the tap itself is the gesture
     save();
     ui.refresh();
   },
@@ -720,7 +719,7 @@ async function boot() {
     onAction: (result) => {
       idleSeconds = 0;
       idleHintShown = false;
-      audio.ensure();
+      if (!store.muted) audio.ensure();
       if (result === 'opened') { audio.drag(); ui.setCoach('coach.streamOn', false); }
       else { audio.click(); ui.showToast(t('toast.stopped')); ui.setCoach('coach.drag', false); }
       store.coachSeen = true;
@@ -754,8 +753,8 @@ async function boot() {
     button.addEventListener('click', () => input.cameraAction(button.dataset.camera));
   }
   engine.resize();
-  window.addEventListener('pointerdown', () => audio.ensure(), { passive: true });
-  window.addEventListener('keydown', () => audio.ensure());
+  window.addEventListener('pointerdown', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
   motionQuery.addEventListener('change', applyMotion);
   window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
