@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { nl } from '../src/locales/nl.js';
+import { fr } from '../src/locales/fr.js';
+import { de } from '../src/locales/de.js';
+import { en } from '../src/locales/en.js';
+import { LEVELS, CHAPTER_COUNT, FAMILIES, DIFFICULTY_MAX } from '../src/levels.js';
+
+globalThis.document = { documentElement: { lang: '' }, title: '' };
+const { setLocale, getLocale, t, levelName } = await import('../src/i18n.js');
+
+const DICTIONARIES = { nl, fr, de, en };
+const LOCALE_IDS = ['nl', 'fr', 'de', 'en'];
+const LEVEL_IDS = Array.from({ length: 120 }, (_, i) => i + 1);
+
+function keys(object, prefix = '') {
+  return Object.entries(object).flatMap(([key, value]) => value && typeof value === 'object'
+    ? keys(value, `${prefix}${key}.`)
+    : [`${prefix}${key}`]);
+}
+
+test('all four locales have exactly the same translation keys', () => {
+  const expected = keys(en).sort();
+  for (const dictionary of [nl, fr, de]) assert.deepEqual(keys(dictionary).sort(), expected);
+});
+
+test('Dutch is the default and invalid locales fall back safely', () => {
+  setLocale('nl');
+  assert.equal(getLocale(), 'nl');
+  assert.equal(t('menu.play'), 'Speel nu');
+  setLocale('not-a-locale');
+  assert.equal(getLocale(), 'nl');
+  assert.equal(document.documentElement.lang, 'nl');
+});
+
+test('all four locales name all 120 levels with unique, real translations', () => {
+  for (const locale of LOCALE_IDS) {
+    setLocale(locale);
+    assert.equal(getLocale(), locale);
+    assert.match(t('hud.island', { number: 7 }), /7/);
+    // Every level id has its own key in this locale, so t() never needs the
+    // English fallback and never surfaces a raw "levels.N" key.
+    assert.deepEqual(Object.keys(DICTIONARIES[locale].levels).map(Number).sort((a, b) => a - b),
+      LEVEL_IDS, `${locale} must define level names 1..120`);
+    const names = LEVEL_IDS.map((id) => {
+      const name = levelName(id);
+      assert.ok(name.length > 2, `${locale} level ${id} name too short`);
+      assert.notEqual(name, `levels.${id}`, `${locale} level ${id} fell back to a raw key`);
+      return name;
+    });
+    assert.equal(new Set(names).size, 120, `${locale} level names must be unique`);
+  }
+});
+
+test('French level 38 is translated instead of leaking the English title', () => {
+  assert.equal(fr.levels[38], 'Triple Pagaille');
+  assert.notEqual(fr.levels[38], en.levels[38]);
+  setLocale('fr');
+  assert.equal(levelName(38), 'Triple Pagaille');
+});
+
+test('English locale names match the level data names (data fallback consistency)', () => {
+  for (const level of LEVELS) {
+    assert.equal(en.levels[level.id], level.name, `en name for level ${level.id}`);
+  }
+});
+
+test('chapter, family and difficulty labels exist and interpolate in every locale', () => {
+  for (const locale of LOCALE_IDS) {
+    setLocale(locale);
+    const dictionary = DICTIONARIES[locale];
+    assert.deepEqual(Object.keys(dictionary.chapters).map(Number).sort((a, b) => a - b),
+      Array.from({ length: CHAPTER_COUNT }, (_, i) => i + 1), `${locale} chapters`);
+    assert.deepEqual(Object.keys(dictionary.families).sort(), [...FAMILIES].sort(), `${locale} families`);
+    for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
+      assert.ok(t(`chapters.${chapter}`).length > 2, `${locale} chapter ${chapter} label`);
+    }
+    for (const family of FAMILIES) {
+      assert.ok(t(`families.${family}`).length > 1, `${locale} family ${family} label`);
+    }
+    const range = t('select.chapterRange', { first: 1, last: 20 });
+    assert.match(range, /1/);
+    assert.match(range, /20/);
+    const tab = t('select.chapterTab', { number: 3, name: t('chapters.3') });
+    assert.match(tab, /3/);
+    assert.ok(tab.includes(t('chapters.3')), `${locale} chapter tab includes the chapter name`);
+    const difficulty = t('select.difficulty', { level: 7, max: DIFFICULTY_MAX });
+    assert.match(difficulty, /7/);
+    assert.match(difficulty, new RegExp(String(DIFFICULTY_MAX)));
+  }
+});

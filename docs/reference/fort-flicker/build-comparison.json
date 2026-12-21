@@ -1,0 +1,19 @@
+{
+  "schema": "fort-build-comparison-v1",
+  "repoDist": "dist",
+  "immutableAfter": "/tmp/pip-fort-flicker/dist-after",
+  "nonMapDifferences": [],
+  "mapFilesWithDifferentSourcePaths": [
+    "assets/PostFX-BUSwpWQs.js.map",
+    "assets/index-BrXRWU7F.js.map",
+    "assets/workbox-window.prod.es5-k70nso30.js.map",
+    "sw.js.map"
+  ],
+  "otherMapDifferences": [],
+  "mapContentEqualExcludingSources": true,
+  "sourceBasenamesEqual": true,
+  "executableFilesByteIdentical": true,
+  "onlyInRepo": [],
+  "onlyInImmutable": [],
+  "note": "Executable/non-map files are compared byte-for-byte. Map comparison ignores only the sources path array and requires sourcesContent, mappings and source basenames to match. This is not a claim that the entire dist is byte-identical."
+}

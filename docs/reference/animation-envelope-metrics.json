@@ -1,0 +1,681 @@
+{
+  "canonical": {
+    "dataset": "current-120",
+    "selection": "full",
+    "datasetHash": "a7c903bc",
+    "envelopeDataHash": "c88c961e",
+    "methodology": "Identical to tests/cadet-clearance-sweep.test.js: levels x 2 aspects x links x 5 variants x 11 progress steps; short L<2.6, long L>=3.2; scale from CadetBatch.computePoses. production == ArticulatedCadetBatch default registration (guarded by tests/animal-envelope.test.js).",
+    "results": [
+      {
+        "config": "rest-1.0",
+        "dataset": "current-120",
+        "selection": "full",
+        "datasetHash": "a7c903bc",
+        "bandsHash": "478e07c7",
+        "poses": 124630,
+        "hidden": 0,
+        "ge05": 124364,
+        "full": 116280,
+        "shortLinks": {
+          "links": 3,
+          "hidden": 0,
+          "ge05": 132
+        },
+        "longLinks": {
+          "links": 1972,
+          "hidden": 0,
+          "ge05": 108460
+        },
+        "perVariant": [
+          {
+            "id": "treehouse",
+            "fullPct": 92.95,
+            "hiddenPct": 0
+          },
+          {
+            "id": "cottage",
+            "fullPct": 94.67,
+            "hiddenPct": 0
+          },
+          {
+            "id": "fox-den",
+            "fullPct": 90.86,
+            "hiddenPct": 0
+          },
+          {
+            "id": "rabbit-burrow",
+            "fullPct": 94.68,
+            "hiddenPct": 0
+          },
+          {
+            "id": "owl-nest",
+            "fullPct": 93.34,
+            "hiddenPct": 0
+          }
+        ],
+        "summary": {
+          "hiddenPct": 0,
+          "ge05Pct": 99.79,
+          "fullPct": 93.3,
+          "shortHiddenPct": 0,
+          "shortGe05Pct": 80,
+          "shortSamples": 165,
+          "shortLinks": 3,
+          "longGe05Pct": 100,
+          "longLinks": 1972
+        }
+      },
+      {
+        "config": "rest-1.15",
+        "dataset": "current-120",
+        "selection": "full",
+        "datasetHash": "a7c903bc",
+        "bandsHash": "242a42cd",
+        "poses": 124630,
+        "hidden": 0,
+        "ge05": 123692,
+        "full": 114366,
+        "shortLinks": {
+          "links": 3,
+          "hidden": 0,
+          "ge05": 99
+        },
+        "longLinks": {
+          "links": 1972,
+          "hidden": 0,
+          "ge05": 108460
+        },
+        "perVariant": [
+          {
+            "id": "treehouse",
+            "fullPct": 90.86,
+            "hiddenPct": 0
+          },
+          {
+            "id": "cottage",
+            "fullPct": 93.97,
+            "hiddenPct": 0
+          },
+          {
+            "id": "fox-den",
+            "fullPct": 87.36,
+            "hiddenPct": 0
+          },
+          {
+            "id": "rabbit-burrow",
+            "fullPct": 94.29,
+            "hiddenPct": 0
+          },
+          {
+            "id": "owl-nest",
+            "fullPct": 92.35,
+            "hiddenPct": 0
+          }
+        ],
+        "summary": {
+          "hiddenPct": 0,
+          "ge05Pct": 99.25,
+          "fullPct": 91.76,
+          "shortHiddenPct": 0,
+          "shortGe05Pct": 60,
+          "shortSamples": 165,
+          "shortLinks": 3,
+          "longGe05Pct": 100,
+          "longLinks": 1972
+        }
+      },
+      {
+        "config": "rest-1.3",
+        "dataset": "current-120",
+        "selection": "full",
+        "datasetHash": "a7c903bc",
+        "bandsHash": "c3002c18",
+        "poses": 124630,
+        "hidden": 1,
+        "ge05": 123044,
+        "full": 112033,
+        "shortLinks": {
+          "links": 3,
+          "hidden": 1,
+          "ge05": 88
+        },
+        "longLinks": {
+          "links": 1972,
+          "hidden": 0,
+          "ge05": 108460
+        },
+        "perVariant": [
+          {
+            "id": "treehouse",
+            "fullPct": 89.16,
+            "hiddenPct": 0
+          },
+          {
+            "id": "cottage",
+            "fullPct": 93.14,
+            "hiddenPct": 0
+          },
+          {
+            "id": "fox-den",
+            "fullPct": 83.27,
+            "hiddenPct": 0
+          },
+          {
+            "id": "rabbit-burrow",
+            "fullPct": 93.69,
+            "hiddenPct": 0
+          },
+          {
+            "id": "owl-nest",
+            "fullPct": 90.19,
+            "hiddenPct": 0
+          }
+        ],
+        "summary": {
+          "hiddenPct": 0,
+          "ge05Pct": 98.73,
+          "fullPct": 89.89,
+          "shortHiddenPct": 0.61,
+          "shortGe05Pct": 53.33,
+          "shortSamples": 165,
+          "shortLinks": 3,
+          "longGe05Pct": 100,
+          "longLinks": 1972
+        }
+      },
+      {
+        "config": "rest-1.5",
+        "dataset": "current-120",
+        "selection": "full",
+        "datasetHash": "a7c903bc",
+        "bandsHash": "7ddbcc0d",
+        "poses": 124630,
+        "hidden": 1,
+        "ge05": 121722,
+        "full": 107355,
+        "shortLinks": {
+          "links": 3,
+          "hidden": 1,
+          "ge05": 61
+        },
+        "longLinks": {
+          "links": 1972,
+          "hidden": 0,
+          "ge05": 108436
+        },
+        "perVariant": [
+          {
+            "id": "treehouse",
+            "fullPct": 84.06,
+            "hiddenPct": 0
+          },
+          {
+            "id": "cottage",
+            "fullPct": 90.59,
+            "hiddenPct": 0
+          },
+          {
+            "id": "fox-den",
+            "fullPct": 76.76,
+            "hiddenPct": 0
+          },
+          {
+            "id": "rabbit-burrow",
+            "fullPct": 91.11,
+            "hiddenPct": 0
+          },
+          {
+            "id": "owl-nest",
+            "fullPct": 88.16,
+            "hiddenPct": 0
+          }
+        ],
+        "summary": {
+          "hiddenPct": 0,
+          "ge05Pct": 97.67,
+          "fullPct": 86.14,
+          "shortHiddenPct": 0.61,
+          "shortGe05Pct": 36.97,
+          "shortSamples": 165,
+          "shortLinks": 3,
+          "longGe05Pct": 99.98,
+          "longLinks": 1972
+        }
+      },
+      {
+        "config": "rig-1.5",
+        "dataset": "current-120",
+        "selection": "full",
+        "datasetHash": "a7c903bc",
+        "bandsHash": "d8009167",
+        "poses": 124630,
+        "hidden": 35,
+        "ge05": 118621,
+        "full": 98280,
+        "shortLinks": {
+          "links": 3,
+          "hidden": 3,
+          "ge05": 44
+        },
+        "longLinks": {
+          "links": 1972,
+          "hidden": 0,
+          "ge05": 107899
+        },
+        "perVariant": [
+          {
+            "id": "treehouse",
+            "fullPct": 78.53,
+            "hiddenPct": 0
+          },
+          {
+            "id": "cottage",
+            "fullPct": 79.98,
+            "hiddenPct": 0
+          },
+          {
+            "id": "fox-den",
+            "fullPct": 60.76,
+            "hiddenPct": 0.14
+          },
+          {
+            "id": "rabbit-burrow",
+            "fullPct": 85.6,
+            "hiddenPct": 0
+          },
+          {
+            "id": "owl-nest",
+            "fullPct": 89.41,
+            "hiddenPct": 0
+          }
+        ],
+        "summary": {
+          "hiddenPct": 0.03,
+          "ge05Pct": 95.18,
+          "fullPct": 78.86,
+          "shortHiddenPct": 1.82,
+          "shortGe05Pct": 26.67,
+          "shortSamples": 165,
+          "shortLinks": 3,
+          "longGe05Pct": 99.48,
+          "longLinks": 1972
+        }
+      },
+      {
+        "config": "production",
+        "dataset": "current-120",
+        "selection": "full",
+        "datasetHash": "a7c903bc",
+        "bandsHash": "d6e3f044",
+        "poses": 124630,
+        "hidden": 0,
+        "ge05": 120908,
+        "full": 103822,
+        "shortLinks": {
+          "links": 3,
+          "hidden": 0,
+          "ge05": 58
+        },
+        "longLinks": {
+          "links": 1972,
+          "hidden": 0,
+          "ge05": 108455
+        },
+        "perVariant": [
+          {
+            "id": "treehouse",
+            "fullPct": 82.85,
+            "hiddenPct": 0
+          },
+          {
+            "id": "cottage",
+            "fullPct": 91.16,
+            "hiddenPct": 0
+          },
+          {
+            "id": "fox-den",
+            "fullPct": 78.1,
+            "hiddenPct": 0
+          },
+          {
+            "id": "rabbit-burrow",
+            "fullPct": 80.99,
+            "hiddenPct": 0
+          },
+          {
+            "id": "owl-nest",
+            "fullPct": 83.42,
+            "hiddenPct": 0
+          }
+        ],
+        "summary": {
+          "hiddenPct": 0,
+          "ge05Pct": 97.01,
+          "fullPct": 83.3,
+          "shortHiddenPct": 0,
+          "shortGe05Pct": 35.15,
+          "shortSamples": 165,
+          "shortLinks": 3,
+          "longGe05Pct": 100,
+          "longLinks": 1972
+        }
+      }
+    ]
+  },
+  "attribution": {
+    "levelDataset": {
+      "note": "Same sample selection (full grid) on three level datasets. Differences between original-40 / current-1to40 / current-120 are LEVEL/DATASET changes, not sample selection. original-40 = tests/reference/original-levels.json; current-1to40 verifies the original 40 are verbatim inside current LEVELS.",
+      "runs": [
+        {
+          "dataset": "original-40",
+          "census": {
+            "landscape": {
+              "links": 344,
+              "short": 3,
+              "long": 273,
+              "minL": 2.52,
+              "medianL": 3.603
+            },
+            "portrait": {
+              "links": 344,
+              "short": 0,
+              "long": 279,
+              "minL": 2.62,
+              "medianL": 3.944
+            }
+          },
+          "results": {
+            "rest-1.0": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 99.54,
+                "fullPct": 92.11,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 80,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 552
+              },
+              "datasetHash": "b15c603f",
+              "bandsHash": "478e07c7"
+            },
+            "rig-1.5": {
+              "summary": {
+                "hiddenPct": 0.04,
+                "ge05Pct": 91.24,
+                "fullPct": 70.49,
+                "shortHiddenPct": 1.82,
+                "shortGe05Pct": 26.67,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 98.51,
+                "longLinks": 552
+              },
+              "datasetHash": "b15c603f",
+              "bandsHash": "d8009167"
+            },
+            "production": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 96.09,
+                "fullPct": 79.9,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 35.15,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 99.98,
+                "longLinks": 552
+              },
+              "datasetHash": "b15c603f",
+              "bandsHash": "d6e3f044"
+            }
+          }
+        },
+        {
+          "dataset": "current-1to40",
+          "census": {
+            "landscape": {
+              "links": 344,
+              "short": 3,
+              "long": 273,
+              "minL": 2.52,
+              "medianL": 3.603
+            },
+            "portrait": {
+              "links": 344,
+              "short": 0,
+              "long": 279,
+              "minL": 2.62,
+              "medianL": 3.944
+            }
+          },
+          "results": {
+            "rest-1.0": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 99.54,
+                "fullPct": 92.11,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 80,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 552
+              },
+              "datasetHash": "b15c603f",
+              "bandsHash": "478e07c7"
+            },
+            "rig-1.5": {
+              "summary": {
+                "hiddenPct": 0.04,
+                "ge05Pct": 91.24,
+                "fullPct": 70.49,
+                "shortHiddenPct": 1.82,
+                "shortGe05Pct": 26.67,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 98.51,
+                "longLinks": 552
+              },
+              "datasetHash": "b15c603f",
+              "bandsHash": "d8009167"
+            },
+            "production": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 96.09,
+                "fullPct": 79.9,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 35.15,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 99.98,
+                "longLinks": 552
+              },
+              "datasetHash": "b15c603f",
+              "bandsHash": "d6e3f044"
+            }
+          }
+        },
+        {
+          "dataset": "current-120",
+          "census": {
+            "landscape": {
+              "links": 1133,
+              "short": 3,
+              "long": 982,
+              "minL": 2.52,
+              "medianL": 4.16
+            },
+            "portrait": {
+              "links": 1133,
+              "short": 0,
+              "long": 990,
+              "minL": 2.62,
+              "medianL": 4.64
+            }
+          },
+          "results": {
+            "rest-1.0": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 99.79,
+                "fullPct": 93.3,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 80,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 1972
+              },
+              "datasetHash": "a7c903bc",
+              "bandsHash": "478e07c7"
+            },
+            "rig-1.5": {
+              "summary": {
+                "hiddenPct": 0.03,
+                "ge05Pct": 95.18,
+                "fullPct": 78.86,
+                "shortHiddenPct": 1.82,
+                "shortGe05Pct": 26.67,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 99.48,
+                "longLinks": 1972
+              },
+              "datasetHash": "a7c903bc",
+              "bandsHash": "d8009167"
+            },
+            "production": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 97.01,
+                "fullPct": 83.3,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 35.15,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 1972
+              },
+              "datasetHash": "a7c903bc",
+              "bandsHash": "d6e3f044"
+            }
+          }
+        }
+      ]
+    },
+    "sampleSelection": {
+      "note": "Same dataset (current-120), different sample grids. Differences between full / mid / shortest12 are SAMPLE-SELECTION effects, not level changes.",
+      "runs": [
+        {
+          "selection": "full",
+          "results": {
+            "rest-1.0": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 99.79,
+                "fullPct": 93.3,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 80,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 1972
+              },
+              "datasetHash": "a7c903bc",
+              "bandsHash": "478e07c7"
+            },
+            "production": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 97.01,
+                "fullPct": 83.3,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 35.15,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 1972
+              },
+              "datasetHash": "a7c903bc",
+              "bandsHash": "d6e3f044"
+            }
+          }
+        },
+        {
+          "selection": "mid",
+          "results": {
+            "rest-1.0": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 99.76,
+                "fullPct": 98.55,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 80,
+                "shortSamples": 15,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 1972
+              },
+              "datasetHash": "b8fd3d21",
+              "bandsHash": "478e07c7"
+            },
+            "production": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 96.99,
+                "fullPct": 89.29,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 33.33,
+                "shortSamples": 15,
+                "shortLinks": 3,
+                "longGe05Pct": 99.97,
+                "longLinks": 1972
+              },
+              "datasetHash": "b8fd3d21",
+              "bandsHash": "d6e3f044"
+            }
+          }
+        },
+        {
+          "selection": "shortest12",
+          "results": {
+            "rest-1.0": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 99.78,
+                "fullPct": 93.22,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 80,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 1872
+              },
+              "datasetHash": "cb16692e",
+              "bandsHash": "478e07c7"
+            },
+            "production": {
+              "summary": {
+                "hiddenPct": 0,
+                "ge05Pct": 96.88,
+                "fullPct": 82.94,
+                "shortHiddenPct": 0,
+                "shortGe05Pct": 35.15,
+                "shortSamples": 165,
+                "shortLinks": 3,
+                "longGe05Pct": 100,
+                "longLinks": 1872
+              },
+              "datasetHash": "cb16692e",
+              "bandsHash": "d6e3f044"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "generatedAt": "2026-12-20T21:35:08.493Z"
+}

@@ -1,0 +1,895 @@
+{
+  "schema": "pip-label-final-desktop-terminals-v1",
+  "manifestHash": "93504f9d89a784e27bc1b9a95ee98ae4c60cc95cd1497ac850f76234f3b1694a",
+  "environment": {
+    "build": {
+      "files": [
+        {
+          "bytes": 17271,
+          "path": "assets/PostFX-BLOhE7vl.js",
+          "sha256": "763248a41a2182e1362778715b64f359287d65cca2d42febec6d9173c07fd069"
+        },
+        {
+          "bytes": 56755,
+          "path": "assets/PostFX-BLOhE7vl.js.map",
+          "sha256": "31e6e30d748d45e182c913a3b8d824bb449bfea5a344d8a961be58e10aea1879"
+        },
+        {
+          "bytes": 18716,
+          "path": "assets/bricolage-grotesque-latin-ext-wght-normal-BzvOKk0a.woff2",
+          "sha256": "a64346ad14f795677589223b8f6466545391cd257cb2f054fc87c08eafe01b3b"
+        },
+        {
+          "bytes": 41248,
+          "path": "assets/bricolage-grotesque-latin-wght-normal-CSj8YlpE.woff2",
+          "sha256": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4"
+        },
+        {
+          "bytes": 8528,
+          "path": "assets/bricolage-grotesque-vietnamese-wght-normal-CP_kUC2S.woff2",
+          "sha256": "5732bce1913b78cac2bb90d5f3ea7ff7d43d180f79981fe88325930ebf13703b"
+        },
+        {
+          "bytes": 6227,
+          "path": "assets/labelProof-DS-O-xal.css",
+          "sha256": "89d2a7b740b7c6f9ff63e715fa3047b366a67baa89ef7ef8f76ed990e8bff472"
+        },
+        {
+          "bytes": 841030,
+          "path": "assets/labelProof-ZRlPQlND.js",
+          "sha256": "f58fdf05b751033ab1869c6a26b975a824c0cf2269c1412c8ca9c216ddc5a308"
+        },
+        {
+          "bytes": 3943655,
+          "path": "assets/labelProof-ZRlPQlND.js.map",
+          "sha256": "ada5523b45be03177716de0dee5f64c6a5b408d1060f9f0b9ec20383ab730ab6"
+        },
+        {
+          "bytes": 14352,
+          "path": "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2",
+          "sha256": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1"
+        },
+        {
+          "bytes": 9268,
+          "path": "assets/manrope-greek-wght-normal-DYTlBpHj.woff2",
+          "sha256": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069"
+        },
+        {
+          "bytes": 15160,
+          "path": "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2",
+          "sha256": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b"
+        },
+        {
+          "bytes": 24532,
+          "path": "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2",
+          "sha256": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e"
+        },
+        {
+          "bytes": 8388,
+          "path": "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2",
+          "sha256": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703"
+        },
+        {
+          "bytes": 105395,
+          "path": "audio/guide-de.mp3",
+          "sha256": "dce1446a1be364d8d6dfa0bd3c7129a06fc6e096e6f4c0a591d6a7274a5095e3"
+        },
+        {
+          "bytes": 80944,
+          "path": "audio/guide-en.mp3",
+          "sha256": "04034c7c4365c4abcb5d38a9e8eecd98e48a85c0211305fff644f3c033dc73bf"
+        },
+        {
+          "bytes": 88624,
+          "path": "audio/guide-fr.mp3",
+          "sha256": "5db154aa63e3f73922eeb6d0858e22718a07d4269b7c6908fbeaf6e19d3dd12b"
+        },
+        {
+          "bytes": 93640,
+          "path": "audio/guide-nl.mp3",
+          "sha256": "c3e924f56bc3b638a5896aed1cacc301a01cefab521112e81e2e7efb365e9d4c"
+        },
+        {
+          "bytes": 1022,
+          "path": "favicon.svg",
+          "sha256": "ff0aa008ff93adea7410089e75b2117d99b5531c051b78732819311bcab2a2c1"
+        },
+        {
+          "bytes": 11937,
+          "path": "icons/apple-touch-icon.png",
+          "sha256": "e9cc613eb1e7070254193e83ae68265468d2b6c7159bf9c8fefd195e2acfc939"
+        },
+        {
+          "bytes": 12711,
+          "path": "icons/icon-192.png",
+          "sha256": "f9b2ca80407530b734d90651b2de4dde992019706b8275eb29227cac3606adcb"
+        },
+        {
+          "bytes": 22018,
+          "path": "icons/icon-512.png",
+          "sha256": "fbb7d7fc3cc86b48a01347f4037092cca9d9fbf8060b37179d36506ba33ee8b0"
+        },
+        {
+          "bytes": 8385,
+          "path": "icons/icon-maskable-192.png",
+          "sha256": "c96212fcadd7b1e35d337ba1f2ebf61368a2bc92e70cc4fbfa44f24281bbed1a"
+        },
+        {
+          "bytes": 14637,
+          "path": "icons/icon-maskable-512.png",
+          "sha256": "99f68f8fe36a11b17f605f682353420c0d0b4fedb1410e8678219f194d47a570"
+        },
+        {
+          "bytes": 1010,
+          "path": "tools/label-proof.html",
+          "sha256": "4f0e51ea36776a6c1883213e381c5bbed306468bdbbc646716b4955c9bd0d49a"
+        }
+      ],
+      "hash": "93504f9d89a784e27bc1b9a95ee98ae4c60cc95cd1497ac850f76234f3b1694a",
+      "mode": "production",
+      "note": "Generated once by tools/label-proof.build.mjs; serve this directory without rebuilding during measurement.",
+      "outDir": "/tmp/pip-label-proof-dist-routed"
+    },
+    "canvas": {
+      "cssHeight": "844px",
+      "cssWidth": "390px",
+      "height": 844,
+      "width": 390
+    },
+    "devicePixelRatio": 1,
+    "gpu": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "vendor": "Google Inc. (Apple)"
+    },
+    "mode": "production",
+    "rendererPixelRatio": 1,
+    "url": "http://127.0.0.1:8126/tools/label-proof.html",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  "note": "Level 7, 1440x900, medium, default. Targets are tested against the actual projected fort-union AABBs; own-fort containment is expected and cross-fort containment is the open limitation.",
+  "checks": [
+    {
+      "id": "n1",
+      "target": {
+        "x": 678.8536250116659,
+        "y": 435.4420486546163
+      },
+      "leader": {
+        "conflicts": [
+          {
+            "id": "n4",
+            "segment": 0,
+            "type": "obstacle"
+          }
+        ],
+        "direction": {
+          "x": -0.5718281326184336,
+          "y": 0.8203734434671293
+        },
+        "end": {
+          "x": 678.8536250116659,
+          "y": 435.4420486546163
+        },
+        "indicator": false,
+        "lengthPx": 80.99000422760335,
+        "offscreen": false,
+        "points": [
+          {
+            "x": 725.1659878898954,
+            "y": 369
+          },
+          {
+            "x": 678.8536250116659,
+            "y": 435.4420486546163
+          }
+        ],
+        "routing": "direct-fallback",
+        "routingNodes": 0,
+        "segmentCount": 1,
+        "start": {
+          "x": 725.1659878898954,
+          "y": 369
+        },
+        "target": {
+          "x": 678.8536250116659,
+          "y": 435.4420486546163
+        },
+        "unresolved": true
+      },
+      "containingObstacles": [
+        {
+          "id": "n1",
+          "rect": {
+            "h": 131.91783366557576,
+            "w": 85.45925249002391,
+            "x": 634.5675759354232,
+            "y": 407.10783748406385
+          }
+        },
+        {
+          "id": "n4",
+          "rect": {
+            "h": 131.9178336655757,
+            "w": 85.45925249002391,
+            "x": 598.7627204952034,
+            "y": 314.2733634462118
+          }
+        }
+      ]
+    },
+    {
+      "id": "n2",
+      "target": {
+        "x": 815.1457758350932,
+        "y": 471.8005158117348
+      },
+      "leader": {
+        "conflicts": [
+          {
+            "id": "n3",
+            "segment": 0,
+            "type": "obstacle"
+          }
+        ],
+        "direction": {
+          "x": 0,
+          "y": 1
+        },
+        "end": {
+          "x": 815.1457758350932,
+          "y": 471.8005158117348
+        },
+        "indicator": false,
+        "lengthPx": 101.2147886010116,
+        "offscreen": false,
+        "points": [
+          {
+            "x": 815.1457758350932,
+            "y": 370.5857272107232
+          },
+          {
+            "x": 815.1457758350932,
+            "y": 471.8005158117348
+          }
+        ],
+        "routing": "direct-fallback",
+        "routingNodes": 0,
+        "segmentCount": 1,
+        "start": {
+          "x": 815.1457758350932,
+          "y": 370.5857272107232
+        },
+        "target": {
+          "x": 815.1457758350932,
+          "y": 471.8005158117348
+        },
+        "unresolved": true
+      },
+      "containingObstacles": [
+        {
+          "id": "n2",
+          "rect": {
+            "h": 123.14911229173936,
+            "w": 60.24017464186397,
+            "x": 790.5103317026275,
+            "y": 455.930175377218
+          }
+        },
+        {
+          "id": "n3",
+          "rect": {
+            "h": 131.9178336655756,
+            "w": 85.45925249002403,
+            "x": 761.8459124368379,
+            "y": 374.9463781268424
+          }
+        }
+      ]
+    }
+  ],
+  "data": {
+    "bounds": {
+      "maxX": 1431,
+      "maxY": 891,
+      "minX": 9,
+      "minY": 9
+    },
+    "labels": [
+      {
+        "anchorScreen": {
+          "x": 953.5244568303426,
+          "y": 347.0381970350044
+        },
+        "bottomY": 3.069999938011169,
+        "digitPxPredicted": 15.999999999999998,
+        "digitRects": [
+          {
+            "h": 39.99999999999994,
+            "w": 23.33333333333337,
+            "x": 958.0577901636758,
+            "y": 259.0381970350044
+          }
+        ],
+        "id": "e1",
+        "leader": {
+          "conflicts": [],
+          "direction": {
+            "x": 0,
+            "y": 1
+          },
+          "end": {
+            "x": 953.5244568303426,
+            "y": 352.2529856360159
+          },
+          "indicator": false,
+          "lengthPx": 53.21478860101155,
+          "offscreen": false,
+          "points": [
+            {
+              "x": 953.5244568303426,
+              "y": 299.0381970350044
+            },
+            {
+              "x": 953.5244568303426,
+              "y": 352.2529856360159
+            }
+          ],
+          "routing": "direct",
+          "routingNodes": 0,
+          "segmentCount": 1,
+          "start": {
+            "x": 953.5244568303426,
+            "y": 299.0381970350044
+          },
+          "target": {
+            "x": 953.5244568303426,
+            "y": 352.2529856360159
+          },
+          "unresolved": false
+        },
+        "placement": {
+          "candidate": "vertical-up",
+          "cost": 55,
+          "indicator": false,
+          "offscreen": false
+        },
+        "rect": {
+          "h": 39.99999999999994,
+          "w": 55.733333333333235,
+          "x": 925.657790163676,
+          "y": 259.0381970350044
+        },
+        "screenSpace": true,
+        "targetScreen": {
+          "x": 953.5244568303426,
+          "y": 352.2529856360159
+        }
+      },
+      {
+        "anchorScreen": {
+          "x": 678.8536250116659,
+          "y": 430.2272600536047
+        },
+        "bottomY": 2.0099999952316283,
+        "digitPxPredicted": 15.999999999999998,
+        "digitRects": [
+          {
+            "h": 40,
+            "w": 23.33333333333337,
+            "x": 743.6399999999994,
+            "y": 328.99999999999994
+          }
+        ],
+        "id": "n1",
+        "leader": {
+          "conflicts": [
+            {
+              "id": "n4",
+              "segment": 0,
+              "type": "obstacle"
+            }
+          ],
+          "direction": {
+            "x": -0.5718281326184336,
+            "y": 0.8203734434671293
+          },
+          "end": {
+            "x": 678.8536250116659,
+            "y": 435.4420486546163
+          },
+          "indicator": false,
+          "lengthPx": 80.99000422760335,
+          "offscreen": false,
+          "points": [
+            {
+              "x": 725.1659878898954,
+              "y": 369
+            },
+            {
+              "x": 678.8536250116659,
+              "y": 435.4420486546163
+            }
+          ],
+          "routing": "direct-fallback",
+          "routingNodes": 0,
+          "segmentCount": 1,
+          "start": {
+            "x": 725.1659878898954,
+            "y": 369
+          },
+          "target": {
+            "x": 678.8536250116659,
+            "y": 435.4420486546163
+          },
+          "unresolved": true
+        },
+        "placement": {
+          "candidate": "grid",
+          "cost": 97.90230731680576,
+          "indicator": false,
+          "offscreen": false
+        },
+        "rect": {
+          "h": 40,
+          "w": 55.733333333333235,
+          "x": 711.2399999999996,
+          "y": 328.99999999999994
+        },
+        "screenSpace": true,
+        "targetScreen": {
+          "x": 678.8536250116659,
+          "y": 435.4420486546163
+        }
+      },
+      {
+        "anchorScreen": {
+          "x": 815.1457758350932,
+          "y": 466.5857272107232
+        },
+        "bottomY": 3.069999938011169,
+        "digitPxPredicted": 15.999999999999998,
+        "digitRects": [
+          {
+            "h": 40,
+            "w": 23.333333333333144,
+            "x": 819.6791091684265,
+            "y": 330.5857272107232
+          }
+        ],
+        "id": "n2",
+        "leader": {
+          "conflicts": [
+            {
+              "id": "n3",
+              "segment": 0,
+              "type": "obstacle"
+            }
+          ],
+          "direction": {
+            "x": 0,
+            "y": 1
+          },
+          "end": {
+            "x": 815.1457758350932,
+            "y": 471.8005158117348
+          },
+          "indicator": false,
+          "lengthPx": 101.2147886010116,
+          "offscreen": false,
+          "points": [
+            {
+              "x": 815.1457758350932,
+              "y": 370.5857272107232
+            },
+            {
+              "x": 815.1457758350932,
+              "y": 471.8005158117348
+            }
+          ],
+          "routing": "direct-fallback",
+          "routingNodes": 0,
+          "segmentCount": 1,
+          "start": {
+            "x": 815.1457758350932,
+            "y": 370.5857272107232
+          },
+          "target": {
+            "x": 815.1457758350932,
+            "y": 471.8005158117348
+          },
+          "unresolved": true
+        },
+        "placement": {
+          "candidate": "vertical-up",
+          "cost": 105,
+          "indicator": false,
+          "offscreen": false
+        },
+        "rect": {
+          "h": 40,
+          "w": 55.73333333333312,
+          "x": 787.2791091684265,
+          "y": 330.5857272107232
+        },
+        "screenSpace": true,
+        "targetScreen": {
+          "x": 815.1457758350932,
+          "y": 471.8005158117348
+        }
+      },
+      {
+        "anchorScreen": {
+          "x": 806.1319654928212,
+          "y": 398.0658006081015
+        },
+        "bottomY": 2.0099999952316283,
+        "digitPxPredicted": 15.999999999999998,
+        "digitRects": [
+          {
+            "h": 39.99999999999994,
+            "w": 23.33333333333337,
+            "x": 810.6652988261543,
+            "y": 262.06580060810165
+          }
+        ],
+        "id": "n3",
+        "leader": {
+          "conflicts": [],
+          "direction": {
+            "x": 0.59271431285065,
+            "y": 0.8054127782336096
+          },
+          "end": {
+            "x": 806.1319654928212,
+            "y": 403.2805892091132
+          },
+          "indicator": false,
+          "lengthPx": 116.46694908426528,
+          "offscreen": false,
+          "points": [
+            {
+              "x": 806.1319654928212,
+              "y": 302.0658006081015
+            },
+            {
+              "x": 784.2791091684265,
+              "y": 327.5857272107232
+            },
+            {
+              "x": 784.2791091684265,
+              "y": 373.5857272107232
+            },
+            {
+              "x": 806.1319654928212,
+              "y": 403.2805892091132
+            }
+          ],
+          "routing": "visibility",
+          "routingNodes": 50,
+          "segmentCount": 3,
+          "start": {
+            "x": 806.1319654928212,
+            "y": 302.0658006081015
+          },
+          "target": {
+            "x": 806.1319654928212,
+            "y": 403.2805892091132
+          },
+          "unresolved": false
+        },
+        "placement": {
+          "candidate": "vertical-up",
+          "cost": 105,
+          "indicator": false,
+          "offscreen": false
+        },
+        "rect": {
+          "h": 39.99999999999994,
+          "w": 55.73333333333312,
+          "x": 778.2652988261545,
+          "y": 262.06580060810165
+        },
+        "screenSpace": true,
+        "targetScreen": {
+          "x": 806.1319654928212,
+          "y": 403.2805892091132
+        }
+      },
+      {
+        "anchorScreen": {
+          "x": 643.0487672631967,
+          "y": 337.392784187062
+        },
+        "bottomY": 2.0099999952316283,
+        "digitPxPredicted": 15.999999999999998,
+        "digitRects": [
+          {
+            "h": 40,
+            "w": 23.33333333333337,
+            "x": 643.3199999999996,
+            "y": 264.99999999999994
+          }
+        ],
+        "id": "n4",
+        "leader": {
+          "conflicts": [],
+          "direction": {
+            "x": 0.07378341313977621,
+            "y": 0.9972742892231028
+          },
+          "end": {
+            "x": 643.0487672631967,
+            "y": 342.6075727880736
+          },
+          "indicator": false,
+          "lengthPx": 37.71036032360832,
+          "offscreen": false,
+          "points": [
+            {
+              "x": 640.2663681677901,
+              "y": 305
+            },
+            {
+              "x": 643.0487672631967,
+              "y": 342.6075727880736
+            }
+          ],
+          "routing": "direct",
+          "routingNodes": 0,
+          "segmentCount": 1,
+          "start": {
+            "x": 640.2663681677901,
+            "y": 305
+          },
+          "target": {
+            "x": 643.0487672631967,
+            "y": 342.6075727880736
+          },
+          "unresolved": false
+        },
+        "placement": {
+          "candidate": "grid",
+          "cost": 44.67197528287074,
+          "indicator": false,
+          "offscreen": false
+        },
+        "rect": {
+          "h": 40,
+          "w": 55.733333333333235,
+          "x": 610.9199999999997,
+          "y": 264.99999999999994
+        },
+        "screenSpace": true,
+        "targetScreen": {
+          "x": 643.0487672631967,
+          "y": 342.6075727880736
+        }
+      },
+      {
+        "anchorScreen": {
+          "x": 490.3147586858104,
+          "y": 459.74386263681305
+        },
+        "bottomY": 2.0099999952316283,
+        "digitPxPredicted": 15.999999999999998,
+        "digitRects": [
+          {
+            "h": 40.00000000000006,
+            "w": 23.33333333333337,
+            "x": 481.98142535247706,
+            "y": 371.7438626368131
+          },
+          {
+            "h": 40.00000000000006,
+            "w": 23.33333333333331,
+            "x": 507.7147586858104,
+            "y": 371.7438626368131
+          }
+        ],
+        "id": "p1",
+        "leader": {
+          "conflicts": [],
+          "direction": {
+            "x": -1.068188380621085e-15,
+            "y": 1
+          },
+          "end": {
+            "x": 490.3147586858104,
+            "y": 464.9586512378247
+          },
+          "indicator": false,
+          "lengthPx": 53.21478860101166,
+          "offscreen": false,
+          "points": [
+            {
+              "x": 490.3147586858105,
+              "y": 411.74386263681305
+            },
+            {
+              "x": 490.3147586858104,
+              "y": 464.9586512378247
+            }
+          ],
+          "routing": "direct",
+          "routingNodes": 0,
+          "segmentCount": 1,
+          "start": {
+            "x": 490.3147586858105,
+            "y": 411.74386263681305
+          },
+          "target": {
+            "x": 490.3147586858104,
+            "y": 464.9586512378247
+          },
+          "unresolved": false
+        },
+        "placement": {
+          "candidate": "vertical-up",
+          "cost": 55,
+          "indicator": false,
+          "offscreen": false
+        },
+        "rect": {
+          "h": 40.00000000000006,
+          "w": 81.46666666666658,
+          "x": 449.58142535247714,
+          "y": 371.7438626368131
+        },
+        "screenSpace": true,
+        "targetScreen": {
+          "x": 490.3147586858104,
+          "y": 464.9586512378247
+        }
+      },
+      {
+        "anchorScreen": {
+          "x": 613.8373448576856,
+          "y": 523.273324469131
+        },
+        "bottomY": 2.0099999952316283,
+        "digitPxPredicted": 15.999999999999998,
+        "digitRects": [
+          {
+            "h": 40,
+            "w": 23.333333333333258,
+            "x": 713.4,
+            "y": 553
+          },
+          {
+            "h": 40,
+            "w": 23.33333333333337,
+            "x": 739.1333333333333,
+            "y": 553
+          }
+        ],
+        "id": "p2",
+        "leader": {
+          "conflicts": [],
+          "direction": {
+            "x": -0.8632403347635335,
+            "y": -0.5047931501489917
+          },
+          "end": {
+            "x": 613.8373448576856,
+            "y": 528.4881130701426
+          },
+          "indicator": false,
+          "lengthPx": 72.96892802104085,
+          "offscreen": false,
+          "points": [
+            {
+              "x": 681,
+              "y": 556.1956910240574
+            },
+            {
+              "x": 633.5675759354232,
+              "y": 540.0256711496396
+            },
+            {
+              "x": 613.8373448576856,
+              "y": 528.4881130701426
+            }
+          ],
+          "routing": "visibility",
+          "routingNodes": 50,
+          "segmentCount": 2,
+          "start": {
+            "x": 681,
+            "y": 556.1956910240574
+          },
+          "target": {
+            "x": 613.8373448576856,
+            "y": 528.4881130701426
+          },
+          "unresolved": false
+        },
+        "placement": {
+          "candidate": "grid",
+          "cost": 140.4653790315671,
+          "indicator": false,
+          "offscreen": false
+        },
+        "rect": {
+          "h": 40,
+          "w": 81.46666666666658,
+          "x": 681.0000000000001,
+          "y": 553
+        },
+        "screenSpace": true,
+        "targetScreen": {
+          "x": 613.8373448576856,
+          "y": 528.4881130701426
+        }
+      }
+    ],
+    "obstacles": [
+      {
+        "id": "e1",
+        "rect": {
+          "h": 123.1491122917394,
+          "w": 60.24017464186397,
+          "x": 928.8890200205994,
+          "y": 336.3826482282976
+        }
+      },
+      {
+        "id": "n1",
+        "rect": {
+          "h": 131.91783366557576,
+          "w": 85.45925249002391,
+          "x": 634.5675759354232,
+          "y": 407.10783748406385
+        }
+      },
+      {
+        "id": "n2",
+        "rect": {
+          "h": 123.14911229173936,
+          "w": 60.24017464186397,
+          "x": 790.5103317026275,
+          "y": 455.930175377218
+        }
+      },
+      {
+        "id": "n3",
+        "rect": {
+          "h": 131.9178336655756,
+          "w": 85.45925249002403,
+          "x": 761.8459124368379,
+          "y": 374.9463781268424
+        }
+      },
+      {
+        "id": "n4",
+        "rect": {
+          "h": 131.9178336655757,
+          "w": 85.45925249002391,
+          "x": 598.7627204952034,
+          "y": 314.2733634462118
+        }
+      },
+      {
+        "id": "p1",
+        "rect": {
+          "h": 131.91783366557564,
+          "w": 85.45925249002386,
+          "x": 446.02871629553175,
+          "y": 436.62443934840775
+        }
+      },
+      {
+        "id": "p2",
+        "rect": {
+          "h": 131.9178336655757,
+          "w": 85.45925249002391,
+          "x": 569.5512980896924,
+          "y": 500.15389860794687
+        }
+      }
+    ]
+  }
+}

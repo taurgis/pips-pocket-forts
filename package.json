@@ -1,0 +1,26 @@
+{
+  "name": "pip-pocket-forts",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.js",
+    "verify": "npm run test && npm run build && npm run lint:compat && node tools/verify-levels.mjs",
+    "oracle": "node tools/level-cli.mjs",
+    "audio": "python3 tools/generate_audio.py",
+    "icons": "python3 tools/make_icons.py",
+    "lint:compat": "node tools/compat-lint.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

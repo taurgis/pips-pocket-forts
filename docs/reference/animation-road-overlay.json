@@ -1,0 +1,352 @@
+{
+ "mode": "road",
+ "layout": "road",
+ "per": 3,
+ "speed": 0.4,
+ "view": "side",
+ "constants": {
+  "ROAD_TOP_Y": 0.315,
+  "FURNITURE_TOP_Y": 0.336,
+  "OVERLAY_STRIP_TOP": 0.335,
+  "CADET_GROUND_Y": 0.34
+ },
+ "rows": [
+  {
+   "species": "squirrel",
+   "cells": [
+    {
+     "t": 0.3,
+     "glError": 0,
+     "cadetPixels": 27188,
+     "bbox": [
+      213,
+      28,
+      559,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -1.191,
+     "footOffsetY": 0.10151771664619445,
+     "variantCount": 3
+    },
+    {
+     "t": 0.7,
+     "glError": 0,
+     "cadetPixels": 27530,
+     "bbox": [
+      206,
+      35,
+      559,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -0.689,
+     "footOffsetY": 0.10151771664619445,
+     "variantCount": 3
+    },
+    {
+     "t": 1.1,
+     "glError": 0,
+     "cadetPixels": 36791,
+     "bbox": [
+      59,
+      27,
+      484,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -0.188,
+     "footOffsetY": 0.10151771664619445,
+     "variantCount": 3
+    }
+   ],
+   "motionDiffs": [
+    0,
+    45469,
+    36398
+   ],
+   "footClearance": {
+    "minWorldY": 0.360416679918946,
+    "poses": 1890,
+    "at": {
+     "footOffsetY": 0.10151771664619445,
+     "scale": 1,
+     "rootY": 0.4518668943049323,
+     "groundY": 0.34,
+     "localMinY": -0.09145021438598633,
+     "slot": 2
+    }
+   }
+  },
+  {
+   "species": "hedgehog",
+   "cells": [
+    {
+     "t": 0.3,
+     "glError": 0,
+     "cadetPixels": 23463,
+     "bbox": [
+      234,
+      28,
+      559,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -1.159,
+     "footOffsetY": 0.05473914206027985,
+     "variantCount": 3
+    },
+    {
+     "t": 0.7,
+     "glError": 0,
+     "cadetPixels": 23454,
+     "bbox": [
+      235,
+      29,
+      559,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -0.671,
+     "footOffsetY": 0.05473914206027985,
+     "variantCount": 3
+    },
+    {
+     "t": 1.1,
+     "glError": 0,
+     "cadetPixels": 31954,
+     "bbox": [
+      78,
+      28,
+      493,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -0.183,
+     "footOffsetY": 0.05473914206027985,
+     "variantCount": 3
+    }
+   ],
+   "motionDiffs": [
+    0,
+    42733,
+    38469
+   ],
+   "footClearance": {
+    "minWorldY": 0.35987399139332227,
+    "poses": 1890,
+    "at": {
+     "footOffsetY": 0.05473914206027985,
+     "scale": 1,
+     "rootY": 0.4042687378160899,
+     "groundY": 0.34,
+     "localMinY": -0.04439474642276764,
+     "slot": 2
+    }
+   }
+  },
+  {
+   "species": "fox",
+   "cells": [
+    {
+     "t": 0.3,
+     "glError": 0,
+     "cadetPixels": 26152,
+     "bbox": [
+      193,
+      23,
+      559,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -1.146,
+     "footOffsetY": 0.14452276587486268,
+     "variantCount": 3
+    },
+    {
+     "t": 0.7,
+     "glError": 0,
+     "cadetPixels": 26163,
+     "bbox": [
+      192,
+      26,
+      559,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -0.663,
+     "footOffsetY": 0.14452276587486268,
+     "variantCount": 3
+    },
+    {
+     "t": 1.1,
+     "glError": 0,
+     "cadetPixels": 34538,
+     "bbox": [
+      46,
+      26,
+      498,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -0.181,
+     "footOffsetY": 0.14452276587486268,
+     "variantCount": 3
+    }
+   ],
+   "motionDiffs": [
+    0,
+    45793,
+    47959
+   ],
+   "footClearance": {
+    "minWorldY": 0.3626111364563548,
+    "poses": 1890,
+    "at": {
+     "footOffsetY": 0.14452276587486268,
+     "scale": 1,
+     "rootY": 0.49405429424844616,
+     "groundY": 0.34,
+     "localMinY": -0.13144315779209137,
+     "slot": 0
+    }
+   }
+  },
+  {
+   "species": "rabbit",
+   "cells": [
+    {
+     "t": 0.3,
+     "glError": 0,
+     "cadetPixels": 23922,
+     "bbox": [
+      230,
+      23,
+      559,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -1.168,
+     "footOffsetY": 0.14685457408428193,
+     "variantCount": 3
+    },
+    {
+     "t": 0.7,
+     "glError": 0,
+     "cadetPixels": 23338,
+     "bbox": [
+      229,
+      29,
+      559,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -0.676,
+     "footOffsetY": 0.14685457408428193,
+     "variantCount": 3
+    },
+    {
+     "t": 1.1,
+     "glError": 0,
+     "cadetPixels": 31624,
+     "bbox": [
+      84,
+      30,
+      494,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -0.184,
+     "footOffsetY": 0.14685457408428193,
+     "variantCount": 3
+    }
+   ],
+   "motionDiffs": [
+    0,
+    42028,
+    55715
+   ],
+   "footClearance": {
+    "minWorldY": 0.3791443903882047,
+    "poses": 1890,
+    "at": {
+     "footOffsetY": 0.14685457408428193,
+     "scale": 1,
+     "rootY": 0.5095588167149564,
+     "groundY": 0.34,
+     "localMinY": -0.1304144263267517,
+     "slot": 0
+    }
+   }
+  },
+  {
+   "species": "owl",
+   "cells": [
+    {
+     "t": 0.3,
+     "glError": 0,
+     "cadetPixels": 22569,
+     "bbox": [
+      230,
+      29,
+      559,
+      171
+     ],
+     "poseScale": 1,
+     "poseX": -1.255,
+     "footOffsetY": 0.1050174406170845,
+     "variantCount": 3
+    },
+    {
+     "t": 0.7,
+     "glError": 0,
+     "cadetPixels": 22519,
+     "bbox": [
+      230,
+      26,
+      559,
+      171
+     ],
+     "poseScale": 1,
+     "poseX": -0.726,
+     "footOffsetY": 0.1050174406170845,
+     "variantCount": 3
+    },
+    {
+     "t": 1.1,
+     "glError": 0,
+     "cadetPixels": 33182,
+     "bbox": [
+      59,
+      24,
+      515,
+      171
+     ],
+     "poseScale": 1,
+     "poseX": -0.198,
+     "footOffsetY": 0.1050174406170845,
+     "variantCount": 3
+    }
+   ],
+   "motionDiffs": [
+    0,
+    35809,
+    36367
+   ],
+   "footClearance": {
+    "minWorldY": 0.3591980506925871,
+    "poses": 1890,
+    "at": {
+     "footOffsetY": 0.1050174406170845,
+     "scale": 1,
+     "rootY": 0.4538923745303442,
+     "groundY": 0.34,
+     "localMinY": -0.09469432383775711,
+     "slot": 0
+    }
+   }
+  }
+ ],
+ "errors": [],
+ "note": "Road + active-overlay verification, headless Chrome + SwiftShader. Real PathBatch roads/stream overlays/arrows + real FortBatch forts; 3 cadets per species (count>=2). Per cell: exact cadet pixels (render with minus without), glError, motionDiff. footClearance.minWorldY = lowest posed rig vertex in WORLD y across every frame of every cadet (onPose hook, CPU mirror of the vertex shader); must stay >= CADET_GROUND_Y 0.34 > FURNITURE_TOP_Y 0.336 > ROAD_TOP_Y 0.315. Measured 2026-12-20."
+}

@@ -1,0 +1,281 @@
+{
+  "mode": "immutable-production-verification",
+  "outDir": "/tmp/pip-label-readability-before2",
+  "manifestHashExpected": "4aa2909c34c1b4a45100bd82b430b924ce1010428d1219a09a91b0437e944659",
+  "manifestHashActual": "4aa2909c34c1b4a45100bd82b430b924ce1010428d1219a09a91b0437e944659",
+  "manifestVerified": true,
+  "fileVerification": [
+    {
+      "path": "assets/PostFX-CQdSFzJ1.js",
+      "bytesExpected": 17276,
+      "bytesActual": 17276,
+      "sha256Expected": "4ac7ff3f9f16b9fd4ac6217c6f1e21ed850ab818dfbec6ff058342b5173beab3",
+      "sha256Actual": "4ac7ff3f9f16b9fd4ac6217c6f1e21ed850ab818dfbec6ff058342b5173beab3",
+      "verified": true
+    },
+    {
+      "path": "assets/PostFX-CQdSFzJ1.js.map",
+      "bytesExpected": 56764,
+      "bytesActual": 56764,
+      "sha256Expected": "9c92a5902252e24e20feba7411f289121e5566660e8a0bfbf33fa86de661c7ab",
+      "sha256Actual": "9c92a5902252e24e20feba7411f289121e5566660e8a0bfbf33fa86de661c7ab",
+      "verified": true
+    },
+    {
+      "path": "assets/bricolage-grotesque-latin-ext-wght-normal-BzvOKk0a.woff2",
+      "bytesExpected": 18716,
+      "bytesActual": 18716,
+      "sha256Expected": "a64346ad14f795677589223b8f6466545391cd257cb2f054fc87c08eafe01b3b",
+      "sha256Actual": "a64346ad14f795677589223b8f6466545391cd257cb2f054fc87c08eafe01b3b",
+      "verified": true
+    },
+    {
+      "path": "assets/bricolage-grotesque-latin-wght-normal-CSj8YlpE.woff2",
+      "bytesExpected": 41248,
+      "bytesActual": 41248,
+      "sha256Expected": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+      "sha256Actual": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+      "verified": true
+    },
+    {
+      "path": "assets/bricolage-grotesque-vietnamese-wght-normal-CP_kUC2S.woff2",
+      "bytesExpected": 8528,
+      "bytesActual": 8528,
+      "sha256Expected": "5732bce1913b78cac2bb90d5f3ea7ff7d43d180f79981fe88325930ebf13703b",
+      "sha256Actual": "5732bce1913b78cac2bb90d5f3ea7ff7d43d180f79981fe88325930ebf13703b",
+      "verified": true
+    },
+    {
+      "path": "assets/i18n-LWZGHMIS.js",
+      "bytesExpected": 21210,
+      "bytesActual": 21210,
+      "sha256Expected": "b50388ee50d50414d30099b7fe19b814cef6b9c0e6029d563be09151b9e451f5",
+      "sha256Actual": "b50388ee50d50414d30099b7fe19b814cef6b9c0e6029d563be09151b9e451f5",
+      "verified": true
+    },
+    {
+      "path": "assets/i18n-LWZGHMIS.js.map",
+      "bytesExpected": 35628,
+      "bytesActual": 35628,
+      "sha256Expected": "036112ffdebe99760178759f9d067ca35f93f1fbde4e62f440bd7928ea939581",
+      "sha256Actual": "036112ffdebe99760178759f9d067ca35f93f1fbde4e62f440bd7928ea939581",
+      "verified": true
+    },
+    {
+      "path": "assets/labelProof-BDOopA7h.js",
+      "bytesExpected": 890822,
+      "bytesActual": 890822,
+      "sha256Expected": "5816823f438f801b1ab5bafc7bf14c8c043e8dfc480c9abb001936fc625e743e",
+      "sha256Actual": "5816823f438f801b1ab5bafc7bf14c8c043e8dfc480c9abb001936fc625e743e",
+      "verified": true
+    },
+    {
+      "path": "assets/labelProof-BDOopA7h.js.map",
+      "bytesExpected": 4141104,
+      "bytesActual": 4141104,
+      "sha256Expected": "9366edf0ccfd63e38331fcf3fa3b36aa370fdc2fb66b3b39b8e487b49fcb5b55",
+      "sha256Actual": "9366edf0ccfd63e38331fcf3fa3b36aa370fdc2fb66b3b39b8e487b49fcb5b55",
+      "verified": true
+    },
+    {
+      "path": "assets/labelProof-DS-O-xal.css",
+      "bytesExpected": 6227,
+      "bytesActual": 6227,
+      "sha256Expected": "89d2a7b740b7c6f9ff63e715fa3047b366a67baa89ef7ef8f76ed990e8bff472",
+      "sha256Actual": "89d2a7b740b7c6f9ff63e715fa3047b366a67baa89ef7ef8f76ed990e8bff472",
+      "verified": true
+    },
+    {
+      "path": "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2",
+      "bytesExpected": 14352,
+      "bytesActual": 14352,
+      "sha256Expected": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1",
+      "sha256Actual": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1",
+      "verified": true
+    },
+    {
+      "path": "assets/manrope-greek-wght-normal-DYTlBpHj.woff2",
+      "bytesExpected": 9268,
+      "bytesActual": 9268,
+      "sha256Expected": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069",
+      "sha256Actual": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069",
+      "verified": true
+    },
+    {
+      "path": "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2",
+      "bytesExpected": 15160,
+      "bytesActual": 15160,
+      "sha256Expected": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b",
+      "sha256Actual": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b",
+      "verified": true
+    },
+    {
+      "path": "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2",
+      "bytesExpected": 24532,
+      "bytesActual": 24532,
+      "sha256Expected": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e",
+      "sha256Actual": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e",
+      "verified": true
+    },
+    {
+      "path": "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2",
+      "bytesExpected": 8388,
+      "bytesActual": 8388,
+      "sha256Expected": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703",
+      "sha256Actual": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703",
+      "verified": true
+    },
+    {
+      "path": "audio/guide-de.mp3",
+      "bytesExpected": 105395,
+      "bytesActual": 105395,
+      "sha256Expected": "dce1446a1be364d8d6dfa0bd3c7129a06fc6e096e6f4c0a591d6a7274a5095e3",
+      "sha256Actual": "dce1446a1be364d8d6dfa0bd3c7129a06fc6e096e6f4c0a591d6a7274a5095e3",
+      "verified": true
+    },
+    {
+      "path": "audio/guide-en.mp3",
+      "bytesExpected": 80944,
+      "bytesActual": 80944,
+      "sha256Expected": "04034c7c4365c4abcb5d38a9e8eecd98e48a85c0211305fff644f3c033dc73bf",
+      "sha256Actual": "04034c7c4365c4abcb5d38a9e8eecd98e48a85c0211305fff644f3c033dc73bf",
+      "verified": true
+    },
+    {
+      "path": "audio/guide-fr.mp3",
+      "bytesExpected": 88624,
+      "bytesActual": 88624,
+      "sha256Expected": "5db154aa63e3f73922eeb6d0858e22718a07d4269b7c6908fbeaf6e19d3dd12b",
+      "sha256Actual": "5db154aa63e3f73922eeb6d0858e22718a07d4269b7c6908fbeaf6e19d3dd12b",
+      "verified": true
+    },
+    {
+      "path": "audio/guide-nl.mp3",
+      "bytesExpected": 93640,
+      "bytesActual": 93640,
+      "sha256Expected": "c3e924f56bc3b638a5896aed1cacc301a01cefab521112e81e2e7efb365e9d4c",
+      "sha256Actual": "c3e924f56bc3b638a5896aed1cacc301a01cefab521112e81e2e7efb365e9d4c",
+      "verified": true
+    },
+    {
+      "path": "favicon.svg",
+      "bytesExpected": 1022,
+      "bytesActual": 1022,
+      "sha256Expected": "ff0aa008ff93adea7410089e75b2117d99b5531c051b78732819311bcab2a2c1",
+      "sha256Actual": "ff0aa008ff93adea7410089e75b2117d99b5531c051b78732819311bcab2a2c1",
+      "verified": true
+    },
+    {
+      "path": "icons/apple-touch-icon.png",
+      "bytesExpected": 11937,
+      "bytesActual": 11937,
+      "sha256Expected": "e9cc613eb1e7070254193e83ae68265468d2b6c7159bf9c8fefd195e2acfc939",
+      "sha256Actual": "e9cc613eb1e7070254193e83ae68265468d2b6c7159bf9c8fefd195e2acfc939",
+      "verified": true
+    },
+    {
+      "path": "icons/icon-192.png",
+      "bytesExpected": 12711,
+      "bytesActual": 12711,
+      "sha256Expected": "f9b2ca80407530b734d90651b2de4dde992019706b8275eb29227cac3606adcb",
+      "sha256Actual": "f9b2ca80407530b734d90651b2de4dde992019706b8275eb29227cac3606adcb",
+      "verified": true
+    },
+    {
+      "path": "icons/icon-512.png",
+      "bytesExpected": 22018,
+      "bytesActual": 22018,
+      "sha256Expected": "fbb7d7fc3cc86b48a01347f4037092cca9d9fbf8060b37179d36506ba33ee8b0",
+      "sha256Actual": "fbb7d7fc3cc86b48a01347f4037092cca9d9fbf8060b37179d36506ba33ee8b0",
+      "verified": true
+    },
+    {
+      "path": "icons/icon-maskable-192.png",
+      "bytesExpected": 8385,
+      "bytesActual": 8385,
+      "sha256Expected": "c96212fcadd7b1e35d337ba1f2ebf61368a2bc92e70cc4fbfa44f24281bbed1a",
+      "sha256Actual": "c96212fcadd7b1e35d337ba1f2ebf61368a2bc92e70cc4fbfa44f24281bbed1a",
+      "verified": true
+    },
+    {
+      "path": "icons/icon-maskable-512.png",
+      "bytesExpected": 14637,
+      "bytesActual": 14637,
+      "sha256Expected": "99f68f8fe36a11b17f605f682353420c0d0b4fedb1410e8678219f194d47a570",
+      "sha256Actual": "99f68f8fe36a11b17f605f682353420c0d0b4fedb1410e8678219f194d47a570",
+      "verified": true
+    },
+    {
+      "path": "tools/label-proof.html",
+      "bytesExpected": 1010,
+      "bytesActual": 1010,
+      "sha256Expected": "0e025cd1de8ca8189c18e901eb2905392dc62901acb61eb0581a0e9d5fcdcaa4",
+      "sha256Actual": "0e025cd1de8ca8189c18e901eb2905392dc62901acb61eb0581a0e9d5fcdcaa4",
+      "verified": true
+    },
+    {
+      "path": "unsupported.js",
+      "bytesExpected": 6537,
+      "bytesActual": 6537,
+      "sha256Expected": "387676643781d3e8faa6add63a7d79696c4db3ac810f7fe544516acbfd1d267e",
+      "sha256Actual": "387676643781d3e8faa6add63a7d79696c4db3ac810f7fe544516acbfd1d267e",
+      "verified": true
+    }
+  ],
+  "sourceVerification": [
+    {
+      "path": "src/game/LabelBatch.js",
+      "sha256": "68caea7602eb03a143060d790340297f50e1067980dd4514a83c9b33af7c0fc1",
+      "matches": [
+        {
+          "map": "assets/labelProof-BDOopA7h.js.map",
+          "source": "../../../Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/src/game/LabelBatch.js",
+          "embeddedSha256": "db4c4508e3b54f0d530cf5be28d3f009981a13bdf092d6f2c2c1c85533ff3ee0",
+          "byteIdentical": false
+        }
+      ],
+      "verified": false
+    },
+    {
+      "path": "src/game/FortBatch.js",
+      "sha256": "293469bb6dfea0414c56180ac90779b1c41988a19a8f913debbfb270a87308eb",
+      "matches": [
+        {
+          "map": "assets/labelProof-BDOopA7h.js.map",
+          "source": "../../../Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/src/game/FortBatch.js",
+          "embeddedSha256": "293469bb6dfea0414c56180ac90779b1c41988a19a8f913debbfb270a87308eb",
+          "byteIdentical": true
+        }
+      ],
+      "verified": true
+    },
+    {
+      "path": "src/game/BoardScene.js",
+      "sha256": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3",
+      "matches": [
+        {
+          "map": "assets/labelProof-BDOopA7h.js.map",
+          "source": "../../../Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/src/game/BoardScene.js",
+          "embeddedSha256": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3",
+          "byteIdentical": true
+        }
+      ],
+      "verified": true
+    },
+    {
+      "path": "tools/label-proof.js",
+      "sha256": "1f002ed7321489ffb4a42adb3bffdd79620b1969eac52a7516e5fe1449a621c5",
+      "matches": [
+        {
+          "map": "assets/labelProof-BDOopA7h.js.map",
+          "source": "../../../Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/tools/label-proof.js",
+          "embeddedSha256": "1f002ed7321489ffb4a42adb3bffdd79620b1969eac52a7516e5fe1449a621c5",
+          "byteIdentical": true
+        }
+      ],
+      "verified": true
+    }
+  ],
+  "sourcesVerified": false,
+  "note": "No build or dev server was run by this verifier. Browser measurements must name this manifest hash."
+}

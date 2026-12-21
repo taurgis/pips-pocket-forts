@@ -1,0 +1,429 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1024" viewBox="0 0 1600 1024">
+  <!-- Pip's Pocket Forts — Habitat Design Directions reference board (1600x1024).
+       ORIGINAL schematic vector art drawn for this project. No downloaded or third-party
+       assets. Fonts referenced by name only (Bricolage Grotesque / Manrope, self-hosted in app).
+       Player owner-kit shown in turquoise; enemy variant = coral. Full designs + sources:
+       docs/research/habitat-design-directions.md -->
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.4" r="0.85">
+      <stop offset="0" stop-color="#FFFBF1"/>
+      <stop offset="0.55" stop-color="#FFF4E3"/>
+      <stop offset="1" stop-color="#FFE9C8"/>
+    </radialGradient>
+    <filter id="cardShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1C2B4A" flood-opacity="0.12"/>
+    </filter>
+    <filter id="blur8" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <path id="star" d="M 0 -10 L 2.64 -3.64 L 9.51 -3.09 L 4.28 1.39 L 5.88 8.09 L 0 4.5 L -5.88 8.09 L -4.28 1.39 L -9.51 -3.09 L -2.64 -3.64 Z"/>
+  </defs>
+
+  <rect width="1600" height="1024" fill="url(#bg)"/>
+
+  <!-- ===== header ===== -->
+  <text x="32" y="56" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="40" fill="#1C2B4A">Habitat Design Directions</text>
+  <text x="32" y="84" font-family="Manrope, sans-serif" font-weight="600" font-size="18" fill="#5A6B8C">Pip's Pocket Forts — five original animal homes · schematic reference board</text>
+  <text x="1568" y="52" text-anchor="end" font-family="Manrope, sans-serif" font-weight="700" font-size="15" fill="#1C2B4A">player kit = turquoise · enemy kit = coral</text>
+  <text x="1568" y="74" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">original vector art — not final game art</text>
+
+  <!-- ================= CARD 1 · SQUIRREL TREEHOUSE ================= -->
+  <g transform="translate(32,112)">
+    <rect width="496" height="420" rx="24" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3" filter="url(#cardShadow)"/>
+    <text x="24" y="44" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="24" fill="#1C2B4A">1 · Squirrel Treehouse</text>
+    <text x="24" y="66" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">trunk · platform · railing · ladder · awning · leaf canopy + drey</text>
+    <line x1="24" y1="80" x2="472" y2="80" stroke="#1C2B4A" stroke-width="2" opacity="0.15"/>
+
+    <ellipse cx="248" cy="356" rx="105" ry="13" fill="#1C2B4A" opacity="0.10" filter="url(#blur8)"/>
+    <!-- trunk -->
+    <path d="M 230 352 L 237 182 L 263 182 L 270 352 Z" fill="#B08954" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 244 340 L 246 200 M 256 330 L 255 210" stroke="#8A6A3F" stroke-width="3" fill="none" opacity="0.8"/>
+    <!-- canopy + drey -->
+    <circle cx="214" cy="166" r="28" fill="#7FA35F" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="286" cy="164" r="30" fill="#A8C686" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="250" cy="148" r="40" fill="#A8C686" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="238" cy="136" r="10" fill="#FFFFFF" opacity="0.3"/>
+    <circle cx="250" cy="198" r="15" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 240 194 L 260 202 M 242 204 L 258 192" stroke="#B08954" stroke-width="2.5"/>
+    <!-- flag -->
+    <rect x="248" y="86" width="4" height="26" rx="2" fill="#1C2B4A"/>
+    <path d="M 252 86 Q 266 82 280 88 L 280 102 Q 266 96 252 100 Z" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+    <use href="#star" transform="translate(266,93) scale(0.5)" fill="#1C2B4A"/>
+    <!-- platform + skirt -->
+    <path d="M 174 264 Q 250 292 326 264 L 320 282 Q 250 308 180 282 Z" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="3"/>
+    <ellipse cx="250" cy="264" rx="76" ry="17" fill="#B08954" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 200 258 Q 250 268 300 258" stroke="#8A6A3F" stroke-width="2.5" fill="none"/>
+    <!-- railing -->
+    <path d="M 188 240 Q 252 222 316 240" stroke="#1C2B4A" stroke-width="7" fill="none"/>
+    <path d="M 188 240 Q 252 222 316 240" stroke="#B08954" stroke-width="4" fill="none"/>
+    <rect x="188" y="238" width="6" height="24" rx="3" fill="#B08954" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="220" y="232" width="6" height="24" rx="3" fill="#B08954" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="252" y="230" width="6" height="24" rx="3" fill="#B08954" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="284" y="232" width="6" height="24" rx="3" fill="#B08954" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="316" y="238" width="6" height="24" rx="3" fill="#B08954" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- trunk door + owner frame -->
+    <path d="M 238 264 L 238 242 A 12 12 0 0 1 262 242 L 262 264 Z" fill="#1C2B4A"/>
+    <path d="M 238 264 L 238 242 A 12 12 0 0 1 262 242 L 262 264 Z" fill="none" stroke="#2EC4B6" stroke-width="4"/>
+    <!-- awning -->
+    <rect x="194" y="220" width="5" height="44" rx="2.5" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 172 222 Q 214 204 256 222 L 250 238 Q 214 224 178 238 Z" fill="#FFC53D" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 196 214 L 192 234 M 220 210 L 218 230" stroke="#FFFBF1" stroke-width="5" opacity="0.9"/>
+    <!-- ladder -->
+    <path d="M 298 266 L 320 344 M 314 262 L 336 340" stroke="#1C2B4A" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M 298 266 L 320 344 M 314 262 L 336 340" stroke="#B08954" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M 302 282 L 318 278 M 306 298 L 322 294 M 310 314 L 326 310 M 314 330 L 330 326" stroke="#1C2B4A" stroke-width="6" fill="none"/>
+    <path d="M 302 282 L 318 278 M 306 298 L 322 294 M 310 314 L 326 310 M 314 330 L 330 326" stroke="#B08954" stroke-width="3.5" fill="none"/>
+    <!-- props: acorn bucket + nut sign -->
+    <rect x="292" y="246" width="16" height="13" rx="4" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="297" cy="244" r="3.5" fill="#FFC53D" stroke="#1C2B4A" stroke-width="2"/>
+    <circle cx="304" cy="243" r="3.5" fill="#FFC53D" stroke="#1C2B4A" stroke-width="2"/>
+    <line x1="182" y1="252" x2="182" y2="262" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="172" y="262" width="20" height="14" rx="4" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="182" cy="269" r="3" fill="#8A6A3F"/>
+    <!-- labels -->
+    <text x="16" y="128" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">leaf canopy + drey ball</text>
+    <path d="M 148 132 L 186 156" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="188" cy="157" r="2.5" fill="#5A6B8C"/>
+    <text x="16" y="216" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">awning</text>
+    <path d="M 60 220 L 170 224" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="172" cy="224" r="2.5" fill="#5A6B8C"/>
+    <text x="16" y="248" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">trunk door (owner frame)</text>
+    <path d="M 180 246 L 232 250" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="234" cy="250" r="2.5" fill="#5A6B8C"/>
+    <text x="16" y="312" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">platform + railing</text>
+    <path d="M 130 308 L 180 272" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="182" cy="270" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="332" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">ladder</text>
+    <path d="M 420 328 L 332 306" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="330" cy="304" r="2.5" fill="#5A6B8C"/>
+    <!-- budget chip -->
+    <rect x="24" y="380" width="210" height="26" rx="13" fill="#E4DAF7" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="129" y="397" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="700" font-size="13" fill="#1C2B4A">≈ 450 tris · 6 draw calls</text>
+  </g>
+
+  <!-- ================= CARD 2 · HEDGEHOG COTTAGE ================= -->
+  <g transform="translate(552,112)">
+    <rect width="496" height="420" rx="24" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3" filter="url(#cardShadow)"/>
+    <text x="24" y="44" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="24" fill="#1C2B4A">2 · Hedgehog Cottage</text>
+    <text x="24" y="66" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">walls · thatch roof · chimney · arched door · windows · garden</text>
+    <line x1="24" y1="80" x2="472" y2="80" stroke="#1C2B4A" stroke-width="2" opacity="0.15"/>
+
+    <ellipse cx="248" cy="356" rx="118" ry="13" fill="#1C2B4A" opacity="0.10" filter="url(#blur8)"/>
+    <!-- garden terrace + fence -->
+    <ellipse cx="352" cy="330" rx="52" ry="20" fill="#C9A97E" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 306 312 L 390 312 M 306 322 L 390 322" stroke="#1C2B4A" stroke-width="6" fill="none"/>
+    <path d="M 306 312 L 390 312 M 306 322 L 390 322" stroke="#8A6A3F" stroke-width="3.5" fill="none"/>
+    <rect x="306" y="306" width="5" height="20" rx="2" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="334" y="300" width="5" height="20" rx="2" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="362" y="300" width="5" height="20" rx="2" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="390" y="306" width="5" height="20" rx="2" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <path d="M 322 322 L 326 312 L 330 322 Z M 326 322 L 326 332 L 322 322 Z" fill="#7FA35F"/>
+    <path d="M 322 322 L 326 332 L 330 322 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <path d="M 344 318 L 348 308 L 352 318 Z" fill="#7FA35F"/>
+    <path d="M 344 318 L 348 328 L 352 318 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <path d="M 366 322 L 370 312 L 374 322 Z" fill="#7FA35F"/>
+    <path d="M 366 322 L 370 332 L 374 322 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="338" cy="332" r="6" fill="#A8C686" stroke="#1C2B4A" stroke-width="2"/>
+    <circle cx="358" cy="334" r="6" fill="#A8C686" stroke="#1C2B4A" stroke-width="2"/>
+    <!-- leaf pile -->
+    <ellipse cx="164" cy="338" rx="10" ry="6" fill="#A8C686" stroke="#1C2B4A" stroke-width="2.5"/>
+    <ellipse cx="192" cy="340" rx="13" ry="7" fill="#A8C686" stroke="#1C2B4A" stroke-width="2.5"/>
+    <ellipse cx="176" cy="344" rx="16" ry="8" fill="#7FA35F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- walls -->
+    <rect x="168" y="252" width="160" height="98" rx="18" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3"/>
+    <rect x="168" y="336" width="160" height="14" rx="7" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="3"/>
+    <!-- thatched roof -->
+    <path d="M 146 254 L 248 174 L 350 254 Q 350 266 338 266 L 158 266 Q 146 266 146 254 Z" fill="#E3C98F" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 158 252 L 248 178 L 338 252" stroke="#1C2B4A" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M 158 252 L 248 178 L 338 252" stroke="#C9A96A" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M 200 236 L 196 254 M 248 220 L 248 254 M 296 236 L 300 254" stroke="#C9A96A" stroke-width="3" opacity="0.8"/>
+    <!-- chimney + smoke -->
+    <rect x="294" y="196" width="26" height="46" rx="6" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="3"/>
+    <rect x="289" y="188" width="36" height="11" rx="5" fill="#98937F" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="312" cy="172" r="6" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="322" cy="156" r="8" fill="#FFFFFF" opacity="0.75"/>
+    <circle cx="334" cy="138" r="10" fill="#FFFFFF" opacity="0.55"/>
+    <!-- flag on chimney -->
+    <rect x="305" y="160" width="4" height="30" rx="2" fill="#1C2B4A"/>
+    <path d="M 309 160 Q 322 156 334 162 L 334 174 Q 322 168 309 172 Z" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+    <use href="#star" transform="translate(321,166) scale(0.45)" fill="#1C2B4A"/>
+    <!-- door + porch hood + owner frame -->
+    <path d="M 226 350 L 226 320 A 22 15 0 0 1 270 320 L 270 350 Z" fill="#1C2B4A"/>
+    <path d="M 226 350 L 226 320 A 22 15 0 0 1 270 320 L 270 350 Z" fill="none" stroke="#2EC4B6" stroke-width="4"/>
+    <path d="M 214 308 Q 248 292 282 308 L 277 319 Q 248 306 219 319 Z" fill="#E3C98F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <ellipse cx="248" cy="352" rx="28" ry="6" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- windows + flower boxes -->
+    <circle cx="196" cy="294" r="13" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="196" cy="294" r="8" fill="#3A86FF" opacity="0.35"/>
+    <path d="M 196 286 L 196 302 M 188 294 L 204 294" stroke="#1C2B4A" stroke-width="2"/>
+    <circle cx="300" cy="294" r="13" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="300" cy="294" r="8" fill="#3A86FF" opacity="0.35"/>
+    <path d="M 300 286 L 300 302 M 292 294 L 308 294" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="182" y="308" width="28" height="10" rx="4" fill="#B08954" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="188" cy="306" r="3" fill="#FFC53D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="196" cy="304" r="3" fill="#B79CED" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="204" cy="306" r="3" fill="#FFC53D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <rect x="286" y="308" width="28" height="10" rx="4" fill="#B08954" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="292" cy="306" r="3" fill="#B79CED" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="300" cy="304" r="3" fill="#FFC53D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="308" cy="306" r="3" fill="#B79CED" stroke="#1C2B4A" stroke-width="1.5"/>
+    <!-- labels -->
+    <text x="16" y="140" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">thatched roof · deep eaves</text>
+    <path d="M 172 148 L 194 210" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="196" cy="212" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="132" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">chimney + smoke</text>
+    <path d="M 400 136 L 322 158" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="320" cy="159" r="2.5" fill="#5A6B8C"/>
+    <text x="16" y="300" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">arched door + hood</text>
+    <path d="M 140 296 L 222 312" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="224" cy="313" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="284" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">windows + flower boxes</text>
+    <path d="M 336 286 L 314 292" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="312" cy="293" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="352" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">fenced garden</text>
+    <path d="M 410 348 L 392 334" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="390" cy="332" r="2.5" fill="#5A6B8C"/>
+    <rect x="24" y="380" width="210" height="26" rx="13" fill="#E4DAF7" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="129" y="397" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="700" font-size="13" fill="#1C2B4A">≈ 520 tris · 7 draw calls</text>
+  </g>
+
+  <!-- ================= CARD 3 · FOX DEN ================= -->
+  <g transform="translate(1072,112)">
+    <rect width="496" height="420" rx="24" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3" filter="url(#cardShadow)"/>
+    <text x="24" y="44" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="24" fill="#1C2B4A">3 · Fox Den</text>
+    <text x="24" y="66" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">earth mound · main arch + bolt-hole · roots · stones · bushes</text>
+    <line x1="24" y1="80" x2="472" y2="80" stroke="#1C2B4A" stroke-width="2" opacity="0.15"/>
+
+    <ellipse cx="248" cy="358" rx="132" ry="13" fill="#1C2B4A" opacity="0.10" filter="url(#blur8)"/>
+    <!-- mound + grass cap -->
+    <path d="M 104 358 Q 116 262 248 254 Q 380 262 392 358 Z" fill="#C9A97E" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 134 306 C 176 262 320 262 362 306 C 320 284 176 284 134 306 Z" fill="#A8C686" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- flag -->
+    <rect x="246" y="232" width="4" height="26" rx="2" fill="#1C2B4A"/>
+    <path d="M 250 232 Q 264 228 278 234 L 278 248 Q 264 242 250 246 Z" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+    <use href="#star" transform="translate(264,239) scale(0.5)" fill="#1C2B4A"/>
+    <!-- bushes -->
+    <circle cx="198" cy="272" r="14" fill="#7FA35F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="238" cy="262" r="16" fill="#A8C686" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="278" cy="272" r="13" fill="#7FA35F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="233" cy="256" r="5" fill="#FFFFFF" opacity="0.3"/>
+    <!-- main entrance rim + dark arch -->
+    <path d="M 166 358 L 166 310 A 42 36 0 0 1 250 310 L 250 358 Z" fill="#A98A5F" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 178 358 L 178 314 A 30 26 0 0 1 238 314 L 238 358 Z" fill="#1C2B4A"/>
+    <!-- banner + posts -->
+    <rect x="164" y="292" width="6" height="26" rx="3" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="246" y="292" width="6" height="26" rx="3" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 167 294 Q 208 306 249 294 L 249 310 Q 208 322 167 310 Z" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+    <use href="#star" transform="translate(208,303) scale(0.55)" fill="#1C2B4A"/>
+    <!-- bolt-hole -->
+    <path d="M 300 358 L 300 332 A 19 16 0 0 1 338 332 L 338 358 Z" fill="#A98A5F" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 307 358 L 307 334 A 12 10 0 0 1 331 334 L 331 358 Z" fill="#1C2B4A"/>
+    <!-- roots -->
+    <path d="M 146 358 C 156 322 186 302 226 294 M 304 358 C 300 324 284 304 256 294 M 356 358 C 358 338 350 322 336 312" stroke="#1C2B4A" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M 146 358 C 156 322 186 302 226 294 M 304 358 C 300 324 284 304 256 294 M 356 358 C 358 338 350 322 336 312" stroke="#B08954" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <!-- stones -->
+    <ellipse cx="158" cy="352" rx="11" ry="7" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="2.5"/>
+    <ellipse cx="262" cy="352" rx="13" ry="8" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="2.5"/>
+    <ellipse cx="142" cy="336" rx="8" ry="5" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="2.5"/>
+    <ellipse cx="352" cy="350" rx="9" ry="6" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- paw sign (owner frame) -->
+    <rect x="262" y="316" width="32" height="24" rx="8" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="262" y="316" width="32" height="24" rx="8" fill="none" stroke="#2EC4B6" stroke-width="3"/>
+    <circle cx="278" cy="332" r="4" fill="#1C2B4A"/>
+    <circle cx="272" cy="324" r="2.2" fill="#1C2B4A"/>
+    <circle cx="278" cy="322" r="2.2" fill="#1C2B4A"/>
+    <circle cx="284" cy="324" r="2.2" fill="#1C2B4A"/>
+    <!-- mushrooms -->
+    <rect x="128" y="336" width="5" height="10" rx="2" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2"/>
+    <path d="M 120 338 Q 130 326 140 338 Z" fill="#FFC53D" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="146" y="342" width="4" height="8" rx="2" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2"/>
+    <path d="M 140 344 Q 148 334 156 344 Z" fill="#FFC53D" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- labels -->
+    <text x="16" y="180" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">earth mound + grass cap</text>
+    <path d="M 140 184 L 124 278" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="123" cy="280" r="2.5" fill="#5A6B8C"/>
+    <text x="16" y="240" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">arch + banner</text>
+    <path d="M 96 244 L 170 314" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="172" cy="316" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="180" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">roots + stones</text>
+    <path d="M 396 186 L 348 326" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="347" cy="328" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="300" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">side bolt-hole</text>
+    <path d="M 396 296 L 342 338" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="340" cy="339" r="2.5" fill="#5A6B8C"/>
+    <rect x="24" y="380" width="210" height="26" rx="13" fill="#E4DAF7" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="129" y="397" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="700" font-size="13" fill="#1C2B4A">≈ 380 tris · 6 draw calls</text>
+  </g>
+
+  <!-- ================= CARD 4 · RABBIT BURROW ================= -->
+  <g transform="translate(32,556)">
+    <rect width="496" height="420" rx="24" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3" filter="url(#cardShadow)"/>
+    <text x="24" y="44" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="24" fill="#1C2B4A">4 · Rabbit Burrow</text>
+    <text x="24" y="66" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">grassy hill · 3 entrance holes · garden terrace · fence</text>
+    <line x1="24" y1="80" x2="472" y2="80" stroke="#1C2B4A" stroke-width="2" opacity="0.15"/>
+
+    <ellipse cx="248" cy="360" rx="140" ry="13" fill="#1C2B4A" opacity="0.10" filter="url(#blur8)"/>
+    <!-- hill + grass -->
+    <path d="M 92 360 Q 106 270 248 262 Q 390 270 404 360 Z" fill="#C9A97E" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 112 332 C 152 272 344 272 384 332 C 344 302 152 302 112 332 Z" fill="#A8C686" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- flag -->
+    <rect x="246" y="234" width="4" height="28" rx="2" fill="#1C2B4A"/>
+    <path d="M 250 234 Q 264 230 278 236 L 278 250 Q 264 244 250 248 Z" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+    <use href="#star" transform="translate(264,241) scale(0.5)" fill="#1C2B4A"/>
+    <!-- entrance holes -->
+    <circle cx="200" cy="332" r="21" fill="none" stroke="#A98A5F" stroke-width="8"/>
+    <circle cx="200" cy="332" r="25.5" fill="none" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="200" cy="332" r="16" fill="#1C2B4A" stroke="#1C2B4A" stroke-width="2.5"/>
+    <ellipse cx="230" cy="348" rx="15" ry="7" fill="#A98A5F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="138" cy="344" r="15" fill="none" stroke="#A98A5F" stroke-width="6"/>
+    <circle cx="138" cy="344" r="18.5" fill="none" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="138" cy="344" r="11" fill="#1C2B4A"/>
+    <ellipse cx="114" cy="352" rx="11" ry="5" fill="#A98A5F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="302" cy="338" r="16" fill="none" stroke="#A98A5F" stroke-width="6"/>
+    <circle cx="302" cy="338" r="19.5" fill="none" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="302" cy="338" r="12" fill="#1C2B4A"/>
+    <ellipse cx="330" cy="350" rx="12" ry="6" fill="#A98A5F" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- garden terrace -->
+    <ellipse cx="352" cy="312" rx="46" ry="19" fill="#D8BE93" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 330 306 L 334 296 L 338 306 Z" fill="#7FA35F"/>
+    <path d="M 330 306 L 334 316 L 338 306 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <path d="M 348 302 L 352 292 L 356 302 Z" fill="#7FA35F"/>
+    <path d="M 348 302 L 352 312 L 356 302 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <path d="M 366 306 L 370 296 L 374 306 Z" fill="#7FA35F"/>
+    <path d="M 366 306 L 370 316 L 374 306 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="342" cy="318" r="6" fill="#7FA35F" stroke="#1C2B4A" stroke-width="2"/>
+    <circle cx="362" cy="320" r="6" fill="#7FA35F" stroke="#1C2B4A" stroke-width="2"/>
+    <!-- fence + owner gate -->
+    <path d="M 312 328 L 394 328 M 312 338 L 394 338" stroke="#1C2B4A" stroke-width="6" fill="none"/>
+    <path d="M 312 328 L 394 328 M 312 338 L 394 338" stroke="#8A6A3F" stroke-width="3.5" fill="none"/>
+    <rect x="312" y="322" width="5" height="18" rx="2" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="340" y="326" width="5" height="18" rx="2" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="368" y="326" width="5" height="18" rx="2" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="394" y="322" width="5" height="18" rx="2" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="346" y="322" width="22" height="20" rx="4" fill="none" stroke="#2EC4B6" stroke-width="4"/>
+    <!-- sign with rabbit icon (owner frame) -->
+    <rect x="252" y="316" width="4" height="26" rx="2" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="238" y="296" width="32" height="22" rx="6" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="238" y="296" width="32" height="22" rx="6" fill="none" stroke="#2EC4B6" stroke-width="3"/>
+    <circle cx="254" cy="311" r="5" fill="#1C2B4A"/>
+    <ellipse cx="250" cy="303" rx="2" ry="5" fill="#1C2B4A"/>
+    <ellipse cx="258" cy="303" rx="2" ry="5" fill="#1C2B4A"/>
+    <!-- crate + flowers -->
+    <rect x="282" y="344" width="22" height="14" rx="4" fill="#B08954" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 288 344 L 291 336 L 294 344 Z M 296 344 L 299 336 L 302 344 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="160" cy="326" r="3" fill="#FFC53D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="170" cy="320" r="3.5" fill="#FFC53D" stroke="#1C2B4A" stroke-width="1.5"/>
+    <circle cx="182" cy="316" r="3.5" fill="#B79CED" stroke="#1C2B4A" stroke-width="1.5"/>
+    <!-- labels -->
+    <text x="16" y="160" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">grassy warren hill</text>
+    <path d="M 128 166 L 120 296" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="119" cy="298" r="2.5" fill="#5A6B8C"/>
+    <text x="16" y="372" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">3 entrance holes + spoil</text>
+    <path d="M 130 368 L 122 350" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="121" cy="349" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="372" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">owner sign + flag</text>
+    <path d="M 380 368 L 258 320" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="256" cy="319" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="264" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">garden terrace + fence gate</text>
+    <path d="M 392 268 L 366 292" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="364" cy="294" r="2.5" fill="#5A6B8C"/>
+    <rect x="24" y="380" width="210" height="26" rx="13" fill="#E4DAF7" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="129" y="397" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="700" font-size="13" fill="#1C2B4A">≈ 340 tris · 6 draw calls</text>
+  </g>
+
+  <!-- ================= CARD 5 · OWL NEST ================= -->
+  <g transform="translate(552,556)">
+    <rect width="496" height="420" rx="24" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3" filter="url(#cardShadow)"/>
+    <text x="24" y="44" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="24" fill="#1C2B4A">5 · Owl Nest</text>
+    <text x="24" y="66" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">hollow trunk · round hole · perch branch · nest bowl</text>
+    <line x1="24" y1="80" x2="472" y2="80" stroke="#1C2B4A" stroke-width="2" opacity="0.15"/>
+
+    <ellipse cx="248" cy="358" rx="100" ry="13" fill="#1C2B4A" opacity="0.10" filter="url(#blur8)"/>
+    <!-- trunk -->
+    <path d="M 222 358 L 230 162 L 270 162 L 278 358 Z" fill="#B08954" stroke="#1C2B4A" stroke-width="3"/>
+    <path d="M 240 346 L 243 180 M 260 340 L 258 190" stroke="#8A6A3F" stroke-width="3" opacity="0.8"/>
+    <!-- broken top + hollow -->
+    <path d="M 230 162 L 238 148 L 246 158 L 254 146 L 262 158 L 270 162 Z" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="3"/>
+    <ellipse cx="250" cy="163" rx="15" ry="5" fill="#1C2B4A"/>
+    <!-- canopy tuft + flag -->
+    <circle cx="224" cy="140" r="15" fill="#7FA35F" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="276" cy="138" r="16" fill="#A8C686" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="250" cy="128" r="24" fill="#A8C686" stroke="#1C2B4A" stroke-width="3"/>
+    <circle cx="242" cy="120" r="7" fill="#FFFFFF" opacity="0.3"/>
+    <rect x="248" y="82" width="4" height="26" rx="2" fill="#1C2B4A"/>
+    <path d="M 252 82 Q 266 78 280 84 L 280 98 Q 266 92 252 96 Z" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+    <use href="#star" transform="translate(266,89) scale(0.5)" fill="#1C2B4A"/>
+    <!-- entrance hole + nest bowl -->
+    <circle cx="250" cy="218" r="22" fill="none" stroke="#8A6A3F" stroke-width="7"/>
+    <circle cx="250" cy="218" r="26" fill="none" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="250" cy="218" r="18" fill="#1C2B4A" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 236 226 Q 250 238 264 226" stroke="#E3C98F" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="242" cy="222" r="1.8" fill="#FFFBF1"/>
+    <circle cx="250" cy="225" r="1.8" fill="#FFFBF1"/>
+    <circle cx="258" cy="222" r="1.8" fill="#FFFBF1"/>
+    <!-- perch branch + twigs -->
+    <path d="M 248 260 L 342 244" stroke="#1C2B4A" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <path d="M 248 260 L 342 244" stroke="#B08954" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M 330 246 L 344 232 M 336 245 L 352 240" stroke="#1C2B4A" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M 330 246 L 344 232 M 336 245 L 352 240" stroke="#B08954" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <!-- owner ribbon -->
+    <path d="M 227 252 L 273 252 L 275 264 L 225 264 Z" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+    <!-- lantern -->
+    <line x1="332" y1="246" x2="332" y2="264" stroke="#1C2B4A" stroke-width="2"/>
+    <circle cx="332" cy="275" r="16" fill="#FFC53D" opacity="0.2"/>
+    <rect x="323" y="264" width="18" height="22" rx="6" fill="#FFC53D" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="332" cy="275" r="4" fill="#FFFBF1"/>
+    <!-- moon sign -->
+    <circle cx="250" cy="292" r="11" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2.5"/>
+    <circle cx="250" cy="292" r="6" fill="#1C2B4A"/>
+    <circle cx="253" cy="290" r="5" fill="#FFFBF1"/>
+    <!-- feathers -->
+    <path d="M 216 348 Q 222 332 230 328 Q 226 342 216 348 Z" fill="#B79CED" stroke="#1C2B4A" stroke-width="2"/>
+    <path d="M 228 350 Q 236 338 244 336 Q 238 348 228 350 Z" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2"/>
+    <!-- labels -->
+    <text x="16" y="150" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">hollow trunk · broken top</text>
+    <path d="M 150 154 L 226 160" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="228" cy="161" r="2.5" fill="#5A6B8C"/>
+    <text x="16" y="300" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">owner ribbon + flag</text>
+    <path d="M 140 296 L 224 258" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="226" cy="257" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="180" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">round hole + nest bowl</text>
+    <path d="M 380 184 L 278 212" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="276" cy="213" r="2.5" fill="#5A6B8C"/>
+    <text x="480" y="300" text-anchor="end" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">perch branch + lantern</text>
+    <path d="M 392 296 L 344 262" stroke="#5A6B8C" stroke-width="1.5" opacity="0.7" fill="none"/><circle cx="342" cy="261" r="2.5" fill="#5A6B8C"/>
+    <rect x="24" y="380" width="210" height="26" rx="13" fill="#E4DAF7" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="129" y="397" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="700" font-size="13" fill="#1C2B4A">≈ 400 tris · 6 draw calls</text>
+  </g>
+
+  <!-- ================= CARD 6 · OWNER KIT & MATERIALS ================= -->
+  <g transform="translate(1072,556)">
+    <rect width="496" height="420" rx="24" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3" filter="url(#cardShadow)"/>
+    <text x="24" y="44" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="24" fill="#1C2B4A">Owner Kit &amp; Materials</text>
+    <text x="24" y="66" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">shared rules for all five habitats</text>
+    <line x1="24" y1="80" x2="472" y2="80" stroke="#1C2B4A" stroke-width="2" opacity="0.15"/>
+
+    <!-- owner kit -->
+    <circle cx="44" cy="112" r="12" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+    <use href="#star" transform="translate(44,112) scale(0.55)" fill="#1C2B4A"/>
+    <text x="66" y="110" font-family="Manrope, sans-serif" font-weight="800" font-size="15" fill="#1C2B4A">PLAYER — turquoise #2EC4B6</text>
+    <text x="66" y="128" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">star flag at highest point · entrance frame · one prop accent</text>
+    <circle cx="44" cy="158" r="12" fill="#FF6F61" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 38 152 L 50 158 L 38 164 Z" fill="#1C2B4A"/>
+    <text x="66" y="156" font-family="Manrope, sans-serif" font-weight="800" font-size="15" fill="#1C2B4A">ENEMY — coral #FF6F61</text>
+    <text x="66" y="174" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">stripe pennant · same three positions · shape coding retained</text>
+    <line x1="24" y1="194" x2="472" y2="194" stroke="#1C2B4A" stroke-width="2" opacity="0.15"/>
+
+    <!-- materials -->
+    <text x="24" y="220" font-family="Manrope, sans-serif" font-weight="800" font-size="15" fill="#1C2B4A">Matte nature materials</text>
+    <rect x="24" y="232" width="30" height="18" rx="5" fill="#B08954" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="58" y="232" width="30" height="18" rx="5" fill="#8A6A3F" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="98" y="246" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#1C2B4A">Bark #B08954 · #8A6A3F</text>
+    <rect x="24" y="260" width="30" height="18" rx="5" fill="#A8C686" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="58" y="260" width="30" height="18" rx="5" fill="#7FA35F" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="98" y="274" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#1C2B4A">Leaf #A8C686 · #7FA35F</text>
+    <rect x="24" y="288" width="30" height="18" rx="5" fill="#C9A97E" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="58" y="288" width="30" height="18" rx="5" fill="#A98A5F" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="98" y="302" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#1C2B4A">Earth #C9A97E · #A98A5F</text>
+    <rect x="24" y="316" width="30" height="18" rx="5" fill="#B8B3A7" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="58" y="316" width="30" height="18" rx="5" fill="#98937F" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="98" y="330" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#1C2B4A">Stone #B8B3A7 · #98937F</text>
+    <rect x="24" y="344" width="30" height="18" rx="5" fill="#E3C98F" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="58" y="344" width="30" height="18" rx="5" fill="#C9A96A" stroke="#1C2B4A" stroke-width="2"/>
+    <text x="98" y="358" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#1C2B4A">Thatch #E3C98F · #C9A96A</text>
+
+    <!-- rules -->
+    <text x="300" y="220" font-family="Manrope, sans-serif" font-weight="800" font-size="15" fill="#1C2B4A">Rules</text>
+    <text x="300" y="242" font-family="Manrope, sans-serif" font-weight="600" font-size="11.5" fill="#5A6B8C">· matte only (roughness 1.0)</text>
+    <text x="300" y="262" font-family="Manrope, sans-serif" font-weight="600" font-size="11.5" fill="#5A6B8C">· ≤ 550 tris · ≤ 7 draw calls</text>
+    <text x="300" y="282" font-family="Manrope, sans-serif" font-weight="600" font-size="11.5" fill="#5A6B8C">· tap ≥ 88px · entrance ≥ 64px</text>
+    <text x="300" y="302" font-family="Manrope, sans-serif" font-weight="600" font-size="11.5" fill="#5A6B8C">· reads at min zoom (390px)</text>
+    <text x="300" y="322" font-family="Manrope, sans-serif" font-weight="600" font-size="11.5" fill="#5A6B8C">· navy outlines · soft shadows</text>
+    <text x="300" y="342" font-family="Manrope, sans-serif" font-weight="600" font-size="11.5" fill="#5A6B8C">· owner hues stay the only</text>
+    <text x="300" y="356" font-family="Manrope, sans-serif" font-weight="600" font-size="11.5" fill="#5A6B8C">  saturated colors on a habitat</text>
+
+    <text x="24" y="396" font-family="Manrope, sans-serif" font-weight="600" font-size="12" fill="#5A6B8C">Full designs + sources: docs/research/habitat-design-directions.md</text>
+  </g>
+
+  <!-- ===== footer ===== -->
+  <text x="800" y="1006" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="600" font-size="13" fill="#5A6B8C">Original vector art drawn for this project — no third-party assets or downloaded images · budgets are targets, verify in engine · sources: docs/research/habitat-design-directions.md</text>
+</svg>

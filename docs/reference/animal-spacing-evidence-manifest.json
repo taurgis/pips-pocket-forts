@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-20",
+  "generatedAt": "2026-12-20T20:58:35.467Z",
+  "hashRelationship": {
+    "dynamicStaticBalanceDatasetHash": "396f3d65",
+    "fullscaleLayoutDatasetHash": "40358a33",
+    "envelopeDataHashDynamic": "db460d69",
+    "envelopeDataHashFullscale": "db460d69",
+    "bandsHashDynamic": "db710ad3",
+    "bandsHashFullscale": "db710ad3",
+    "meaning": "Dynamic/static/balance share one dataset hash. Full-scale/layout is a different method-4 dataset and therefore has its own hash. Envelope and bands hashes are identical. Never compare absolute counts without these labels."
+  },
+  "superseded": {
+    "fullscaleDatasetHashes": [
+      "a4dfc1f4",
+      "d8228c06",
+      "1bca48ca"
+    ],
+    "dynamicDatasetHashes": [
+      "834e6dc0",
+      "a78cdbe1"
+    ],
+    "reason": "Routing margin/length/world-bounds methodology corrections and explicit normal/reduced double-count labeling. Current files supersede those absolute routing/count results."
+  },
+  "rawInputs": {
+    "fullscale": {
+      "path": "/tmp/animal-fullscale-layout-metrics-v4.json",
+      "bytes": 45910943,
+      "sha256": "2a6c6dc0f5c109d4215d66fb54c024a619347cf689aa8854a77b1eef843f9adc"
+    },
+    "dynamic": {
+      "path": "/tmp/animal-spacing-metrics-final-v2.json",
+      "bytes": 13076058,
+      "sha256": "656102780faf9e54344a078163c1b3a34ce07a663cdefd860254bfe0ffdb4de1"
+    },
+    "balance": {
+      "path": "/tmp/animal-spacing-balance-alternatives-final-v3.json",
+      "bytes": 100119,
+      "sha256": "140c7546e9a3333cb8552702a07e852301e675189e1152a4398a56752b48fb91"
+    }
+  },
+  "outputs": [
+    {
+      "path": "docs/reference/animal-spacing-fullscale-layout.json",
+      "bytes": 1449784,
+      "sha256": "b630e92d8f34886bf9c0637b0e9a2f64300f888f057bfd43dec73d0b83298bc7"
+    },
+    {
+      "path": "docs/reference/animal-spacing-metrics.json",
+      "bytes": 1090827,
+      "sha256": "55a0db5f1d609621534f28a7e21525696288448cd0c838d9c26e72dbe57bc949"
+    },
+    {
+      "path": "docs/reference/animal-spacing-balance-alternatives.json",
+      "bytes": 100120,
+      "sha256": "cee770047785af881df9e22a623c808e48fe4923c819b547a9963bb9e3525ebb"
+    }
+  ],
+  "reproduction": [
+    "node tools/spacing-fullscale-layout.mjs --out /tmp/animal-fullscale-layout-metrics-v4.json",
+    "node tools/spacing-metrics.mjs --out /tmp/animal-spacing-metrics-final-v2.json",
+    "node tools/spacing-balance-alternatives.mjs --input /tmp/animal-spacing-metrics-final-v2.json --out /tmp/animal-spacing-balance-alternatives-final-v3.json",
+    "node tools/spacing-evidence-compact.mjs"
+  ],
+  "authorization": "Read-only measurement. No engine, GROUP_SPEED, STREAM_INTERVAL, level coordinates, graph topology, production roads or balance rules changed. Layout/routing/rule changes require explicit parent authorization and full layout + oracle + balance runs."
+}

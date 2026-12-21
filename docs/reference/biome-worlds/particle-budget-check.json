@@ -1,0 +1,192 @@
+{
+ "generated": "2026-12-20",
+ "purpose": "Immutable-browser verification of the caller-owned ParticleBudget integration (performance-postfx \u00a77) in BoardScene, with the new main.js wiring (main creates a fresh ParticleBudget per quality-onChange and passes it to BoardScene).",
+ "snapshot": {
+  "port": 4303,
+  "treeSha256": "20aa85363c7b1260",
+  "servedBy": "python3 -m http.server (static, no HMR) from an immutable copy of dist; src/engine/QualityManager.js additionally served verbatim as /QualityManager.js so the page can construct real presets/budgets",
+  "sourceState": "current source: caller-owned ParticleBudget in BoardScene + LabelBatch contract constants/viewportProvider + PORTRAIT branch + readability rework + new main.js wiring"
+ },
+ "environment": {
+  "session": "agent-browser session worlds-4ced0035f14d",
+  "webglVendor": "Google Inc. (Apple)",
+  "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+  "headless": true,
+  "note": "Draw calls are workload counters, not FPS/thermal measurements; real-device FPS/thermals untested."
+ },
+ "apiUnderTest": {
+  "constructor": "new BoardScene(engine, preset, particleBudget = null) \u2014 adopts the caller budget (tier-validated) or creates one for the initial preset; preserved across level loads",
+  "setQuality": "board.setQuality(preset, budget = null) \u2014 adopts the provided budget, keeps the current one on same tier, creates a fresh one on tier change, ALL before effects.setQuality(preset, activeBudget)",
+  "setParticleBudget": "board.setParticleBudget(budget) \u2014 validates shape + tier vs active preset, updates effects + weather via refreshWeather()",
+  "refreshWeather": "registers budget.setWeather(descriptor.count) after create/read of weatherState, clamps weatherState.count + weatherMesh.count to budget.weather, sets effects.weatherMesh explicitly + effects.setParticleBudget(budget), all before updateWeather()",
+  "loadLevel": "creates Effects with { budget: this.particleBudget } and pool capacity QUALITY_PRESETS.high.particles"
+ },
+ "results": {
+  "highRainWorstCase": {
+   "phase": "high-rain-worstcase",
+   "levelId": 3,
+   "biome": "rain",
+   "quality": {
+    "tier": "high",
+    "mode": "high",
+    "fps": 60,
+    "pixelRatio": 1.25
+   },
+   "boot": {
+    "budgetTier": "high",
+    "budgetWeather": 160,
+    "budgetEffects": 20,
+    "weather": 160,
+    "effectsActive": 0,
+    "effectsLimit": 20
+   },
+   "worst": {
+    "budgetTier": "high",
+    "budgetWeather": 160,
+    "budgetEffects": 20,
+    "weather": 160,
+    "effectsActive": 20,
+    "effectsLimit": 20,
+    "combinedActive": 180,
+    "combinedLimit": 180,
+    "dropped": 304,
+    "calls": 44
+   },
+   "boardBudgetTier": "high",
+   "boardMatchesMainBudget": true,
+   "sharedSameInstance": true,
+   "explicitMesh": true,
+   "combinedWithinPreset": true,
+   "label": {
+    "predictedDigitPx": 16,
+    "fortViewportProvider": "function",
+    "labelViewportProvider": "function",
+    "fitExtents": {
+     "anchorY": 4.940192936815567,
+     "halfW": 1.788425595238095,
+     "viewH": 1.0844642857142857
+    }
+   }
+  },
+  "batteryBootRoute": {
+   "phase": "battery-boot-route",
+   "quality": {
+    "tier": "low",
+    "mode": "battery",
+    "fps": 59,
+    "pixelRatio": 1
+   },
+   "levelId": 3,
+   "biome": "rain",
+   "budgetTier": "low",
+   "budgetTotal": 36,
+   "budgetWeather": 32,
+   "budgetEffects": 4,
+   "minEffects": 4,
+   "weatherDropped": 0,
+   "weather": 32,
+   "effectsActive": 4,
+   "effectsLimit": 4,
+   "combinedActive": 36,
+   "combinedLimit": 36,
+   "dropped": 352,
+   "calls": 27,
+   "boardBudgetTier": "low",
+   "sharedSameInstance": true,
+   "combinedWithinPreset": true
+  },
+  "balancedBootRoute": {
+   "phase": "balanced-boot-route",
+   "quality": {
+    "tier": "medium",
+    "mode": "balanced",
+    "fps": 59,
+    "pixelRatio": 1
+   },
+   "levelId": 3,
+   "biome": "rain",
+   "budgetTier": "medium",
+   "budgetTotal": 90,
+   "budgetWeather": 80,
+   "budgetEffects": 10,
+   "minEffects": 10,
+   "weatherDropped": 0,
+   "weather": 80,
+   "effectsActive": 10,
+   "effectsLimit": 10,
+   "combinedActive": 90,
+   "combinedLimit": 90,
+   "dropped": 334,
+   "calls": 40,
+   "boardBudgetTier": "medium",
+   "sharedSameInstance": true,
+   "combinedWithinPreset": true
+  },
+  "midSessionSwitches": {
+   "phases": [
+    {
+     "label": "explicit-high-provided",
+     "tier": "high",
+     "budgetTotal": 180,
+     "weather": 160,
+     "effectsActive": 0,
+     "effectsLimit": 20,
+     "combined": 160,
+     "withinPreset": true,
+     "sharedSameInstance": true
+    },
+    {
+     "label": "one-arg-low",
+     "tier": "low",
+     "budgetTotal": 36,
+     "weather": 32,
+     "effectsActive": 0,
+     "effectsLimit": 4,
+     "combined": 32,
+     "withinPreset": true,
+     "sharedSameInstance": true
+    },
+    {
+     "label": "explicit-high-2",
+     "tier": "high",
+     "budgetTotal": 180,
+     "weather": 160,
+     "effectsActive": 0,
+     "effectsLimit": 20,
+     "combined": 160,
+     "withinPreset": true,
+     "sharedSameInstance": true
+    }
+   ],
+   "providedAdopted": true,
+   "oneArgCreatedFresh": true,
+   "provided2Adopted": true,
+   "reducedMotion": {
+    "weather": 0,
+    "budgetWeather": 0,
+    "effectsLimit": 180,
+    "combined": 0,
+    "withinPreset": true
+   },
+   "restored": {
+    "weather": 160,
+    "budgetWeather": 160,
+    "withinPreset": true
+   },
+   "mismatchThrows": true
+  }
+ },
+ "verdicts": {
+  "rainWorstCaseHigh": "weather 160 + effects 20 = combinedActive 180 == preset.particles 180; 304 effect requests honestly reported as dropped",
+  "bootRouteTiers": "battery(low): 32+4=36<=36; balanced(medium): 80+10=90<=90; high: 160+20=180<=180 \u2014 all via the real main.js boot route (store.qualityMode + reload)",
+  "midSessionSwitches": "provided budget instances adopted (providedAdopted/provided2Adopted true); one-arg tier change creates a fresh budget (oneArgCreatedFresh true); every phase withinPreset and sharedSameInstance",
+  "reducedMotion": "rain weather 0 + budget.weather 0, effects limit rises to the full total 180; restored to 160 after re-enable",
+  "validation": "setParticleBudget with a mismatched tier throws (mismatchThrows true); constructor/setQuality tier validation covered by integration tests",
+  "labelHook": "fortViewportProvider + labelViewportProvider are functions (dynamic provider wired); predictedDigitPx 16; live labelFitExtents"
+ },
+ "lowEquals4UxRisk": {
+  "measured": "low tier rain: weather 32 + effects limit 4; capture(26)+celebrate confetti(160) yield effectsActive 4 with 352 requests dropped \u2014 capture/celebrate feedback is nearly invisible on battery-saver for a 7-year-old",
+  "mediumForComparison": "effects limit 10 (80 weather + 10 effects = 90)",
+  "recommendation": "COORDINATE with the performance owner before touching QualityManager presets (out of BoardScene scope). Option A (no perf regression): keep low total 36, shift weatherParticles 32->24 and minEffectParticles 4->12 \u2014 capture/celebrate gets 12 particles (3x), rain drops 32->24 streaks on low (budget.weatherDropped makes the trade visible). Option B: raise low total 36->48 (weather 32 + effects 16) \u2014 more feedback but more particles on low-end devices. Not changed unilaterally."
+ }
+}

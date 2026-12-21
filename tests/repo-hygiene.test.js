@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import * as palette from '../src/game/palette.js';
+import {
+  parseWorkboxManifest,
+  findDuplicateWorkboxEntries,
+  uniqueWorkboxEntries,
+} from './helpers/pwa-offline-smoke.mjs';
+
+const EXPECTED_OWNERS = {
+  player: { label: 'Pip’s crew', color: '#19b8d0', dark: '#087f95', light: '#b8f3ef', symbol: '●' },
+  enemy: { label: 'Coral crew', color: '#ff6f61', dark: '#c94545', light: '#ffd0bd', symbol: '▲' },
+  enemy2: { label: 'Berry crew', color: '#9b7ede', dark: '#6550a5', light: '#e2d5ff', symbol: '■' },
+  enemy3: { label: 'Sunny crew', color: '#f6c94c', dark: '#b57a22', light: '#fff0ad', symbol: '★' },
+  neutral: { label: 'Sleepy fort', color: '#82968f', dark: '#52676f', light: '#e5ede7', symbol: '◆' },
+};
+
+const LEGACY_FILES = [
+  'src/game/render.js', 'src/game/ai.js', 'src/game/audio.js',
+  'src/game/input.js', 'src/game/board.js', 'src/game/motion.js',
+];
+const ACTIVE_FILES = [
+  'src/game/animal-motion.js', 'src/game/GameInput.js', 'src/game/BoardScene.js',
+  'src/engine/AudioManager.js', 'src/game/adaptive-ai.js', 'src/game/palette.js',
+];
+
+test('palette hygiene preserves the complete owner contract and removes only unused biome exports', () => {
+  assert.deepEqual(Object.keys(palette).sort(), ['OWNER_INFO', 'ownerInfo']);
+  assert.deepEqual(palette.OWNER_INFO, EXPECTED_OWNERS);
+  for (const owner of Object.keys(EXPECTED_OWNERS)) {
+    assert.strictEqual(palette.ownerInfo(owner), palette.OWNER_INFO[owner]);
+  }
+  assert.strictEqual(palette.ownerInfo('unknown-owner'), palette.OWNER_INFO.neutral);
+  assert.strictEqual(palette.ownerInfo(undefined), palette.OWNER_INFO.neutral);
+});
+
+test('root sw.js delegates to the generated dev worker and carries no legacy precache', () => {
+  const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(source, /importScripts\('\.\/dev-sw\.js\?dev-sw'\);/);
+  assert.doesNotMatch(source, /const SHELL|pocket-forts-v13|src\/game\/(?:render|ai|audio|input|board|motion)\.js/);
+  const pwa = readFileSync(new URL('../src/pwa.js', import.meta.url), 'utf8');
+  assert.match(pwa, /virtual:pwa-register/);
+  const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
+  assert.match(vite, /VitePWA\(/);
+  assert.match(vite, /workbox:\s*\{/);
+});
+
+test('verified legacy files are absent and active replacements remain', () => {
+  for (const file of LEGACY_FILES) {
+    assert.equal(existsSync(new URL(`../${file}`, import.meta.url)), false, `${file} must stay deleted`);
+  }
+  for (const file of ACTIVE_FILES) {
+    assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), `${file} must remain active`);
+  }
+});
+
+test('PWA public images have one precache source instead of overlapping asset injection', () => {
+  const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(vite, /^\s*includeAssets\s*:/m);
+  assert.match(vite, /includeManifestIcons\s*:\s*false/);
+  assert.match(vite, /globPatterns\s*:\s*\[[^\]]*png,[^\]]*svg/);
+});
+
+test('Workbox smoke parsing rejects raw URL+revision duplicates before deduplication', () => {
+  const source = `
+    {url:"favicon.svg",revision:"abc"},
+    {url:"favicon.svg",revision:"abc"},
+    {url:"icons/icon-192.png",revision:null},
+    {url:"icons/icon-192.png",revision:"def"}
+  `;
+  const entries = parseWorkboxManifest(source, 'https://example.test/app/');
+  assert.equal(entries.length, 4);
+  assert.deepEqual(findDuplicateWorkboxEntries(entries), [{
+    path: 'favicon.svg',
+    url: 'https://example.test/app/favicon.svg',
+    revision: 'abc',
+    count: 2,
+    indices: [0, 1],
+  }]);
+
+  // The same URL with another revision is distinct, not a false positive.
+  assert.equal(uniqueWorkboxEntries(entries).length, 3);
+  assert.equal(entries[2].cacheUrl, 'https://example.test/app/icons/icon-192.png');
+  assert.equal(entries[3].cacheUrl, 'https://example.test/app/icons/icon-192.png?__WB_REVISION__=def');
+});

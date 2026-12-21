@@ -1,0 +1,275 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createGame, step, toggleStream, towerById, connected, hasStream, isEnemy, PLAYER,
+} from '../src/game/engine.js';
+import {
+  DEFAULT_PLAYER_MODEL, createPlayerModel, updatePlayerModel, getDifficulty,
+} from '../src/game/player-model.js';
+import { createAdaptiveAI, stepAdaptiveAI } from '../src/game/adaptive-ai.js';
+
+const tower = (id, owner, troops) => ({ id, x: 0, y: 0, owner, troops });
+const makeLevel = (towers, links, aiCadence = 1) => ({
+  id: 'test', name: 'Test', aiCadence, towers, links,
+});
+const winResult = { won: true, duration: 90, captures: 4, towersLost: 1 };
+const lossResult = { won: false, duration: 90, captures: 1, towersLost: 2 };
+
+function assertLegalAIStreams(game) {
+  for (const stream of game.streams) {
+    const source = towerById(game, stream.from);
+    assert.ok(source, `missing source ${stream.from}`);
+    assert.ok(isEnemy(stream.owner), `non-AI stream owner ${stream.owner}`);
+    assert.equal(source.owner, stream.owner, 'stream source must still be owned by its AI color');
+    assert.notEqual(stream.from, stream.to);
+    assert.ok(connected(game, stream.from, stream.to), 'streams must follow a link');
+  }
+}
+
+function gameSnapshot(game) {
+  return {
+    towers: game.towers,
+    groups: game.groups,
+    streams: game.streams,
+    time: game.time,
+    phase: game.phase,
+  };
+}
+
+test('player model creates fresh serializable data and clamps invalid saves', () => {
+  assert.deepEqual(createPlayerModel(), DEFAULT_PLAYER_MODEL);
+  assert.deepEqual(createPlayerModel(null), DEFAULT_PLAYER_MODEL);
+  assert.notStrictEqual(createPlayerModel(DEFAULT_PLAYER_MODEL), DEFAULT_PLAYER_MODEL);
+
+  const low = createPlayerModel({ skill: -20, battles: -4, wins: -2, losses: NaN });
+  assert.deepEqual(low, { skill: 0, battles: 0, wins: 0, losses: 0 });
+  const high = createPlayerModel({ skill: 500, battles: 1e12, wins: 1e12, losses: 1e12 });
+  assert.equal(high.skill, 100);
+  assert.equal(high.battles, 1000000);
+  assert.equal(high.wins, 1000000);
+  assert.equal(high.losses, 1000000);
+
+  const invalid = createPlayerModel({ skill: NaN, battles: '4', wins: Infinity, losses: null });
+  assert.equal(invalid.skill, DEFAULT_PLAYER_MODEL.skill);
+  assert.equal(invalid.battles, 0);
+  assert.equal(invalid.wins, 0);
+  assert.equal(invalid.losses, 0);
+  assert.doesNotThrow(() => JSON.stringify(high));
+
+  const saved = { skill: 55, battles: 8, wins: 5, losses: 3 };
+  const before = JSON.stringify(saved);
+  createPlayerModel(saved);
+  assert.equal(JSON.stringify(saved), before, 'save normalization must not mutate its input');
+});
+
+test('player model updates are pure and wins raise skill more than gentle losses lower it', () => {
+  const model = { skill: 50, battles: 8, wins: 5, losses: 3 };
+  const modelBefore = JSON.stringify(model);
+  const winBefore = JSON.stringify(winResult);
+  const lossBefore = JSON.stringify(lossResult);
+
+  const won = updatePlayerModel(model, winResult);
+  const lost = updatePlayerModel(model, lossResult);
+  assert.notStrictEqual(won, model);
+  assert.notStrictEqual(lost, model);
+  assert.equal(JSON.stringify(model), modelBefore);
+  assert.equal(JSON.stringify(winResult), winBefore);
+  assert.equal(JSON.stringify(lossResult), lossBefore);
+
+  assert.ok(won.skill > model.skill);
+  assert.ok(lost.skill < model.skill);
+  assert.ok(won.skill - model.skill > model.skill - lost.skill);
+  assert.deepEqual(
+    { battles: won.battles, wins: won.wins, losses: won.losses },
+    { battles: 9, wins: 6, losses: 3 },
+  );
+  assert.deepEqual(
+    { battles: lost.battles, wins: lost.wins, losses: lost.losses },
+    { battles: 9, wins: 5, losses: 4 },
+  );
+  assert.deepEqual(updatePlayerModel(model, null), model);
+  assert.deepEqual(updatePlayerModel(model, { won: 'invalid' }), model);
+});
+
+test('player model skill and battle counters remain bounded over repeated results', () => {
+  let high = createPlayerModel({ skill: 99 });
+  high = updatePlayerModel(high, winResult);
+  high = updatePlayerModel(high, winResult);
+  assert.equal(high.skill, 100);
+  assert.equal(high.battles, 2);
+  assert.equal(high.wins, 2);
+
+  let low = createPlayerModel({ skill: 1 });
+  low = updatePlayerModel(low, lossResult);
+  low = updatePlayerModel(low, lossResult);
+  assert.equal(low.skill, 0);
+  assert.equal(low.battles, 2);
+  assert.equal(low.losses, 2);
+
+  let model = createPlayerModel();
+  for (let i = 0; i < 150; i++) model = updatePlayerModel(model, winResult);
+  for (let i = 0; i < 300; i++) model = updatePlayerModel(model, lossResult);
+  assert.equal(model.skill, 0);
+  assert.deepEqual(
+    { battles: model.battles, wins: model.wins, losses: model.losses },
+    { battles: 450, wins: 150, losses: 300 },
+  );
+});
+
+test('difficulty modes are deterministic, bounded, and monotonic in decision quality', () => {
+  const lowModel = createPlayerModel({ skill: 0 });
+  const highModel = createPlayerModel({ skill: 100 });
+  for (const mode of ['auto', 'relaxed', 'tactician', 'unknown']) {
+    const difficulty = getDifficulty(lowModel, mode);
+    assert.ok(difficulty.skill >= 0 && difficulty.skill <= 100);
+    assert.ok(difficulty.cadenceScale >= 0.65 && difficulty.cadenceScale <= 1.35);
+    assert.ok(difficulty.noise >= 0.03 && difficulty.noise <= 0.35);
+    assert.ok(difficulty.coordination >= 0 && difficulty.coordination <= 1);
+    assert.ok(difficulty.prediction >= 0.1 && difficulty.prediction <= 1);
+    assert.equal(typeof difficulty.label, 'string');
+    assert.deepEqual(difficulty, getDifficulty(lowModel, mode));
+  }
+
+  const low = getDifficulty(lowModel, 'auto');
+  const high = getDifficulty(highModel, 'auto');
+  assert.ok(high.skill > low.skill);
+  assert.ok(high.cadenceScale < low.cadenceScale);
+  assert.ok(high.noise < low.noise);
+  assert.ok(high.coordination > low.coordination);
+  assert.ok(high.prediction > low.prediction);
+
+  const relaxed = getDifficulty(lowModel, 'relaxed');
+  const tactician = getDifficulty(lowModel, 'tactician');
+  assert.ok(tactician.skill > relaxed.skill);
+  assert.ok(tactician.noise < relaxed.noise);
+  assert.ok(tactician.coordination > relaxed.coordination);
+  assert.deepEqual(getDifficulty(lowModel, 'unknown'), getDifficulty(lowModel, 'auto'));
+});
+
+test('AI only opens connected streams owned by an enemy color and never edits towers', () => {
+  const game = createGame(makeLevel([
+    tower('p', PLAYER, 30),
+    tower('e1', 'enemy', 20),
+    tower('e2', 'enemy2', 18),
+    tower('n1', 'neutral', 3),
+    tower('n2', 'neutral', 2),
+    tower('isolated', 'neutral', 0),
+  ], [['e1', 'n1'], ['n1', 'p'], ['e2', 'n2'], ['n2', 'p'], ['e1', 'e2']]));
+  const ai = createAdaptiveAI({ seed: 19 });
+  const difficulty = getDifficulty(null, 'tactician');
+  const towersBefore = JSON.stringify(game.towers);
+  const actions = [];
+
+  for (let i = 0; i < 4; i++) {
+    actions.push(...stepAdaptiveAI(game, ai, 1, difficulty));
+    assertLegalAIStreams(game);
+    assert.equal(JSON.stringify(game.towers), towersBefore);
+  }
+  assert.ok(actions.some((action) => action.action === 'opened'));
+  for (const action of actions) {
+    assert.ok(isEnemy(action.owner));
+    assert.equal(towerById(game, action.from).owner, action.owner);
+    assert.ok(connected(game, action.from, action.to));
+    assert.ok(action.action === 'opened' || action.action === 'severed');
+    if (action.action === 'opened') assert.ok(hasStream(game, action.from, action.to));
+    assert.notEqual(action.to, 'isolated');
+  }
+});
+
+test('AI reacts to visible incoming groups by severing danger and reinforcing an ally', () => {
+  const game = createGame(makeLevel([
+    tower('p', PLAYER, 20),
+    tower('fort', 'enemy', 8),
+    tower('helper', 'enemy', 20),
+    tower('n', 'neutral', 1),
+  ], [['p', 'fort'], ['fort', 'helper'], ['fort', 'n']]));
+  toggleStream(game, 'fort', 'n', 'enemy');
+  game.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 12, progress: 0.25 });
+  const towersBefore = JSON.stringify(game.towers);
+  const groupsBefore = JSON.stringify(game.groups);
+
+  const actions = stepAdaptiveAI(
+    game, createAdaptiveAI({ seed: 3 }), 2, getDifficulty(null, 'relaxed'),
+  );
+  assert.ok(actions.some((action) => (
+    action.from === 'fort' && action.to === 'n' && action.action === 'severed'
+  )));
+  assert.equal(hasStream(game, 'fort', 'n'), false);
+  assert.equal(hasStream(game, 'helper', 'fort'), true);
+  assert.equal(JSON.stringify(game.towers), towersBefore);
+  assert.equal(JSON.stringify(game.groups), groupsBefore);
+  assertLegalAIStreams(game);
+});
+
+test('higher skill coordinates multiple sources and has less scoring noise', () => {
+  const makeGame = () => createGame(makeLevel([
+    tower('p', PLAYER, 5),
+    tower('a', 'enemy', 12),
+    tower('b', 'enemy', 12),
+    tower('n', 'neutral', 15),
+  ], [['a', 'n'], ['b', 'n']]));
+  const relaxedGame = makeGame();
+  const tacticianGame = makeGame();
+  const relaxedAI = createAdaptiveAI({ seed: 7 });
+  const tacticianAI = createAdaptiveAI({ seed: 7 });
+  const relaxed = getDifficulty(null, 'relaxed');
+  const tactician = getDifficulty(null, 'tactician');
+
+  // Large dt guarantees both profiles make decisions; cadence cannot explain the result.
+  stepAdaptiveAI(relaxedGame, relaxedAI, 30, relaxed);
+  stepAdaptiveAI(tacticianGame, tacticianAI, 30, tactician);
+  assert.ok(relaxedAI.decisions > 0);
+  assert.ok(tacticianAI.decisions > 0);
+  assert.equal(relaxedGame.streams.length, 0, 'one source alone cannot win this attack');
+  assert.deepEqual(
+    tacticianGame.streams.map((stream) => `${stream.from}>${stream.to}`).sort(),
+    ['a>n', 'b>n'],
+  );
+  assert.ok(tactician.coordination > relaxed.coordination);
+  assert.ok(tactician.noise < relaxed.noise);
+  assertLegalAIStreams(tacticianGame);
+});
+
+test('AI expansion utility prefers a winnable neutral chokepoint over a leaf', () => {
+  const game = createGame(makeLevel([
+    tower('p1', PLAYER, 5),
+    tower('p2', PLAYER, 5),
+    tower('e', 'enemy', 30),
+    tower('leaf', 'neutral', 1),
+    tower('hub', 'neutral', 2),
+  ], [['e', 'leaf'], ['e', 'hub'], ['hub', 'p1'], ['hub', 'p2']]));
+  const difficulty = { cadenceScale: 1, noise: 0, coordination: 0.5, prediction: 1 };
+  stepAdaptiveAI(game, createAdaptiveAI({ seed: 11 }), 1, difficulty);
+  assert.equal(hasStream(game, 'e', 'hub'), true);
+  assert.equal(hasStream(game, 'e', 'leaf'), false);
+  assertLegalAIStreams(game);
+});
+
+test('AI is deterministic with the same seed, game, difficulty, and dt sequence', () => {
+  const level = makeLevel([
+    tower('p', PLAYER, 25),
+    tower('e1', 'enemy', 20),
+    tower('e2', 'enemy2', 18),
+    tower('n1', 'neutral', 4),
+    tower('n2', 'neutral', 5),
+    tower('n3', 'neutral', 2),
+  ], [['e1', 'n1'], ['e1', 'n2'], ['e2', 'n2'], ['e2', 'n3'], ['n1', 'p'], ['n2', 'p'], ['e1', 'e2']]);
+  const gameA = createGame(level);
+  const gameB = createGame(level);
+  const aiA = createAdaptiveAI({ seed: 'repeatable-seed' });
+  const aiB = createAdaptiveAI({ seed: 'repeatable-seed' });
+  const difficulty = getDifficulty(createPlayerModel({ skill: 55 }), 'auto');
+
+  for (let i = 0; i < 12; i++) {
+    const dt = 0.5 + (i % 3) * 0.5;
+    step(gameA, dt);
+    step(gameB, dt);
+    const actionsA = stepAdaptiveAI(gameA, aiA, dt, difficulty);
+    const actionsB = stepAdaptiveAI(gameB, aiB, dt, difficulty);
+    assert.deepEqual(actionsA, actionsB);
+    assert.deepEqual(gameSnapshot(gameA), gameSnapshot(gameB));
+    assert.equal(aiA.rngState, aiB.rngState);
+    assert.equal(aiA.timer, aiB.timer);
+    assert.equal(aiA.decisions, aiB.decisions);
+  }
+});

@@ -1,0 +1,285 @@
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pip's Pocket Forts — exact-camera anatomy probe</title>
+<style>
+  html, body { margin: 0; background: #fff4e3; font-family: sans-serif; }
+  #wrap { position: relative; }
+  canvas { display: block; }
+  #overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #out { position: absolute; left: 8px; top: 8px; font: 11px monospace; white-space: pre;
+         background: rgba(255,255,255,0.85); padding: 6px; max-width: 90%; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="wrap"><div id="out">loading…</div></div>
+<script type="module">
+import * as THREE from 'three';
+import { CadetBatch } from '/src/game/CadetBatch.js';
+import { ArticulatedCadetBatch } from '/src/game/ArticulatedCadetBatch.js';
+import { ANIMAL_VARIANTS } from '/src/game/animal-variants.js';
+import { measureFeet } from '/tools/anatomy-metrics.js';
+
+// Exact-camera anatomy evidence. The game view uses a live BoardScene
+// OrthographicCamera preset captured through window.__PIP__.getBoard().
+// Side/front are explicitly labeled perspective controls. Every game frame is
+// rendered at full viewport first; contact-sheet crops are post-render only.
+// Foot rays use CPU-posed merged geometry (the same transform as the shader),
+// not Three's unposed rest geometry. Visibility is a geometric ray metric, not
+// a human readability claim. The 2px separation threshold is only a technical
+// projected-center metric and is reported with every pairwise distance.
+
+const params = new URLSearchParams(location.search);
+const ERRORS = [];
+window.addEventListener('error', (e) => ERRORS.push(String(e.message)));
+const origError = console.error;
+console.error = (...a) => { ERRORS.push(a.join(' ')); origError(...a); }
+const DT = 1 / 60;
+const GROUP_SPEED = 0.4;
+const PRESETS = Object.freeze({
+  desktop: '/docs/reference/anatomy-camera-desktop-1280x800-level1.json',
+  mobile: '/docs/reference/anatomy-camera-mobile-390x844-level1.json',
+});
+
+function emit(value) {
+  window.__ANATOMY_RESULT__ = value;
+  document.getElementById('out').textContent = `${value.mode} ${value.species}: ${value.cells.length} cells, errors=${value.errors.length}`;
+  window.__SHEET_DONE__ = true;
+}
+
+async function main() {
+  const species = params.get('species') || 'fox';
+  const presetName = params.get('preset') || 'desktop';
+  const presetUrl = PRESETS[presetName];
+  if (!presetUrl) throw new Error(`Unknown camera preset ${presetName}`);
+  const response = await fetch(presetUrl);
+  if (!response.ok) throw new Error(`Camera preset HTTP ${response.status}`);
+  const preset = await response.json();
+  const W = parseInt(params.get('w') || preset.viewport.innerWidth, 10);
+  const H = parseInt(params.get('h') || preset.viewport.innerHeight, 10);
+  const DPR = parseFloat(params.get('dpr') || preset.viewport.dpr);
+  if (W !== preset.viewport.innerWidth || H !== preset.viewport.innerHeight ||
+      window.innerWidth !== W || window.innerHeight !== H || window.devicePixelRatio !== DPR) {
+    throw new Error(`Viewport/preset mismatch: probe ${W}x${H}@${DPR}, window ${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}, preset ${preset.viewport.innerWidth}x${preset.viewport.innerHeight}@${preset.viewport.dpr}`);
+  }
+  const vi = ANIMAL_VARIANTS.findIndex((v) => v.animal === species);
+  if (vi < 0) throw new Error(`Unknown species ${species}`);
+  const single = params.get('single') === '1';
+  const views = single ? [params.get('view') || 'game'] : (params.get('views') || 'side,front,game').split(',');
+  const times = single ? [parseFloat(params.get('time') || '1')] : (params.has('times')
+    ? params.get('times').split(',').map(Number)
+    : (W < 600 ? [0.5, 1.0] : [0.5, 0.75, 1.0, 1.25]));
+  const COLS = times.length, ROWS = views.length;
+  const cellW = W / COLS, cellH = H / ROWS;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(DPR);
+  renderer.setSize(W, H);
+  document.getElementById('wrap').appendChild(renderer.domElement);
+  const gl = renderer.getContext();
+  const dbgInfo = gl.getExtension('WEBGL_debug_renderer_info');
+  const environment = {
+    measuredAt: new Date().toISOString(), userAgent: navigator.userAgent,
+    gpu: dbgInfo ? gl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) : 'unknown',
+    vendor: dbgInfo ? gl.getParameter(dbgInfo.UNMASKED_VENDOR_WEBGL) : 'unknown',
+    viewport: { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio,
+      canvasRequest: { width: W, height: H } },
+    window: { innerWidth: window.innerWidth, innerHeight: window.innerHeight,
+      outerWidth: window.outerWidth, outerHeight: window.outerHeight, devicePixelRatio: window.devicePixelRatio },
+    screen: { width: screen.width, height: screen.height, availWidth: screen.availWidth, availHeight: screen.availHeight },
+    visualViewport: window.visualViewport ? { width: visualViewport.width, height: visualViewport.height, scale: visualViewport.scale } : null,
+    canvas: { cssWidth: renderer.domElement.clientWidth, cssHeight: renderer.domElement.clientHeight,
+      drawingBufferWidth: gl.drawingBufferWidth, drawingBufferHeight: gl.drawingBufferHeight,
+      renderPixelRatio: renderer.getPixelRatio() },
+    webgl2: renderer.capabilities.isWebGL2,
+  };
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#cfe8dd');
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 2.0));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(4, 8, 6);
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({ color: '#83cfa0', roughness: 1, side: THREE.DoubleSide }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = 0.2;
+  ground.userData.kind = 'ground';
+  scene.add(ground);
+  const perspective = new THREE.PerspectiveCamera(38, W / H, 0.05, 100);
+  const orthographic = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
+  orthographic.position.fromArray(preset.camera.position);
+  orthographic.quaternion.fromArray(preset.camera.quaternion);
+  orthographic.left = preset.camera.left;
+  orthographic.right = preset.camera.right;
+  orthographic.top = preset.camera.top;
+  orthographic.bottom = preset.camera.bottom;
+  orthographic.near = preset.camera.near;
+  orthographic.far = preset.camera.far;
+  orthographic.zoom = preset.camera.zoom;
+  orthographic.updateProjectionMatrix();
+  orthographic.updateMatrixWorld();
+
+  let observation = null;
+  const legacy = new CadetBatch(scene, 32);
+  const articulated = new ArticulatedCadetBatch(scene, 32, {
+    legacyBatch: legacy,
+    onPose: (pose, root, variant) => {
+      observation = { pose, root: { ...root }, parts: Float32Array.from(variant.scratch), rig: variant.rig };
+    },
+  });
+  articulated.reducedMotion = params.get('reduced') === '1';
+  legacy.group.visible = false;
+  const positions = new Map([
+    ['a', new THREE.Vector3(-4, 0.2, 0)],
+    ['b', new THREE.Vector3(4, 0.2, 0)],
+  ]);
+  const variant = ANIMAL_VARIANTS[vi];
+  const towerVariants = new Map([['a', variant.id], ['b', variant.id]]);
+
+  function runTo(t) {
+    observation = null;
+    articulated.setLevelContext(0, towerVariants);
+    const group = { pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.05, variant: species };
+    const groups = [group];
+    let elapsed = 0, accumulator = 0;
+    const frames = Math.round(t / DT);
+    for (let frame = 0; frame < frames; frame++) {
+      accumulator += DT;
+      while (accumulator >= DT) {
+        group.progress += GROUP_SPEED * DT;
+        accumulator -= DT;
+      }
+      elapsed += DT;
+      articulated.sync(groups, positions, elapsed);
+    }
+    if (!observation) throw new Error(`No articulated pose for ${species} at t=${t}`);
+    return observation;
+  }
+
+  function aimPerspective(pose, view) {
+    const lift = (pose.footOffsetY || 0) * pose.scale;
+    const tx = pose.x, ty = pose.groundY + lift + 0.45, tz = pose.z;
+    let ox = 0.02, oy = 0.16, oz = 0.99;
+    if (view === 'front') { ox = 0.99; oy = 0.16; oz = 0.02; }
+    const length = Math.hypot(ox, oy, oz);
+    const distance = parseFloat(params.get('distance') || '3.2');
+    perspective.position.set(tx + ox / length * distance, ty + oy / length * distance, tz + oz / length * distance);
+    perspective.lookAt(tx, ty, tz);
+    perspective.aspect = W / H;
+    perspective.updateProjectionMatrix();
+    perspective.updateMatrixWorld();
+    return { type: 'perspective-control', target: [tx, ty, tz], position: perspective.position.toArray(), distance, view };
+  }
+
+  const overlay = document.createElement('canvas');
+  overlay.id = 'overlay';
+  overlay.width = W; overlay.height = H;
+  overlay.style.width = `${W}px`; overlay.style.height = `${H}px`;
+  if (single) overlay.style.display = 'none';
+  document.getElementById('wrap').appendChild(overlay);
+  const ctx = overlay.getContext('2d');
+  ctx.font = W < 600 ? '10px sans-serif' : '12px sans-serif';
+  const cells = [];
+  renderer.setScissorTest(false);
+
+  for (let r = 0; r < ROWS; r++) {
+    const view = views[r];
+    for (let c = 0; c < COLS; c++) {
+      const t = times[c];
+      const current = runTo(t);
+      articulated.variants.forEach((v, j) => {
+        const on = j === vi;
+        v.body.visible = on && v.body.count > 0;
+        v.accent.visible = on && v.accent.count > 0;
+      });
+      const pose = current.pose;
+      const activeCamera = view === 'game' ? orthographic : perspective;
+      const aim = view === 'game' ? {
+        type: 'exact-live-orthographic-preset', preset: presetName, presetUrl,
+        position: orthographic.position.toArray(), quaternion: orthographic.quaternion.toArray(),
+        left: orthographic.left, right: orthographic.right, top: orthographic.top, bottom: orthographic.bottom,
+      } : aimPerspective(pose, view);
+      activeCamera.updateMatrixWorld();
+      const cellX = c * cellW, cellY = r * cellH;
+      renderer.setViewport(0, 0, W, H);
+      renderer.render(scene, activeCamera);
+      const anatomy = measureFeet(current, activeCamera, species, { W, H, cellW, cellH, cellX, cellY, ground });
+      let crop = null;
+      if (!single) {
+        if (view === 'game') {
+          // Post-render enlargement around the projected root/feet. The camera
+          // and full-viewport projection have already been used for all metrics.
+          const rootWorld = new THREE.Vector3(current.root.x, current.root.y + 0.45 * current.root.scale, current.root.z);
+          const rootNdc = rootWorld.project(activeCamera);
+          const points = [...anatomy.feet.map((f) => f.fullPx), {
+            x: (rootNdc.x + 1) * 0.5 * W, y: (1 - rootNdc.y) * 0.5 * H,
+          }];
+          const minX = Math.min(...points.map((p) => p.x)), maxX = Math.max(...points.map((p) => p.x));
+          const minY = Math.min(...points.map((p) => p.y)), maxY = Math.max(...points.map((p) => p.y));
+          const margin = W < 600 ? 45 : 80;
+          const side = Math.min(W, H, Math.max(W < 600 ? 140 : 220, maxX - minX + 2 * margin, maxY - minY + 2 * margin));
+          const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
+          const sx = Math.max(0, Math.min(W - side, centerX - side / 2));
+          const sy = Math.max(0, Math.min(H - side, centerY - side / 2));
+          const rawScaleX = renderer.domElement.width / W, rawScaleY = renderer.domElement.height / H;
+          crop = { cssRect: { x: sx, y: sy, width: side, height: side },
+            rawCanvasRect: { x: sx * rawScaleX, y: sy * rawScaleY, width: side * rawScaleX, height: side * rawScaleY },
+            sourceViewport: [W, H], sourceCanvas: [renderer.domElement.width, renderer.domElement.height],
+            meaning: 'post-render crop only; CSS coordinates are scaled to raw canvas pixels; camera, projection and ray metrics use the uncropped full viewport' };
+          ctx.drawImage(renderer.domElement,
+            sx * rawScaleX, sy * rawScaleY, side * rawScaleX, side * rawScaleY,
+            cellX, cellY, cellW, cellH);
+        } else {
+          crop = { cssRect: { x: 0, y: 0, width: W, height: H },
+            rawCanvasRect: { x: 0, y: 0, width: renderer.domElement.width, height: renderer.domElement.height },
+            sourceViewport: [W, H], sourceCanvas: [renderer.domElement.width, renderer.domElement.height],
+            meaning: 'full viewport scaled into cell' };
+          ctx.drawImage(renderer.domElement, 0, 0, renderer.domElement.width, renderer.domElement.height, cellX, cellY, cellW, cellH);
+        }
+        ctx.strokeStyle = 'rgba(23,63,69,0.25)';
+        ctx.strokeRect(cellX + 1, cellY + 1, cellW - 2, cellH - 2);
+        ctx.fillStyle = '#173f45';
+        ctx.fillText(`${view} ${species} t=${t.toFixed(2)}`, cellX + 6, cellY + 15);
+        ctx.fillText(`center=${anatomy.summary.footCenterSurfaceVisibleCount}/${anatomy.summary.expectedFootCount} anyTri=${anatomy.summary.anyFootSurfaceSampleVisibleCount}/${anatomy.summary.expectedFootCount} d2=${anatomy.summary.distinctFootCentersAt2pxCount}`, cellX + 6, cellY + 29);
+      }
+      cells.push({
+        species, view, t, aim, crop,
+        cameraType: activeCamera.type,
+        pose: { pid: pose.group.pid, progress: pose.progress, x: pose.x, z: pose.z,
+          scale: pose.scale, groundY: pose.groundY, footOffsetY: pose.footOffsetY },
+        root: current.root,
+        render: { ...renderer.info.render }, glError: gl.getError(),
+        anatomy,
+      });
+    }
+  }
+  articulated.variants.forEach((v) => { v.body.visible = v.body.count > 0; v.accent.visible = v.body.count > 0; });
+  const result = {
+    mode: single ? 'anatomy-single' : 'anatomy-sheet', species, presetName, presetUrl, preset,
+    views, times, reducedMotion: articulated.reducedMotion, environment, cells, errors: ERRORS,
+    method: {
+      camera: 'game uses exact live BoardScene OrthographicCamera position/quaternion/frustum at full viewport; side/front are perspective controls',
+      geometry: 'every raycast uses CPU-posed merged body/accent vertices with the exact part/root transforms; rest-geometry raycasts are not used',
+      footSurface: 'one cylinder + one contiguous foot sphere per shin is asserted from real merged vertices; exact foot-triangle ranges are tagged; center rays and every foot-triangle centroid are cast, with same-triangle first hit required for sample visibility',
+      crop: 'contact-sheet crop is post-render only; fullPx/ndc/raycast metrics always use the full viewport',
+      limitation: 'geometric samples and 2px center separation are not human readability or exact visible-pixel counts; zero samples does not prove every unsampled point is hidden, and this standalone probe is not live BoardScene integration evidence',
+    },
+  };
+  emit(result);
+  articulated.dispose();
+}
+
+main().catch((error) => {
+  ERRORS.push(String(error && error.stack || error));
+  emit({ mode: 'anatomy-error', errors: ERRORS, cells: [] });
+});
+</script>
+</body>
+</html>

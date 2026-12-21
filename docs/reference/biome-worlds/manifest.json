@@ -1,0 +1,2108 @@
+{
+ "generated": "2026-12-20",
+ "purpose": "Reproducible before/after evidence for the dark-world gameplay-layer readability rework (biome-worlds.md \u00a79), captured on immutable production dist snapshots with real levels.",
+ "evidenceEnvironment": {
+  "session": "agent-browser session worlds-4ced0035f14d",
+  "headless": true,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "webglVendor": "Google Inc. (Apple)",
+  "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+  "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "rendererClass": "hardware GPU (ANGLE over Metal, Apple M4 Pro) \u2014 NOT SwiftShader; distinct from the animation-lab software-renderer session",
+  "note": "Draw calls/triangles are renderer.info workload counters, NOT FPS or thermal measurements. Real-device FPS/thermals untested."
+ },
+ "snapshots": {
+  "before": {
+   "port": 4301,
+   "treeSha256": "96cefcae8a5f391e",
+   "servedBy": "python3 -m http.server (static, no HMR) from an immutable copy of dist",
+   "sourceState": "current code with ONLY the readability-rework values reverted to their pre-rework originals (targeted patches in src/game/biome-variants.js light/terrain/grass and src/game/BoardScene.js TRUNK/CROWN colors; label hooks and PORTRAIT camera branch present in both snapshots)"
+  },
+  "after": {
+   "port": 4302,
+   "treeSha256": "84efb79d4d6b7081",
+   "servedBy": "python3 -m http.server (static, no HMR) from an immutable copy of dist",
+   "sourceState": "current source: readability rework + LabelBatch camera/viewport hooks + labelFitExtents + PORTRAIT_* camera branch + ArticulatedCadetBatch"
+  }
+ },
+ "method": [
+  "Real levels loaded through the game own loader: window.__PIP__.startLevel(index) with the persistent store unlocked; NO demo-level clone and NO biome pin (the DEMO_LEVEL biome:\"meadow\" pin is never used).",
+  "Every shot logs board.biome.id, board.biome.sky, level id, camera pose, renderer strings and quality; biomeOk must be true.",
+  "Static file servers on immutable dist copies \u2014 no Vite dev server, no HMR, no mid-session reloads.",
+  "DOM chrome hidden via injected CSS (canvas outline removed); WebGL content untouched.",
+  "Luminance = WCAG relative luminance computed from gl.readPixels immediately after a forced raw renderer.render (postFX disabled for measurement, re-enabled for screenshots). Play-area stats sample the inner flat surface (inset 1.2 world units); surface/path are 7x7px point samples at projected world positions; fortRegion is a disc mean (radius 0.9 world units) around each fort.",
+  "Screenshots taken with postFX enabled (high-tier presentation); grayscale variants via canvas CSS filter for silhouette checks."
+ ],
+ "shots": [
+  {
+   "label": "after-desktop-boss",
+   "snapshot": "after",
+   "files": [
+    "after-desktop-boss.png",
+    "after-desktop-boss-gray.png"
+   ],
+   "levelIndex": 6,
+   "levelId": 7,
+   "biome": "boss",
+   "biomeOk": true,
+   "biomeName": "Basalt Kettle",
+   "sky": "#3d1f2e",
+   "fog": "#3d1f2e",
+   "weather": "embers:64",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 58,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 116380,
+    "calls": 53,
+    "triangles": 22901,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 32,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 7
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 3.7444477100825666,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.0986,
+    "playAreaMedian": 0.0817,
+    "pctBelow_0_10": 81.7,
+    "pctBelow_0_18": 87.7,
+    "surfaceMean": 0.0626,
+    "pathMean": 0.2621,
+    "fortRegionMean": 0.1569,
+    "contrastPathVsSurface": 2.77,
+    "contrastFortVsSurface": 1.84,
+    "drawCallsRawRender": 37,
+    "trianglesRawRender": 22885
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:32:43.117Z"
+  },
+  {
+   "label": "after-desktop-crystal",
+   "snapshot": "after",
+   "files": [
+    "after-desktop-crystal.png",
+    "after-desktop-crystal-gray.png"
+   ],
+   "levelIndex": 11,
+   "levelId": 12,
+   "biome": "crystal",
+   "biomeOk": true,
+   "biomeName": "Echo Geode",
+   "sky": "#2e2a4a",
+   "fog": "#2e2a4a",
+   "weather": "shimmer:24",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 117522,
+    "calls": 59,
+    "triangles": 22308,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 36,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 12
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 8,
+    "fitExtents": {
+     "anchorY": 4.324447752997911,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.2057,
+    "playAreaMedian": 0.2004,
+    "pctBelow_0_10": 23.6,
+    "pctBelow_0_18": 30.3,
+    "surfaceMean": 0.2076,
+    "pathMean": 0.4162,
+    "fortRegionMean": 0.2572,
+    "contrastPathVsSurface": 1.81,
+    "contrastFortVsSurface": 1.19,
+    "drawCallsRawRender": 43,
+    "trianglesRawRender": 22292
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:32:44.418Z"
+  },
+  {
+   "label": "after-desktop-neon",
+   "snapshot": "after",
+   "files": [
+    "after-desktop-neon.png",
+    "after-desktop-neon-gray.png"
+   ],
+   "levelIndex": 5,
+   "levelId": 6,
+   "biome": "neon",
+   "biomeOk": true,
+   "biomeName": "Circuit Stack",
+   "sky": "#1c2b4a",
+   "fog": "#1c2b4a",
+   "weather": "data:32",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 58,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 115238,
+    "calls": 57,
+    "triangles": 19409,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 36,
+     "textures": 19
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 6
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 3.9838955155325664,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.3178,
+    "playAreaMedian": 0.3781,
+    "pctBelow_0_10": 17.7,
+    "pctBelow_0_18": 27,
+    "surfaceMean": 0.2941,
+    "pathMean": 0.2708,
+    "fortRegionMean": 0.269,
+    "contrastPathVsSurface": 1.07,
+    "contrastFortVsSurface": 1.08,
+    "drawCallsRawRender": 41,
+    "trianglesRawRender": 19393
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:32:41.867Z"
+  },
+  {
+   "label": "after-desktop-night",
+   "snapshot": "after",
+   "files": [
+    "after-desktop-night.png",
+    "after-desktop-night-gray.png"
+   ],
+   "levelIndex": 4,
+   "levelId": 5,
+   "biome": "night",
+   "biomeOk": true,
+   "biomeName": "Firefly Constellation",
+   "sky": "#263550",
+   "fog": "#263550",
+   "weather": "sparkles:32",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 60,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 114079,
+    "calls": 54,
+    "triangles": 18672,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 35,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 5
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 6,
+    "fitExtents": {
+     "anchorY": 3.9838955155325664,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.1354,
+    "playAreaMedian": 0.1439,
+    "pctBelow_0_10": 31.9,
+    "pctBelow_0_18": 88.4,
+    "surfaceMean": 0.1083,
+    "pathMean": 0.2173,
+    "fortRegionMean": 0.1769,
+    "contrastPathVsSurface": 1.69,
+    "contrastFortVsSurface": 1.43,
+    "drawCallsRawRender": 38,
+    "trianglesRawRender": 18656
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:32:40.618Z"
+  },
+  {
+   "label": "after-mobile-boss",
+   "snapshot": "after",
+   "files": [
+    "after-mobile-boss.png",
+    "after-mobile-boss-gray.png"
+   ],
+   "levelIndex": 6,
+   "levelId": 7,
+   "biome": "boss",
+   "biomeOk": true,
+   "biomeName": "Basalt Kettle",
+   "sky": "#3d1f2e",
+   "fog": "#3d1f2e",
+   "weather": "embers:64",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 120965,
+    "calls": 53,
+    "triangles": 22901,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 32,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 7
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 3.9460805240917547,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.1262,
+    "playAreaMedian": 0.0817,
+    "pctBelow_0_10": 75.4,
+    "pctBelow_0_18": 83.4,
+    "surfaceMean": 0.0726,
+    "pathMean": 0.2677,
+    "fortRegionMean": 0.1731,
+    "contrastPathVsSurface": 2.59,
+    "contrastFortVsSurface": 1.82,
+    "drawCallsRawRender": 37,
+    "trianglesRawRender": 22885
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:32:48.150Z"
+  },
+  {
+   "label": "after-mobile-crystal",
+   "snapshot": "after",
+   "files": [
+    "after-mobile-crystal.png",
+    "after-mobile-crystal-gray.png"
+   ],
+   "levelIndex": 11,
+   "levelId": 12,
+   "biome": "crystal",
+   "biomeOk": true,
+   "biomeName": "Echo Geode",
+   "sky": "#2e2a4a",
+   "fog": "#2e2a4a",
+   "weather": "shimmer:24",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 122107,
+    "calls": 59,
+    "triangles": 22308,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 36,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 12
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 8,
+    "fitExtents": {
+     "anchorY": 4.526080567007099,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.2359,
+    "playAreaMedian": 0.1982,
+    "pctBelow_0_10": 13.4,
+    "pctBelow_0_18": 19.4,
+    "surfaceMean": 0.1861,
+    "pathMean": 0.4183,
+    "fortRegionMean": 0.2766,
+    "contrastPathVsSurface": 1.98,
+    "contrastFortVsSurface": 1.38,
+    "drawCallsRawRender": 43,
+    "trianglesRawRender": 22292
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:32:49.401Z"
+  },
+  {
+   "label": "after-mobile-neon",
+   "snapshot": "after",
+   "files": [
+    "after-mobile-neon.png",
+    "after-mobile-neon-gray.png"
+   ],
+   "levelIndex": 5,
+   "levelId": 6,
+   "biome": "neon",
+   "biomeOk": true,
+   "biomeName": "Circuit Stack",
+   "sky": "#1c2b4a",
+   "fog": "#1c2b4a",
+   "weather": "data:32",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 119823,
+    "calls": 57,
+    "triangles": 19409,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 36,
+     "textures": 19
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 6
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 4.3871611435509426,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.3496,
+    "playAreaMedian": 0.3781,
+    "pctBelow_0_10": 12.3,
+    "pctBelow_0_18": 20.2,
+    "surfaceMean": 0.3239,
+    "pathMean": 0.3033,
+    "fortRegionMean": 0.2806,
+    "contrastPathVsSurface": 1.06,
+    "contrastFortVsSurface": 1.13,
+    "drawCallsRawRender": 41,
+    "trianglesRawRender": 19393
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:32:46.901Z"
+  },
+  {
+   "label": "after-mobile-night",
+   "snapshot": "after",
+   "files": [
+    "after-mobile-night.png",
+    "after-mobile-night-gray.png"
+   ],
+   "levelIndex": 4,
+   "levelId": 5,
+   "biome": "night",
+   "biomeOk": true,
+   "biomeName": "Firefly Constellation",
+   "sky": "#263550",
+   "fog": "#263550",
+   "weather": "sparkles:32",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 118715,
+    "calls": 54,
+    "triangles": 18672,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 35,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 5
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 6,
+    "fitExtents": {
+     "anchorY": 4.3871611435509426,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.1616,
+    "playAreaMedian": 0.1439,
+    "pctBelow_0_10": 20.4,
+    "pctBelow_0_18": 84.1,
+    "surfaceMean": 0.116,
+    "pathMean": 0.2916,
+    "fortRegionMean": 0.1972,
+    "contrastPathVsSurface": 2.06,
+    "contrastFortVsSurface": 1.49,
+    "drawCallsRawRender": 38,
+    "trianglesRawRender": 18656
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:32:45.701Z"
+  },
+  {
+   "label": "before-desktop-boss",
+   "snapshot": "before",
+   "files": [
+    "before-desktop-boss.png",
+    "before-desktop-boss-gray.png"
+   ],
+   "levelIndex": 6,
+   "levelId": 7,
+   "biome": "boss",
+   "biomeOk": true,
+   "biomeName": "Basalt Kettle",
+   "sky": "#3d1f2e",
+   "fog": "#3d1f2e",
+   "weather": "embers:64",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 58,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 7152,
+    "calls": 53,
+    "triangles": 22901,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 32,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 7
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 3.7444477100825666,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.0306,
+    "playAreaMedian": 0.0063,
+    "pctBelow_0_10": 91.6,
+    "pctBelow_0_18": 97.1,
+    "surfaceMean": 0.0074,
+    "pathMean": 0.066,
+    "fortRegionMean": 0.056,
+    "contrastPathVsSurface": 2.02,
+    "contrastFortVsSurface": 1.85,
+    "drawCallsRawRender": 37,
+    "trianglesRawRender": 22885
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:33:04.866Z"
+  },
+  {
+   "label": "before-desktop-crystal",
+   "snapshot": "before",
+   "files": [
+    "before-desktop-crystal.png",
+    "before-desktop-crystal-gray.png"
+   ],
+   "levelIndex": 11,
+   "levelId": 12,
+   "biome": "crystal",
+   "biomeOk": true,
+   "biomeName": "Echo Geode",
+   "sky": "#2e2a4a",
+   "fog": "#2e2a4a",
+   "weather": "shimmer:24",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 56,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 8311,
+    "calls": 59,
+    "triangles": 22308,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 36,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 12
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 8,
+    "fitExtents": {
+     "anchorY": 4.324447752997911,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.0816,
+    "playAreaMedian": 0.0386,
+    "pctBelow_0_10": 80,
+    "pctBelow_0_18": 86.6,
+    "surfaceMean": 0.068,
+    "pathMean": 0.2175,
+    "fortRegionMean": 0.1312,
+    "contrastPathVsSurface": 2.27,
+    "contrastFortVsSurface": 1.54,
+    "drawCallsRawRender": 43,
+    "trianglesRawRender": 22292
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:33:06.133Z"
+  },
+  {
+   "label": "before-desktop-neon",
+   "snapshot": "before",
+   "files": [
+    "before-desktop-neon.png",
+    "before-desktop-neon-gray.png"
+   ],
+   "levelIndex": 5,
+   "levelId": 6,
+   "biome": "neon",
+   "biomeOk": true,
+   "biomeName": "Circuit Stack",
+   "sky": "#1c2b4a",
+   "fog": "#1c2b4a",
+   "weather": "data:32",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 58,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 5993,
+    "calls": 57,
+    "triangles": 19409,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 36,
+     "textures": 19
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 6
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 3.9838955155325664,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.3013,
+    "playAreaMedian": 0.3769,
+    "pctBelow_0_10": 20.2,
+    "pctBelow_0_18": 28,
+    "surfaceMean": 0.2794,
+    "pathMean": 0.2425,
+    "fortRegionMean": 0.2419,
+    "contrastPathVsSurface": 1.13,
+    "contrastFortVsSurface": 1.13,
+    "drawCallsRawRender": 41,
+    "trianglesRawRender": 19393
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:33:03.601Z"
+  },
+  {
+   "label": "before-desktop-night",
+   "snapshot": "before",
+   "files": [
+    "before-desktop-night.png",
+    "before-desktop-night-gray.png"
+   ],
+   "levelIndex": 4,
+   "levelId": 5,
+   "biome": "night",
+   "biomeOk": true,
+   "biomeName": "Firefly Constellation",
+   "sky": "#263550",
+   "fog": "#263550",
+   "weather": "sparkles:32",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 56,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 4834,
+    "calls": 54,
+    "triangles": 18672,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 35,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 5
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 6,
+    "fitExtents": {
+     "anchorY": 3.9838955155325664,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.0333,
+    "playAreaMedian": 0.0133,
+    "pctBelow_0_10": 92.2,
+    "pctBelow_0_18": 95,
+    "surfaceMean": 0.014,
+    "pathMean": 0.0656,
+    "fortRegionMean": 0.0586,
+    "contrastPathVsSurface": 1.81,
+    "contrastFortVsSurface": 1.7,
+    "drawCallsRawRender": 38,
+    "trianglesRawRender": 18656
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:33:02.351Z"
+  },
+  {
+   "label": "before-mobile-boss",
+   "snapshot": "before",
+   "files": [
+    "before-mobile-boss.png",
+    "before-mobile-boss-gray.png"
+   ],
+   "levelIndex": 6,
+   "levelId": 7,
+   "biome": "boss",
+   "biomeOk": true,
+   "biomeName": "Basalt Kettle",
+   "sky": "#3d1f2e",
+   "fog": "#3d1f2e",
+   "weather": "embers:64",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 56,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 11720,
+    "calls": 53,
+    "triangles": 22901,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 32,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 7
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 3.9460805240917547,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.0471,
+    "playAreaMedian": 0.0061,
+    "pctBelow_0_10": 87.1,
+    "pctBelow_0_18": 95.8,
+    "surfaceMean": 0.0105,
+    "pathMean": 0.0981,
+    "fortRegionMean": 0.0583,
+    "contrastPathVsSurface": 2.45,
+    "contrastFortVsSurface": 1.79,
+    "drawCallsRawRender": 37,
+    "trianglesRawRender": 22885
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:33:09.867Z"
+  },
+  {
+   "label": "before-mobile-crystal",
+   "snapshot": "before",
+   "files": [
+    "before-mobile-crystal.png",
+    "before-mobile-crystal-gray.png"
+   ],
+   "levelIndex": 11,
+   "levelId": 12,
+   "biome": "crystal",
+   "biomeOk": true,
+   "biomeName": "Echo Geode",
+   "sky": "#2e2a4a",
+   "fog": "#2e2a4a",
+   "weather": "shimmer:24",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 12879,
+    "calls": 59,
+    "triangles": 22308,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 36,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 12
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 8,
+    "fitExtents": {
+     "anchorY": 4.526080567007099,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.1065,
+    "playAreaMedian": 0.0379,
+    "pctBelow_0_10": 76.3,
+    "pctBelow_0_18": 82.3,
+    "surfaceMean": 0.0442,
+    "pathMean": 0.2408,
+    "fortRegionMean": 0.1701,
+    "contrastPathVsSurface": 3.09,
+    "contrastFortVsSurface": 2.34,
+    "drawCallsRawRender": 43,
+    "trianglesRawRender": 22292
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:33:11.167Z"
+  },
+  {
+   "label": "before-mobile-neon",
+   "snapshot": "before",
+   "files": [
+    "before-mobile-neon.png",
+    "before-mobile-neon-gray.png"
+   ],
+   "levelIndex": 5,
+   "levelId": 6,
+   "biome": "neon",
+   "biomeOk": true,
+   "biomeName": "Circuit Stack",
+   "sky": "#1c2b4a",
+   "fog": "#1c2b4a",
+   "weather": "data:32",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 56,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 10544,
+    "calls": 57,
+    "triangles": 19409,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 36,
+     "textures": 19
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 6
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 4.3871611435509426,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.3317,
+    "playAreaMedian": 0.3769,
+    "pctBelow_0_10": 14,
+    "pctBelow_0_18": 21.4,
+    "surfaceMean": 0.3121,
+    "pathMean": 0.2672,
+    "fortRegionMean": 0.2461,
+    "contrastPathVsSurface": 1.14,
+    "contrastFortVsSurface": 1.22,
+    "drawCallsRawRender": 41,
+    "trianglesRawRender": 19393
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:33:08.549Z"
+  },
+  {
+   "label": "before-mobile-night",
+   "snapshot": "before",
+   "files": [
+    "before-mobile-night.png",
+    "before-mobile-night-gray.png"
+   ],
+   "levelIndex": 4,
+   "levelId": 5,
+   "biome": "night",
+   "biomeOk": true,
+   "biomeName": "Firefly Constellation",
+   "sky": "#263550",
+   "fog": "#263550",
+   "weather": "sparkles:32",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 56,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 9453,
+    "calls": 54,
+    "triangles": 18672,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 35,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 5
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 6,
+    "fitExtents": {
+     "anchorY": 4.3871611435509426,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.0469,
+    "playAreaMedian": 0.0133,
+    "pctBelow_0_10": 88.6,
+    "pctBelow_0_18": 92.6,
+    "surfaceMean": 0.0129,
+    "pathMean": 0.107,
+    "fortRegionMean": 0.0699,
+    "contrastPathVsSurface": 2.5,
+    "contrastFortVsSurface": 1.91,
+    "drawCallsRawRender": 38,
+    "trianglesRawRender": 18656
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:33:07.367Z"
+  },
+  {
+   "label": "desktop-coast",
+   "snapshot": "after",
+   "files": [
+    "desktop-coast.png",
+    "desktop-coast-gray.png"
+   ],
+   "levelIndex": 10,
+   "levelId": 11,
+   "biome": "coast",
+   "biomeOk": true,
+   "biomeName": "Crescent Tide",
+   "sky": "#bfe3ea",
+   "fog": "#bfe3ea",
+   "weather": "spray:48",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 57,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 6744,
+    "calls": 54,
+    "triangles": 24467,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 33,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 11
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 5,
+    "fitExtents": {
+     "anchorY": 3.9838955155325664,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.4707,
+    "playAreaMedian": 0.5201,
+    "pctBelow_0_10": 2.9,
+    "pctBelow_0_18": 5.5,
+    "surfaceMean": 0.4466,
+    "pathMean": 0.5799,
+    "fortRegionMean": 0.4343,
+    "contrastPathVsSurface": 1.27,
+    "contrastFortVsSurface": 1.03,
+    "drawCallsRawRender": 38,
+    "trianglesRawRender": 24451
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:34:02.913Z"
+  },
+  {
+   "label": "desktop-desert",
+   "snapshot": "after",
+   "files": [
+    "desktop-desert.png",
+    "desktop-desert-gray.png"
+   ],
+   "levelIndex": 9,
+   "levelId": 10,
+   "biome": "desert",
+   "biomeOk": true,
+   "biomeName": "Dune Step Mesa",
+   "sky": "#f5d9a8",
+   "fog": "#eecf9a",
+   "weather": "dust:64",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 57,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 5551,
+    "calls": 61,
+    "triangles": 25694,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 37,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 10
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 8,
+    "fitExtents": {
+     "anchorY": 4.324447752997911,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.4306,
+    "playAreaMedian": 0.5299,
+    "pctBelow_0_10": 9.5,
+    "pctBelow_0_18": 15.6,
+    "surfaceMean": 0.4019,
+    "pathMean": 0.452,
+    "fortRegionMean": 0.4119,
+    "contrastPathVsSurface": 1.11,
+    "contrastFortVsSurface": 1.02,
+    "drawCallsRawRender": 45,
+    "trianglesRawRender": 25678
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:34:01.632Z"
+  },
+  {
+   "label": "desktop-forest",
+   "snapshot": "after",
+   "files": [
+    "desktop-forest.png",
+    "desktop-forest-gray.png"
+   ],
+   "levelIndex": 8,
+   "levelId": 9,
+   "biome": "forest",
+   "biomeOk": true,
+   "biomeName": "Rootstack Reach",
+   "sky": "#b8d8c0",
+   "fog": "#a8c8b0",
+   "weather": "spores:48",
+   "mode": "game",
+   "viewport": "1280x800",
+   "boardSize": "1280x800",
+   "aspect": 1.6,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 58,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 4358,
+    "calls": 64,
+    "triangles": 32653,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 38,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     8,
+     18,
+     20
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 9
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 0.954,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 4.324447752997911,
+     "halfW": 1.1210229961685583,
+     "viewH": 0.7567707018830891
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.1689,
+    "playAreaMedian": 0.1573,
+    "pctBelow_0_10": 40.4,
+    "pctBelow_0_18": 80.5,
+    "surfaceMean": 0.1075,
+    "pathMean": 0.3214,
+    "fortRegionMean": 0.2653,
+    "contrastPathVsSurface": 2.36,
+    "contrastFortVsSurface": 2,
+    "drawCallsRawRender": 48,
+    "trianglesRawRender": 32637
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:34:00.331Z"
+  },
+  {
+   "label": "mobile-coast",
+   "snapshot": "after",
+   "files": [
+    "mobile-coast.png",
+    "mobile-coast-gray.png"
+   ],
+   "levelIndex": 10,
+   "levelId": 11,
+   "biome": "coast",
+   "biomeOk": true,
+   "biomeName": "Crescent Tide",
+   "sky": "#bfe3ea",
+   "fog": "#bfe3ea",
+   "weather": "spray:48",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 10153,
+    "calls": 54,
+    "triangles": 24467,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 33,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 11
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 5,
+    "fitExtents": {
+     "anchorY": 4.3871611435509426,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.466,
+    "playAreaMedian": 0.5201,
+    "pctBelow_0_10": 4.1,
+    "pctBelow_0_18": 5.1,
+    "surfaceMean": 0.4543,
+    "pathMean": 0.6283,
+    "fortRegionMean": 0.4463,
+    "contrastPathVsSurface": 1.34,
+    "contrastFortVsSurface": 1.02,
+    "drawCallsRawRender": 38,
+    "trianglesRawRender": 24451
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:34:06.647Z"
+  },
+  {
+   "label": "mobile-desert",
+   "snapshot": "after",
+   "files": [
+    "mobile-desert.png",
+    "mobile-desert-gray.png"
+   ],
+   "levelIndex": 9,
+   "levelId": 10,
+   "biome": "desert",
+   "biomeOk": true,
+   "biomeName": "Dune Step Mesa",
+   "sky": "#f5d9a8",
+   "fog": "#eecf9a",
+   "weather": "dust:64",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 9011,
+    "calls": 61,
+    "triangles": 25694,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 37,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 10
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 8,
+    "fitExtents": {
+     "anchorY": 4.526080567007099,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.4573,
+    "playAreaMedian": 0.5421,
+    "pctBelow_0_10": 8.3,
+    "pctBelow_0_18": 12.1,
+    "surfaceMean": 0.4722,
+    "pathMean": 0.5007,
+    "fortRegionMean": 0.4338,
+    "contrastPathVsSurface": 1.05,
+    "contrastFortVsSurface": 1.08,
+    "drawCallsRawRender": 45,
+    "trianglesRawRender": 25678
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:34:05.414Z"
+  },
+  {
+   "label": "mobile-forest",
+   "snapshot": "after",
+   "files": [
+    "mobile-forest.png",
+    "mobile-forest-gray.png"
+   ],
+   "levelIndex": 8,
+   "levelId": 9,
+   "biome": "forest",
+   "biomeOk": true,
+   "biomeName": "Rootstack Reach",
+   "sky": "#b8d8c0",
+   "fog": "#a8c8b0",
+   "weather": "spores:48",
+   "mode": "game",
+   "viewport": "390x844",
+   "boardSize": "390x844",
+   "aspect": 0.462,
+   "quality": {
+    "tier": "high",
+    "mode": "auto",
+    "fps": 55,
+    "pixelRatio": 1.25
+   },
+   "renderInfo": {
+    "frame": 7903,
+    "calls": 64,
+    "triangles": 32653,
+    "points": 0,
+    "lines": 0,
+    "memory": {
+     "geometries": 38,
+     "textures": 18
+    },
+    "postFX": true
+   },
+   "camera": {
+    "type": "OrthographicCamera",
+    "pos": [
+     0,
+     23.002,
+     16.199
+    ],
+    "zoom": 1
+   },
+   "cadet": {
+    "ctor": "E9",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "activeVariants": 0,
+    "variantMatch": true,
+    "sameMapInstance": true,
+    "contextLevelId": 9
+   },
+   "labelHook": {
+    "hasLabelBatch": true,
+    "quadH": 1.32,
+    "predictedDigitPx": 16,
+    "layoutSize": 7,
+    "fitExtents": {
+     "anchorY": 4.526080567007099,
+     "halfW": 1.4943492063492063,
+     "viewH": 0.9400732600732601
+    }
+   },
+   "luminance": {
+    "playAreaMean": 0.2025,
+    "playAreaMedian": 0.1568,
+    "pctBelow_0_10": 30.3,
+    "pctBelow_0_18": 74.9,
+    "surfaceMean": 0.1015,
+    "pathMean": 0.3971,
+    "fortRegionMean": 0.3376,
+    "contrastPathVsSurface": 2.95,
+    "contrastFortVsSurface": 2.56,
+    "drawCallsRawRender": 48,
+    "trianglesRawRender": 32637
+   },
+   "renderer": {
+    "vendor": "Google Inc. (Apple)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "ts": "2026-12-20T10:34:04.198Z"
+  }
+ ],
+ "jointVerification": {
+  "description": "All systems verified simultaneously on the after snapshot (real level 7 boss, 390x844 game mode after stepSimulation(25))",
+  "result": {
+   "levelId": 7,
+   "biome": "boss",
+   "sky": "#3d1f2e",
+   "mode": "game",
+   "programs": 37,
+   "notRunnable": [],
+   "webgl2": true,
+   "cadetCtor": "E9",
+   "cadetCounts": [
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "totalMarchers": 2,
+   "groupsInSim": 2,
+   "variantMatch": true,
+   "sameMapInstance": true,
+   "contextLevelId": 7,
+   "fortLevelId": 7,
+   "labelQuadH": 1.32,
+   "predictedDigitPx": 16,
+   "fitExtents": {
+    "anchorY": 3.9460805240917547,
+    "halfW": 1.4943492063492063,
+    "viewH": 0.9400732600732601
+   },
+   "cameraPos": [
+    0,
+    23,
+    16.2
+   ],
+   "viewport": "390x844"
+  },
+  "portraitBranchBehavior": "camera.position.x == 0 at 390x844 game mode (PORTRAIT branch) vs x == 8 at 1280x800 (landscape GAME_CAMERA_POS); see per-shot camera poses",
+  "labelHook": "fortBatch.setCameraProvider(() => engine.camera) + setViewport(w,h) wired in BoardScene loadLevel/resize; LabelBatch refits quadH every sync; predictedDigitPx == 16.0 CSS px on desktop and mobile; BoardScene.labelFitExtents() feeds the PORTRAIT safe-area fit from the live atlas layout"
+ },
+ "invalidatedEvidence": [
+  "Earlier after-*.png / before-*.png captured on the Vite dev server (:5173) were invalidated when concurrent agents HMR-reloaded the page mid-capture (some frames showed the menu/demo or a different biome). All 16 before/after files in this folder were re-captured on the immutable snapshots above and overwrite the invalid ones.",
+  "species-marching-zoom.png (dev server) was removed; superseded by after-mobile-boss-marching.png (immutable after snapshot, real level 7, 2 articulated marchers active).",
+  "The bright \"after-night\" image seen during the dev-server session must not be cited as night evidence; use after-desktop-night.png / after-mobile-night.png (verified biome=night, sky=#263550, levelId=5)."
+ ]
+}

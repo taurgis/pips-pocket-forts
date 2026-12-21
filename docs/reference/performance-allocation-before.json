@@ -1,0 +1,2688 @@
+{
+  "schema": "particle-budget-ab-v1",
+  "label": "before",
+  "createdAt": "2026-12-20T11:13:52.068Z",
+  "dist": {
+    "path": "/tmp/pip-particle-before.YFY7z9/dist",
+    "combinedSha256": "638511beca5e4b3d1828a868c500f3f31c15b60def1ccc1ca5b9a4ad671c1230",
+    "files": {
+      "assets/PostFX-Br4eqUa6.js": "d43a38b44298300451d9e7c599f9362bcddcdf87ac674fa3786f5335c37daa72",
+      "assets/PostFX-Br4eqUa6.js.map": "cd2e35dec4599bb50e50b2caf9c9d1cd7b4df110eb0118e926fd938ff769bf9b",
+      "assets/apple-touch-icon-DwO1uMWz.png": "122770e88645b05cdeac85e760bc349fe0d371d59f12971d02d8b86fdf687f06",
+      "assets/bricolage-grotesque-latin-ext-wght-normal-BzvOKk0a.woff2": "a64346ad14f795677589223b8f6466545391cd257cb2f054fc87c08eafe01b3b",
+      "assets/bricolage-grotesque-latin-wght-normal-CSj8YlpE.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+      "assets/bricolage-grotesque-vietnamese-wght-normal-CP_kUC2S.woff2": "5732bce1913b78cac2bb90d5f3ea7ff7d43d180f79981fe88325930ebf13703b",
+      "assets/index-D8IF-XwA.js": "da2b91e54add2f8553d50dae90a00739270bfa2c6218de80eb857d32b92c58ca",
+      "assets/index-D8IF-XwA.js.map": "95608687a4b1aa3b8bb161ecd755246d6109a41415e49343329f9d108c976bd3",
+      "assets/index-DCIVoqSh.css": "b91f8d3470e78c859dc4cc9f8f6935a75dc91b2a52aa4792ab8a1791d0fa1b17",
+      "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1",
+      "assets/manrope-greek-wght-normal-DYTlBpHj.woff2": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069",
+      "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b",
+      "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e",
+      "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703",
+      "assets/workbox-window.prod.es5-k70nso30.js": "c47d92ba60e394ad7f359ac7a136e9a327039ea3b838fed0ff0e1d7e8822b05b",
+      "assets/workbox-window.prod.es5-k70nso30.js.map": "3c62263d4741f784942337c66e1ee9cbbfe2ed35b82be961afa30727ba439029",
+      "audio/guide-de.mp3": "ba5554be0b9b572017d687d576a1476036e91af1e8bbcef50062c517996299a2",
+      "audio/guide-en.mp3": "eda21e4c7a8df9c211ee60d83dd78e868d67b6200d78d0fc8fdbf04e4ef7e373",
+      "audio/guide-fr.mp3": "9ecfb675656b9fbe5452b5e65b4846354d70aad6c003bf919619ed150d4e328a",
+      "audio/guide-nl.mp3": "6b72557384520a3009e250cdb7106ff75df498e8de015b96023a2475fec5ef3b",
+      "favicon.svg": "ff0aa008ff93adea7410089e75b2117d99b5531c051b78732819311bcab2a2c1",
+      "icons/apple-touch-icon.png": "e9cc613eb1e7070254193e83ae68265468d2b6c7159bf9c8fefd195e2acfc939",
+      "icons/icon-192.png": "f9b2ca80407530b734d90651b2de4dde992019706b8275eb29227cac3606adcb",
+      "icons/icon-512.png": "fbb7d7fc3cc86b48a01347f4037092cca9d9fbf8060b37179d36506ba33ee8b0",
+      "icons/icon-maskable-192.png": "c96212fcadd7b1e35d337ba1f2ebf61368a2bc92e70cc4fbfa44f24281bbed1a",
+      "icons/icon-maskable-512.png": "99f68f8fe36a11b17f605f682353420c0d0b4fedb1410e8678219f194d47a570",
+      "index.html": "2ec7f9dd418e985f6b675ea204705f5a2b675718c02a20978d0c92d058d5d31f",
+      "manifest.webmanifest": "fb9ccdd36c6f17366e74f8a9b0a0b68341587acc51504419d4183fe9aad63952",
+      "sw.js": "6fd1f2a931dd357445920e4e08dfb655566dd08286687626c33681a7b77c7cb6",
+      "sw.js.map": "ea1db4e12af24f8bc147b2e8ed45baa57dd3ff50b8f329388c83ac4c0ab670d1",
+      "workbox-d8ed3718.js": "512a65321b7c375d112773f5b8bbe76110d7d11c17727676da84e55bd42c99f4",
+      "workbox-d8ed3718.js.map": "5ad3f335fae4fd7591855a399222cde2ce1d43c5b05a8739653aaa629b46ff19"
+    }
+  },
+  "agentBrowserVersion": "agent-browser 0.45.0",
+  "system": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "version": "Darwin Kernel Version 27.2.0: Wed Oct 14 23:44:56 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6041",
+    "macOSProductVersion": "27.2.1",
+    "cpu": "Apple M4 Pro"
+  },
+  "configuration": {
+    "level": 3,
+    "biome": "rain",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "scale": 1
+    },
+    "tiers": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "transitions": [
+      "balanced",
+      "high",
+      "battery"
+    ],
+    "expectLow": {
+      "weather": 32,
+      "effects": 4,
+      "total": 36
+    },
+    "requestContract": {
+      "captureCelebrate": 364,
+      "reducedMotionCapture": 44
+    },
+    "frameTimeMeasured": false
+  },
+  "runs": [
+    {
+      "tier": "low",
+      "mode": "battery",
+      "screenshots": {
+        "rain": "docs/reference/performance-allocation-before-low-rain-390x844.png",
+        "capture-celebrate": "docs/reference/performance-allocation-before-low-capture-celebrate-390x844.png"
+      },
+      "transitions": [
+        {
+          "mode": "balanced",
+          "setup": {
+            "budget": {
+              "capWeather": true,
+              "effects": 10,
+              "maxWeather": 80,
+              "minEffects": 10,
+              "tier": "medium",
+              "total": 90,
+              "weather": 80,
+              "weatherDropped": 0,
+              "weatherRequested": 80
+            },
+            "combinedActive": 84,
+            "combinedLimit": 90,
+            "drawingBuffer": {
+              "height": 844,
+              "width": 390
+            },
+            "effects": {
+              "active": 4,
+              "budget": {
+                "capWeather": true,
+                "effects": 10,
+                "maxWeather": 80,
+                "minEffects": 10,
+                "tier": "medium",
+                "total": 90,
+                "weather": 80,
+                "weatherDropped": 0,
+                "weatherRequested": 80
+              },
+              "capacity": 180,
+              "combinedActive": 84,
+              "combinedLimit": 90,
+              "dropped": 360,
+              "limit": 10,
+              "requested": 408,
+              "retired": 32,
+              "shared": true,
+              "spawned": 48,
+              "weather": 80
+            },
+            "explicitWeatherMesh": true,
+            "mode": "balanced",
+            "pixelRatio": 1,
+            "preset": {
+              "minEffectParticles": 10,
+              "particles": 90,
+              "weatherParticles": 80
+            },
+            "reducedMotion": false,
+            "render": {
+              "calls": 40,
+              "triangles": 14282
+            },
+            "sharedBudget": true,
+            "tier": "medium",
+            "weather": 80,
+            "weatherCapacity": 160,
+            "weatherRequested": 80,
+            "weatherStateCount": 80,
+            "withinPreset": true
+          },
+          "setupDelta": {
+            "requested": 0,
+            "spawned": 0,
+            "dropped": 0,
+            "retired": 0,
+            "activeBefore": 4,
+            "activeAfter": 4,
+            "limitBefore": 4,
+            "limitAfter": 10,
+            "weatherBefore": 32,
+            "weatherAfter": 80
+          },
+          "sequence": {
+            "after": {
+              "budget": {
+                "capWeather": true,
+                "effects": 10,
+                "maxWeather": 80,
+                "minEffects": 10,
+                "tier": "medium",
+                "total": 90,
+                "weather": 80,
+                "weatherDropped": 0,
+                "weatherRequested": 80
+              },
+              "combinedActive": 90,
+              "combinedLimit": 90,
+              "drawingBuffer": {
+                "height": 844,
+                "width": 390
+              },
+              "effects": {
+                "active": 10,
+                "budget": {
+                  "capWeather": true,
+                  "effects": 10,
+                  "maxWeather": 80,
+                  "minEffects": 10,
+                  "tier": "medium",
+                  "total": 90,
+                  "weather": 80,
+                  "weatherDropped": 0,
+                  "weatherRequested": 80
+                },
+                "capacity": 180,
+                "combinedActive": 90,
+                "combinedLimit": 90,
+                "dropped": 694,
+                "limit": 10,
+                "requested": 772,
+                "retired": 32,
+                "shared": true,
+                "spawned": 78,
+                "weather": 80
+              },
+              "explicitWeatherMesh": true,
+              "mode": "balanced",
+              "pixelRatio": 1,
+              "preset": {
+                "minEffectParticles": 10,
+                "particles": 90,
+                "weatherParticles": 80
+              },
+              "reducedMotion": false,
+              "render": {
+                "calls": 40,
+                "triangles": 14354
+              },
+              "sharedBudget": true,
+              "tier": "medium",
+              "weather": 80,
+              "weatherCapacity": 160,
+              "weatherRequested": 80,
+              "weatherStateCount": 80,
+              "withinPreset": true
+            },
+            "before": {
+              "budget": {
+                "capWeather": true,
+                "effects": 10,
+                "maxWeather": 80,
+                "minEffects": 10,
+                "tier": "medium",
+                "total": 90,
+                "weather": 80,
+                "weatherDropped": 0,
+                "weatherRequested": 80
+              },
+              "combinedActive": 84,
+              "combinedLimit": 90,
+              "drawingBuffer": {
+                "height": 844,
+                "width": 390
+              },
+              "effects": {
+                "active": 4,
+                "budget": {
+                  "capWeather": true,
+                  "effects": 10,
+                  "maxWeather": 80,
+                  "minEffects": 10,
+                  "tier": "medium",
+                  "total": 90,
+                  "weather": 80,
+                  "weatherDropped": 0,
+                  "weatherRequested": 80
+                },
+                "capacity": 180,
+                "combinedActive": 84,
+                "combinedLimit": 90,
+                "dropped": 360,
+                "limit": 10,
+                "requested": 408,
+                "retired": 32,
+                "shared": true,
+                "spawned": 48,
+                "weather": 80
+              },
+              "explicitWeatherMesh": true,
+              "mode": "balanced",
+              "pixelRatio": 1,
+              "preset": {
+                "minEffectParticles": 10,
+                "particles": 90,
+                "weatherParticles": 80
+              },
+              "reducedMotion": false,
+              "render": {
+                "calls": 40,
+                "triangles": 14282
+              },
+              "sharedBudget": true,
+              "tier": "medium",
+              "weather": 80,
+              "weatherCapacity": 160,
+              "weatherRequested": 80,
+              "weatherStateCount": 80,
+              "withinPreset": true
+            },
+            "delta": {
+              "requested": 364,
+              "spawned": 30,
+              "dropped": 334,
+              "retired": 0,
+              "activeBefore": 4,
+              "activeAfter": 10,
+              "limitBefore": 10,
+              "limitAfter": 10,
+              "weatherBefore": 80,
+              "weatherAfter": 80
+            }
+          }
+        },
+        {
+          "mode": "high",
+          "setup": {
+            "budget": {
+              "capWeather": true,
+              "effects": 20,
+              "maxWeather": 160,
+              "minEffects": 20,
+              "tier": "high",
+              "total": 180,
+              "weather": 160,
+              "weatherDropped": 0,
+              "weatherRequested": 160
+            },
+            "combinedActive": 170,
+            "combinedLimit": 180,
+            "drawingBuffer": {
+              "height": 1055,
+              "width": 487
+            },
+            "effects": {
+              "active": 10,
+              "budget": {
+                "capWeather": true,
+                "effects": 20,
+                "maxWeather": 160,
+                "minEffects": 20,
+                "tier": "high",
+                "total": 180,
+                "weather": 160,
+                "weatherDropped": 0,
+                "weatherRequested": 160
+              },
+              "capacity": 180,
+              "combinedActive": 170,
+              "combinedLimit": 180,
+              "dropped": 694,
+              "limit": 20,
+              "requested": 772,
+              "retired": 32,
+              "shared": true,
+              "spawned": 78,
+              "weather": 160
+            },
+            "explicitWeatherMesh": true,
+            "mode": "high",
+            "pixelRatio": 1.25,
+            "preset": {
+              "minEffectParticles": 20,
+              "particles": 180,
+              "weatherParticles": 160
+            },
+            "reducedMotion": false,
+            "render": {
+              "calls": 41,
+              "triangles": 20034
+            },
+            "sharedBudget": true,
+            "tier": "high",
+            "weather": 160,
+            "weatherCapacity": 160,
+            "weatherRequested": 160,
+            "weatherStateCount": 160,
+            "withinPreset": true
+          },
+          "setupDelta": {
+            "requested": 0,
+            "spawned": 0,
+            "dropped": 0,
+            "retired": 0,
+            "activeBefore": 10,
+            "activeAfter": 10,
+            "limitBefore": 10,
+            "limitAfter": 20,
+            "weatherBefore": 80,
+            "weatherAfter": 160
+          },
+          "sequence": {
+            "after": {
+              "budget": {
+                "capWeather": true,
+                "effects": 20,
+                "maxWeather": 160,
+                "minEffects": 20,
+                "tier": "high",
+                "total": 180,
+                "weather": 160,
+                "weatherDropped": 0,
+                "weatherRequested": 160
+              },
+              "combinedActive": 180,
+              "combinedLimit": 180,
+              "drawingBuffer": {
+                "height": 1055,
+                "width": 487
+              },
+              "effects": {
+                "active": 20,
+                "budget": {
+                  "capWeather": true,
+                  "effects": 20,
+                  "maxWeather": 160,
+                  "minEffects": 20,
+                  "tier": "high",
+                  "total": 180,
+                  "weather": 160,
+                  "weatherDropped": 0,
+                  "weatherRequested": 160
+                },
+                "capacity": 180,
+                "combinedActive": 180,
+                "combinedLimit": 180,
+                "dropped": 998,
+                "limit": 20,
+                "requested": 1136,
+                "retired": 32,
+                "shared": true,
+                "spawned": 138,
+                "weather": 160
+              },
+              "explicitWeatherMesh": true,
+              "mode": "high",
+              "pixelRatio": 1.25,
+              "preset": {
+                "minEffectParticles": 20,
+                "particles": 180,
+                "weatherParticles": 160
+              },
+              "reducedMotion": false,
+              "render": {
+                "calls": 44,
+                "triangles": 20157
+              },
+              "sharedBudget": true,
+              "tier": "high",
+              "weather": 160,
+              "weatherCapacity": 160,
+              "weatherRequested": 160,
+              "weatherStateCount": 160,
+              "withinPreset": true
+            },
+            "before": {
+              "budget": {
+                "capWeather": true,
+                "effects": 20,
+                "maxWeather": 160,
+                "minEffects": 20,
+                "tier": "high",
+                "total": 180,
+                "weather": 160,
+                "weatherDropped": 0,
+                "weatherRequested": 160
+              },
+              "combinedActive": 170,
+              "combinedLimit": 180,
+              "drawingBuffer": {
+                "height": 1055,
+                "width": 487
+              },
+              "effects": {
+                "active": 10,
+                "budget": {
+                  "capWeather": true,
+                  "effects": 20,
+                  "maxWeather": 160,
+                  "minEffects": 20,
+                  "tier": "high",
+                  "total": 180,
+                  "weather": 160,
+                  "weatherDropped": 0,
+                  "weatherRequested": 160
+                },
+                "capacity": 180,
+                "combinedActive": 170,
+                "combinedLimit": 180,
+                "dropped": 694,
+                "limit": 20,
+                "requested": 772,
+                "retired": 32,
+                "shared": true,
+                "spawned": 78,
+                "weather": 160
+              },
+              "explicitWeatherMesh": true,
+              "mode": "high",
+              "pixelRatio": 1.25,
+              "preset": {
+                "minEffectParticles": 20,
+                "particles": 180,
+                "weatherParticles": 160
+              },
+              "reducedMotion": false,
+              "render": {
+                "calls": 44,
+                "triangles": 20037
+              },
+              "sharedBudget": true,
+              "tier": "high",
+              "weather": 160,
+              "weatherCapacity": 160,
+              "weatherRequested": 160,
+              "weatherStateCount": 160,
+              "withinPreset": true
+            },
+            "delta": {
+              "requested": 364,
+              "spawned": 60,
+              "dropped": 304,
+              "retired": 0,
+              "activeBefore": 10,
+              "activeAfter": 20,
+              "limitBefore": 20,
+              "limitAfter": 20,
+              "weatherBefore": 160,
+              "weatherAfter": 160
+            }
+          }
+        },
+        {
+          "mode": "battery",
+          "setup": {
+            "budget": {
+              "capWeather": true,
+              "effects": 4,
+              "maxWeather": 32,
+              "minEffects": 4,
+              "tier": "low",
+              "total": 36,
+              "weather": 32,
+              "weatherDropped": 0,
+              "weatherRequested": 32
+            },
+            "combinedActive": 36,
+            "combinedLimit": 36,
+            "drawingBuffer": {
+              "height": 844,
+              "width": 390
+            },
+            "effects": {
+              "active": 4,
+              "budget": {
+                "capWeather": true,
+                "effects": 4,
+                "maxWeather": 32,
+                "minEffects": 4,
+                "tier": "low",
+                "total": 36,
+                "weather": 32,
+                "weatherDropped": 0,
+                "weatherRequested": 32
+              },
+              "capacity": 180,
+              "combinedActive": 36,
+              "combinedLimit": 36,
+              "dropped": 998,
+              "limit": 4,
+              "requested": 1136,
+              "retired": 48,
+              "shared": true,
+              "spawned": 138,
+              "weather": 32
+            },
+            "explicitWeatherMesh": true,
+            "mode": "battery",
+            "pixelRatio": 1,
+            "preset": {
+              "minEffectParticles": 4,
+              "particles": 36,
+              "weatherParticles": 32
+            },
+            "reducedMotion": false,
+            "render": {
+              "calls": 27,
+              "triangles": 7096
+            },
+            "sharedBudget": true,
+            "tier": "low",
+            "weather": 32,
+            "weatherCapacity": 160,
+            "weatherRequested": 32,
+            "weatherStateCount": 32,
+            "withinPreset": true
+          },
+          "setupDelta": {
+            "requested": 0,
+            "spawned": 0,
+            "dropped": 0,
+            "retired": 16,
+            "activeBefore": 20,
+            "activeAfter": 4,
+            "limitBefore": 20,
+            "limitAfter": 4,
+            "weatherBefore": 160,
+            "weatherAfter": 32
+          },
+          "sequence": {
+            "after": {
+              "budget": {
+                "capWeather": true,
+                "effects": 4,
+                "maxWeather": 32,
+                "minEffects": 4,
+                "tier": "low",
+                "total": 36,
+                "weather": 32,
+                "weatherDropped": 0,
+                "weatherRequested": 32
+              },
+              "combinedActive": 36,
+              "combinedLimit": 36,
+              "drawingBuffer": {
+                "height": 844,
+                "width": 390
+              },
+              "effects": {
+                "active": 4,
+                "budget": {
+                  "capWeather": true,
+                  "effects": 4,
+                  "maxWeather": 32,
+                  "minEffects": 4,
+                  "tier": "low",
+                  "total": 36,
+                  "weather": 32,
+                  "weatherDropped": 0,
+                  "weatherRequested": 32
+                },
+                "capacity": 180,
+                "combinedActive": 36,
+                "combinedLimit": 36,
+                "dropped": 1350,
+                "limit": 4,
+                "requested": 1500,
+                "retired": 48,
+                "shared": true,
+                "spawned": 150,
+                "weather": 32
+              },
+              "explicitWeatherMesh": true,
+              "mode": "battery",
+              "pixelRatio": 1,
+              "preset": {
+                "minEffectParticles": 4,
+                "particles": 36,
+                "weatherParticles": 32
+              },
+              "reducedMotion": false,
+              "render": {
+                "calls": 27,
+                "triangles": 7096
+              },
+              "sharedBudget": true,
+              "tier": "low",
+              "weather": 32,
+              "weatherCapacity": 160,
+              "weatherRequested": 32,
+              "weatherStateCount": 32,
+              "withinPreset": true
+            },
+            "before": {
+              "budget": {
+                "capWeather": true,
+                "effects": 4,
+                "maxWeather": 32,
+                "minEffects": 4,
+                "tier": "low",
+                "total": 36,
+                "weather": 32,
+                "weatherDropped": 0,
+                "weatherRequested": 32
+              },
+              "combinedActive": 36,
+              "combinedLimit": 36,
+              "drawingBuffer": {
+                "height": 844,
+                "width": 390
+              },
+              "effects": {
+                "active": 4,
+                "budget": {
+                  "capWeather": true,
+                  "effects": 4,
+                  "maxWeather": 32,
+                  "minEffects": 4,
+                  "tier": "low",
+                  "total": 36,
+                  "weather": 32,
+                  "weatherDropped": 0,
+                  "weatherRequested": 32
+                },
+                "capacity": 180,
+                "combinedActive": 36,
+                "combinedLimit": 36,
+                "dropped": 998,
+                "limit": 4,
+                "requested": 1136,
+                "retired": 48,
+                "shared": true,
+                "spawned": 138,
+                "weather": 32
+              },
+              "explicitWeatherMesh": true,
+              "mode": "battery",
+              "pixelRatio": 1,
+              "preset": {
+                "minEffectParticles": 4,
+                "particles": 36,
+                "weatherParticles": 32
+              },
+              "reducedMotion": false,
+              "render": {
+                "calls": 27,
+                "triangles": 7096
+              },
+              "sharedBudget": true,
+              "tier": "low",
+              "weather": 32,
+              "weatherCapacity": 160,
+              "weatherRequested": 32,
+              "weatherStateCount": 32,
+              "withinPreset": true
+            },
+            "delta": {
+              "requested": 364,
+              "spawned": 12,
+              "dropped": 352,
+              "retired": 0,
+              "activeBefore": 4,
+              "activeAfter": 4,
+              "limitBefore": 4,
+              "limitAfter": 4,
+              "weatherBefore": 32,
+              "weatherAfter": 32
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "biome": "rain",
+        "deviceMemory": 32,
+        "hardwareConcurrency": 14,
+        "level": 3,
+        "platform": "MacIntel",
+        "quality": {
+          "mode": "battery",
+          "pixelRatio": 1,
+          "tier": "low"
+        },
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "viewport": {
+          "canvasCssHeight": 844,
+          "canvasCssWidth": 390,
+          "colorDepth": 24,
+          "devicePixelRatio": 1,
+          "height": 844,
+          "width": 390
+        },
+        "weatherKind": "rain",
+        "webgl": {
+          "renderer": "WebKit WebGL",
+          "shadingLanguage": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+          "unmaskedRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+          "unmaskedVendor": "Google Inc. (Apple)",
+          "vendor": "WebKit",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      "rain": {
+        "budget": {
+          "capWeather": true,
+          "effects": 4,
+          "maxWeather": 32,
+          "minEffects": 4,
+          "tier": "low",
+          "total": 36,
+          "weather": 32,
+          "weatherDropped": 0,
+          "weatherRequested": 32
+        },
+        "combinedActive": 32,
+        "combinedLimit": 36,
+        "drawingBuffer": {
+          "height": 844,
+          "width": 390
+        },
+        "effects": {
+          "active": 0,
+          "budget": {
+            "capWeather": true,
+            "effects": 4,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 32,
+            "weatherDropped": 0,
+            "weatherRequested": 32
+          },
+          "capacity": 180,
+          "combinedActive": 32,
+          "combinedLimit": 36,
+          "dropped": 0,
+          "limit": 4,
+          "requested": 0,
+          "retired": 0,
+          "shared": true,
+          "spawned": 0,
+          "weather": 32
+        },
+        "explicitWeatherMesh": true,
+        "mode": "battery",
+        "pixelRatio": 1,
+        "preset": {
+          "minEffectParticles": 4,
+          "particles": 36,
+          "weatherParticles": 32
+        },
+        "reducedMotion": false,
+        "render": {
+          "calls": 26,
+          "triangles": 7048
+        },
+        "sharedBudget": true,
+        "tier": "low",
+        "weather": 32,
+        "weatherCapacity": 160,
+        "weatherRequested": 32,
+        "weatherStateCount": 32,
+        "withinPreset": true
+      },
+      "captureCelebrate": {
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 4,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 32,
+            "weatherDropped": 0,
+            "weatherRequested": 32
+          },
+          "combinedActive": 36,
+          "combinedLimit": 36,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 4,
+            "budget": {
+              "capWeather": true,
+              "effects": 4,
+              "maxWeather": 32,
+              "minEffects": 4,
+              "tier": "low",
+              "total": 36,
+              "weather": 32,
+              "weatherDropped": 0,
+              "weatherRequested": 32
+            },
+            "capacity": 180,
+            "combinedActive": 36,
+            "combinedLimit": 36,
+            "dropped": 352,
+            "limit": 4,
+            "requested": 364,
+            "retired": 0,
+            "shared": true,
+            "spawned": 12,
+            "weather": 32
+          },
+          "explicitWeatherMesh": true,
+          "mode": "battery",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 4,
+            "particles": 36,
+            "weatherParticles": 32
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 27,
+            "triangles": 7096
+          },
+          "sharedBudget": true,
+          "tier": "low",
+          "weather": 32,
+          "weatherCapacity": 160,
+          "weatherRequested": 32,
+          "weatherStateCount": 32,
+          "withinPreset": true
+        },
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 4,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 32,
+            "weatherDropped": 0,
+            "weatherRequested": 32
+          },
+          "combinedActive": 32,
+          "combinedLimit": 36,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 0,
+            "budget": {
+              "capWeather": true,
+              "effects": 4,
+              "maxWeather": 32,
+              "minEffects": 4,
+              "tier": "low",
+              "total": 36,
+              "weather": 32,
+              "weatherDropped": 0,
+              "weatherRequested": 32
+            },
+            "capacity": 180,
+            "combinedActive": 32,
+            "combinedLimit": 36,
+            "dropped": 0,
+            "limit": 4,
+            "requested": 0,
+            "retired": 0,
+            "shared": true,
+            "spawned": 0,
+            "weather": 32
+          },
+          "explicitWeatherMesh": true,
+          "mode": "battery",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 4,
+            "particles": 36,
+            "weatherParticles": 32
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 26,
+            "triangles": 7048
+          },
+          "sharedBudget": true,
+          "tier": "low",
+          "weather": 32,
+          "weatherCapacity": 160,
+          "weatherRequested": 32,
+          "weatherStateCount": 32,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 364,
+          "spawned": 12,
+          "dropped": 352,
+          "retired": 0,
+          "activeBefore": 0,
+          "activeAfter": 4,
+          "limitBefore": 4,
+          "limitAfter": 4,
+          "weatherBefore": 32,
+          "weatherAfter": 32
+        }
+      },
+      "reducedSetup": {
+        "budget": {
+          "capWeather": true,
+          "effects": 36,
+          "maxWeather": 32,
+          "minEffects": 4,
+          "tier": "low",
+          "total": 36,
+          "weather": 0,
+          "weatherDropped": 0,
+          "weatherRequested": 0
+        },
+        "combinedActive": 4,
+        "combinedLimit": 36,
+        "drawingBuffer": {
+          "height": 844,
+          "width": 390
+        },
+        "effects": {
+          "active": 4,
+          "budget": {
+            "capWeather": true,
+            "effects": 36,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "capacity": 180,
+          "combinedActive": 4,
+          "combinedLimit": 36,
+          "dropped": 352,
+          "limit": 36,
+          "requested": 364,
+          "retired": 0,
+          "shared": true,
+          "spawned": 12,
+          "weather": 0
+        },
+        "explicitWeatherMesh": true,
+        "mode": "battery",
+        "pixelRatio": 1,
+        "preset": {
+          "minEffectParticles": 4,
+          "particles": 36,
+          "weatherParticles": 32
+        },
+        "reducedMotion": true,
+        "render": {
+          "calls": 26,
+          "triangles": 6456
+        },
+        "sharedBudget": true,
+        "tier": "low",
+        "weather": 0,
+        "weatherCapacity": 160,
+        "weatherRequested": 0,
+        "weatherStateCount": 0,
+        "withinPreset": true
+      },
+      "reducedCapture": {
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 36,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 36,
+          "combinedLimit": 36,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 36,
+            "budget": {
+              "capWeather": true,
+              "effects": 36,
+              "maxWeather": 32,
+              "minEffects": 4,
+              "tier": "low",
+              "total": 36,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 36,
+            "combinedLimit": 36,
+            "dropped": 360,
+            "limit": 36,
+            "requested": 408,
+            "retired": 0,
+            "shared": true,
+            "spawned": 48,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "battery",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 4,
+            "particles": 36,
+            "weatherParticles": 32
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 26,
+            "triangles": 6840
+          },
+          "sharedBudget": true,
+          "tier": "low",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 36,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 4,
+          "combinedLimit": 36,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 4,
+            "budget": {
+              "capWeather": true,
+              "effects": 36,
+              "maxWeather": 32,
+              "minEffects": 4,
+              "tier": "low",
+              "total": 36,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 4,
+            "combinedLimit": 36,
+            "dropped": 352,
+            "limit": 36,
+            "requested": 364,
+            "retired": 0,
+            "shared": true,
+            "spawned": 12,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "battery",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 4,
+            "particles": 36,
+            "weatherParticles": 32
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 26,
+            "triangles": 6456
+          },
+          "sharedBudget": true,
+          "tier": "low",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 44,
+          "spawned": 36,
+          "dropped": 8,
+          "retired": 0,
+          "activeBefore": 4,
+          "activeAfter": 36,
+          "limitBefore": 36,
+          "limitAfter": 36,
+          "weatherBefore": 0,
+          "weatherAfter": 0
+        }
+      },
+      "restoredSetup": {
+        "budget": {
+          "capWeather": true,
+          "effects": 4,
+          "maxWeather": 32,
+          "minEffects": 4,
+          "tier": "low",
+          "total": 36,
+          "weather": 32,
+          "weatherDropped": 0,
+          "weatherRequested": 32
+        },
+        "combinedActive": 36,
+        "combinedLimit": 36,
+        "drawingBuffer": {
+          "height": 844,
+          "width": 390
+        },
+        "effects": {
+          "active": 4,
+          "budget": {
+            "capWeather": true,
+            "effects": 4,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 32,
+            "weatherDropped": 0,
+            "weatherRequested": 32
+          },
+          "capacity": 180,
+          "combinedActive": 36,
+          "combinedLimit": 36,
+          "dropped": 360,
+          "limit": 4,
+          "requested": 408,
+          "retired": 32,
+          "shared": true,
+          "spawned": 48,
+          "weather": 32
+        },
+        "explicitWeatherMesh": true,
+        "mode": "battery",
+        "pixelRatio": 1,
+        "preset": {
+          "minEffectParticles": 4,
+          "particles": 36,
+          "weatherParticles": 32
+        },
+        "reducedMotion": false,
+        "render": {
+          "calls": 27,
+          "triangles": 7096
+        },
+        "sharedBudget": true,
+        "tier": "low",
+        "weather": 32,
+        "weatherCapacity": 160,
+        "weatherRequested": 32,
+        "weatherStateCount": 32,
+        "withinPreset": true
+      },
+      "restored": {
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 36,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 36,
+          "combinedLimit": 36,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 36,
+            "budget": {
+              "capWeather": true,
+              "effects": 36,
+              "maxWeather": 32,
+              "minEffects": 4,
+              "tier": "low",
+              "total": 36,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 36,
+            "combinedLimit": 36,
+            "dropped": 360,
+            "limit": 36,
+            "requested": 408,
+            "retired": 0,
+            "shared": true,
+            "spawned": 48,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "battery",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 4,
+            "particles": 36,
+            "weatherParticles": 32
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 26,
+            "triangles": 6840
+          },
+          "sharedBudget": true,
+          "tier": "low",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 4,
+            "maxWeather": 32,
+            "minEffects": 4,
+            "tier": "low",
+            "total": 36,
+            "weather": 32,
+            "weatherDropped": 0,
+            "weatherRequested": 32
+          },
+          "combinedActive": 36,
+          "combinedLimit": 36,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 4,
+            "budget": {
+              "capWeather": true,
+              "effects": 4,
+              "maxWeather": 32,
+              "minEffects": 4,
+              "tier": "low",
+              "total": 36,
+              "weather": 32,
+              "weatherDropped": 0,
+              "weatherRequested": 32
+            },
+            "capacity": 180,
+            "combinedActive": 36,
+            "combinedLimit": 36,
+            "dropped": 360,
+            "limit": 4,
+            "requested": 408,
+            "retired": 32,
+            "shared": true,
+            "spawned": 48,
+            "weather": 32
+          },
+          "explicitWeatherMesh": true,
+          "mode": "battery",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 4,
+            "particles": 36,
+            "weatherParticles": 32
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 27,
+            "triangles": 7096
+          },
+          "sharedBudget": true,
+          "tier": "low",
+          "weather": 32,
+          "weatherCapacity": 160,
+          "weatherRequested": 32,
+          "weatherStateCount": 32,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 0,
+          "spawned": 0,
+          "dropped": 0,
+          "retired": 32,
+          "activeBefore": 36,
+          "activeAfter": 4,
+          "limitBefore": 36,
+          "limitAfter": 4,
+          "weatherBefore": 0,
+          "weatherAfter": 32
+        }
+      },
+      "consoleErrors": ""
+    },
+    {
+      "tier": "medium",
+      "mode": "balanced",
+      "screenshots": {
+        "rain": "docs/reference/performance-allocation-before-medium-rain-390x844.png",
+        "capture-celebrate": "docs/reference/performance-allocation-before-medium-capture-celebrate-390x844.png"
+      },
+      "transitions": [],
+      "metadata": {
+        "biome": "rain",
+        "deviceMemory": 32,
+        "hardwareConcurrency": 14,
+        "level": 3,
+        "platform": "MacIntel",
+        "quality": {
+          "mode": "balanced",
+          "pixelRatio": 1,
+          "tier": "medium"
+        },
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "viewport": {
+          "canvasCssHeight": 844,
+          "canvasCssWidth": 390,
+          "colorDepth": 24,
+          "devicePixelRatio": 1,
+          "height": 844,
+          "width": 390
+        },
+        "weatherKind": "rain",
+        "webgl": {
+          "renderer": "WebKit WebGL",
+          "shadingLanguage": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+          "unmaskedRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+          "unmaskedVendor": "Google Inc. (Apple)",
+          "vendor": "WebKit",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      "rain": {
+        "budget": {
+          "capWeather": true,
+          "effects": 10,
+          "maxWeather": 80,
+          "minEffects": 10,
+          "tier": "medium",
+          "total": 90,
+          "weather": 80,
+          "weatherDropped": 0,
+          "weatherRequested": 80
+        },
+        "combinedActive": 80,
+        "combinedLimit": 90,
+        "drawingBuffer": {
+          "height": 844,
+          "width": 390
+        },
+        "effects": {
+          "active": 0,
+          "budget": {
+            "capWeather": true,
+            "effects": 10,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 80,
+            "weatherDropped": 0,
+            "weatherRequested": 80
+          },
+          "capacity": 180,
+          "combinedActive": 80,
+          "combinedLimit": 90,
+          "dropped": 0,
+          "limit": 10,
+          "requested": 0,
+          "retired": 0,
+          "shared": true,
+          "spawned": 0,
+          "weather": 80
+        },
+        "explicitWeatherMesh": true,
+        "mode": "balanced",
+        "pixelRatio": 1,
+        "preset": {
+          "minEffectParticles": 10,
+          "particles": 90,
+          "weatherParticles": 80
+        },
+        "reducedMotion": false,
+        "render": {
+          "calls": 39,
+          "triangles": 14234
+        },
+        "sharedBudget": true,
+        "tier": "medium",
+        "weather": 80,
+        "weatherCapacity": 160,
+        "weatherRequested": 80,
+        "weatherStateCount": 80,
+        "withinPreset": true
+      },
+      "captureCelebrate": {
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 10,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 80,
+            "weatherDropped": 0,
+            "weatherRequested": 80
+          },
+          "combinedActive": 90,
+          "combinedLimit": 90,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 10,
+            "budget": {
+              "capWeather": true,
+              "effects": 10,
+              "maxWeather": 80,
+              "minEffects": 10,
+              "tier": "medium",
+              "total": 90,
+              "weather": 80,
+              "weatherDropped": 0,
+              "weatherRequested": 80
+            },
+            "capacity": 180,
+            "combinedActive": 90,
+            "combinedLimit": 90,
+            "dropped": 334,
+            "limit": 10,
+            "requested": 364,
+            "retired": 0,
+            "shared": true,
+            "spawned": 30,
+            "weather": 80
+          },
+          "explicitWeatherMesh": true,
+          "mode": "balanced",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 10,
+            "particles": 90,
+            "weatherParticles": 80
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 40,
+            "triangles": 14354
+          },
+          "sharedBudget": true,
+          "tier": "medium",
+          "weather": 80,
+          "weatherCapacity": 160,
+          "weatherRequested": 80,
+          "weatherStateCount": 80,
+          "withinPreset": true
+        },
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 10,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 80,
+            "weatherDropped": 0,
+            "weatherRequested": 80
+          },
+          "combinedActive": 80,
+          "combinedLimit": 90,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 0,
+            "budget": {
+              "capWeather": true,
+              "effects": 10,
+              "maxWeather": 80,
+              "minEffects": 10,
+              "tier": "medium",
+              "total": 90,
+              "weather": 80,
+              "weatherDropped": 0,
+              "weatherRequested": 80
+            },
+            "capacity": 180,
+            "combinedActive": 80,
+            "combinedLimit": 90,
+            "dropped": 0,
+            "limit": 10,
+            "requested": 0,
+            "retired": 0,
+            "shared": true,
+            "spawned": 0,
+            "weather": 80
+          },
+          "explicitWeatherMesh": true,
+          "mode": "balanced",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 10,
+            "particles": 90,
+            "weatherParticles": 80
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 39,
+            "triangles": 14234
+          },
+          "sharedBudget": true,
+          "tier": "medium",
+          "weather": 80,
+          "weatherCapacity": 160,
+          "weatherRequested": 80,
+          "weatherStateCount": 80,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 364,
+          "spawned": 30,
+          "dropped": 334,
+          "retired": 0,
+          "activeBefore": 0,
+          "activeAfter": 10,
+          "limitBefore": 10,
+          "limitAfter": 10,
+          "weatherBefore": 80,
+          "weatherAfter": 80
+        }
+      },
+      "reducedSetup": {
+        "budget": {
+          "capWeather": true,
+          "effects": 90,
+          "maxWeather": 80,
+          "minEffects": 10,
+          "tier": "medium",
+          "total": 90,
+          "weather": 0,
+          "weatherDropped": 0,
+          "weatherRequested": 0
+        },
+        "combinedActive": 10,
+        "combinedLimit": 90,
+        "drawingBuffer": {
+          "height": 844,
+          "width": 390
+        },
+        "effects": {
+          "active": 10,
+          "budget": {
+            "capWeather": true,
+            "effects": 90,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "capacity": 180,
+          "combinedActive": 10,
+          "combinedLimit": 90,
+          "dropped": 334,
+          "limit": 90,
+          "requested": 364,
+          "retired": 0,
+          "shared": true,
+          "spawned": 30,
+          "weather": 0
+        },
+        "explicitWeatherMesh": true,
+        "mode": "balanced",
+        "pixelRatio": 1,
+        "preset": {
+          "minEffectParticles": 10,
+          "particles": 90,
+          "weatherParticles": 80
+        },
+        "reducedMotion": true,
+        "render": {
+          "calls": 39,
+          "triangles": 12754
+        },
+        "sharedBudget": true,
+        "tier": "medium",
+        "weather": 0,
+        "weatherCapacity": 160,
+        "weatherRequested": 0,
+        "weatherStateCount": 0,
+        "withinPreset": true
+      },
+      "reducedCapture": {
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 90,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 44,
+          "combinedLimit": 90,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 44,
+            "budget": {
+              "capWeather": true,
+              "effects": 90,
+              "maxWeather": 80,
+              "minEffects": 10,
+              "tier": "medium",
+              "total": 90,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 44,
+            "combinedLimit": 90,
+            "dropped": 334,
+            "limit": 90,
+            "requested": 408,
+            "retired": 0,
+            "shared": true,
+            "spawned": 74,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "balanced",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 10,
+            "particles": 90,
+            "weatherParticles": 80
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 39,
+            "triangles": 13162
+          },
+          "sharedBudget": true,
+          "tier": "medium",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 90,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 10,
+          "combinedLimit": 90,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 10,
+            "budget": {
+              "capWeather": true,
+              "effects": 90,
+              "maxWeather": 80,
+              "minEffects": 10,
+              "tier": "medium",
+              "total": 90,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 10,
+            "combinedLimit": 90,
+            "dropped": 334,
+            "limit": 90,
+            "requested": 364,
+            "retired": 0,
+            "shared": true,
+            "spawned": 30,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "balanced",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 10,
+            "particles": 90,
+            "weatherParticles": 80
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 39,
+            "triangles": 12754
+          },
+          "sharedBudget": true,
+          "tier": "medium",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 44,
+          "spawned": 44,
+          "dropped": 0,
+          "retired": 0,
+          "activeBefore": 10,
+          "activeAfter": 44,
+          "limitBefore": 90,
+          "limitAfter": 90,
+          "weatherBefore": 0,
+          "weatherAfter": 0
+        }
+      },
+      "restoredSetup": {
+        "budget": {
+          "capWeather": true,
+          "effects": 10,
+          "maxWeather": 80,
+          "minEffects": 10,
+          "tier": "medium",
+          "total": 90,
+          "weather": 80,
+          "weatherDropped": 0,
+          "weatherRequested": 80
+        },
+        "combinedActive": 90,
+        "combinedLimit": 90,
+        "drawingBuffer": {
+          "height": 844,
+          "width": 390
+        },
+        "effects": {
+          "active": 10,
+          "budget": {
+            "capWeather": true,
+            "effects": 10,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 80,
+            "weatherDropped": 0,
+            "weatherRequested": 80
+          },
+          "capacity": 180,
+          "combinedActive": 90,
+          "combinedLimit": 90,
+          "dropped": 334,
+          "limit": 10,
+          "requested": 408,
+          "retired": 34,
+          "shared": true,
+          "spawned": 74,
+          "weather": 80
+        },
+        "explicitWeatherMesh": true,
+        "mode": "balanced",
+        "pixelRatio": 1,
+        "preset": {
+          "minEffectParticles": 10,
+          "particles": 90,
+          "weatherParticles": 80
+        },
+        "reducedMotion": false,
+        "render": {
+          "calls": 40,
+          "triangles": 14354
+        },
+        "sharedBudget": true,
+        "tier": "medium",
+        "weather": 80,
+        "weatherCapacity": 160,
+        "weatherRequested": 80,
+        "weatherStateCount": 80,
+        "withinPreset": true
+      },
+      "restored": {
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 90,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 44,
+          "combinedLimit": 90,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 44,
+            "budget": {
+              "capWeather": true,
+              "effects": 90,
+              "maxWeather": 80,
+              "minEffects": 10,
+              "tier": "medium",
+              "total": 90,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 44,
+            "combinedLimit": 90,
+            "dropped": 334,
+            "limit": 90,
+            "requested": 408,
+            "retired": 0,
+            "shared": true,
+            "spawned": 74,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "balanced",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 10,
+            "particles": 90,
+            "weatherParticles": 80
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 39,
+            "triangles": 13162
+          },
+          "sharedBudget": true,
+          "tier": "medium",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 10,
+            "maxWeather": 80,
+            "minEffects": 10,
+            "tier": "medium",
+            "total": 90,
+            "weather": 80,
+            "weatherDropped": 0,
+            "weatherRequested": 80
+          },
+          "combinedActive": 90,
+          "combinedLimit": 90,
+          "drawingBuffer": {
+            "height": 844,
+            "width": 390
+          },
+          "effects": {
+            "active": 10,
+            "budget": {
+              "capWeather": true,
+              "effects": 10,
+              "maxWeather": 80,
+              "minEffects": 10,
+              "tier": "medium",
+              "total": 90,
+              "weather": 80,
+              "weatherDropped": 0,
+              "weatherRequested": 80
+            },
+            "capacity": 180,
+            "combinedActive": 90,
+            "combinedLimit": 90,
+            "dropped": 334,
+            "limit": 10,
+            "requested": 408,
+            "retired": 34,
+            "shared": true,
+            "spawned": 74,
+            "weather": 80
+          },
+          "explicitWeatherMesh": true,
+          "mode": "balanced",
+          "pixelRatio": 1,
+          "preset": {
+            "minEffectParticles": 10,
+            "particles": 90,
+            "weatherParticles": 80
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 40,
+            "triangles": 14354
+          },
+          "sharedBudget": true,
+          "tier": "medium",
+          "weather": 80,
+          "weatherCapacity": 160,
+          "weatherRequested": 80,
+          "weatherStateCount": 80,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 0,
+          "spawned": 0,
+          "dropped": 0,
+          "retired": 34,
+          "activeBefore": 44,
+          "activeAfter": 10,
+          "limitBefore": 90,
+          "limitAfter": 10,
+          "weatherBefore": 0,
+          "weatherAfter": 80
+        }
+      },
+      "consoleErrors": ""
+    },
+    {
+      "tier": "high",
+      "mode": "high",
+      "screenshots": {
+        "rain": "docs/reference/performance-allocation-before-high-rain-390x844.png",
+        "capture-celebrate": "docs/reference/performance-allocation-before-high-capture-celebrate-390x844.png"
+      },
+      "transitions": [],
+      "metadata": {
+        "biome": "rain",
+        "deviceMemory": 32,
+        "hardwareConcurrency": 14,
+        "level": 3,
+        "platform": "MacIntel",
+        "quality": {
+          "mode": "high",
+          "pixelRatio": 1.25,
+          "tier": "high"
+        },
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "viewport": {
+          "canvasCssHeight": 844,
+          "canvasCssWidth": 390,
+          "colorDepth": 24,
+          "devicePixelRatio": 1,
+          "height": 844,
+          "width": 390
+        },
+        "weatherKind": "rain",
+        "webgl": {
+          "renderer": "WebKit WebGL",
+          "shadingLanguage": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+          "unmaskedRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+          "unmaskedVendor": "Google Inc. (Apple)",
+          "vendor": "WebKit",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      "rain": {
+        "budget": {
+          "capWeather": true,
+          "effects": 20,
+          "maxWeather": 160,
+          "minEffects": 20,
+          "tier": "high",
+          "total": 180,
+          "weather": 160,
+          "weatherDropped": 0,
+          "weatherRequested": 160
+        },
+        "combinedActive": 160,
+        "combinedLimit": 180,
+        "drawingBuffer": {
+          "height": 1055,
+          "width": 487
+        },
+        "effects": {
+          "active": 0,
+          "budget": {
+            "capWeather": true,
+            "effects": 20,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 160,
+            "weatherDropped": 0,
+            "weatherRequested": 160
+          },
+          "capacity": 180,
+          "combinedActive": 160,
+          "combinedLimit": 180,
+          "dropped": 0,
+          "limit": 20,
+          "requested": 0,
+          "retired": 0,
+          "shared": true,
+          "spawned": 0,
+          "weather": 160
+        },
+        "explicitWeatherMesh": true,
+        "mode": "high",
+        "pixelRatio": 1.25,
+        "preset": {
+          "minEffectParticles": 20,
+          "particles": 180,
+          "weatherParticles": 160
+        },
+        "reducedMotion": false,
+        "render": {
+          "calls": 43,
+          "triangles": 19917
+        },
+        "sharedBudget": true,
+        "tier": "high",
+        "weather": 160,
+        "weatherCapacity": 160,
+        "weatherRequested": 160,
+        "weatherStateCount": 160,
+        "withinPreset": true
+      },
+      "captureCelebrate": {
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 20,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 160,
+            "weatherDropped": 0,
+            "weatherRequested": 160
+          },
+          "combinedActive": 180,
+          "combinedLimit": 180,
+          "drawingBuffer": {
+            "height": 1055,
+            "width": 487
+          },
+          "effects": {
+            "active": 20,
+            "budget": {
+              "capWeather": true,
+              "effects": 20,
+              "maxWeather": 160,
+              "minEffects": 20,
+              "tier": "high",
+              "total": 180,
+              "weather": 160,
+              "weatherDropped": 0,
+              "weatherRequested": 160
+            },
+            "capacity": 180,
+            "combinedActive": 180,
+            "combinedLimit": 180,
+            "dropped": 304,
+            "limit": 20,
+            "requested": 364,
+            "retired": 0,
+            "shared": true,
+            "spawned": 60,
+            "weather": 160
+          },
+          "explicitWeatherMesh": true,
+          "mode": "high",
+          "pixelRatio": 1.25,
+          "preset": {
+            "minEffectParticles": 20,
+            "particles": 180,
+            "weatherParticles": 160
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 44,
+            "triangles": 20157
+          },
+          "sharedBudget": true,
+          "tier": "high",
+          "weather": 160,
+          "weatherCapacity": 160,
+          "weatherRequested": 160,
+          "weatherStateCount": 160,
+          "withinPreset": true
+        },
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 20,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 160,
+            "weatherDropped": 0,
+            "weatherRequested": 160
+          },
+          "combinedActive": 160,
+          "combinedLimit": 180,
+          "drawingBuffer": {
+            "height": 1055,
+            "width": 487
+          },
+          "effects": {
+            "active": 0,
+            "budget": {
+              "capWeather": true,
+              "effects": 20,
+              "maxWeather": 160,
+              "minEffects": 20,
+              "tier": "high",
+              "total": 180,
+              "weather": 160,
+              "weatherDropped": 0,
+              "weatherRequested": 160
+            },
+            "capacity": 180,
+            "combinedActive": 160,
+            "combinedLimit": 180,
+            "dropped": 0,
+            "limit": 20,
+            "requested": 0,
+            "retired": 0,
+            "shared": true,
+            "spawned": 0,
+            "weather": 160
+          },
+          "explicitWeatherMesh": true,
+          "mode": "high",
+          "pixelRatio": 1.25,
+          "preset": {
+            "minEffectParticles": 20,
+            "particles": 180,
+            "weatherParticles": 160
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 43,
+            "triangles": 19917
+          },
+          "sharedBudget": true,
+          "tier": "high",
+          "weather": 160,
+          "weatherCapacity": 160,
+          "weatherRequested": 160,
+          "weatherStateCount": 160,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 364,
+          "spawned": 60,
+          "dropped": 304,
+          "retired": 0,
+          "activeBefore": 0,
+          "activeAfter": 20,
+          "limitBefore": 20,
+          "limitAfter": 20,
+          "weatherBefore": 160,
+          "weatherAfter": 160
+        }
+      },
+      "reducedSetup": {
+        "budget": {
+          "capWeather": true,
+          "effects": 180,
+          "maxWeather": 160,
+          "minEffects": 20,
+          "tier": "high",
+          "total": 180,
+          "weather": 0,
+          "weatherDropped": 0,
+          "weatherRequested": 0
+        },
+        "combinedActive": 20,
+        "combinedLimit": 180,
+        "drawingBuffer": {
+          "height": 1055,
+          "width": 487
+        },
+        "effects": {
+          "active": 20,
+          "budget": {
+            "capWeather": true,
+            "effects": 180,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "capacity": 180,
+          "combinedActive": 20,
+          "combinedLimit": 180,
+          "dropped": 304,
+          "limit": 180,
+          "requested": 364,
+          "retired": 0,
+          "shared": true,
+          "spawned": 60,
+          "weather": 0
+        },
+        "explicitWeatherMesh": true,
+        "mode": "high",
+        "pixelRatio": 1.25,
+        "preset": {
+          "minEffectParticles": 20,
+          "particles": 180,
+          "weatherParticles": 160
+        },
+        "reducedMotion": true,
+        "render": {
+          "calls": 43,
+          "triangles": 16957
+        },
+        "sharedBudget": true,
+        "tier": "high",
+        "weather": 0,
+        "weatherCapacity": 160,
+        "weatherRequested": 0,
+        "weatherStateCount": 0,
+        "withinPreset": true
+      },
+      "reducedCapture": {
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 180,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 44,
+          "combinedLimit": 180,
+          "drawingBuffer": {
+            "height": 1055,
+            "width": 487
+          },
+          "effects": {
+            "active": 44,
+            "budget": {
+              "capWeather": true,
+              "effects": 180,
+              "maxWeather": 160,
+              "minEffects": 20,
+              "tier": "high",
+              "total": 180,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 44,
+            "combinedLimit": 180,
+            "dropped": 304,
+            "limit": 180,
+            "requested": 408,
+            "retired": 0,
+            "shared": true,
+            "spawned": 104,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "high",
+          "pixelRatio": 1.25,
+          "preset": {
+            "minEffectParticles": 20,
+            "particles": 180,
+            "weatherParticles": 160
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 43,
+            "triangles": 17245
+          },
+          "sharedBudget": true,
+          "tier": "high",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 180,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 20,
+          "combinedLimit": 180,
+          "drawingBuffer": {
+            "height": 1055,
+            "width": 487
+          },
+          "effects": {
+            "active": 20,
+            "budget": {
+              "capWeather": true,
+              "effects": 180,
+              "maxWeather": 160,
+              "minEffects": 20,
+              "tier": "high",
+              "total": 180,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 20,
+            "combinedLimit": 180,
+            "dropped": 304,
+            "limit": 180,
+            "requested": 364,
+            "retired": 0,
+            "shared": true,
+            "spawned": 60,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "high",
+          "pixelRatio": 1.25,
+          "preset": {
+            "minEffectParticles": 20,
+            "particles": 180,
+            "weatherParticles": 160
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 43,
+            "triangles": 16957
+          },
+          "sharedBudget": true,
+          "tier": "high",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 44,
+          "spawned": 44,
+          "dropped": 0,
+          "retired": 0,
+          "activeBefore": 20,
+          "activeAfter": 44,
+          "limitBefore": 180,
+          "limitAfter": 180,
+          "weatherBefore": 0,
+          "weatherAfter": 0
+        }
+      },
+      "restoredSetup": {
+        "budget": {
+          "capWeather": true,
+          "effects": 20,
+          "maxWeather": 160,
+          "minEffects": 20,
+          "tier": "high",
+          "total": 180,
+          "weather": 160,
+          "weatherDropped": 0,
+          "weatherRequested": 160
+        },
+        "combinedActive": 180,
+        "combinedLimit": 180,
+        "drawingBuffer": {
+          "height": 1055,
+          "width": 487
+        },
+        "effects": {
+          "active": 20,
+          "budget": {
+            "capWeather": true,
+            "effects": 20,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 160,
+            "weatherDropped": 0,
+            "weatherRequested": 160
+          },
+          "capacity": 180,
+          "combinedActive": 180,
+          "combinedLimit": 180,
+          "dropped": 304,
+          "limit": 20,
+          "requested": 408,
+          "retired": 24,
+          "shared": true,
+          "spawned": 104,
+          "weather": 160
+        },
+        "explicitWeatherMesh": true,
+        "mode": "high",
+        "pixelRatio": 1.25,
+        "preset": {
+          "minEffectParticles": 20,
+          "particles": 180,
+          "weatherParticles": 160
+        },
+        "reducedMotion": false,
+        "render": {
+          "calls": 44,
+          "triangles": 20157
+        },
+        "sharedBudget": true,
+        "tier": "high",
+        "weather": 160,
+        "weatherCapacity": 160,
+        "weatherRequested": 160,
+        "weatherStateCount": 160,
+        "withinPreset": true
+      },
+      "restored": {
+        "before": {
+          "budget": {
+            "capWeather": true,
+            "effects": 180,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 0,
+            "weatherDropped": 0,
+            "weatherRequested": 0
+          },
+          "combinedActive": 44,
+          "combinedLimit": 180,
+          "drawingBuffer": {
+            "height": 1055,
+            "width": 487
+          },
+          "effects": {
+            "active": 44,
+            "budget": {
+              "capWeather": true,
+              "effects": 180,
+              "maxWeather": 160,
+              "minEffects": 20,
+              "tier": "high",
+              "total": 180,
+              "weather": 0,
+              "weatherDropped": 0,
+              "weatherRequested": 0
+            },
+            "capacity": 180,
+            "combinedActive": 44,
+            "combinedLimit": 180,
+            "dropped": 304,
+            "limit": 180,
+            "requested": 408,
+            "retired": 0,
+            "shared": true,
+            "spawned": 104,
+            "weather": 0
+          },
+          "explicitWeatherMesh": true,
+          "mode": "high",
+          "pixelRatio": 1.25,
+          "preset": {
+            "minEffectParticles": 20,
+            "particles": 180,
+            "weatherParticles": 160
+          },
+          "reducedMotion": true,
+          "render": {
+            "calls": 43,
+            "triangles": 17245
+          },
+          "sharedBudget": true,
+          "tier": "high",
+          "weather": 0,
+          "weatherCapacity": 160,
+          "weatherRequested": 0,
+          "weatherStateCount": 0,
+          "withinPreset": true
+        },
+        "after": {
+          "budget": {
+            "capWeather": true,
+            "effects": 20,
+            "maxWeather": 160,
+            "minEffects": 20,
+            "tier": "high",
+            "total": 180,
+            "weather": 160,
+            "weatherDropped": 0,
+            "weatherRequested": 160
+          },
+          "combinedActive": 180,
+          "combinedLimit": 180,
+          "drawingBuffer": {
+            "height": 1055,
+            "width": 487
+          },
+          "effects": {
+            "active": 20,
+            "budget": {
+              "capWeather": true,
+              "effects": 20,
+              "maxWeather": 160,
+              "minEffects": 20,
+              "tier": "high",
+              "total": 180,
+              "weather": 160,
+              "weatherDropped": 0,
+              "weatherRequested": 160
+            },
+            "capacity": 180,
+            "combinedActive": 180,
+            "combinedLimit": 180,
+            "dropped": 304,
+            "limit": 20,
+            "requested": 408,
+            "retired": 24,
+            "shared": true,
+            "spawned": 104,
+            "weather": 160
+          },
+          "explicitWeatherMesh": true,
+          "mode": "high",
+          "pixelRatio": 1.25,
+          "preset": {
+            "minEffectParticles": 20,
+            "particles": 180,
+            "weatherParticles": 160
+          },
+          "reducedMotion": false,
+          "render": {
+            "calls": 44,
+            "triangles": 20157
+          },
+          "sharedBudget": true,
+          "tier": "high",
+          "weather": 160,
+          "weatherCapacity": 160,
+          "weatherRequested": 160,
+          "weatherStateCount": 160,
+          "withinPreset": true
+        },
+        "delta": {
+          "requested": 0,
+          "spawned": 0,
+          "dropped": 0,
+          "retired": 24,
+          "activeBefore": 44,
+          "activeAfter": 20,
+          "limitBefore": 180,
+          "limitAfter": 20,
+          "weatherBefore": 0,
+          "weatherAfter": 160
+        }
+      },
+      "consoleErrors": ""
+    }
+  ],
+  "validation": {
+    "passed": true,
+    "errors": []
+  }
+}

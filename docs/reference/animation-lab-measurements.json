@@ -1,0 +1,102 @@
+{
+ "mode": "measure",
+ "layout": "sparse",
+ "per": 8,
+ "speed": 0.1,
+ "webgl2": true,
+ "maxVertexTextures": 32,
+ "maxVertexAttribs": 16,
+ "maxCadets": 40,
+ "glError": 0,
+ "articulated": {
+  "calls": 17,
+  "triangles": 19938,
+  "variants": [
+   {
+    "id": "treehouse",
+    "species": "squirrel",
+    "parts": 10,
+    "bodyTris": 430,
+    "accentTris": 78,
+    "count": 8,
+    "legacyCount": 8
+   },
+   {
+    "id": "cottage",
+    "species": "hedgehog",
+    "parts": 9,
+    "bodyTris": 393,
+    "accentTris": 80,
+    "count": 8,
+    "legacyCount": 8
+   },
+   {
+    "id": "fox-den",
+    "species": "fox",
+    "parts": 10,
+    "bodyTris": 401,
+    "accentTris": 70,
+    "count": 8,
+    "legacyCount": 8
+   },
+   {
+    "id": "rabbit-burrow",
+    "species": "rabbit",
+    "parts": 12,
+    "bodyTris": 468,
+    "accentTris": 80,
+    "count": 8,
+    "legacyCount": 8
+   },
+   {
+    "id": "owl-nest",
+    "species": "owl",
+    "parts": 8,
+    "bodyTris": 368,
+    "accentTris": 94,
+    "count": 8,
+    "legacyCount": 8
+   }
+  ],
+  "cadets": 40
+ },
+ "legacy": {
+  "calls": 17,
+  "triangles": 16226,
+  "cadets": 40,
+  "variants": [
+   {
+    "id": "treehouse",
+    "bodyTris": 334,
+    "accentTris": 78,
+    "count": 8
+   },
+   {
+    "id": "cottage",
+    "bodyTris": 297,
+    "accentTris": 80,
+    "count": 8
+   },
+   {
+    "id": "fox-den",
+    "bodyTris": 305,
+    "accentTris": 70,
+    "count": 8
+   },
+   {
+    "id": "rabbit-burrow",
+    "bodyTris": 372,
+    "accentTris": 80,
+    "count": 8
+   },
+   {
+    "id": "owl-nest",
+    "bodyTris": 288,
+    "accentTris": 94,
+    "count": 8
+   }
+  ]
+ },
+ "errors": [],
+ "note": "renderer.info regenerated after footOffsetY lift + swept envelope. 40 cadets, sparse layout. Draw calls include lab scene; cadet draws 2 per active variant for BOTH batches. Triangles are submitted geometry, NOT visibility proof (see verify/road JSONs). 2026-12-20."
+}

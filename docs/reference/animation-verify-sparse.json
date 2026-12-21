@@ -1,0 +1,955 @@
+{
+ "mode": "verify",
+ "layout": "sparse",
+ "per": 2,
+ "speed": 0.1,
+ "rows": [
+  {
+   "species": "squirrel",
+   "checkpoints": [
+    {
+     "t": 0.2,
+     "glError": 0,
+     "pixels": 28964,
+     "bbox": [
+      143,
+      70,
+      318,
+      359
+     ],
+     "centroid": [
+      239.2,
+      227.3
+     ],
+     "poseScale": 1,
+     "poseX": -4.36,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "glError": 0,
+     "pixels": 27875,
+     "bbox": [
+      138,
+      73,
+      317,
+      359
+     ],
+     "centroid": [
+      231.1,
+      215.3
+     ],
+     "poseScale": 1,
+     "poseX": -4.178,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "glError": 0,
+     "pixels": 27805,
+     "bbox": [
+      135,
+      67,
+      312,
+      357
+     ],
+     "centroid": [
+      234.1,
+      210.4
+     ],
+     "poseScale": 1,
+     "poseX": -3.996,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "glError": 0,
+     "pixels": 29018,
+     "bbox": [
+      144,
+      68,
+      320,
+      359
+     ],
+     "centroid": [
+      240,
+      228
+     ],
+     "poseScale": 1,
+     "poseX": -3.815,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "glError": 0,
+     "pixels": 27825,
+     "bbox": [
+      138,
+      73,
+      317,
+      359
+     ],
+     "centroid": [
+      231.3,
+      215.4
+     ],
+     "poseScale": 1,
+     "poseX": -3.633,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "glError": 0,
+     "pixels": 27710,
+     "bbox": [
+      135,
+      66,
+      313,
+      355
+     ],
+     "centroid": [
+      233.9,
+      209.6
+     ],
+     "poseScale": 1,
+     "poseX": -3.451,
+     "poseSlot": 0,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    30955,
+    17775,
+    32701,
+    31579,
+    18437
+   ],
+   "legacyCheckpoints": [
+    {
+     "t": 0.2,
+     "pixels": 26696,
+     "bbox": [
+      135,
+      68,
+      304,
+      359
+     ]
+    },
+    {
+     "t": 0.4,
+     "pixels": 25255,
+     "bbox": [
+      142,
+      71,
+      308,
+      359
+     ]
+    },
+    {
+     "t": 0.6,
+     "pixels": 25446,
+     "bbox": [
+      140,
+      60,
+      306,
+      355
+     ]
+    },
+    {
+     "t": 0.8,
+     "pixels": 26781,
+     "bbox": [
+      135,
+      70,
+      304,
+      359
+     ]
+    },
+    {
+     "t": 1,
+     "pixels": 25353,
+     "bbox": [
+      141,
+      66,
+      307,
+      359
+     ]
+    },
+    {
+     "t": 1.2,
+     "pixels": 25362,
+     "bbox": [
+      141,
+      66,
+      307,
+      359
+     ]
+    }
+   ]
+  },
+  {
+   "species": "hedgehog",
+   "checkpoints": [
+    {
+     "t": 0.2,
+     "glError": 0,
+     "pixels": 24212,
+     "bbox": [
+      165,
+      73,
+      339,
+      331
+     ],
+     "centroid": [
+      246.1,
+      210.4
+     ],
+     "poseScale": 1,
+     "poseX": -4.53,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "glError": 0,
+     "pixels": 24274,
+     "bbox": [
+      166,
+      72,
+      338,
+      333
+     ],
+     "centroid": [
+      246.1,
+      211.3
+     ],
+     "poseScale": 1,
+     "poseX": -4.341,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "glError": 0,
+     "pixels": 24323,
+     "bbox": [
+      166,
+      67,
+      336,
+      336
+     ],
+     "centroid": [
+      245.7,
+      212.4
+     ],
+     "poseScale": 1,
+     "poseX": -4.152,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "glError": 0,
+     "pixels": 24265,
+     "bbox": [
+      165,
+      66,
+      335,
+      335
+     ],
+     "centroid": [
+      245.5,
+      211.4
+     ],
+     "poseScale": 1,
+     "poseX": -3.963,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "glError": 0,
+     "pixels": 24334,
+     "bbox": [
+      165,
+      71,
+      337,
+      333
+     ],
+     "centroid": [
+      246,
+      210.1
+     ],
+     "poseScale": 1,
+     "poseX": -3.775,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "glError": 0,
+     "pixels": 24469,
+     "bbox": [
+      165,
+      71,
+      339,
+      336
+     ],
+     "centroid": [
+      246.2,
+      213.2
+     ],
+     "poseScale": 1,
+     "poseX": -3.586,
+     "poseSlot": 0,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    8764,
+    11470,
+    4693,
+    10809,
+    5460
+   ],
+   "legacyCheckpoints": [
+    {
+     "t": 0.2,
+     "pixels": 25964,
+     "bbox": [
+      170,
+      81,
+      373,
+      344
+     ]
+    },
+    {
+     "t": 0.4,
+     "pixels": 25961,
+     "bbox": [
+      168,
+      70,
+      372,
+      333
+     ]
+    },
+    {
+     "t": 0.6,
+     "pixels": 27372,
+     "bbox": [
+      163,
+      80,
+      371,
+      351
+     ]
+    },
+    {
+     "t": 0.8,
+     "pixels": 25972,
+     "bbox": [
+      169,
+      76,
+      371,
+      339
+     ]
+    },
+    {
+     "t": 1,
+     "pixels": 25880,
+     "bbox": [
+      170,
+      76,
+      370,
+      339
+     ]
+    },
+    {
+     "t": 1.2,
+     "pixels": 27344,
+     "bbox": [
+      163,
+      80,
+      370,
+      351
+     ]
+    }
+   ]
+  },
+  {
+   "species": "fox",
+   "checkpoints": [
+    {
+     "t": 0.2,
+     "glError": 0,
+     "pixels": 27669,
+     "bbox": [
+      112,
+      73,
+      344,
+      359
+     ],
+     "centroid": [
+      240.9,
+      220.9
+     ],
+     "poseScale": 1,
+     "poseX": -4.327,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "glError": 0,
+     "pixels": 27904,
+     "bbox": [
+      115,
+      65,
+      343,
+      359
+     ],
+     "centroid": [
+      241.4,
+      222.2
+     ],
+     "poseScale": 1,
+     "poseX": -4.147,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "glError": 0,
+     "pixels": 27613,
+     "bbox": [
+      119,
+      62,
+      348,
+      359
+     ],
+     "centroid": [
+      245.2,
+      217.7
+     ],
+     "poseScale": 1,
+     "poseX": -3.967,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "glError": 0,
+     "pixels": 27430,
+     "bbox": [
+      114,
+      70,
+      348,
+      359
+     ],
+     "centroid": [
+      242.6,
+      226.2
+     ],
+     "poseScale": 1,
+     "poseX": -3.786,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "glError": 0,
+     "pixels": 28144,
+     "bbox": [
+      112,
+      65,
+      342,
+      359
+     ],
+     "centroid": [
+      240.9,
+      219.1
+     ],
+     "poseScale": 1,
+     "poseX": -3.606,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "glError": 0,
+     "pixels": 27727,
+     "bbox": [
+      117,
+      61,
+      345,
+      359
+     ],
+     "centroid": [
+      242.8,
+      221.2
+     ],
+     "poseScale": 1,
+     "poseX": -3.426,
+     "poseSlot": 0,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    18702,
+    21292,
+    20208,
+    14068,
+    14184
+   ],
+   "legacyCheckpoints": [
+    {
+     "t": 0.2,
+     "pixels": 28920,
+     "bbox": [
+      118,
+      50,
+      479,
+      354
+     ]
+    },
+    {
+     "t": 0.4,
+     "pixels": 30446,
+     "bbox": [
+      110,
+      60,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 0.6,
+     "pixels": 28770,
+     "bbox": [
+      119,
+      57,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 0.8,
+     "pixels": 28776,
+     "bbox": [
+      119,
+      56,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 1,
+     "pixels": 30435,
+     "bbox": [
+      110,
+      60,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 1.2,
+     "pixels": 28976,
+     "bbox": [
+      118,
+      51,
+      479,
+      354
+     ]
+    }
+   ]
+  },
+  {
+   "species": "rabbit",
+   "checkpoints": [
+    {
+     "t": 0.2,
+     "glError": 0,
+     "pixels": 26039,
+     "bbox": [
+      169,
+      76,
+      315,
+      359
+     ],
+     "centroid": [
+      243.2,
+      226.8
+     ],
+     "poseScale": 1,
+     "poseX": -4.355,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "glError": 0,
+     "pixels": 25660,
+     "bbox": [
+      165,
+      59,
+      322,
+      359
+     ],
+     "centroid": [
+      247.3,
+      210.2
+     ],
+     "poseScale": 1,
+     "poseX": -4.174,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "glError": 0,
+     "pixels": 26140,
+     "bbox": [
+      165,
+      80,
+      321,
+      359
+     ],
+     "centroid": [
+      246.4,
+      220.6
+     ],
+     "poseScale": 1,
+     "poseX": -3.992,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "glError": 0,
+     "pixels": 25585,
+     "bbox": [
+      160,
+      69,
+      312,
+      359
+     ],
+     "centroid": [
+      240.4,
+      211.6
+     ],
+     "poseScale": 1,
+     "poseX": -3.811,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "glError": 0,
+     "pixels": 25553,
+     "bbox": [
+      169,
+      64,
+      317,
+      359
+     ],
+     "centroid": [
+      242.9,
+      211.6
+     ],
+     "poseScale": 1,
+     "poseX": -3.629,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "glError": 0,
+     "pixels": 25431,
+     "bbox": [
+      163,
+      56,
+      323,
+      359
+     ],
+     "centroid": [
+      247.6,
+      209.1
+     ],
+     "poseScale": 1,
+     "poseX": -3.448,
+     "poseSlot": 0,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    29406,
+    25709,
+    24873,
+    12770,
+    17626
+   ],
+   "legacyCheckpoints": [
+    {
+     "t": 0.2,
+     "pixels": 29214,
+     "bbox": [
+      167,
+      60,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 0.4,
+     "pixels": 28140,
+     "bbox": [
+      171,
+      56,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 0.6,
+     "pixels": 28023,
+     "bbox": [
+      171,
+      56,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 0.8,
+     "pixels": 29139,
+     "bbox": [
+      167,
+      60,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 1,
+     "pixels": 28448,
+     "bbox": [
+      171,
+      50,
+      479,
+      359
+     ]
+    },
+    {
+     "t": 1.2,
+     "pixels": 27802,
+     "bbox": [
+      172,
+      61,
+      479,
+      359
+     ]
+    }
+   ]
+  },
+  {
+   "species": "owl",
+   "checkpoints": [
+    {
+     "t": 0.2,
+     "glError": 0,
+     "pixels": 24533,
+     "bbox": [
+      167,
+      71,
+      330,
+      290
+     ],
+     "centroid": [
+      246.3,
+      187
+     ],
+     "poseScale": 1,
+     "poseX": -4.465,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "glError": 0,
+     "pixels": 24493,
+     "bbox": [
+      166,
+      65,
+      330,
+      290
+     ],
+     "centroid": [
+      246.5,
+      187.1
+     ],
+     "poseScale": 1,
+     "poseX": -4.279,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "glError": 0,
+     "pixels": 24567,
+     "bbox": [
+      167,
+      70,
+      330,
+      290
+     ],
+     "centroid": [
+      246.3,
+      186.8
+     ],
+     "poseScale": 1,
+     "poseX": -4.093,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "glError": 0,
+     "pixels": 24555,
+     "bbox": [
+      166,
+      64,
+      330,
+      290
+     ],
+     "centroid": [
+      246.5,
+      186.6
+     ],
+     "poseScale": 1,
+     "poseX": -3.907,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "glError": 0,
+     "pixels": 24578,
+     "bbox": [
+      167,
+      69,
+      329,
+      290
+     ],
+     "centroid": [
+      246.4,
+      186.3
+     ],
+     "poseScale": 1,
+     "poseX": -3.721,
+     "poseSlot": 0,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "glError": 0,
+     "pixels": 24636,
+     "bbox": [
+      167,
+      63,
+      330,
+      289
+     ],
+     "centroid": [
+      246.5,
+      185.7
+     ],
+     "poseScale": 1,
+     "poseX": -3.535,
+     "poseSlot": 0,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    5331,
+    5324,
+    4860,
+    4883,
+    4075
+   ],
+   "legacyCheckpoints": [
+    {
+     "t": 0.2,
+     "pixels": 28541,
+     "bbox": [
+      170,
+      68,
+      479,
+      346
+     ]
+    },
+    {
+     "t": 0.4,
+     "pixels": 28483,
+     "bbox": [
+      169,
+      68,
+      479,
+      343
+     ]
+    },
+    {
+     "t": 0.6,
+     "pixels": 29570,
+     "bbox": [
+      163,
+      72,
+      479,
+      342
+     ]
+    },
+    {
+     "t": 0.8,
+     "pixels": 28646,
+     "bbox": [
+      169,
+      62,
+      479,
+      346
+     ]
+    },
+    {
+     "t": 1,
+     "pixels": 28509,
+     "bbox": [
+      170,
+      73,
+      479,
+      341
+     ]
+    },
+    {
+     "t": 1.2,
+     "pixels": 29513,
+     "bbox": [
+      164,
+      71,
+      479,
+      344
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "note": "Exact visible-pixel evidence regenerated after the footOffsetY root-lift fix + swept envelope. Magenta void, camera follows each pose. artPx = articulated non-background pixels; legPx = legacy on same poses; motionDiff = consecutive-checkpoint pixel changes; poseScale = clearance scale. 2026-12-20."
+}

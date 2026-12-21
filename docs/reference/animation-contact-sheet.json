@@ -1,0 +1,465 @@
+{
+ "mode": "sheet",
+ "layout": "sparse",
+ "per": 2,
+ "speed": 0.1,
+ "rows": [
+  {
+   "species": "squirrel",
+   "cells": [
+    {
+     "t": 0.2,
+     "cadetPixels": 9067,
+     "bbox": [
+      86,
+      39,
+      183,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -4.36,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "cadetPixels": 8714,
+     "bbox": [
+      83,
+      40,
+      182,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -4.178,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "cadetPixels": 8687,
+     "bbox": [
+      82,
+      37,
+      180,
+      198
+     ],
+     "poseScale": 1,
+     "poseX": -3.996,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "cadetPixels": 9061,
+     "bbox": [
+      86,
+      38,
+      184,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.815,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "cadetPixels": 8687,
+     "bbox": [
+      83,
+      40,
+      182,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.633,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "cadetPixels": 8658,
+     "bbox": [
+      82,
+      36,
+      180,
+      197
+     ],
+     "poseScale": 1,
+     "poseX": -3.451,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    11417,
+    6545,
+    10390,
+    9883,
+    5834
+   ]
+  },
+  {
+   "species": "hedgehog",
+   "cells": [
+    {
+     "t": 0.2,
+     "cadetPixels": 7573,
+     "bbox": [
+      98,
+      41,
+      195,
+      184
+     ],
+     "poseScale": 1,
+     "poseX": -4.53,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "cadetPixels": 7610,
+     "bbox": [
+      99,
+      40,
+      194,
+      185
+     ],
+     "poseScale": 1,
+     "poseX": -4.341,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "cadetPixels": 7630,
+     "bbox": [
+      99,
+      37,
+      193,
+      186
+     ],
+     "poseScale": 1,
+     "poseX": -4.152,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "cadetPixels": 7598,
+     "bbox": [
+      99,
+      36,
+      193,
+      186
+     ],
+     "poseScale": 1,
+     "poseX": -3.963,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "cadetPixels": 7623,
+     "bbox": [
+      98,
+      39,
+      194,
+      184
+     ],
+     "poseScale": 1,
+     "poseX": -3.775,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "cadetPixels": 7673,
+     "bbox": [
+      99,
+      40,
+      195,
+      186
+     ],
+     "poseScale": 1,
+     "poseX": -3.586,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    5258,
+    5785,
+    2770,
+    4028,
+    2397
+   ]
+  },
+  {
+   "species": "fox",
+   "cells": [
+    {
+     "t": 0.2,
+     "cadetPixels": 8659,
+     "bbox": [
+      69,
+      40,
+      198,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -4.327,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "cadetPixels": 8739,
+     "bbox": [
+      70,
+      36,
+      197,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -4.147,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "cadetPixels": 8635,
+     "bbox": [
+      73,
+      34,
+      200,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.967,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "cadetPixels": 8582,
+     "bbox": [
+      70,
+      39,
+      200,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.786,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "cadetPixels": 8817,
+     "bbox": [
+      69,
+      36,
+      197,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.606,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "cadetPixels": 8666,
+     "bbox": [
+      72,
+      34,
+      198,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.426,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    7801,
+    7909,
+    6985,
+    4992,
+    5003
+   ]
+  },
+  {
+   "species": "rabbit",
+   "cells": [
+    {
+     "t": 0.2,
+     "cadetPixels": 8102,
+     "bbox": [
+      100,
+      42,
+      181,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -4.355,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "cadetPixels": 7975,
+     "bbox": [
+      98,
+      33,
+      185,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -4.174,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "cadetPixels": 8115,
+     "bbox": [
+      98,
+      44,
+      185,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.992,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "cadetPixels": 7981,
+     "bbox": [
+      95,
+      38,
+      179,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.811,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "cadetPixels": 7982,
+     "bbox": [
+      101,
+      35,
+      182,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.629,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "cadetPixels": 7943,
+     "bbox": [
+      97,
+      31,
+      186,
+      199
+     ],
+     "poseScale": 1,
+     "poseX": -3.448,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    11292,
+    9375,
+    8435,
+    4758,
+    6167
+   ]
+  },
+  {
+   "species": "owl",
+   "cells": [
+    {
+     "t": 0.2,
+     "cadetPixels": 7616,
+     "bbox": [
+      99,
+      39,
+      190,
+      161
+     ],
+     "poseScale": 1,
+     "poseX": -4.465,
+     "variantCount": 2
+    },
+    {
+     "t": 0.4,
+     "cadetPixels": 7613,
+     "bbox": [
+      99,
+      36,
+      189,
+      161
+     ],
+     "poseScale": 1,
+     "poseX": -4.279,
+     "variantCount": 2
+    },
+    {
+     "t": 0.6,
+     "cadetPixels": 7642,
+     "bbox": [
+      100,
+      39,
+      190,
+      161
+     ],
+     "poseScale": 1,
+     "poseX": -4.093,
+     "variantCount": 2
+    },
+    {
+     "t": 0.8,
+     "cadetPixels": 7638,
+     "bbox": [
+      99,
+      36,
+      189,
+      161
+     ],
+     "poseScale": 1,
+     "poseX": -3.907,
+     "variantCount": 2
+    },
+    {
+     "t": 1,
+     "cadetPixels": 7654,
+     "bbox": [
+      100,
+      38,
+      189,
+      161
+     ],
+     "poseScale": 1,
+     "poseX": -3.721,
+     "variantCount": 2
+    },
+    {
+     "t": 1.2,
+     "cadetPixels": 7669,
+     "bbox": [
+      99,
+      35,
+      190,
+      160
+     ],
+     "poseScale": 1,
+     "poseX": -3.535,
+     "variantCount": 2
+    }
+   ],
+   "motionDiffs": [
+    0,
+    4074,
+    3685,
+    2617,
+    2141,
+    1915
+   ]
+  }
+ ],
+ "errors": [],
+ "note": "Contact sheet pixel evidence (3/4 view), regenerated after the footOffsetY root-lift fix + swept envelope. Per cell: render with cadets minus without = exact cadet pixels; motionDiff = pixels changed vs previous checkpoint. Headless Chrome + SwiftShader, 2026-12-20."
+}

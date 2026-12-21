@@ -1,0 +1,182 @@
+{
+  "methodology": "120 levels x 2 aspects (landscape 13x10.5, portrait 10.5x14.5) x every link x 5 variants x 11 progress steps; short links L<2.6, long links L>=3.2; scale from CadetBatch.computePoses (clearance cap); bands read back from the clearance registry after constructing the real ArticulatedCadetBatch.",
+  "reproduce": "node tools/cadet-clearance-sweep.mjs",
+  "dataset": {
+    "dataHash": "2429199bd9a3b4991e69c76e7c3953825e95afed95896ac9cd8e9df6de3f3ba2",
+    "levelCount": 120,
+    "linkCount": 1042,
+    "towerCount": 861
+  },
+  "config": {
+    "aspects": [
+      [
+        "landscape",
+        13,
+        10.5
+      ],
+      [
+        "portrait",
+        10.5,
+        14.5
+      ]
+    ],
+    "progressSteps": 11,
+    "shortLinkMax": 2.6,
+    "longLinkMin": 3.2,
+    "owner": "player",
+    "count": 1,
+    "reducedMotion": true,
+    "maxCadets": 160
+  },
+  "results": [
+    {
+      "config": "swept",
+      "options": {},
+      "bandsHash": "a17bb392db12a292d9af452ffaf3dcfaac56b911319d38648ce0e4fa4fc966dc",
+      "registeredBandsMatchEnvelopeData": true,
+      "samples": {
+        "poses": 114620,
+        "perAspect": {
+          "landscape": {
+            "poses": 57310,
+            "hidden": 0
+          },
+          "portrait": {
+            "poses": 57310,
+            "hidden": 0
+          }
+        },
+        "shortLinks": 3,
+        "longLinks": 1780
+      },
+      "metrics": {
+        "hiddenPct": 0,
+        "ge05Pct": 98,
+        "fullPct": 85,
+        "shortHiddenPct": 0,
+        "shortGe05Pct": 46.7,
+        "longHiddenPct": 0,
+        "longGe05Pct": 100,
+        "maxHiddenLinkLength": 0
+      },
+      "perVariant": [
+        {
+          "id": "treehouse",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 82.5,
+          "ge05Pct": 97.6
+        },
+        {
+          "id": "cottage",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 94.2,
+          "ge05Pct": 100
+        },
+        {
+          "id": "fox-den",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 81.6,
+          "ge05Pct": 96.2
+        },
+        {
+          "id": "rabbit-burrow",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 80.9,
+          "ge05Pct": 98.2
+        },
+        {
+          "id": "owl-nest",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 85.7,
+          "ge05Pct": 98.1
+        }
+      ],
+      "fullyHiddenLinks": [],
+      "violations": {
+        "count": 0,
+        "samples": []
+      }
+    },
+    {
+      "config": "scale-1.5",
+      "options": {
+        "envelope": "scale",
+        "motionEnvelopeScale": 1.5
+      },
+      "bandsHash": "8cc9830f84593053a7518490fe31c151c81c7ba451e2290a3262b8b47016a720",
+      "registeredBandsMatchEnvelopeData": false,
+      "samples": {
+        "poses": 114620,
+        "perAspect": {
+          "landscape": {
+            "poses": 57310,
+            "hidden": 1
+          },
+          "portrait": {
+            "poses": 57310,
+            "hidden": 0
+          }
+        },
+        "shortLinks": 3,
+        "longLinks": 1780
+      },
+      "metrics": {
+        "hiddenPct": 0,
+        "ge05Pct": 96.8,
+        "fullPct": 83.5,
+        "shortHiddenPct": 0.6,
+        "shortGe05Pct": 33.3,
+        "longHiddenPct": 0,
+        "longGe05Pct": 100,
+        "maxHiddenLinkLength": 2.52
+      },
+      "perVariant": [
+        {
+          "id": "treehouse",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 83,
+          "ge05Pct": 95.7
+        },
+        {
+          "id": "cottage",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 90.1,
+          "ge05Pct": 99.5
+        },
+        {
+          "id": "fox-den",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 74.8,
+          "ge05Pct": 94.4
+        },
+        {
+          "id": "rabbit-burrow",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 82,
+          "ge05Pct": 96.2
+        },
+        {
+          "id": "owl-nest",
+          "samples": 22924,
+          "hiddenPct": 0,
+          "fullPct": 87.5,
+          "ge05Pct": 98.2
+        }
+      ],
+      "fullyHiddenLinks": [],
+      "violations": {
+        "count": 0,
+        "samples": []
+      }
+    }
+  ]
+}

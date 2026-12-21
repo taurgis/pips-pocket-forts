@@ -1,0 +1,845 @@
+{
+  "generatedAt": "2026-12-20T19:49:32.101Z",
+  "meter": "ffmpeg ebur128=peak=true (EBU R128 / ITU-R BS.1770). ffmpeg labels the true-peak line 'dBFS'; with peak=true the value is the BS.1770 true peak (dBTP).",
+  "proofRenderFormat": "OfflineAudioContext renders: mono, 22050 Hz, 16-bit PCM WAV, 0.5 s tail. Live capture: opus WebM 48 kHz stereo via MediaRecorder. Content < 3 kHz, so 22.05 kHz true-peak readings are representative.",
+  "speechTarget": {
+    "integrated_lufs": -16.0,
+    "tolerance_lu": 1.0,
+    "true_peak_max_dbtp": -1.0,
+    "source": "docs/research/audio.md \u00a77/\u00a78 [Rec]; enforced in tools/generate_audio.py (two-pass loudnorm I=-16 TP=-1.5 LRA=11)"
+  },
+  "mixTuning": {
+    "date": "2026-12-20",
+    "rationale": "Music bed measured \u221238.6\u2026\u221242.1 LUFS before tuning \u2014 far below the documented \u221224\u2026\u221220 LUFS [Rec] band and likely inaudible on phone speakers. Retuned ONLY the music bus levels and the SFX bus gain (master 0.7 and voice 1.0 unchanged, so the normalized \u221216 LUFS guides are untouched; 80 s variation and mood quantization untouched). Duck/pause changed from absolute gains (0.045/0.06, tuned at menu level) to ratios of the active mood level so the documented \u221217.0/\u221214.5 dB depths hold identically for every mood. Celebrate was additionally trimmed 2.1\u21921.9 so SFX peaks stay above every mood's peaks.",
+    "targetBandLufs": [
+      -26,
+      -22
+    ],
+    "targetRationale": "\u221226\u2026\u221222 LUFS per mood: deliberately adjacent-below the earlier \u221224\u2026\u221220 LUFS [Rec] band. Quiet instrumental background music has minimal cognitive interference [S25][S26], so the bed stays under task audio; the band keeps it audible on phone speakers and in noisy kid environments while SFX transients and voice remain clearly on top (measured hierarchy in checks/hierarchyAfter).",
+    "constantsBefore": {
+      "musicLevels": {
+        "menu": 0.32,
+        "battle": 0.24,
+        "celebrate": 0.36
+      },
+      "duckedAbsolute": 0.045,
+      "pausedAbsolute": 0.06,
+      "sfxBusGain": 0.9,
+      "masterGain": 0.7,
+      "voiceGain": 1
+    },
+    "constantsAfter": {
+      "duckRatio": 0.140625,
+      "masterGain": 0.7,
+      "menu": {
+        "filterHz": 1800,
+        "masterGain": 0.7,
+        "musicGain": 1.9
+      },
+      "menuDucked": {
+        "filterHz": 650,
+        "masterGain": 0.7,
+        "musicGain": 0.26718749999999997
+      },
+      "menuMuted": {
+        "filterHz": 1800,
+        "masterGain": 0,
+        "musicGain": 1.9
+      },
+      "menuPaused": {
+        "filterHz": 800,
+        "masterGain": 0.7,
+        "musicGain": 0.35624999999999996
+      },
+      "musicLevels": {
+        "battle": 1.75,
+        "celebrate": 1.9,
+        "menu": 1.9
+      },
+      "pauseRatio": 0.1875,
+      "sfxBusGain": 3.2,
+      "voiceGain": 1
+    },
+    "boostDbApplied": {
+      "menu": 15.47,
+      "battle": 17.26,
+      "celebrate": 14.45,
+      "sfxBus": 11.02
+    },
+    "measuredBeforeLufs": {
+      "menu": -39.6,
+      "battle": -42.1,
+      "celebrate": -38.6
+    },
+    "measuredAfterLufs": {
+      "menu": -24.1,
+      "battle": -24.9,
+      "celebrate": -24.1
+    },
+    "measuredBeforeTpDbtp": {
+      "menu": -24.0,
+      "battle": -27.0,
+      "celebrate": -22.2
+    },
+    "measuredAfterTpDbtp": {
+      "menu": -8.5,
+      "battle": -9.8,
+      "celebrate": -7.7
+    },
+    "hierarchyAfter": {
+      "voiceI": -18.3,
+      "sfxI": -21.8,
+      "musicI": {
+        "menu": -24.1,
+        "battle": -24.9,
+        "celebrate": -24.1
+      },
+      "voiceTp": -6.3,
+      "sfxTp": -7.3,
+      "musicTp": {
+        "menu": -8.5,
+        "battle": -9.8,
+        "celebrate": -7.7
+      }
+    }
+  },
+  "checks": {
+    "musicBedInBandMinus26ToMinus22": true,
+    "sfxAboveMusicIntegrated": true,
+    "sfxPeaksAboveMusicPeaks": true,
+    "voiceAboveSfxIntegrated": true,
+    "voicePeaksAboveSfxPeaks": true,
+    "allTruePeaksLeMinus1Dbtp": true,
+    "worstCaseTruePeakDbtp": -1.4,
+    "worstCaseMixTruePeakDbtp": -2.3,
+    "muteExactlyZero": true,
+    "duckDbMeasured": -16.39,
+    "duckDbNominal": -17.04,
+    "pauseDbMeasured": -14.11,
+    "pauseDbNominal": -14.54,
+    "guidesStillInSpeechTarget": true,
+    "moodQuantizationPreservedLive": true
+  },
+  "guides": {
+    "nl": {
+      "before_normalization": {
+        "integrated_lufs": -15.9,
+        "lra_lu": 1.7,
+        "true_peak_dbtp": -3.6,
+        "duration_s": 15.514
+      },
+      "after_normalization": {
+        "duration_s": 15.502,
+        "codec": "mp3",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -16.3,
+        "lra_lu": 1.8,
+        "true_peak_dbtp": -4.1
+      },
+      "in_target_after": true
+    },
+    "fr": {
+      "before_normalization": {
+        "integrated_lufs": -18.5,
+        "lra_lu": 4.0,
+        "true_peak_dbtp": -0.4,
+        "duration_s": 14.671
+      },
+      "after_normalization": {
+        "duration_s": 14.671,
+        "codec": "mp3",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -16.4,
+        "lra_lu": 3.2,
+        "true_peak_dbtp": -1.9
+      },
+      "in_target_after": true
+    },
+    "de": {
+      "before_normalization": {
+        "integrated_lufs": -18.8,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -1.3,
+        "duration_s": 17.113
+      },
+      "after_normalization": {
+        "duration_s": 17.473,
+        "codec": "mp3",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -16.6,
+        "lra_lu": 1.5,
+        "true_peak_dbtp": -1.6
+      },
+      "in_target_after": true
+    },
+    "en": {
+      "before_normalization": {
+        "integrated_lufs": -17.0,
+        "lra_lu": 1.1,
+        "true_peak_dbtp": -2.3,
+        "duration_s": 13.38
+      },
+      "after_normalization": {
+        "duration_s": 13.38,
+        "codec": "mp3",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -16.4,
+        "lra_lu": 1.1,
+        "true_peak_dbtp": -1.4
+      },
+      "in_target_after": true
+    }
+  },
+  "moodRenders_fullPhrase_20s": {
+    "before": {
+      "menu": {
+        "duration_s": 20.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -39.6,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -24.0
+      },
+      "battle": {
+        "duration_s": 20.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -42.1,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -27.0
+      },
+      "celebrate": {
+        "duration_s": 20.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -38.6,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -22.2
+      }
+    },
+    "after": {
+      "menu": {
+        "duration_s": 20.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -24.1,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -8.5
+      },
+      "battle": {
+        "duration_s": 20.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -24.9,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -9.8
+      },
+      "celebrate": {
+        "duration_s": 20.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -24.1,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -7.7
+      }
+    }
+  },
+  "soloBuses_6s": {
+    "before": {
+      "music": {
+        "duration_s": 6.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -42.2,
+        "lra_lu": 1.2,
+        "true_peak_dbtp": -28.0
+      },
+      "sfx": {
+        "duration_s": 6.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -32.9,
+        "lra_lu": 6.5,
+        "true_peak_dbtp": -18.3
+      },
+      "voice": {
+        "duration_s": 6.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -18.3,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -6.3
+      }
+    },
+    "after": {
+      "music": {
+        "duration_s": 6.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -25.0,
+        "lra_lu": 1.2,
+        "true_peak_dbtp": -10.7
+      },
+      "sfx": {
+        "duration_s": 6.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -21.8,
+        "lra_lu": 6.5,
+        "true_peak_dbtp": -7.3
+      },
+      "voice": {
+        "duration_s": 6.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -18.3,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -6.3
+      }
+    }
+  },
+  "other": {
+    "before": {
+      "variation-45s": {
+        "duration_s": 45.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -39.7,
+        "lra_lu": 1.4,
+        "true_peak_dbtp": -24.0
+      },
+      "voice-with-ducked-music": {
+        "duration_s": 8.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -18.0,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -6.0
+      },
+      "live-record.webm": {
+        "duration_s": null,
+        "codec": "opus",
+        "sample_rate": 48000,
+        "channels": 2,
+        "integrated_lufs": -37.6,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -7.7
+      }
+    },
+    "after": {
+      "variation-45s": {
+        "duration_s": 45.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -24.2,
+        "lra_lu": 1.4,
+        "true_peak_dbtp": -8.5
+      },
+      "voice-with-ducked-music": {
+        "duration_s": 8.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -17.7,
+        "lra_lu": 0.9,
+        "true_peak_dbtp": -2.5
+      },
+      "mix-full": {
+        "duration_s": 8.5,
+        "codec": "pcm_s16le",
+        "sample_rate": 22050,
+        "channels": 1,
+        "integrated_lufs": -17.1,
+        "lra_lu": 0.6,
+        "true_peak_dbtp": -2.3
+      },
+      "live-record.webm": {
+        "duration_s": null,
+        "codec": "opus",
+        "sample_rate": 48000,
+        "channels": 2,
+        "integrated_lufs": -21.6,
+        "lra_lu": 1.3,
+        "true_peak_dbtp": -7.2
+      }
+    }
+  },
+  "gainProof": {
+    "duckDbMeasured": -16.39,
+    "duckDbNominalBusRatio": -17.04,
+    "pauseDbMeasured": -14.11,
+    "pauseDbNominalBusRatio": -14.54,
+    "mutedPeak": 0,
+    "mutedNonSilentSamples": 0,
+    "note": "Measured RMS deltas include the music lowpass change under duck/pause (1800->650/800 Hz); ratios are identical for every mood by construction (DUCK_RATIO/PAUSE_RATIO)."
+  },
+  "scenarioSampleStats": {
+    "mood-menu": {
+      "opts": {
+        "ducked": false,
+        "mood": "menu",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 20,
+        "sfx": false,
+        "solo": null,
+        "voice": false
+      },
+      "peak": 0.37492,
+      "rms": 0.065758,
+      "nonSilentSamples": 431281,
+      "totalSamples": 452025
+    },
+    "mood-battle": {
+      "opts": {
+        "ducked": false,
+        "mood": "battle",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 20,
+        "sfx": false,
+        "solo": null,
+        "voice": false
+      },
+      "peak": 0.32419,
+      "rms": 0.060162,
+      "nonSilentSamples": 430745,
+      "totalSamples": 452025
+    },
+    "mood-celebrate": {
+      "opts": {
+        "ducked": false,
+        "mood": "celebrate",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 20,
+        "sfx": false,
+        "solo": null,
+        "voice": false
+      },
+      "peak": 0.41113,
+      "rms": 0.0657,
+      "nonSilentSamples": 431155,
+      "totalSamples": 452025
+    },
+    "variation-45s": {
+      "opts": {
+        "ducked": false,
+        "mood": "menu",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 45,
+        "sfx": false,
+        "solo": null,
+        "voice": false
+      },
+      "peak": 0.37492,
+      "rms": 0.065988,
+      "nonSilentSamples": 969895,
+      "totalSamples": 1003275
+    },
+    "solo-music": {
+      "opts": {
+        "ducked": false,
+        "mood": "battle",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 6,
+        "sfx": false,
+        "solo": "music",
+        "voice": false
+      },
+      "peak": 0.29044,
+      "rms": 0.061128,
+      "nonSilentSamples": 138797,
+      "totalSamples": 143325
+    },
+    "solo-sfx": {
+      "opts": {
+        "ducked": false,
+        "mood": "menu",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 6,
+        "sfx": true,
+        "solo": "sfx",
+        "voice": false
+      },
+      "peak": 0.42664,
+      "rms": 0.03896,
+      "nonSilentSamples": 25648,
+      "totalSamples": 143325
+    },
+    "solo-voice": {
+      "opts": {
+        "ducked": false,
+        "mood": "menu",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 6,
+        "sfx": false,
+        "solo": "voice",
+        "voice": true
+      },
+      "peak": 0.48394,
+      "rms": 0.131819,
+      "nonSilentSamples": 124219,
+      "totalSamples": 143325
+    },
+    "mix-music-sfx": {
+      "opts": {
+        "ducked": false,
+        "mood": "battle",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 6,
+        "sfx": true,
+        "solo": null,
+        "voice": false
+      },
+      "peak": 0.57378,
+      "rms": 0.072192,
+      "nonSilentSamples": 139587,
+      "totalSamples": 143325
+    },
+    "mix-full": {
+      "opts": {
+        "ducked": false,
+        "mood": "celebrate",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 8,
+        "sfx": true,
+        "solo": null,
+        "voice": true
+      },
+      "peak": 0.7623,
+      "rms": 0.152825,
+      "nonSilentSamples": 185326,
+      "totalSamples": 187425
+    },
+    "gain-base": {
+      "opts": {
+        "ducked": false,
+        "mood": "menu",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 6,
+        "sfx": false,
+        "solo": "music",
+        "voice": false
+      },
+      "peak": 0.33197,
+      "rms": 0.066636,
+      "nonSilentSamples": 138953,
+      "totalSamples": 143325
+    },
+    "gain-ducked": {
+      "opts": {
+        "ducked": true,
+        "mood": "menu",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 6,
+        "sfx": false,
+        "solo": "music",
+        "voice": false
+      },
+      "peak": 0.04706,
+      "rms": 0.010093,
+      "nonSilentSamples": 131886,
+      "totalSamples": 143325
+    },
+    "gain-paused": {
+      "opts": {
+        "ducked": false,
+        "mood": "menu",
+        "muted": false,
+        "paused": true,
+        "sampleRate": 22050,
+        "seconds": 6,
+        "sfx": false,
+        "solo": "music",
+        "voice": false
+      },
+      "peak": 0.06278,
+      "rms": 0.013122,
+      "nonSilentSamples": 133196,
+      "totalSamples": 143325
+    },
+    "gain-muted": {
+      "opts": {
+        "ducked": false,
+        "mood": "menu",
+        "muted": true,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 6,
+        "sfx": false,
+        "solo": "music",
+        "voice": false
+      },
+      "peak": 0,
+      "rms": 0,
+      "nonSilentSamples": 0,
+      "totalSamples": 143325
+    },
+    "voice-with-music": {
+      "opts": {
+        "ducked": false,
+        "mood": "menu",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 8,
+        "sfx": false,
+        "solo": null,
+        "voice": true
+      },
+      "peak": 0.64039,
+      "rms": 0.149689,
+      "nonSilentSamples": 185322,
+      "totalSamples": 187425
+    },
+    "voice-with-ducked-music": {
+      "opts": {
+        "ducked": true,
+        "mood": "menu",
+        "muted": false,
+        "paused": false,
+        "sampleRate": 22050,
+        "seconds": 8,
+        "sfx": true,
+        "solo": null,
+        "voice": true
+      },
+      "peak": 0.75124,
+      "rms": 0.139103,
+      "nonSilentSamples": 185045,
+      "totalSamples": 187425
+    }
+  },
+  "liveProof": {
+    "masterRmsLive": 0.09390274580571532,
+    "musicRmsLive": 0.10581533501066352,
+    "recordBytes": 97065,
+    "recordUpload": {
+      "bytes": 97065,
+      "name": "live-record.webm",
+      "ok": true
+    },
+    "stateAfter": {
+      "barIndex": 4,
+      "cycleSeconds": 80,
+      "ducked": false,
+      "loopIndex": 0,
+      "loopSeconds": 20,
+      "mood": "battle",
+      "musicGain": 1.75,
+      "muted": false,
+      "nextNoteIn": 0.34433333333333316,
+      "paused": false,
+      "pendingMood": null,
+      "phraseId": "A",
+      "state": "running",
+      "step": 38,
+      "voiceGain": 1
+    },
+    "stateBefore": {
+      "barIndex": 0,
+      "cycleSeconds": 80,
+      "ducked": false,
+      "loopIndex": 0,
+      "loopSeconds": 20,
+      "mood": "menu",
+      "musicGain": 1.899999976158142,
+      "muted": false,
+      "nextNoteIn": 0.29000000000000004,
+      "paused": false,
+      "pendingMood": "battle",
+      "phraseId": "A",
+      "state": "running",
+      "step": 4,
+      "voiceGain": 1
+    },
+    "voiceRmsLive": 0.2398878384519914,
+    "voiceSourceConnected": true
+  },
+  "variationProof": {
+    "cycleSeconds": 80,
+    "eventAtPhraseStarts": [
+      {
+        "bass": 36,
+        "pad": [
+          60,
+          64,
+          67
+        ],
+        "phraseId": "A",
+        "pluck": 72,
+        "step": 0
+      },
+      {
+        "bass": 31,
+        "pad": [
+          59,
+          62,
+          67
+        ],
+        "phraseId": "B",
+        "pluck": 67,
+        "step": 64
+      },
+      {
+        "bass": 36,
+        "pad": [
+          60,
+          64,
+          67
+        ],
+        "phraseId": "Aprime",
+        "pluck": 72,
+        "step": 128
+      },
+      {
+        "bass": 31,
+        "pad": [
+          59,
+          62,
+          67
+        ],
+        "phraseId": "Bprime",
+        "pluck": null,
+        "step": 192
+      }
+    ],
+    "loopSeconds": 20,
+    "loopSequence": [
+      "A",
+      "B",
+      "Aprime",
+      "Bprime"
+    ],
+    "phraseAtStep": [
+      {
+        "phrase": "A",
+        "step": 0
+      },
+      {
+        "phrase": "B",
+        "step": 64
+      },
+      {
+        "phrase": "Aprime",
+        "step": 128
+      },
+      {
+        "phrase": "Bprime",
+        "step": 192
+      },
+      {
+        "phrase": "A",
+        "step": 256
+      },
+      {
+        "phrase": "B",
+        "step": 320
+      },
+      {
+        "phrase": "Aprime",
+        "step": 384
+      }
+    ]
+  },
+  "environment": {
+    "devicePixelRatio": 1,
+    "hardwareConcurrency": 14,
+    "hasLibHook": true,
+    "hasPipAudioHook": true,
+    "hasRecordHook": true,
+    "liveAudioState": "running",
+    "liveSampleRate": 48000,
+    "mediaRecorder": true,
+    "offlineAudioContext": true,
+    "platform": "MacIntel",
+    "url": "http://127.0.0.1:8137/dist/index.html?audio-proof=1",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "webglVendor": "Google Inc. (Apple)"
+  },
+  "gesture": "mouse 400,300",
+  "artifacts": [
+    {
+      "name": "live-record.webm",
+      "bytes": 97065
+    },
+    {
+      "name": "mix-full.wav",
+      "bytes": 374894
+    },
+    {
+      "name": "mood-battle.wav",
+      "bytes": 904094
+    },
+    {
+      "name": "mood-celebrate.wav",
+      "bytes": 904094
+    },
+    {
+      "name": "mood-menu.wav",
+      "bytes": 904094
+    },
+    {
+      "name": "solo-music.wav",
+      "bytes": 286694
+    },
+    {
+      "name": "solo-sfx.wav",
+      "bytes": 286694
+    },
+    {
+      "name": "solo-voice.wav",
+      "bytes": 286694
+    },
+    {
+      "name": "variation-45s.wav",
+      "bytes": 2006594
+    },
+    {
+      "name": "voice-with-ducked-music.wav",
+      "bytes": 374894
+    }
+  ],
+  "distSha256Manifest": "docs/reference/audio-dist-sha256.txt",
+  "fullResult": "docs/reference/audio-proof-result.json"
+}

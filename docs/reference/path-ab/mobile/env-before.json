@@ -1,0 +1,67 @@
+{
+  "arm": "before",
+  "dist": {
+    "path": "/tmp/pip-path-ab/dist-before",
+    "combinedSha256": "0816ca4d365c5164c868150bdc74eabb2c315b3a70e36bc9f0f877b0d01578e7",
+    "files": {
+      "assets/PostFX-Dhq_l8dn.js": "ebdadd9a6e1edd6649223d12d58e27d9d330f6e4ba69c55bdaafc8a6f86c8704",
+      "assets/PostFX-Dhq_l8dn.js.map": "1cf644527e099905050394f2e762d73ebdd6262db7c1bd3bf367cc16aa2a633f",
+      "assets/apple-touch-icon-DwO1uMWz.png": "122770e88645b05cdeac85e760bc349fe0d371d59f12971d02d8b86fdf687f06",
+      "assets/bricolage-grotesque-latin-ext-wght-normal-BzvOKk0a.woff2": "a64346ad14f795677589223b8f6466545391cd257cb2f054fc87c08eafe01b3b",
+      "assets/bricolage-grotesque-latin-wght-normal-CSj8YlpE.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+      "assets/bricolage-grotesque-vietnamese-wght-normal-CP_kUC2S.woff2": "5732bce1913b78cac2bb90d5f3ea7ff7d43d180f79981fe88325930ebf13703b",
+      "assets/index-DCIVoqSh.css": "b91f8d3470e78c859dc4cc9f8f6935a75dc91b2a52aa4792ab8a1791d0fa1b17",
+      "assets/index-DlEADefG.js": "da6d21caf3d6ade7f8dc4efd01ef2a950915f315c0671be9263431f64ce21226",
+      "assets/index-DlEADefG.js.map": "700663dd4a3ad18967f460c3d4fbb4d958b9fa413f8041816a2034cdecbadbb0",
+      "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1",
+      "assets/manrope-greek-wght-normal-DYTlBpHj.woff2": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069",
+      "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b",
+      "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e",
+      "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703",
+      "assets/workbox-window.prod.es5-k70nso30.js": "c47d92ba60e394ad7f359ac7a136e9a327039ea3b838fed0ff0e1d7e8822b05b",
+      "assets/workbox-window.prod.es5-k70nso30.js.map": "3c62263d4741f784942337c66e1ee9cbbfe2ed35b82be961afa30727ba439029",
+      "audio/guide-de.mp3": "dce1446a1be364d8d6dfa0bd3c7129a06fc6e096e6f4c0a591d6a7274a5095e3",
+      "audio/guide-en.mp3": "04034c7c4365c4abcb5d38a9e8eecd98e48a85c0211305fff644f3c033dc73bf",
+      "audio/guide-fr.mp3": "5db154aa63e3f73922eeb6d0858e22718a07d4269b7c6908fbeaf6e19d3dd12b",
+      "audio/guide-nl.mp3": "c3e924f56bc3b638a5896aed1cacc301a01cefab521112e81e2e7efb365e9d4c",
+      "favicon.svg": "ff0aa008ff93adea7410089e75b2117d99b5531c051b78732819311bcab2a2c1",
+      "icons/apple-touch-icon.png": "e9cc613eb1e7070254193e83ae68265468d2b6c7159bf9c8fefd195e2acfc939",
+      "icons/icon-192.png": "f9b2ca80407530b734d90651b2de4dde992019706b8275eb29227cac3606adcb",
+      "icons/icon-512.png": "fbb7d7fc3cc86b48a01347f4037092cca9d9fbf8060b37179d36506ba33ee8b0",
+      "icons/icon-maskable-192.png": "c96212fcadd7b1e35d337ba1f2ebf61368a2bc92e70cc4fbfa44f24281bbed1a",
+      "icons/icon-maskable-512.png": "99f68f8fe36a11b17f605f682353420c0d0b4fedb1410e8678219f194d47a570",
+      "index.html": "e121e63285ecf1445a84170a5eb624028e6ec66cfce2129d3b59880b85ae2ed8",
+      "manifest.webmanifest": "fb9ccdd36c6f17366e74f8a9b0a0b68341587acc51504419d4183fe9aad63952",
+      "sw.js": "61b7636483f791111d6256995f75a7f41b0da26d4bce2014eda816680604ce71",
+      "sw.js.map": "b61ffceace570e82a882ff5cad02b8b33ab8d907b6298765868c409f8f803e32",
+      "workbox-d8ed3718.js": "512a65321b7c375d112773f5b8bbe76110d7d11c17727676da84e55bd42c99f4",
+      "workbox-d8ed3718.js.map": "5ad3f335fae4fd7591855a399222cde2ce1d43c5b05a8739653aaa629b46ff19"
+    }
+  },
+  "browser": {
+    "driver": "agent-browser CLI (CDP)",
+    "agentBrowserVersion": "agent-browser 0.45.0",
+    "gpu": {
+      "vendor": "Google Inc. (Apple)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "devicePixelRatio": 2
+    },
+    "note": "Real Chromium on the host GPU. NOT a physical phone; mobile runs use an emulated viewport only."
+  },
+  "system": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "macOSProductVersion": "27.2.1",
+    "cpu": "Apple M4 Pro"
+  },
+  "method": {
+    "pixels": "gl.readPixels of the default framebuffer immediately after each rendered frame (engine.render hook); DOM overlays never included",
+    "projection": "live orthographic camera matrices (projectionMatrix x matrixWorldInverse) per frame",
+    "simulation": "frozen via the __PIP__ debug handle (custom engine.onFrame calls board.update without stepping the game); rendering, flags, weather and capture pulses stay live",
+    "camera": "static, or slow orbit/zoom driven per frame through BoardScene.rotateBy/zoomBy (the same APIs the input layer uses)",
+    "streams": "opened with real pointer drags on the canvas (GameInput -> toggleStream); debug-push fallback is flagged per scenario",
+    "quality": "high (localStorage qualityMode), reducedMotion false",
+    "disclaimer": "readPixels stalls the GPU pipeline; captured frame rates are NOT performance measurements. No real-device FPS or child-usability claims."
+  }
+}

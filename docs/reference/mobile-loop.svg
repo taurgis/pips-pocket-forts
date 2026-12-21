@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844">
+  <!-- Pip's Pocket Forts — mobile loop concept (390x844 portrait).
+       Original vector art. Shows: safe-area awareness, top HUD with huge numbers,
+       central 3D board, large fort touch targets, one-finger drag helper,
+       bottom action/progress area. Fonts referenced by name only; no external assets.
+       Palette per docs/visual-direction.md. -->
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.4" r="0.85">
+      <stop offset="0" stop-color="#FFFBF1"/>
+      <stop offset="0.55" stop-color="#FFF4E3"/>
+      <stop offset="1" stop-color="#FFE9C8"/>
+    </radialGradient>
+    <linearGradient id="islandTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F9EDD3"/>
+      <stop offset="1" stop-color="#EFD9AC"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D9CCF0"/>
+      <stop offset="0.5" stop-color="#A99AD8"/>
+      <stop offset="1" stop-color="#6E5FA8"/>
+    </linearGradient>
+    <linearGradient id="fortT" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4FD8CA"/>
+      <stop offset="1" stop-color="#2EC4B6"/>
+    </linearGradient>
+    <linearGradient id="fortC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF8F83"/>
+      <stop offset="1" stop-color="#FF6F61"/>
+    </linearGradient>
+    <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD45E"/>
+      <stop offset="1" stop-color="#FFC53D"/>
+    </linearGradient>
+    <filter id="blur8" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="pillShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#1C2B4A" flood-opacity="0.12"/>
+    </filter>
+
+    <path id="star" d="M 0 -10 L 2.64 -3.64 L 9.51 -3.09 L 4.28 1.39 L 5.88 8.09 L 0 4.5 L -5.88 8.09 L -4.28 1.39 L -9.51 -3.09 L -2.64 -3.64 Z"/>
+
+    <g id="cloud" fill="#FFFFFF">
+      <ellipse cx="0" cy="0" rx="52" ry="18"/>
+      <ellipse cx="-38" cy="7" rx="34" ry="13"/>
+      <ellipse cx="40" cy="7" rx="38" ry="14"/>
+      <ellipse cx="8" cy="-10" rx="30" ry="14"/>
+    </g>
+
+    <g id="tree">
+      <rect x="-4" y="-18" width="8" height="18" rx="3" fill="#1C2B4A"/>
+      <circle cx="0" cy="-32" r="17" stroke="#1C2B4A" stroke-width="2.5"/>
+      <circle cx="-5.5" cy="-38" r="5" fill="#FFFFFF" opacity="0.35"/>
+    </g>
+
+    <g id="cadetP">
+      <ellipse cx="-4.5" cy="-2" rx="3.5" ry="2.2" fill="#1C2B4A"/>
+      <ellipse cx="4.5" cy="-2" rx="3.5" ry="2.2" fill="#1C2B4A"/>
+      <circle cx="0" cy="-13" r="10" fill="#2EC4B6" stroke="#1C2B4A" stroke-width="2.5"/>
+      <circle cx="-3" cy="-16.5" r="3" fill="#FFFFFF" opacity="0.35"/>
+      <path d="M -10 -15 A 10 10 0 0 1 10 -15 Z" fill="#159A8C" stroke="#1C2B4A" stroke-width="2.5"/>
+      <rect x="-11" y="-17" width="22" height="4.5" rx="2.25" fill="#159A8C" stroke="#1C2B4A" stroke-width="2"/>
+      <circle cx="-3.4" cy="-11.5" r="1.7" fill="#1C2B4A"/>
+      <circle cx="3.4" cy="-11.5" r="1.7" fill="#1C2B4A"/>
+    </g>
+
+    <g id="coin">
+      <circle r="13" fill="url(#sunG)" stroke="#1C2B4A" stroke-width="3"/>
+      <circle r="7.5" fill="none" stroke="#E8A020" stroke-width="3"/>
+      <use href="#star" transform="scale(0.55)" fill="#1C2B4A"/>
+    </g>
+    <path id="heart" d="M 0 7 C -11 -2 -9 -13 0 -6.5 C 9 -13 11 -2 0 7 Z" stroke="#1C2B4A" stroke-width="2.5"/>
+
+    <!-- player fort, origin at base center -->
+    <g id="fortP">
+      <rect x="-80" y="-20" width="160" height="20" rx="9" fill="#159A8C" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-80" y="-88" width="160" height="72" rx="16" fill="url(#fortT)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-70" y="-80" width="140" height="9" rx="4.5" fill="#FFFFFF" opacity="0.25"/>
+      <path d="M -17 0 L -17 -32 A 17 17 0 0 1 17 -32 L 17 0 Z" fill="#1C2B4A"/>
+      <circle cx="9" cy="-14" r="3.5" fill="#FFC53D"/>
+      <circle cx="-40" cy="-56" r="7" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2.5"/>
+      <circle cx="40" cy="-56" r="7" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2.5"/>
+      <rect x="-2.5" y="-208" width="5" height="56" rx="2.5" fill="#1C2B4A"/>
+      <path d="M 2 -208 Q 22 -214 44 -206 L 44 -182 Q 22 -190 2 -184 Z" fill="#FFC53D" stroke="#1C2B4A" stroke-width="3"/>
+      <use href="#star" transform="translate(23,-196) scale(0.85)" fill="#1C2B4A"/>
+      <rect x="-54" y="-102" width="108" height="16" rx="8" fill="#159A8C" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-54" y="-142" width="108" height="44" rx="14" fill="url(#fortT)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-46" y="-136" width="92" height="8" rx="4" fill="#FFFFFF" opacity="0.25"/>
+      <rect x="-48" y="-158" width="22" height="18" rx="7" fill="url(#fortT)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-11" y="-158" width="22" height="18" rx="7" fill="url(#fortT)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="26" y="-158" width="22" height="18" rx="7" fill="url(#fortT)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="80" y="-58" width="26" height="9" rx="4.5" fill="#FFC53D" stroke="#1C2B4A" stroke-width="3"/>
+      <ellipse cx="112" cy="-66" rx="9" ry="13" fill="#FFC53D" stroke="#1C2B4A" stroke-width="3"/>
+      <ellipse cx="112" cy="-42" rx="9" ry="13" fill="#FFC53D" stroke="#1C2B4A" stroke-width="3"/>
+    </g>
+
+    <!-- enemy fort, origin at base center -->
+    <g id="fortE">
+      <rect x="-80" y="-20" width="160" height="20" rx="9" fill="#E4574A" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-80" y="-88" width="160" height="72" rx="16" fill="url(#fortC)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-70" y="-80" width="140" height="9" rx="4.5" fill="#FFFFFF" opacity="0.25"/>
+      <path d="M -17 0 L -17 -32 A 17 17 0 0 1 17 -32 L 17 0 Z" fill="#1C2B4A"/>
+      <circle cx="9" cy="-14" r="3.5" fill="#FFC53D"/>
+      <circle cx="-40" cy="-56" r="7" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2.5"/>
+      <circle cx="40" cy="-56" r="7" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2.5"/>
+      <rect x="-2.5" y="-208" width="5" height="56" rx="2.5" fill="#1C2B4A"/>
+      <path d="M 2 -208 L 46 -195 L 2 -182 Z" fill="#B79CED" stroke="#1C2B4A" stroke-width="3"/>
+      <circle cx="14" cy="-195" r="4" fill="#1C2B4A"/>
+      <rect x="-54" y="-102" width="108" height="16" rx="8" fill="#E4574A" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-54" y="-142" width="108" height="44" rx="14" fill="url(#fortC)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-46" y="-136" width="92" height="8" rx="4" fill="#FFFFFF" opacity="0.25"/>
+      <rect x="-48" y="-158" width="22" height="18" rx="7" fill="url(#fortC)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="-11" y="-158" width="22" height="18" rx="7" fill="url(#fortC)" stroke="#1C2B4A" stroke-width="3"/>
+      <rect x="26" y="-158" width="22" height="18" rx="7" fill="url(#fortC)" stroke="#1C2B4A" stroke-width="3"/>
+    </g>
+  </defs>
+
+  <!-- background -->
+  <rect width="390" height="844" fill="url(#bg)"/>
+
+  <!-- ===== top safe area ===== -->
+  <rect x="0" y="0" width="390" height="47" fill="#1C2B4A" opacity="0.05"/>
+  <line x1="0" y1="47" x2="390" y2="47" stroke="#1C2B4A" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.3"/>
+  <text x="24" y="29" font-family="Manrope, sans-serif" font-weight="700" font-size="15" fill="#1C2B4A">9:41</text>
+  <g transform="translate(336,24)" fill="#1C2B4A">
+    <path d="M 0 6 Q 5 0 10 6" fill="none" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 3 9 Q 5 6.5 7 9" fill="none" stroke="#1C2B4A" stroke-width="2.5"/>
+    <rect x="16" y="2" width="20" height="10" rx="3" fill="none" stroke="#1C2B4A" stroke-width="2"/>
+    <rect x="18.5" y="4.5" width="12" height="5" rx="1.5"/>
+    <rect x="37" y="5" width="2.5" height="4" rx="1"/>
+  </g>
+  <text x="195" y="41" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="600" font-size="10" fill="#5A6B8C">safe-area-inset-top</text>
+
+  <!-- ===== top HUD: huge numbers ===== -->
+  <g filter="url(#pillShadow)">
+    <rect x="8" y="64" width="118" height="56" rx="28" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3"/>
+    <rect x="136" y="64" width="118" height="56" rx="28" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3"/>
+    <rect x="264" y="64" width="118" height="56" rx="28" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3"/>
+  </g>
+  <use href="#coin" transform="translate(38,92) scale(0.85)"/>
+  <text x="64" y="103" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="28" fill="#1C2B4A">130</text>
+  <use href="#cadetP" transform="translate(166,104) scale(0.8)"/>
+  <text x="192" y="103" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="28" fill="#1C2B4A">24</text>
+  <use href="#heart" transform="translate(294,91)" fill="#FF6F61"/>
+  <text x="320" y="103" font-family="Bricolage Grotesque, Manrope, sans-serif" font-weight="800" font-size="28" fill="#1C2B4A">5</text>
+
+  <!-- ===== central 3D board ===== -->
+  <use href="#cloud" transform="translate(70,180) scale(0.7)" opacity="0.9"/>
+  <use href="#cloud" transform="translate(330,118) scale(0.55)" opacity="0.85"/>
+  <use href="#cloud" transform="translate(60,470) scale(0.6)" opacity="0.9"/>
+
+  <!-- enemy mini island -->
+  <path d="M 246 212 C 246 248 275 282 308 282 C 341 282 370 248 370 212 A 62 20 0 0 1 246 212 Z" fill="url(#rock)" stroke="#1C2B4A" stroke-width="3"/>
+  <ellipse cx="308" cy="212" rx="62" ry="20" fill="url(#islandTop)" stroke="#1C2B4A" stroke-width="3"/>
+  <use href="#tree" transform="translate(338,218) scale(0.5)" fill="#E4574A"/>
+  <use href="#fortE" transform="translate(308,212) scale(0.34)"/>
+  <!-- enemy fort touch target ring -->
+  <circle cx="308" cy="200" r="30" fill="#FFC53D" opacity="0.10"/>
+  <circle cx="308" cy="200" r="30" fill="none" stroke="#E8A020" stroke-width="2.5" stroke-dasharray="7 6"/>
+
+  <!-- main island shadow -->
+  <ellipse cx="195" cy="522" rx="128" ry="16" fill="#1C2B4A" opacity="0.12" filter="url(#blur8)"/>
+
+  <!-- main player island -->
+  <path d="M 47 362 C 47 430 115 500 195 500 C 275 500 343 430 343 362 A 148 46 0 0 1 47 362 Z" fill="url(#rock)" stroke="#1C2B4A" stroke-width="3"/>
+  <ellipse cx="195" cy="362" rx="148" ry="46" fill="url(#islandTop)" stroke="#1C2B4A" stroke-width="3"/>
+  <ellipse cx="195" cy="356" rx="128" ry="36" fill="#FBF0D8" opacity="0.55"/>
+  <path d="M 195 364 C 240 362 285 368 325 382" fill="none" stroke="#FFFBF1" stroke-width="16" stroke-linecap="round"/>
+  <path d="M 195 364 C 240 362 285 368 325 382" fill="none" stroke="#1C2B4A" stroke-width="2.5" stroke-dasharray="8 8"/>
+  <use href="#tree" transform="translate(120,372) scale(0.8)" fill="#159A8C"/>
+  <use href="#tree" transform="translate(272,370) scale(0.75)" fill="#B79CED"/>
+  <use href="#tree" transform="translate(150,396) scale(0.7)" fill="#FFC53D"/>
+  <use href="#fortP" transform="translate(195,362) scale(0.62)"/>
+  <use href="#cadetP" transform="translate(240,368) scale(0.8)"/>
+  <use href="#cadetP" transform="translate(268,372) scale(0.8)"/>
+  <!-- player fort touch target ring + Tap! affordance -->
+  <circle cx="195" cy="335" r="54" fill="#FFC53D" opacity="0.10"/>
+  <circle cx="195" cy="335" r="54" fill="none" stroke="#E8A020" stroke-width="3" stroke-dasharray="9 8"/>
+  <g filter="url(#pillShadow)">
+    <rect x="163" y="396" width="64" height="28" rx="14" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="2.5"/>
+  </g>
+  <text x="195" y="415" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="800" font-size="15" fill="#1C2B4A">Tap!</text>
+
+  <!-- ===== one-finger drag helper ===== -->
+  <g filter="url(#pillShadow)">
+    <rect x="85" y="496" width="220" height="42" rx="21" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3"/>
+  </g>
+  <text x="195" y="523" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="800" font-size="17" fill="#1C2B4A">Drag to look around</text>
+  <path d="M 120 566 Q 195 542 270 566" fill="none" stroke="#1C2B4A" stroke-width="3" stroke-dasharray="7 7"/>
+  <path d="M 118 566 L 132 557 L 132 575 Z" fill="#1C2B4A"/>
+  <path d="M 272 566 L 258 557 L 258 575 Z" fill="#1C2B4A"/>
+  <circle cx="195" cy="562" r="11" fill="#FFE9D2" stroke="#1C2B4A" stroke-width="3"/>
+  <rect x="188" y="566" width="14" height="32" rx="7" fill="#FFE9D2" stroke="#1C2B4A" stroke-width="3"/>
+
+  <!-- ===== progress stars ===== -->
+  <use href="#star" transform="translate(155,622) scale(1.35)" fill="#FFC53D" stroke="#1C2B4A" stroke-width="2.5"/>
+  <use href="#star" transform="translate(195,622) scale(1.35)" fill="#FFC53D" stroke="#1C2B4A" stroke-width="2.5"/>
+  <use href="#star" transform="translate(235,622) scale(1.35)" fill="#E4DAF7" stroke="#1C2B4A" stroke-width="2.5"/>
+
+  <!-- ===== bottom action area ===== -->
+  <!-- hint button (Pip) -->
+  <circle cx="105" cy="706" r="32" fill="#C9B8E8" stroke="#1C2B4A" stroke-width="3"/>
+  <circle cx="105" cy="700" r="32" fill="#E4DAF7" stroke="#1C2B4A" stroke-width="3"/>
+  <path d="M 97 694 L 95 686 L 102 691 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="2"/>
+  <path d="M 113 694 L 115 686 L 108 691 Z" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="2"/>
+  <circle cx="105" cy="702" r="11" fill="#FF8A3D" stroke="#1C2B4A" stroke-width="2.5"/>
+  <ellipse cx="105" cy="707" rx="5" ry="3.5" fill="#FFE9D2"/>
+  <circle cx="105" cy="705" r="1.5" fill="#1C2B4A"/>
+  <circle cx="101" cy="701" r="1.5" fill="#1C2B4A"/>
+  <circle cx="109" cy="701" r="1.5" fill="#1C2B4A"/>
+
+  <!-- primary March! button -->
+  <circle cx="195" cy="708" r="46" fill="#E8A020" stroke="#1C2B4A" stroke-width="3"/>
+  <circle cx="195" cy="700" r="46" fill="url(#sunG)" stroke="#1C2B4A" stroke-width="3"/>
+  <rect x="192" y="678" width="4" height="34" rx="2" fill="#1C2B4A"/>
+  <path d="M 196 680 L 216 688 L 196 696 Z" fill="#1C2B4A"/>
+  <text x="195" y="772" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="800" font-size="22" fill="#1C2B4A">March!</text>
+
+  <!-- sound button -->
+  <circle cx="285" cy="706" r="32" fill="#EAD9BC" stroke="#1C2B4A" stroke-width="3"/>
+  <circle cx="285" cy="700" r="32" fill="#FFFBF1" stroke="#1C2B4A" stroke-width="3"/>
+  <g transform="translate(283,700)">
+    <path d="M -8 -4 L -3 -4 L 3 -9 L 3 9 L -3 4 L -8 4 Z" fill="#1C2B4A"/>
+    <path d="M 7 -5 Q 11 0 7 5" fill="none" stroke="#1C2B4A" stroke-width="2.5"/>
+    <path d="M 11 -8 Q 17 0 11 8" fill="none" stroke="#1C2B4A" stroke-width="2.5"/>
+  </g>
+
+  <!-- ===== bottom safe area ===== -->
+  <rect x="0" y="810" width="390" height="34" fill="#1C2B4A" opacity="0.05"/>
+  <line x1="0" y1="810" x2="390" y2="810" stroke="#1C2B4A" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.3"/>
+  <rect x="135" y="818" width="120" height="5" rx="2.5" fill="#1C2B4A" opacity="0.85"/>
+  <text x="195" y="838" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="600" font-size="10" fill="#5A6B8C">safe-area-inset-bottom</text>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "note": "A/B evidence for the part-texture upload bug, measured with tools/animation-lab.html?mode=diag&layout=minimal&species=fox (one lane, endpoints x=-3/+3, speed 0.4 link/s, t=0.5s, magenta background, close camera following the actual pose). 'before' = code with texture.addUpdateRange(0, count*width*4); 'after' = full texture.needsUpdate upload. artPixels = exact non-background pixels (gl.readPixels) for ArticulatedCadetBatch; legPixels = legacy CadetBatch on the same poses. glErrorArt = gl.getError() after the articulated render. Headless Chrome + SwiftShader, 2025-12-20.",
+  "rootCause": "three r187 DataTexture updateTexture() collapses a multi-row updateRange into ONE texSubImage2D row (width=pixelCount, height=1). For variant count>=2 the row is wider than the texture, GL rejects the upload with INVALID_OPERATION (1282) and no console.error, so the texture keeps its initial all-zero content. All-zero part data gives gPartScale=(0,0,0) in the vertex shader, collapsing every vertex onto its pivot: degenerate triangles, zero pixels, while renderer.info still counts submitted triangles.",
+  "before": [
+    { "per": 1, "variantCount": 1, "glErrorArt": 0, "artCalls": 2, "artTriangles": 471, "artPixels": 48328, "legPixels": 41892 },
+    { "per": 2, "variantCount": 2, "glErrorArt": 1282, "artCalls": 2, "artTriangles": 942, "artPixels": 0, "legPixels": 92098 },
+    { "per": 4, "variantCount": 4, "glErrorArt": 1282, "artCalls": 2, "artTriangles": 1884, "artPixels": 0, "legPixels": 122687 }
+  ],
+  "after": [
+    { "per": 1, "variantCount": 1, "glErrorArt": 0, "artCalls": 2, "artTriangles": 471, "artPixels": 48328, "legPixels": 41892 },
+    { "per": 2, "variantCount": 2, "glErrorArt": 0, "artCalls": 2, "artTriangles": 942, "artPixels": 104475, "legPixels": 92098 },
+    { "per": 4, "variantCount": 4, "glErrorArt": 0, "artCalls": 2, "artTriangles": 1884, "artPixels": 138437, "legPixels": 122687 }
+  ],
+  "cpuSideWasAlwaysCorrect": "cpuTextureSample and scratchSample were non-zero (unit quaternions, scale ~1) in every run, before and after; only the GPU upload failed.",
+  "mainAgentProbe": "The main agent's minimal probe (one fox, endpoints x=-3/+3, progress 0.5, owner player) rendered correctly because variant count was 1: a single-row updateRange fits the texture width and uploads fine. The bug only triggers at count>=2 per variant, which is why the original 8-per-species lab showed zero animals."
+}

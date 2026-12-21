@@ -1,0 +1,118 @@
+node_modules/
+dist/
+dev-dist/
+.vite/
+*.log
+.DS_Store
+playwright-report/
+test-results/
+
+# Ruwe gegenereerde bewijsdata blijft lokaal bewaard en is via tools/ reproduceerbaar.
+# Rapporten, compacte metrics en referentievisuals worden gecommit; zie docs/reference/README.md.
+docs/reference/label-leader-final-high.json
+docs/reference/label-leader-final-medium.json
+docs/reference/label-leader-final-low.json
+docs/reference/label-leader-high-all.json
+docs/reference/label-leader-medium-all.json
+docs/reference/label-leader-low-all.json
+docs/reference/label-leader-medium-pre-repair.json
+docs/reference/fort-flicker/*/shots/
+docs/reference/fort-flicker/*/scenarios/
+docs/reference/path-ab/shots/
+docs/reference/path-ab/mobile/shots/
+docs/reference/path-ab/ablations/*/shots/
+
+# --- Evidence curation 2026-12-20 (additive; no files deleted, every rule reversible) ---
+# Raw, reproducible per-frame matrices/traces/dumps stay local only.
+# Committed: reports (.md), compact metrics, immutable-build hash records, viewport/DPR
+# evidence, manifests and curated visuals. Index: docs/reference/EVIDENCE-INDEX.md.
+# Verify the budget + keep-set with: node tools/reference-curation.mjs
+
+# Label proof — raw per-frame browser matrices (frames[]/chunks[] dumps).
+# Regenerate via tools/label-proof.matrix.mjs / tools/label-proof.readability.mjs
+# (requires an immutable production dist + proof session).
+docs/reference/label-final2-alllevel-*.json
+docs/reference/label-standard-alllevel-*.json
+docs/reference/label-final2-targeted-*.json
+docs/reference/label-final3-targeted-*.json
+docs/reference/label-leader-precise-targeted.json
+docs/reference/label-leader-postfx.json
+docs/reference/label-leader-final-postfx.json
+docs/reference/label-improve-ab.json
+
+# Label proof — raw readability matrices (full matrix/gallery/shots dumps).
+# Stays committed: label-readability-before-meta.json (compact meta),
+# label-readability-final-before/after-gallery.json (report-named compact gallery metrics),
+# label-readability-*-build.json (immutable-build hashes), label-readability-report.md.
+docs/reference/label-readability-before-desktop.json
+docs/reference/label-readability-before-mobile.json
+docs/reference/label-readability-before-v2-desktop.json
+docs/reference/label-readability-before-v2-mobile.json
+docs/reference/label-readability-final-before-desktop.json
+docs/reference/label-readability-final-before-mobile.json
+docs/reference/label-readability-final-after-desktop.json
+docs/reference/label-readability-final-after-mobile.json
+docs/reference/label-readability-after-v2-desktop.json
+docs/reference/label-readability-after-v2-mobile.json
+docs/reference/label-readability-before-gallery.json
+docs/reference/label-readability-before-v2-gallery.json
+docs/reference/label-readability-after-v2-gallery.json
+
+# Label proof — raw capture/smoke dumps (regenerate via tools/label-proof.capture.mjs).
+docs/reference/label-leader-screenshots.json
+docs/reference/label-precise-screenshots.json
+docs/reference/label-precise-smoke.json
+docs/reference/label-final-screenshots.json
+docs/reference/label-final2-shots.json
+
+# Label proof — redundant screenshot dumps (unreferenced; label-screen-* and label-final-*
+# are byte-identical pairs). Curated label visuals that reports link to stay committed.
+docs/reference/label-screen-*.png
+docs/reference/label-final-*.png
+docs/reference/label-proof-*.png
+
+# Label readability — superseded screenshot generations (v2, final-precise).
+# The report-referenced v1 before/after set (label-readability-before-*.png /
+# label-readability-after-*.png, named by label-readability-final-*-gallery.json) stays committed.
+docs/reference/label-readability-before-v2-*.png
+docs/reference/label-readability-after-v2-*.png
+docs/reference/label-readability-final-precise-*.png
+
+# Animal proportion — raw per-scenario browser traces + shot dumps.
+# Regenerate via tools/proportion-browser-run.mjs. The compact
+# animal-proportion-before/after.json (sourceHashes + datasetHash + per-species geometry)
+# stays committed.
+docs/reference/animal-proportion-before-browser/
+docs/reference/animal-proportion-after-browser/
+
+# Vibration — superseded screenshot iterations. The designated evidence set stays
+# committed (see evidenceFiles in docs/reference/animal-vibration-metrics.json).
+# NOTE: vibration-before/after-desktop.json and vibration-before/after-mobile.json
+# (legacy viewports) intentionally stay UNignored: tools/vibration-evidence-compact.mjs
+# reads two of them as input for its superseded-evidence record.
+docs/reference/vibration-convoy-before-desktop.png
+docs/reference/vibration-convoy-after-desktop.png
+docs/reference/vibration-convoy-before-mobile.png
+docs/reference/vibration-convoy-after-mobile.png
+docs/reference/vibration-game-before-desktop.png
+docs/reference/vibration-game-after-desktop.png
+docs/reference/vibration-game-before-mobile.png
+docs/reference/vibration-game-after-mobile.png
+docs/reference/vibration-sequence-before-fox.png
+docs/reference/vibration-sequence-after-fox.png
+docs/reference/vibration-sequence-before-rabbit.png
+docs/reference/vibration-sequence-after-rabbit.png
+
+# Performance — unreferenced rain shots (all performance-postfx.md links stay committed).
+docs/reference/performance-rain-baseline-390x844.png
+docs/reference/performance-rain-after-390x844.png
+
+# Fort-flicker — raw per-scenario result dumps (per-frame dash series, geometry snapshots).
+# Each condition's auto-generated summary.md stays committed. On a fresh clone, regenerate
+# the matrix with tools/fort-flicker-run.mjs before tools/fort-flicker-verify.mjs
+# (verify hashes result.json + shots against fort-flicker/integrity.json).
+docs/reference/fort-flicker/*/result.json
+
+# Agent session context (also self-ignored via .thinkrail/context/.gitignore; explicit
+# here so a fresh clone never picks it up).
+.thinkrail/

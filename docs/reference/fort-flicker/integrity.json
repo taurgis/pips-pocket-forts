@@ -1,0 +1,259 @@
+{
+  "schema": "fort-flicker-integrity-v3",
+  "status": "pass",
+  "manifest": "/tmp/pip-fort-flicker/dist-hashes.json",
+  "sourceSnapshotSha256": "43c2c1feecd5772bfc6147d6635b329bf167fbe0b47efd6b17227beddf504119",
+  "dists": {
+    "before": {
+      "readonly": true,
+      "combinedSha256": "c21efc8e48ba754b5c6c6126fc7b6b22e5b4b50ece5034fe0c7f287fdaf145bb",
+      "expectedSha256": "c21efc8e48ba754b5c6c6126fc7b6b22e5b4b50ece5034fe0c7f287fdaf145bb",
+      "filesMatch": true
+    },
+    "after": {
+      "readonly": true,
+      "combinedSha256": "185cc4a55cc76b6245c65585442ced0a9cbf743ca17bca962248d9056dac786c",
+      "expectedSha256": "185cc4a55cc76b6245c65585442ced0a9cbf743ca17bca962248d9056dac786c",
+      "filesMatch": true
+    }
+  },
+  "conditions": {
+    "balanced-all-on": 8,
+    "battery-all-on": 8,
+    "desktop-1280-high-all-on": 24,
+    "diagnostic-no-weather-no-capture-no-selection": 8,
+    "diagnostic-no-weather-no-capture-selection": 8,
+    "geometry-contract-high-all-on": 8,
+    "geometry-contract-high-all-on-no-selection": 8,
+    "geometry-contract-mobile-high-all-on": 2,
+    "high-all-on": 24,
+    "high-all-on-no-selection": 16,
+    "high-fixed-clock-no-capture-no-selection": 8,
+    "high-fixed-clock-no-capture-selection": 2,
+    "high-no-capture-no-selection": 16,
+    "high-no-capture-selection": 16,
+    "high-reduced-motion": 2,
+    "mobile-balanced-all-on": 4,
+    "mobile-battery-all-on": 4,
+    "mobile-high-all-on": 6
+  },
+  "scenarioCount": 172,
+  "pairedArmCount": 86,
+  "movingSamples": 105838,
+  "drawCallDeltaMax": 0,
+  "triangleDeltaMin": -1614,
+  "triangleDeltaMax": 0,
+  "measuredViewportRecords": 172,
+  "legacyViewportRecords": 0,
+  "viewportCoverage": [
+    {
+      "requested": {
+        "w": 390,
+        "h": 844,
+        "scale": 2
+      },
+      "page": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "devicePixelRatio": 2,
+        "outerWidth": 500,
+        "outerHeight": 987,
+        "screenWidth": 800,
+        "screenHeight": 600
+      },
+      "rawBuffer": {
+        "width": 390,
+        "height": 844,
+        "rendererPixelRatio": 1
+      },
+      "scenarios": 4,
+      "conditions": [
+        "mobile-battery-all-on"
+      ]
+    },
+    {
+      "requested": {
+        "w": 390,
+        "h": 844,
+        "scale": 2
+      },
+      "page": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "devicePixelRatio": 2,
+        "outerWidth": 500,
+        "outerHeight": 987,
+        "screenWidth": 800,
+        "screenHeight": 600
+      },
+      "rawBuffer": {
+        "width": 585,
+        "height": 1266,
+        "rendererPixelRatio": 1.5
+      },
+      "scenarios": 4,
+      "conditions": [
+        "mobile-balanced-all-on"
+      ]
+    },
+    {
+      "requested": {
+        "w": 390,
+        "h": 844,
+        "scale": 2
+      },
+      "page": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "devicePixelRatio": 2,
+        "outerWidth": 500,
+        "outerHeight": 987,
+        "screenWidth": 800,
+        "screenHeight": 600
+      },
+      "rawBuffer": {
+        "width": 780,
+        "height": 1688,
+        "rendererPixelRatio": 2
+      },
+      "scenarios": 8,
+      "conditions": [
+        "geometry-contract-mobile-high-all-on",
+        "mobile-high-all-on"
+      ]
+    },
+    {
+      "requested": {
+        "w": 1152,
+        "h": 720,
+        "scale": 1
+      },
+      "page": {
+        "innerWidth": 1152,
+        "innerHeight": 720,
+        "devicePixelRatio": 1,
+        "outerWidth": 1152,
+        "outerHeight": 863,
+        "screenWidth": 800,
+        "screenHeight": 600
+      },
+      "rawBuffer": {
+        "width": 1152,
+        "height": 720,
+        "rendererPixelRatio": 1
+      },
+      "scenarios": 16,
+      "conditions": [
+        "balanced-all-on",
+        "battery-all-on"
+      ]
+    },
+    {
+      "requested": {
+        "w": 1152,
+        "h": 720,
+        "scale": 1
+      },
+      "page": {
+        "innerWidth": 1152,
+        "innerHeight": 720,
+        "devicePixelRatio": 1,
+        "outerWidth": 1152,
+        "outerHeight": 863,
+        "screenWidth": 800,
+        "screenHeight": 600
+      },
+      "rawBuffer": {
+        "width": 1440,
+        "height": 900,
+        "rendererPixelRatio": 1.25
+      },
+      "scenarios": 116,
+      "conditions": [
+        "diagnostic-no-weather-no-capture-no-selection",
+        "diagnostic-no-weather-no-capture-selection",
+        "geometry-contract-high-all-on",
+        "geometry-contract-high-all-on-no-selection",
+        "high-all-on",
+        "high-all-on-no-selection",
+        "high-fixed-clock-no-capture-no-selection",
+        "high-fixed-clock-no-capture-selection",
+        "high-no-capture-no-selection",
+        "high-no-capture-selection",
+        "high-reduced-motion"
+      ]
+    },
+    {
+      "requested": {
+        "w": 1280,
+        "h": 800,
+        "scale": 1
+      },
+      "page": {
+        "innerWidth": 1280,
+        "innerHeight": 800,
+        "devicePixelRatio": 1,
+        "outerWidth": 1280,
+        "outerHeight": 943,
+        "screenWidth": 800,
+        "screenHeight": 600
+      },
+      "rawBuffer": {
+        "width": 1600,
+        "height": 1000,
+        "rendererPixelRatio": 1.25
+      },
+      "scenarios": 24,
+      "conditions": [
+        "desktop-1280-high-all-on"
+      ]
+    }
+  ],
+  "rawViewports": [
+    {
+      "bufferW": 390,
+      "bufferH": 844,
+      "pixelRatio": 1
+    },
+    {
+      "bufferW": 585,
+      "bufferH": 1266,
+      "pixelRatio": 1.5
+    },
+    {
+      "bufferW": 780,
+      "bufferH": 1688,
+      "pixelRatio": 2
+    },
+    {
+      "bufferW": 1152,
+      "bufferH": 720,
+      "pixelRatio": 1
+    },
+    {
+      "bufferW": 1440,
+      "bufferH": 900,
+      "pixelRatio": 1.25
+    },
+    {
+      "bufferW": 1600,
+      "bufferH": 1000,
+      "pixelRatio": 1.25
+    }
+  ],
+  "geometryFrameRecords": 344,
+  "geometryUnassignedTotal": 0,
+  "geometryMissingTotal": 0,
+  "geometryMaxAbsDeviation": 0,
+  "roadGeometryEndMin": 0.88,
+  "overlayGeometryEndMin": 1.06,
+  "overlayColorEndMinDiagnosticOnly": 1.058,
+  "failures": [],
+  "notes": [
+    "viewport is requested CSS; pageViewport is measured inner/outer/screen + devicePixelRatio; rawBuffer/probeViewport is the actual drawing buffer. Older records without pageViewport are requested-only and are not used for measured viewport coverage.",
+    "Direct instanceMatrix endpoints determine the geometry contract in link/sub-segment order; every expected segment and both world-space endpoints are checked. overlayColorEndMinDiagnosticOnly is a color/occlusion classifier diagnostic, not geometric proof.",
+    "Real Chromium/host GPU; mobile viewports are emulated, not physical phones.",
+    "readPixels stalls the GPU pipeline; this report contains no FPS or real-device performance claim.",
+    "Weather-out conditions are attribution ablations only; production does not hide weather, roads, flags, characters or selection."
+  ]
+}

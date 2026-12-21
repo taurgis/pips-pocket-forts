@@ -1,0 +1,1170 @@
+// Pip's Pocket Forts — biome feature systems (landmarks + dressing).
+// Implements the dominant landmark, route dressing and prop vocabulary of the seven
+// worlds in docs/research/island-design-directions.md. Imports shared helpers from
+// biome-geometry.js (one-directional dependency, no cycles).
+//
+// Contract with BoardScene:
+//   - createFeatureSystem(id, ctx) returns { group, minTier, update?, applyQuality? }
+//     or null for unknown ids. `update(elapsed, reducedMotion)` is allocation-free
+//     (cached dummies, property writes only). `applyQuality(preset)` scales instance
+//     counts within pre-allocated capacities. `minTier` gates visibility for the
+//     absolute draw-call ceilings (≤ 80 / 60 / 40 high/medium/low).
+//   - ctx: { random, level, biome, worldWidth, worldDepth, positions, preset }.
+//
+// Determinism: no Math.random, no wall-clock reads. Cosmetic only. Matte materials.
+
+import * as THREE from 'three';
+import {
+  transformed, translated, paint, mergeColored, vertexMaterial, basicMaterial,
+  coloredMesh, arcPoint, rimPoint, tierCount, roundedRectShape, extrudedSlab,
+} from './biome-geometry.js';
+
+// --- Forest — Rootstack Reach -------------------------------------------------
+
+/** Rootstack landmark: trunk + three-blob crown + buttress arcs (back rim). */
+function buildRootstack(ctx) {
+  const { worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Rootstack landmark';
+  const x = 0;
+  const z = -worldDepth / 2 - 0.4;
+  const trunk = coloredMesh([
+    [new THREE.CylinderGeometry(0.32, 0.5, 3.0, 8).translate(x, 1.6, z), '#5a4632'],
+    [new THREE.CylinderGeometry(0.2, 0.32, 1.0, 8).translate(x, 3.4, z), '#6b5440'],
+  ], { flatShading: true });
+  trunk.castShadow = true;
+  group.add(trunk);
+  // Three large overlapping canopy blobs with deliberate sky gaps (1 instanced call).
+  const crown = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 9, 7),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
+    3,
+  );
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const blobs = [
+    { dx: 0, y: 4.3, s: 1.5, tint: '#3f7a4a' },
+    { dx: -1.1, y: 3.9, s: 1.1, tint: '#2f5d3a' },
+    { dx: 1.15, y: 4.0, s: 1.2, tint: '#5f9f5f' },
+  ];
+  blobs.forEach((blob, i) => {
+    dummy.position.set(x + blob.dx, blob.y, z);
+    dummy.rotation.set(0, i * 1.3, 0);
+    dummy.scale.set(blob.s * 1.25, blob.s * 0.8, blob.s * 1.2);
+    dummy.updateMatrix();
+    crown.setMatrixAt(i, dummy.matrix);
+    crown.setColorAt(i, color.set(blob.tint));
+  });
+  crown.castShadow = true;
+  group.add(crown);
+  // Chunky buttress arcs half-embedded around the trunk base (1 instanced call).
+  const buttress = new THREE.InstancedMesh(
+    new THREE.TorusGeometry(0.75, 0.16, 6, 10, Math.PI / 2.4),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
+    5,
+  );
+  for (let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2;
+    dummy.position.set(x + Math.sin(angle) * 0.55, 0.35, z + Math.cos(angle) * 0.55);
+    dummy.rotation.set(0, angle, Math.PI * 0.42);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    buttress.setMatrixAt(i, dummy.matrix);
+    buttress.setColorAt(i, color.set(i % 2 === 0 ? '#5a4632' : '#6b5440'));
+  }
+  buttress.castShadow = true;
+  group.add(buttress);
+  return { group, minTier: 'low' };
+}
+
+/** Two chunky root bridges over a shallow gully strip at the front rim. */
+function buildRootBridges(ctx) {
+  const { worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Root bridges';
+  const z = worldDepth / 2 + 0.55;
+  const mesh = coloredMesh([
+    [new THREE.BoxGeometry(worldWidth * 0.7, 0.12, 0.5).translate(0, 0.1, z), '#3a2e22'],
+    [new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI).rotateX(Math.PI / 2).translate(-1.6, 0.28, z), '#6b5440'],
+    [new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI).rotateX(Math.PI / 2).translate(1.6, 0.28, z), '#5a4632'],
+  ], { flatShading: true });
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return { group, minTier: 'medium' };
+}
+
+function buildLogs(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Fallen logs';
+  const logGeometry = mergeColored([
+    paint(transformed(new THREE.CylinderGeometry(0.16, 0.18, 1.1, 7), 0, 0.17, 0, 0, 0, Math.PI / 2), '#6b4a2f'),
+    paint(transformed(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 7), 0.56, 0.17, 0, 0, 0, Math.PI / 2), '#c8a97e'),
+    paint(transformed(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 7), -0.56, 0.17, 0, 0, 0, Math.PI / 2), '#c8a97e'),
+  ]);
+  const logs = new THREE.InstancedMesh(logGeometry, vertexMaterial(), 8);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < 8; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, 0.3 + random() * 0.6);
+    const s = 0.7 + random() * 0.6;
+    dummy.position.set(p.x, 0.13, p.z);
+    dummy.rotation.set(0, random() * Math.PI * 2, 0);
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    logs.setMatrixAt(i, dummy.matrix);
+  }
+  logs.castShadow = true;
+  group.add(logs);
+  return { group, minTier: 'medium' };
+}
+
+function buildFerns(ctx) {
+  const { random, worldWidth, worldDepth, preset } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Ferns and understory';
+  const parts = [];
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    parts.push(paint(
+      transformed(new THREE.ConeGeometry(0.07, 0.55, 4), Math.sin(angle) * 0.14, 0.24, Math.cos(angle) * 0.14, Math.cos(angle) * 0.9, 0, -Math.sin(angle) * 0.9),
+      i % 2 === 0 ? '#3f7a4a' : '#5f9f5f',
+    ));
+  }
+  const fernGeometry = mergeColored(parts);
+  const ferns = new THREE.InstancedMesh(fernGeometry, vertexMaterial({ flatShading: true }), 20);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (let i = 0; i < 20; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, 0.15 + random() * 0.7);
+    const s = 0.6 + random() * 0.7;
+    dummy.position.set(p.x, 0.13, p.z);
+    dummy.rotation.set(0, random() * Math.PI * 2, 0);
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    ferns.setMatrixAt(i, dummy.matrix);
+    ferns.setColorAt(i, color.set('#ffffff'));
+  }
+  group.add(ferns);
+  const applyQuality = (quality) => { ferns.count = tierCount(20, quality, 'decorations', 4); };
+  applyQuality(preset);
+  return { group, minTier: 'medium', applyQuality };
+}
+
+// --- Desert — Dune Step Mesa ---------------------------------------------------
+
+/** Dune Step Mesa landmark: one wide step mesa + one eroded butte (back rim). */
+function buildMesaLandmark(ctx) {
+  const { worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Step mesa landmark';
+  const z = -worldDepth / 2 - 2.2;
+  const mesh = coloredMesh([
+    [new THREE.CylinderGeometry(2.1, 2.5, 0.7, 9).translate(-1.2, 0.35, z), '#a5683a'],
+    [new THREE.CylinderGeometry(1.8, 2.0, 0.6, 9).translate(-1.2, 1.0, z), '#c68a4e'],
+    [new THREE.CylinderGeometry(1.55, 1.7, 0.55, 9).translate(-1.2, 1.55, z), '#d9a05b'],
+    [new THREE.TorusGeometry(1.5, 0.14, 6, 18).rotateX(Math.PI / 2).translate(-1.2, 1.85, z), '#e8c07a'],
+    [new THREE.CylinderGeometry(1.45, 1.5, 0.12, 9).translate(-1.2, 1.9, z), '#f0d09a'],
+    [new THREE.CylinderGeometry(0.7, 0.95, 0.9, 7).translate(2.4, 0.45, z + 0.8), '#a5683a'],
+    [new THREE.CylinderGeometry(0.55, 0.65, 0.5, 7).translate(2.4, 1.15, z + 0.8), '#c68a4e'],
+    [new THREE.CylinderGeometry(0.5, 0.55, 0.1, 7).translate(2.4, 1.45, z + 0.8), '#e8c07a'],
+  ], { flatShading: true });
+  mesh.position.y = -0.6;
+  mesh.castShadow = true;
+  group.add(mesh);
+  return { group, minTier: 'low' };
+}
+
+/** Opaque sand-colored mirage arcs above the distant mesa (static, no shader). */
+function buildMirage(ctx) {
+  const { worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Mirage arcs';
+  const z = -worldDepth / 2 - 2.2;
+  const mesh = new THREE.Mesh(
+    mergeColored([
+      paint(new THREE.TorusGeometry(1.7, 0.05, 4, 20, Math.PI).translate(-1.2, 2.6, z), '#f0d09a'),
+      paint(new THREE.TorusGeometry(1.3, 0.045, 4, 18, Math.PI).translate(-1.2, 3.0, z), '#e8c07a'),
+      paint(new THREE.TorusGeometry(0.9, 0.04, 4, 16, Math.PI).translate(-1.2, 3.35, z), '#f0d09a'),
+    ]),
+    new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.45, toneMapped: false, depthWrite: false }),
+  );
+  group.add(mesh);
+  return { group, minTier: 'medium' };
+}
+
+function buildTumbleweed(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Tumbleweed';
+  const geometry = mergeColored([
+    paint(new THREE.IcosahedronGeometry(0.28, 1), '#b08954'),
+    paint(transformed(new THREE.TorusGeometry(0.3, 0.02, 4, 10), 0, 0, 0, Math.PI / 2), '#8a6a3f'),
+    paint(transformed(new THREE.TorusGeometry(0.3, 0.02, 4, 10), 0, 0, 0, 0, Math.PI / 3), '#8a6a3f'),
+  ]);
+  const mesh = new THREE.Mesh(geometry, vertexMaterial({ flatShading: true }));
+  mesh.castShadow = true;
+  group.add(mesh);
+  const span = worldWidth + 4;
+  const z = (random() - 0.5) * worldDepth * 0.5;
+  const speed = 1.6 + random() * 0.8;
+  const phase = random() * span;
+  const update = (elapsed, reducedMotion) => {
+    const x = reducedMotion ? span / 2 - 0.5 : ((phase + elapsed * speed) % span) - span / 2;
+    mesh.position.set(x, 0.42, z);
+    mesh.rotation.z = reducedMotion ? 0.4 : -(phase + elapsed * speed) / 0.28;
+    mesh.rotation.y = reducedMotion ? 0.2 : elapsed * 0.7;
+  };
+  update(0, false);
+  return { group, minTier: 'medium', update };
+}
+
+// --- High-tech — Circuit Stack --------------------------------------------------
+
+/** Circuit Stack landmark: stepped cross of three thick pads + offset tower. */
+function buildCircuitStack(ctx) {
+  const { worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Circuit Stack landmark';
+  const z = -worldDepth / 2 - 0.6;
+  const pad = (w, d, h, y, tint, rot = 0) => [extrudedSlab(roundedRectShape(w, d, 0.18), h, 0.05).rotateY(rot).translate(0, y, z), tint];
+  const mesh = coloredMesh([
+    pad(3.4, 3.4, 0.35, 0.2, '#e8e0f0'),
+    pad(2.6, 2.6, 0.35, 0.75, '#f4eef8', Math.PI / 2),
+    pad(1.7, 1.7, 0.35, 1.3, '#d7c5ff'),
+    [new THREE.CylinderGeometry(0.28, 0.36, 1.9, 8).translate(1.9, 1.15, z + 0.4), '#3a2f6e'],
+    [new THREE.CylinderGeometry(0.34, 0.34, 0.14, 8).translate(1.9, 2.12, z + 0.4), '#9b7ede'],
+    [new THREE.SphereGeometry(0.16, 8, 6).translate(1.9, 2.3, z + 0.4), '#f6c94c'],
+    [new THREE.BoxGeometry(0.5, 0.1, 0.5).translate(0, 0.42, z + 1.5), '#1c2b4a'],
+    [new THREE.BoxGeometry(0.5, 0.1, 0.5).translate(0, 0.97, z - 1.1), '#1c2b4a'],
+  ], { flatShading: true });
+  mesh.castShadow = true;
+  group.add(mesh);
+  return { group, minTier: 'low' };
+}
+
+/** Energy conduits: thick rounded inlays between circular nodes + shared pulse. */
+function buildConduits(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Energy conduits';
+  const material = basicMaterial('#ffffff', { transparent: true, opacity: 0.85 });
+  const segments = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6).rotateZ(Math.PI / 2), material, 10);
+  const nodes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 8, 6), material, 10);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (let i = 0; i < 10; i++) {
+    const horizontal = i % 2 === 0;
+    const length = 2.0 + random() * 3.0;
+    const x = (random() - 0.5) * (worldWidth - length - 1);
+    const z = (random() - 0.5) * (worldDepth - 1.5);
+    const tint = i % 3 === 0 ? '#f6c94c' : '#9b7ede';
+    dummy.position.set(horizontal ? x + length / 2 : x, 0.17, horizontal ? z : z + length / 2);
+    dummy.rotation.set(0, horizontal ? 0 : Math.PI / 2, 0);
+    dummy.scale.set(length, 1, 1);
+    dummy.updateMatrix();
+    segments.setMatrixAt(i, dummy.matrix);
+    segments.setColorAt(i, color.set(tint));
+    dummy.position.set(horizontal ? x + length : x, 0.17, horizontal ? z : z + length);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    nodes.setMatrixAt(i, dummy.matrix);
+    nodes.setColorAt(i, color.set(tint));
+  }
+  group.add(segments, nodes);
+  const update = (elapsed, reducedMotion) => {
+    material.opacity = reducedMotion ? 0.85 : 0.6 + Math.sin(elapsed * 2.2) * 0.3;
+  };
+  return { group, minTier: 'low', update };
+}
+
+/** One flat opaque emissive map card above a chunky projector (navy backing). */
+function buildHologramCard(ctx) {
+  const { worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Hologram map card';
+  const x = worldWidth * 0.22;
+  const z = -worldDepth * 0.18;
+  const projector = coloredMesh([
+    [new THREE.CylinderGeometry(0.3, 0.38, 0.35, 8).translate(x, 0.3, z), '#3a2f6e'],
+    [new THREE.CylinderGeometry(0.12, 0.2, 0.5, 8).translate(x, 0.7, z), '#1c2b4a'],
+    [new THREE.BoxGeometry(1.15, 0.85, 0.08).translate(x, 1.65, z), '#1c2b4a'],
+  ], { flatShading: true });
+  projector.castShadow = true;
+  group.add(projector);
+  let faceMaterial = basicMaterial('#f6c94c', { side: THREE.DoubleSide });
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 96;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#1c2b4a';
+    g.fillRect(0, 0, 128, 96);
+    g.fillStyle = '#f6c94c';
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? 34 : 14;
+      const px = 64 + Math.cos(angle) * r;
+      const py = 48 + Math.sin(angle) * r;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    faceMaterial = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, side: THREE.DoubleSide });
+  }
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.75), faceMaterial);
+  face.position.set(x, 1.65, z + 0.05);
+  group.add(face);
+  return { group, minTier: 'low' };
+}
+
+/** Three low-contrast stepped towers with rounded caps behind the playable stack. */
+function buildSkylineTowers(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Stepped skyline towers';
+  const parts = [];
+  const radius = Math.max(worldWidth, worldDepth) * 0.5 + 4.5;
+  for (let i = 0; i < 3; i++) {
+    const p = arcPoint(i, 3, radius + random() * 1.5, 0.7);
+    const h = 1.8 + random() * 1.6;
+    const tint = ['#3a2f6e', '#4a3f7e', '#2e2657'][i];
+    parts.push([new THREE.CylinderGeometry(0.55, 0.7, h, 8).translate(p.x, h / 2 - 0.8, p.z), tint]);
+    parts.push([new THREE.CylinderGeometry(0.4, 0.5, 0.5, 8).translate(p.x, h - 0.55, p.z), tint]);
+    parts.push([new THREE.SphereGeometry(0.4, 8, 6).scale(1, 0.5, 1).translate(p.x, h - 0.28, p.z), '#9b7ede']);
+  }
+  group.add(coloredMesh(parts, { flatShading: true }));
+  return { group, minTier: 'medium' };
+}
+
+// --- Coast — Crescent Tide ------------------------------------------------------
+
+/** Crescent Tide landmark: chunky banded lighthouse on the outer arc. */
+function buildLighthouse(ctx) {
+  const { worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Lighthouse landmark';
+  const x = -worldWidth / 2 - 0.7;
+  const z = worldDepth * 0.15;
+  const mesh = coloredMesh([
+    [new THREE.CylinderGeometry(0.34, 0.46, 0.5, 10).translate(x, 0.35, z), '#fffbf1'],
+    [new THREE.CylinderGeometry(0.3, 0.34, 0.45, 10).translate(x, 0.82, z), '#ff6f61'],
+    [new THREE.CylinderGeometry(0.26, 0.3, 0.45, 10).translate(x, 1.27, z), '#fffbf1'],
+    [new THREE.CylinderGeometry(0.24, 0.26, 0.4, 10).translate(x, 1.7, z), '#ff6f61'],
+    [new THREE.CylinderGeometry(0.34, 0.34, 0.1, 10).translate(x, 1.95, z), '#1c2b4a'],
+    [new THREE.CylinderGeometry(0.2, 0.2, 0.28, 8).translate(x, 2.14, z), '#f6c94c'],
+    [new THREE.ConeGeometry(0.28, 0.25, 8).translate(x, 2.4, z), '#ff6f61'],
+  ], { flatShading: true });
+  mesh.castShadow = true;
+  group.add(mesh);
+  return { group, minTier: 'low' };
+}
+
+/** Three round tidal pools cut into the rim: opaque matte discs with cream rims. */
+function buildTidePools(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Tide pools';
+  const poolGeometry = mergeColored([
+    paint(new THREE.CircleGeometry(0.42, 16).rotateX(-Math.PI / 2), '#5fb8d8'),
+    paint(new THREE.RingGeometry(0.42, 0.55, 16).rotateX(-Math.PI / 2), '#fffbf1'),
+  ]);
+  const pools = new THREE.InstancedMesh(poolGeometry, vertexMaterial(), 3);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < 3; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, 0.35 + random() * 0.4);
+    dummy.position.set(p.x, 0.15, p.z);
+    dummy.rotation.set(0, random() * Math.PI, 0);
+    dummy.scale.set(1 + random() * 0.4, 1, 0.8 + random() * 0.3);
+    dummy.updateMatrix();
+    pools.setMatrixAt(i, dummy.matrix);
+  }
+  group.add(pools);
+  return { group, minTier: 'medium' };
+}
+
+/** Two thick opaque wave ribbons following the crescent; deterministic drift. */
+function buildWaveRibbons(ctx) {
+  const { worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Wave ribbons';
+  const mesh = new THREE.InstancedMesh(
+    new THREE.TorusGeometry(1, 0.09, 6, 28, Math.PI * 0.85),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
+    2,
+  );
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const radius = Math.max(worldWidth, worldDepth) * 0.5 + 1.6;
+  const seeds = [
+    { r: radius, y: -0.35, tint: '#fffbf1', phase: 0 },
+    { r: radius + 0.7, y: -0.55, tint: '#8fd8e8', phase: 1.7 },
+  ];
+  seeds.forEach((seed, i) => { mesh.setColorAt(i, color.set(seed.tint)); });
+  group.add(mesh);
+  const update = (elapsed, reducedMotion) => {
+    const t = reducedMotion ? 0 : elapsed;
+    seeds.forEach((seed, i) => {
+      // Whole-ribbon deterministic translation (allocation-free equivalent of the
+      // doc's vertex translation; no water shader).
+      const drift = Math.sin(t * 0.5 + seed.phase) * 0.25;
+      dummy.position.set(drift, seed.y + Math.sin(t * 0.7 + seed.phase) * 0.06, 0);
+      dummy.rotation.set(Math.PI / 2, 0, Math.PI * 0.08);
+      dummy.scale.set(seed.r, seed.r, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  update(0, true);
+  return { group, minTier: 'low', update };
+}
+
+/** Wide plank dock with rounded piles, branching to two small docks. */
+function buildDock(ctx) {
+  const { worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Plank dock';
+  const z = worldDepth / 2 + 0.9;
+  const parts = [
+    [new THREE.BoxGeometry(2.6, 0.12, 0.9).translate(0, 0.22, z), '#c8a97e'],
+    [new THREE.BoxGeometry(1.0, 0.1, 1.6).rotateY(0.5).translate(-1.6, 0.2, z + 0.7), '#b08954'],
+    [new THREE.BoxGeometry(1.0, 0.1, 1.6).rotateY(-0.5).translate(1.6, 0.2, z + 0.7), '#b08954'],
+  ];
+  for (const px of [-1.1, 0, 1.1]) {
+    parts.push([new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6).translate(px, 0.0, z + 0.35), '#8a6a3f']);
+    parts.push([new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6).translate(px, 0.0, z - 0.35), '#8a6a3f']);
+  }
+  const mesh = coloredMesh(parts, { flatShading: true });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return { group, minTier: 'medium' };
+}
+
+// --- Crystal — Echo Geode ---------------------------------------------------------
+
+/** Echo Geode: three large blunt crystal clusters on the rim (1 instanced call). */
+function buildCrystalClusters(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Crystal clusters';
+  const clusterGeometry = mergeColored([
+    paint(new THREE.CylinderGeometry(0.22, 0.3, 1.3, 6).translate(0, 0.65, 0), '#ffffff'),
+    paint(new THREE.ConeGeometry(0.22, 0.25, 6).translate(0, 1.42, 0), '#ffffff'),
+    paint(new THREE.CylinderGeometry(0.14, 0.2, 0.85, 6).rotateZ(0.35).translate(0.32, 0.42, 0.1), '#ffffff'),
+    paint(new THREE.ConeGeometry(0.14, 0.2, 6).rotateZ(0.35).translate(0.47, 0.92, 0.1), '#ffffff'),
+    paint(new THREE.CylinderGeometry(0.12, 0.17, 0.65, 6).rotateZ(-0.3).translate(-0.28, 0.32, -0.08), '#ffffff'),
+    paint(new THREE.ConeGeometry(0.12, 0.18, 6).rotateZ(-0.3).translate(-0.38, 0.72, -0.08), '#ffffff'),
+  ]);
+  const clusters = new THREE.InstancedMesh(clusterGeometry, vertexMaterial({ flatShading: true }), 3);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const tints = ['#d7c5ff', '#8fd8ff', '#c8b8f0'];
+  const spots = [rimPoint(random, worldWidth, worldDepth, 0.9), { x: -worldWidth / 2 - 0.8, z: -worldDepth * 0.2 }, { x: worldWidth / 2 + 0.8, z: -worldDepth * 0.25 }];
+  spots.forEach((p, i) => {
+    const s = 1.0 + i * 0.25;
+    dummy.position.set(p.x, 0.13, p.z);
+    dummy.rotation.set(0, random() * Math.PI * 2, 0);
+    dummy.scale.set(s, s * (0.9 + random() * 0.4), s);
+    dummy.updateMatrix();
+    clusters.setMatrixAt(i, dummy.matrix);
+    clusters.setColorAt(i, color.set(tints[i]));
+  });
+  clusters.castShadow = true;
+  group.add(clusters);
+  return { group, minTier: 'low' };
+}
+
+/** Echo arch framing the play disc + shared emissive core gem. */
+function buildEchoArch(ctx) {
+  const { worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Echo arch landmark';
+  const z = -worldDepth / 2 - 0.3;
+  const arch = coloredMesh([
+    [new THREE.CylinderGeometry(0.2, 0.28, 1.9, 7).translate(-1.1, 1.05, z), '#8a7fa8'],
+    [new THREE.CylinderGeometry(0.2, 0.28, 1.9, 7).translate(1.1, 1.05, z), '#8a7fa8'],
+    [new THREE.TorusGeometry(1.1, 0.2, 7, 16, Math.PI).translate(0, 1.95, z), '#d7c5ff'],
+  ], { flatShading: true });
+  arch.castShadow = true;
+  group.add(arch);
+  const coreMaterial = basicMaterial('#8fd8ff', { transparent: true, opacity: 0.95 });
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), coreMaterial);
+  core.position.set(0, 3.15, z);
+  group.add(core);
+  const update = (elapsed, reducedMotion) => {
+    coreMaterial.opacity = reducedMotion ? 0.95 : 0.7 + Math.sin(elapsed * 1.6) * 0.25;
+  };
+  return { group, minTier: 'low', update };
+}
+
+/** Two short wide arch tunnels through the rim (cream rims, navy interiors). */
+function buildTunnels(ctx) {
+  const { worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Geode tunnels';
+  const parts = [];
+  for (const side of [-1, 1]) {
+    const x = side * (worldWidth / 2 + 0.55);
+    const z = worldDepth * 0.1;
+    parts.push([new THREE.TorusGeometry(0.55, 0.14, 6, 14, Math.PI).rotateY(Math.PI / 2).translate(x, 0.55, z), '#fff0c7']);
+    parts.push([new THREE.BoxGeometry(0.5, 0.7, 0.9).translate(x, 0.45, z), '#1c2b4a']);
+  }
+  group.add(coloredMesh(parts, { flatShading: true }));
+  return { group, minTier: 'medium' };
+}
+
+/** Three glowing cap-and-stem mushrooms (shared emissive cap pulse). */
+function buildGlowMushrooms(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Glow mushrooms';
+  const stems = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.04, 0.05, 0.18, 6),
+    new THREE.MeshStandardMaterial({ color: '#e8e0f0', roughness: 1, metalness: 0 }),
+    3,
+  );
+  const capMaterial = basicMaterial('#d7c5ff', { transparent: true, opacity: 0.95 });
+  const caps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 5).scale(1, 0.55, 1), capMaterial, 3);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const tints = ['#d7c5ff', '#8fd8ff', '#fff3a6'];
+  for (let i = 0; i < 3; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, 0.3 + random() * 0.5);
+    dummy.position.set(p.x, 0.22, p.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    stems.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(p.x, 0.33, p.z);
+    dummy.updateMatrix();
+    caps.setMatrixAt(i, dummy.matrix);
+    caps.setColorAt(i, color.set(tints[i]));
+  }
+  group.add(stems, caps);
+  const update = (elapsed, reducedMotion) => {
+    capMaterial.opacity = reducedMotion ? 0.95 : 0.7 + Math.sin(elapsed * 1.8) * 0.25;
+  };
+  return { group, minTier: 'medium', update };
+}
+
+// --- Volcano — Basalt Kettle -------------------------------------------------------
+
+/** Basalt Kettle: blunt hexagonal columns + two safe stepping terraces. */
+function buildBasaltColumns(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Basalt columns';
+  const columns = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.24, 0.28, 1, 6),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
+    10,
+  );
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (let i = 0; i < 10; i++) {
+    const h = 0.5 + random() * 1.1;
+    dummy.position.set(-worldWidth / 2 - 0.5 + (random() - 0.5) * 0.8, 0.13 + h / 2, (random() - 0.5) * worldDepth * 0.7);
+    dummy.rotation.set(0, random() * Math.PI, 0);
+    dummy.scale.set(1, h, 1);
+    dummy.updateMatrix();
+    columns.setMatrixAt(i, dummy.matrix);
+    columns.setColorAt(i, color.set(i % 3 === 0 ? '#3a2a2e' : i % 3 === 1 ? '#2e1a1f' : '#4a3038'));
+  }
+  columns.castShadow = true;
+  columns.receiveShadow = true;
+  group.add(columns);
+  const terraces = coloredMesh([
+    [new THREE.CylinderGeometry(0.9, 1.0, 0.22, 8).translate(worldWidth * 0.32, 0.2, worldDepth * 0.28), '#4a3038'],
+    [new THREE.CylinderGeometry(0.7, 0.8, 0.18, 8).translate(worldWidth * 0.42, 0.16, worldDepth * 0.05), '#3a2a2e'],
+  ], { flatShading: true });
+  terraces.receiveShadow = true;
+  group.add(terraces);
+  return { group, minTier: 'low' };
+}
+
+/** Lava channel below the play surface with wide dark crust banks. */
+function buildLavaChannel(ctx) {
+  const { worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Lava channel';
+  const z = worldDepth / 2 + 0.75;
+  const lavaMaterial = basicMaterial('#f6c94c', { transparent: true, opacity: 0.95 });
+  const lava = new THREE.Mesh(new THREE.BoxGeometry(worldWidth * 0.8, 0.08, 0.42), lavaMaterial);
+  lava.position.set(0, 0.02, z);
+  group.add(lava);
+  const banks = coloredMesh([
+    [new THREE.BoxGeometry(worldWidth * 0.86, 0.16, 0.22).translate(0, 0.1, z - 0.36), '#2e1a1f'],
+    [new THREE.BoxGeometry(worldWidth * 0.86, 0.16, 0.22).translate(0, 0.1, z + 0.36), '#2e1a1f'],
+    [new THREE.CylinderGeometry(0.28, 0.32, 0.14, 7).translate(-worldWidth * 0.2, 0.12, z), '#3a2a2e'],
+    [new THREE.CylinderGeometry(0.22, 0.26, 0.12, 7).translate(worldWidth * 0.22, 0.11, z), '#3a2a2e'],
+  ], { flatShading: true });
+  group.add(banks);
+  const update = (elapsed, reducedMotion) => {
+    lavaMaterial.opacity = reducedMotion ? 0.95 : 0.8 + Math.sin(elapsed * 1.4) * 0.15;
+  };
+  return { group, minTier: 'low', update };
+}
+
+// --- Night — Firefly Constellation --------------------------------------------------
+
+/** Firefly Constellation landmark: three star nodes joined by thick inlay lines. */
+function buildConstellation(ctx) {
+  const { worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Constellation arch';
+  const z = -worldDepth / 2 - 0.8;
+  const nodes = [
+    { x: -2.2, y: 2.6, z, s: 0.22 },
+    { x: 0, y: 3.6, z: z - 0.3, s: 0.3 },
+    { x: 2.2, y: 2.6, z, s: 0.22 },
+  ];
+  const starMesh = new THREE.InstancedMesh(
+    new THREE.OctahedronGeometry(1, 0),
+    basicMaterial('#ffffff', { transparent: true, opacity: 0.95 }),
+    3,
+  );
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  nodes.forEach((node, i) => {
+    dummy.position.set(node.x, node.y, node.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(node.s);
+    dummy.updateMatrix();
+    starMesh.setMatrixAt(i, dummy.matrix);
+    starMesh.setColorAt(i, color.set(i === 1 ? '#fff3a6' : '#d7c5ff'));
+  });
+  group.add(starMesh);
+  group.add(coloredMesh([
+    [new THREE.CylinderGeometry(0.05, 0.05, 2.55, 6).rotateZ(Math.PI / 2 - 0.38).translate(-1.1, 3.1, z - 0.15), '#9b7ede'],
+    [new THREE.CylinderGeometry(0.05, 0.05, 2.55, 6).rotateZ(Math.PI / 2 + 0.38).translate(1.1, 3.1, z - 0.15), '#9b7ede'],
+  ]));
+  const update = (elapsed, reducedMotion) => {
+    const t = reducedMotion ? 0 : elapsed;
+    nodes.forEach((node, i) => {
+      dummy.position.set(node.x, node.y, node.z);
+      dummy.rotation.set(0, t * 0.4 + i, 0);
+      dummy.scale.setScalar(node.s * (reducedMotion ? 1 : 1 + Math.sin(t * 2 + i * 2) * 0.12));
+      dummy.updateMatrix();
+      starMesh.setMatrixAt(i, dummy.matrix);
+    });
+    starMesh.instanceMatrix.needsUpdate = true;
+  };
+  return { group, minTier: 'low', update };
+}
+
+function buildFireflies(ctx) {
+  const { random, worldWidth, worldDepth, preset } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Fireflies';
+  const count = 16;
+  const mesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.035, 6, 4),
+    basicMaterial('#ffffff', { transparent: true, opacity: 0.9, depthWrite: false }),
+    count,
+  );
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const seeds = [];
+  for (let i = 0; i < count; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, -0.5 + random() * 1.6);
+    seeds.push({ x: p.x, y: 0.4 + random() * 1.2, z: p.z, phase: random() * Math.PI * 2, freq: 0.5 + random() * 0.8 });
+    mesh.setColorAt(i, color.set(i % 2 === 0 ? '#fff3a6' : '#d8f3a6'));
+  }
+  mesh.frustumCulled = false;
+  group.add(mesh);
+  const applyQuality = (quality) => { mesh.count = tierCount(count, quality, 'decorations', 5); };
+  applyQuality(preset);
+  const update = (elapsed, reducedMotion) => {
+    const t = reducedMotion ? 0 : elapsed;
+    for (let i = 0; i < mesh.count; i++) {
+      const seed = seeds[i];
+      const blink = reducedMotion ? 0.85 : 0.35 + 0.65 * Math.max(0, Math.sin(t * 2 * seed.freq + seed.phase));
+      dummy.position.set(
+        seed.x + Math.sin(t * 0.3 + seed.phase) * 0.3,
+        seed.y + Math.sin(t * 0.5 + seed.phase) * 0.15,
+        seed.z + Math.cos(t * 0.25 + seed.phase) * 0.3,
+      );
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(0.5 + blink);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  update(0, true);
+  return { group, minTier: 'low', update, applyQuality };
+}
+
+// --- Shared dressing (sunrise / rain / winter / candy) ------------------------------
+
+function buildRipples(ctx) {
+  const { random, worldWidth, worldDepth, preset } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Rain ripples';
+  const count = 14;
+  const geometry = new THREE.RingGeometry(0.08, 0.12, 12);
+  geometry.rotateX(-Math.PI / 2);
+  const mesh = new THREE.InstancedMesh(
+    geometry,
+    basicMaterial('#dfeefc', { transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
+    count,
+  );
+  const dummy = new THREE.Object3D();
+  const seeds = [];
+  for (let i = 0; i < count; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, -1.2 + random() * 2.2);
+    seeds.push({ x: p.x, z: p.z, phase: random() * Math.PI * 2 });
+  }
+  group.add(mesh);
+  const applyQuality = (quality) => { mesh.count = tierCount(count, quality, 'decorations', 4); };
+  applyQuality(preset);
+  const update = (elapsed, reducedMotion) => {
+    const t = reducedMotion ? 0 : elapsed;
+    for (let i = 0; i < mesh.count; i++) {
+      const seed = seeds[i];
+      const cycle = reducedMotion ? 0.35 : (t * 0.9 + seed.phase) % 1;
+      const s = 0.4 + cycle * 2.6;
+      dummy.position.set(seed.x, 0.165, seed.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(s, 1, s);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  update(0, true);
+  return { group, minTier: 'medium', update, applyQuality };
+}
+
+function buildIcicles(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Icicles';
+  const geometry = new THREE.ConeGeometry(0.07, 1, 5);
+  geometry.rotateX(Math.PI);
+  geometry.translate(0, -0.5, 0);
+  const mesh = new THREE.InstancedMesh(geometry, basicMaterial('#dfeefc', { transparent: true, opacity: 0.85 }), 16);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < 16; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, -0.2 - random() * 0.9);
+    dummy.position.set(p.x, -1.25, p.z);
+    dummy.rotation.set(0, random() * Math.PI, 0);
+    dummy.scale.set(0.7 + random() * 0.8, 0.3 + random() * 0.9, 0.7 + random() * 0.8);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  }
+  group.add(mesh);
+  return { group, minTier: 'medium' };
+}
+
+function buildFrozenPond(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Frozen pond';
+  const p = rimPoint(random, worldWidth, worldDepth, 0.4);
+  const pond = new THREE.Mesh(
+    new THREE.CircleGeometry(0.9, 20).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: '#b8dcf0', roughness: 0.6, metalness: 0, transparent: true, opacity: 0.92 }),
+  );
+  pond.position.set(p.x, 0.15, p.z);
+  pond.scale.set(1.3, 1, 0.9);
+  const rim = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1.02, 20).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 }),
+  );
+  rim.position.set(p.x, 0.152, p.z);
+  rim.scale.set(1.3, 1, 0.9);
+  group.add(pond, rim);
+  return { group, minTier: 'medium' };
+}
+
+function buildSnowman(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Snowman';
+  const geometry = mergeColored([
+    paint(transformed(new THREE.SphereGeometry(0.3, 10, 8), 0, 0.28, 0), '#ffffff'),
+    paint(transformed(new THREE.SphereGeometry(0.22, 10, 8), 0, 0.72, 0), '#f4f8ff'),
+    paint(transformed(new THREE.SphereGeometry(0.15, 10, 8), 0, 1.05, 0), '#ffffff'),
+    paint(transformed(new THREE.ConeGeometry(0.045, 0.22, 6), 0, 1.05, 0.2, Math.PI / 2), '#ff8f80'),
+    paint(transformed(new THREE.SphereGeometry(0.025, 5, 4), -0.06, 1.1, 0.13), '#173f45'),
+    paint(transformed(new THREE.SphereGeometry(0.025, 5, 4), 0.06, 1.1, 0.13), '#173f45'),
+    paint(transformed(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 10), 0, 1.19, 0), '#173f45'),
+    paint(transformed(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 10), 0, 1.28, 0), '#173f45'),
+  ]);
+  const mesh = new THREE.Mesh(geometry, vertexMaterial({ flatShading: true }));
+  const p = rimPoint(random, worldWidth, worldDepth, 0.5);
+  mesh.position.set(p.x, 0.13, p.z);
+  mesh.rotation.y = random() * Math.PI * 2;
+  mesh.castShadow = true;
+  group.add(mesh);
+  return { group, minTier: 'medium' };
+}
+
+function buildAurora(ctx) {
+  const group = new THREE.Group();
+  group.name = 'Aurora ribbons';
+  const materials = [];
+  for (let r = 0; r < 2; r++) {
+    const segments = 24;
+    const positions = new Float32Array((segments + 1) * 2 * 3);
+    const colors = new Float32Array((segments + 1) * 2 * 3);
+    const indices = [];
+    const green = new THREE.Color('#7fffd4');
+    const purple = new THREE.Color('#9b7ede');
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments;
+      const angle = Math.PI * (0.15 + 0.7 * u);
+      const radius = 26 + r * 4;
+      const x = Math.cos(angle) * radius;
+      const z = -Math.abs(Math.sin(angle)) * radius - 12;
+      const y = 9 + Math.sin(u * Math.PI) * 3 + r * 1.5;
+      const width = 1.6 + Math.sin(u * Math.PI) * 1.2;
+      positions.set([x, y, z, x, y + width, z], i * 6);
+      const c = green.clone().lerp(purple, u);
+      colors.set([c.r, c.g, c.b, c.r, c.g, c.b], i * 6);
+      if (i < segments) {
+        const a = i * 2;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
+    const material = new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, opacity: 0.22,
+      side: THREE.DoubleSide, depthWrite: false, fog: false, toneMapped: false,
+    });
+    materials.push(material);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    group.add(mesh);
+  }
+  const update = (elapsed, reducedMotion) => {
+    const shimmer = reducedMotion ? 0.22 : 0.18 + Math.sin(elapsed * 0.5) * 0.06;
+    materials.forEach((material, i) => { material.opacity = shimmer - i * 0.05; });
+  };
+  return { group, minTier: 'medium', update };
+}
+
+/** Swirl lollipop texture (canvas). Returns null without a DOM (Node tests). */
+function swirlTexture() {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff6ec';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#ff6f61';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  for (let a = 0; a < Math.PI * 12; a += 0.1) {
+    const r = 4 + a * 2.4;
+    const x = 64 + Math.cos(a) * r;
+    const y = 64 + Math.sin(a) * r;
+    if (a === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function buildLollipops(ctx) {
+  const { random, worldWidth, worldDepth, preset } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Swirl lollipops';
+  const count = 8;
+  const texture = swirlTexture();
+  const discMaterial = texture
+    ? new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0, side: THREE.DoubleSide })
+    : new THREE.MeshStandardMaterial({ color: '#ff6f61', roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+  const discs = new THREE.InstancedMesh(new THREE.CircleGeometry(0.3, 20), discMaterial, count);
+  const sticks = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.035, 0.035, 0.7, 6),
+    new THREE.MeshStandardMaterial({ color: '#fff6ec', roughness: 0.9, metalness: 0 }),
+    count,
+  );
+  const dummy = new THREE.Object3D();
+  const seeds = [];
+  for (let i = 0; i < count; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, 0.3 + random() * 0.7);
+    seeds.push({ x: p.x, z: p.z, tilt: -0.5 - random() * 0.4, spin: random() * Math.PI * 2, s: 0.8 + random() * 0.5 });
+  }
+  group.add(discs, sticks);
+  const applyQuality = (quality) => {
+    const n = tierCount(count, quality, 'decorations', 3);
+    discs.count = n;
+    sticks.count = n;
+  };
+  applyQuality(preset);
+  const update = (elapsed, reducedMotion) => {
+    const t = reducedMotion ? 0 : elapsed;
+    for (let i = 0; i < discs.count; i++) {
+      const seed = seeds[i];
+      dummy.position.set(seed.x, 0.85 * seed.s, seed.z);
+      dummy.rotation.set(seed.tilt, seed.spin + t * 0.5, 0);
+      dummy.scale.setScalar(seed.s);
+      dummy.updateMatrix();
+      discs.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(seed.x, 0.42 * seed.s, seed.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(seed.s, seed.s, seed.s);
+      dummy.updateMatrix();
+      sticks.setMatrixAt(i, dummy.matrix);
+    }
+    discs.instanceMatrix.needsUpdate = true;
+    sticks.instanceMatrix.needsUpdate = true;
+  };
+  update(0, true);
+  return { group, minTier: 'low', update, applyQuality };
+}
+
+function buildCandyRocks(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Wrapped candy rocks';
+  const geometry = mergeColored([
+    paint(new THREE.SphereGeometry(0.2, 8, 6), '#ffffff'),
+    paint(transformed(new THREE.ConeGeometry(0.12, 0.18, 6), 0.26, 0, 0, 0, 0, -Math.PI / 2), '#ffffff'),
+    paint(transformed(new THREE.ConeGeometry(0.12, 0.18, 6), -0.26, 0, 0, 0, 0, Math.PI / 2), '#ffffff'),
+  ]);
+  const mesh = new THREE.InstancedMesh(geometry, vertexMaterial({ flatShading: true }), 10);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const tints = ['#ffd9ec', '#d7c5ff', '#b8f3ef', '#fff3a6', '#ff8f80'];
+  for (let i = 0; i < 10; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, 0.2 + random() * 0.7);
+    const s = 0.7 + random() * 0.7;
+    dummy.position.set(p.x, 0.3 * s, p.z);
+    dummy.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.6);
+    dummy.scale.setScalar(s);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    mesh.setColorAt(i, color.set(tints[i % tints.length]));
+  }
+  mesh.castShadow = true;
+  group.add(mesh);
+  return { group, minTier: 'medium' };
+}
+
+function buildFrosting(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Frosting drips';
+  const mesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 7, 5),
+    new THREE.MeshStandardMaterial({ color: '#fff6ec', roughness: 0.9, metalness: 0 }),
+    22,
+  );
+  const dummy = new THREE.Object3D();
+  const hx = worldWidth / 2 + 1.0;
+  const hz = worldDepth / 2 + 1.0;
+  for (let i = 0; i < 22; i++) {
+    const side = i % 4;
+    const t = (Math.floor(i / 4) / 5) * 2 - 1;
+    const x = side < 2 ? t * hx : (side === 2 ? -hx : hx);
+    const z = side < 2 ? (side === 0 ? -hz : hz) : t * hz;
+    const s = 0.14 + random() * 0.14;
+    dummy.position.set(x, 0.1 - random() * 0.12, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(s * 1.2, s * (1.4 + random()), s * 1.2);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  }
+  group.add(mesh);
+  return { group, minTier: 'medium' };
+}
+
+function buildCropRows(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Crop rows';
+  const rows = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 0.08, 0.22),
+    new THREE.MeshStandardMaterial({ color: '#8a6a4f', roughness: 1, metalness: 0 }),
+    8,
+  );
+  const sprouts = new THREE.InstancedMesh(
+    new THREE.ConeGeometry(0.05, 0.14, 5),
+    new THREE.MeshStandardMaterial({ color: '#7fbf7f', roughness: 1, metalness: 0 }),
+    24,
+  );
+  const dummy = new THREE.Object3D();
+  let sprout = 0;
+  for (let i = 0; i < 8; i++) {
+    const p = rimPoint(random, worldWidth, worldDepth, 0.4 + random() * 0.5);
+    const length = 1.2 + random() * 1.6;
+    const angle = random() * Math.PI;
+    dummy.position.set(p.x, 0.15, p.z);
+    dummy.rotation.set(0, angle, 0);
+    dummy.scale.set(length, 1, 1);
+    dummy.updateMatrix();
+    rows.setMatrixAt(i, dummy.matrix);
+    for (let k = 0; k < 3 && sprout < 24; k++) {
+      const along = (k - 1) * length * 0.3;
+      dummy.position.set(p.x + Math.cos(angle) * along, 0.22, p.z - Math.sin(angle) * along);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      sprouts.setMatrixAt(sprout, dummy.matrix);
+      sprout += 1;
+    }
+  }
+  sprouts.count = sprout;
+  group.add(rows, sprouts);
+  return { group, minTier: 'medium' };
+}
+
+function buildFence(ctx) {
+  const { worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Pasture fence';
+  const material = new THREE.MeshStandardMaterial({ color: '#fff3d6', roughness: 0.9, metalness: 0 });
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.4, 0.07), material, 12);
+  const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.05, 0.04), material, 8);
+  const dummy = new THREE.Object3D();
+  let rail = 0;
+  for (let run = 0; run < 2; run++) {
+    const z = worldDepth / 2 + 0.7;
+    const x0 = run === 0 ? -worldWidth / 2 - 0.6 : 0.4;
+    const x1 = run === 0 ? -0.4 : worldWidth / 2 + 0.6;
+    const segments = 4;
+    for (let i = 0; i <= segments; i++) {
+      const x = x0 + ((x1 - x0) * i) / segments;
+      dummy.position.set(x, 0.33, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      posts.setMatrixAt(run * 6 + i, dummy.matrix);
+      if (i < segments && rail < 8) {
+        const nx = x0 + ((x1 - x0) * (i + 1)) / segments;
+        for (const y of [0.28, 0.42]) {
+          dummy.position.set((x + nx) / 2, y, z);
+          dummy.scale.set(Math.abs(nx - x), 1, 1);
+          dummy.updateMatrix();
+          rails.setMatrixAt(rail, dummy.matrix);
+          rail += 1;
+        }
+      }
+    }
+  }
+  posts.count = 10;
+  rails.count = rail;
+  group.add(posts, rails);
+  return { group, minTier: 'medium' };
+}
+
+function buildMist(ctx) {
+  const { random, worldWidth, worldDepth } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Morning mist';
+  const count = 5;
+  const geometry = new THREE.CircleGeometry(1, 18);
+  geometry.rotateX(-Math.PI / 2);
+  const mesh = new THREE.InstancedMesh(geometry, basicMaterial('#ffffff', { transparent: true, opacity: 0.1, depthWrite: false }), count);
+  const dummy = new THREE.Object3D();
+  const seeds = [];
+  for (let i = 0; i < count; i++) {
+    seeds.push({
+      x: (random() - 0.5) * (worldWidth + 4),
+      z: (random() - 0.5) * (worldDepth + 3),
+      s: 1.6 + random() * 1.6,
+      phase: random() * Math.PI * 2,
+    });
+  }
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  group.add(mesh);
+  const span = worldWidth + 6;
+  const update = (elapsed, reducedMotion) => {
+    const t = reducedMotion ? 0 : elapsed;
+    for (let i = 0; i < count; i++) {
+      const seed = seeds[i];
+      const drift = reducedMotion ? 0 : ((t * 0.25 + seed.phase) % span) - span / 2;
+      dummy.position.set(seed.x + drift, 0.35 + i * 0.05, seed.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(seed.s * 1.6, 1, seed.s);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  update(0, true);
+  return { group, minTier: 'medium', update };
+}
+
+// --- registry ------------------------------------------------------------------
+
+const FEATURE_BUILDERS = {
+  // Forest — Rootstack Reach
+  rootstack: buildRootstack,
+  'root-bridges': buildRootBridges,
+  logs: buildLogs,
+  ferns: buildFerns,
+  // Desert — Dune Step Mesa
+  'mesa-landmark': buildMesaLandmark,
+  mirage: buildMirage,
+  tumbleweed: buildTumbleweed,
+  // High-tech — Circuit Stack
+  'circuit-stack': buildCircuitStack,
+  conduits: buildConduits,
+  'hologram-card': buildHologramCard,
+  'skyline-towers': buildSkylineTowers,
+  // Coast — Crescent Tide
+  lighthouse: buildLighthouse,
+  'tide-pools': buildTidePools,
+  'wave-ribbons': buildWaveRibbons,
+  dock: buildDock,
+  // Crystal — Echo Geode
+  'crystal-clusters': buildCrystalClusters,
+  'echo-arch': buildEchoArch,
+  tunnels: buildTunnels,
+  'glow-mushrooms': buildGlowMushrooms,
+  // Volcano — Basalt Kettle
+  'basalt-columns': buildBasaltColumns,
+  'lava-channel': buildLavaChannel,
+  // Night — Firefly Constellation
+  constellation: buildConstellation,
+  fireflies: buildFireflies,
+  // Shared dressing (sunrise/rain/winter/candy)
+  ripples: buildRipples,
+  icicles: buildIcicles,
+  'frozen-pond': buildFrozenPond,
+  snowman: buildSnowman,
+  aurora: buildAurora,
+  lollipops: buildLollipops,
+  'candy-rocks': buildCandyRocks,
+  frosting: buildFrosting,
+  'crop-rows': buildCropRows,
+  fence: buildFence,
+  mist: buildMist,
+};
+
+export const FEATURE_IDS = Object.freeze(Object.keys(FEATURE_BUILDERS));
+
+/**
+ * Build one feature system. Returns null for unknown ids so a data typo can
+ * never crash a level load. The caller owns disposal (scene-graph traversal).
+ */
+export function createFeatureSystem(id, ctx) {
+  const builder = FEATURE_BUILDERS[id];
+  if (!builder) return null;
+  const system = builder(ctx);
+  return {
+    id,
+    group: system.group,
+    minTier: system.minTier || 'medium',
+    update: system.update || null,
+    applyQuality: system.applyQuality || null,
+  };
+}

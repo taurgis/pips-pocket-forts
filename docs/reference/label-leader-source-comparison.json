@@ -1,0 +1,37 @@
+{
+  "mode": "current-source-vs-immutable-v8-comparison",
+  "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+  "comparedAt": "2026-12-20T20:16:54.911Z",
+  "files": [
+    {
+      "path": "src/game/LabelBatch.js",
+      "currentSha256": "db4c4508e3b54f0d530cf5be28d3f009981a13bdf092d6f2c2c1c85533ff3ee0",
+      "embeddedSha256": "db4c4508e3b54f0d530cf5be28d3f009981a13bdf092d6f2c2c1c85533ff3ee0",
+      "byteIdentical": true
+    },
+    {
+      "path": "src/game/BoardScene.js",
+      "currentSha256": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3",
+      "embeddedSha256": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3",
+      "byteIdentical": true
+    },
+    {
+      "path": "tools/label-proof.js",
+      "currentSha256": "78dff0c2f3ce1a14bc4200127910680c42ef36916240df5d11bff6f0c51516cb",
+      "embeddedSha256": "78dff0c2f3ce1a14bc4200127910680c42ef36916240df5d11bff6f0c51516cb",
+      "byteIdentical": true
+    },
+    {
+      "path": "src/game/FortBatch.js",
+      "currentSha256": "0a4c7689bc5f59242e8deafa3782f9598794b88033def23e2c8566ee918dd794",
+      "embeddedSha256": "fa04569a6f81109554752d59d7b933704b47dff6d4524447386db664cd68a4fa",
+      "byteIdentical": false,
+      "classification": "comment-only",
+      "functionalChanges": false,
+      "changedHunks": 3,
+      "verification": "Manual inspection of the complete 33-line unified diff: every removed/added line is within a JSDoc or line comment; no executable line changed.",
+      "unifiedDiffSha256": "24c224a430b74744625cb334705e967f530649d3782c881d48577c878d74da8e",
+      "unifiedDiff": "--- /tmp/FortBatch.v8-embedded.js\t2026-12-20 21:10:30\n+++ src/game/FortBatch.js\t2026-12-20 21:10:30\n@@ -24,7 +24,7 @@\n  * or entrances (audit R2; see docs/research/topnotch-visual-technical-audit.md).\n  */\n export const FLAG_TOP_Y = 0.72;\n-/** Fixed flag yaw: geometric yaw sweeps the silhouette across nearby roads. */\n+/** Fixed flag yaw: the old animated yaw swept the silhouette across nearby roads. */\n export const FLAG_YAW = -0.35;\n /**\n  * Static selection ring just above the play surface (y 0.13) and below the\n@@ -212,8 +212,8 @@\n     this.flag = this.instance(makeFlagGeometry(), this.materials.flag, maxForts, false, true);\n     this.flag.castShadow = false;\n     this.flag.receiveShadow = false;\n-    // Flat, static selection geometry: no torus tube crosses the road volume,\n-    // and no per-frame scale changes move a depth intersection across pixels.\n+    // Flat, static selection geometry: no animated torus intersection or\n+    // per-frame scale change can crawl across road pixels; offsets layer ties.\n     this.selection = this.instance(\n       new THREE.RingGeometry(SELECTION_INNER_RADIUS, SELECTION_OUTER_RADIUS, 40, 1).rotateX(-Math.PI / 2),\n       this.materials.selection, maxForts, false, true,\n@@ -429,8 +429,8 @@\n       // Flag pole + flag ride the building top; the atlas world anchor starts above them.\n       this.matrix(this.pole, i, x, worldTop - 0.05, z, 1, 1, 1, 0);\n       // Keep the flag transform and owner tint static between intentional\n-      // capture pulses. The old geometric wave/tint pulse made direct occlusion\n-      // crawl over road pixels (not a shadow-map effect). The capture spring\n+      // capture pulses. The old geometric wave moved its silhouette over road\n+      // pixels (direct occlusion, not a shadow-map effect). The capture spring\n       // still moves pole/flag through worldTop; selection keeps its own tint pulse.\n       this.matrix(this.flag, i, x, worldTop + 0.37, z, 1, 1, 1, FLAG_YAW, info.color);\n       if (this.labelMode === 'sprites' && state.sprite) {\n"
+    }
+  ]
+}

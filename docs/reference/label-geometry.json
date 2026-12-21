@@ -1,0 +1,1138 @@
+{
+  "generatedAt": "2026-12-20T21:54:59.498Z",
+  "simUnits": null,
+  "levels": [
+    7,
+    120
+  ],
+  "viewports": [
+    "mobile",
+    "desktop"
+  ],
+  "actions": [
+    "default",
+    "zoom-out"
+  ],
+  "frames": {
+    "mobile|7|default": {
+      "labels": 7,
+      "offscreen": 0,
+      "naturalFeasible": 0,
+      "naturalFeasibleFraction": 0,
+      "bindings": {
+        "bounds": 0,
+        "ownObstacle": 7,
+        "crossObstacle": 2,
+        "labelLabel": 2
+      },
+      "ownVerticalGapPxMin": -15.556067275252076,
+      "wMaxBoundMedianPx": 0,
+      "wMaxBoundMinPx": 0,
+      "widthsPx": {
+        "1": {
+          "min": 66.42857142857144,
+          "max": 66.42857142857144
+        },
+        "2": {
+          "min": 93.21428571428572,
+          "max": 93.21428571428572
+        },
+        "cap": null
+      },
+      "nearestAnchorPx": {
+        "min": 85.3628493605212,
+        "median": 85.81695966569805
+      },
+      "leaderCount": 7,
+      "leaderLengthPxMean": 54.0237696380089,
+      "leaderLengthPxMax": 113.8881761286951,
+      "quadHPx": 42.857142857142854,
+      "rows": [
+        {
+          "id": "e1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -7.06,
+          "wMaxPx": 0,
+          "leaderLengthPx": 26.79
+        },
+        {
+          "id": "n1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": false,
+          "ownVerticalGapPx": -15.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 98.61
+        },
+        {
+          "id": "n2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": false,
+          "ownVerticalGapPx": -7.06,
+          "wMaxPx": 0,
+          "leaderLengthPx": 29.35
+        },
+        {
+          "id": "n3",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -15.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 113.89
+        },
+        {
+          "id": "n4",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -15.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 43.58
+        },
+        {
+          "id": "p1",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -15.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 41.69
+        },
+        {
+          "id": "p2",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -15.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 24.26
+        }
+      ]
+    },
+    "mobile|7|zoom-out": {
+      "labels": 7,
+      "offscreen": 0,
+      "naturalFeasible": 0,
+      "naturalFeasibleFraction": 0,
+      "bindings": {
+        "bounds": 0,
+        "ownObstacle": 7,
+        "crossObstacle": 5,
+        "labelLabel": 7
+      },
+      "ownVerticalGapPxMin": -8.555837001388738,
+      "wMaxBoundMedianPx": 0,
+      "wMaxBoundMinPx": 0,
+      "widthsPx": {
+        "1": {
+          "min": 66.42857142857142,
+          "max": 66.42857142857142
+        },
+        "2": {
+          "min": 93.21428571428571,
+          "max": 93.21428571428571
+        },
+        "cap": null
+      },
+      "nearestAnchorPx": {
+        "min": 46.94956714828666,
+        "median": 47.1993278161339
+      },
+      "leaderCount": 7,
+      "leaderLengthPxMean": 35.240311625861345,
+      "leaderLengthPxMax": 49.22391899960302,
+      "quadHPx": 42.857142857142854,
+      "rows": [
+        {
+          "id": "e1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -3.89,
+          "wMaxPx": 0,
+          "leaderLengthPx": 42.63
+        },
+        {
+          "id": "n1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 43.11
+        },
+        {
+          "id": "n2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -3.89,
+          "wMaxPx": 0,
+          "leaderLengthPx": 15.67
+        },
+        {
+          "id": "n3",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 49.22
+        },
+        {
+          "id": "n4",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 40.25
+        },
+        {
+          "id": "p1",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 39.74
+        },
+        {
+          "id": "p2",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8.56,
+          "wMaxPx": 0,
+          "leaderLengthPx": 16.06
+        }
+      ]
+    },
+    "mobile|120|default": {
+      "labels": 9,
+      "offscreen": 0,
+      "naturalFeasible": 0,
+      "naturalFeasibleFraction": 0,
+      "bindings": {
+        "bounds": 0,
+        "ownObstacle": 9,
+        "crossObstacle": 5,
+        "labelLabel": 6
+      },
+      "ownVerticalGapPxMin": -15.670306729052015,
+      "wMaxBoundMedianPx": 0,
+      "wMaxBoundMinPx": 0,
+      "widthsPx": {
+        "1": {
+          "min": 66.42857142857142,
+          "max": 66.42857142857142
+        },
+        "2": {
+          "min": 93.21428571428571,
+          "max": 93.21428571428571
+        },
+        "cap": null
+      },
+      "nearestAnchorPx": {
+        "min": 66.51630760496471,
+        "median": 80.37770929002077
+      },
+      "leaderCount": 9,
+      "leaderLengthPxMean": 73.97654855181142,
+      "leaderLengthPxMax": 141.44268367548787,
+      "quadHPx": 42.857142857142854,
+      "rows": [
+        {
+          "id": "e1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -10.69,
+          "wMaxPx": 0,
+          "leaderLengthPx": 48.41
+        },
+        {
+          "id": "e2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -10.69,
+          "wMaxPx": 0,
+          "leaderLengthPx": 37.41
+        },
+        {
+          "id": "e3",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -15.67,
+          "wMaxPx": 0,
+          "leaderLengthPx": 64.82
+        },
+        {
+          "id": "n1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -13.43,
+          "wMaxPx": 0,
+          "leaderLengthPx": 141.44
+        },
+        {
+          "id": "n2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -6.81,
+          "wMaxPx": 0,
+          "leaderLengthPx": 32.98
+        },
+        {
+          "id": "n3",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -14.99,
+          "wMaxPx": 0,
+          "leaderLengthPx": 54.12
+        },
+        {
+          "id": "n4",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -10.69,
+          "wMaxPx": 0,
+          "leaderLengthPx": 45.77
+        },
+        {
+          "id": "p",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -13.43,
+          "wMaxPx": 0,
+          "leaderLengthPx": 104.14
+        },
+        {
+          "id": "q",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -6.81,
+          "wMaxPx": 0,
+          "leaderLengthPx": 136.69
+        }
+      ]
+    },
+    "mobile|120|zoom-out": {
+      "labels": 9,
+      "offscreen": 0,
+      "naturalFeasible": 0,
+      "naturalFeasibleFraction": 0,
+      "bindings": {
+        "bounds": 0,
+        "ownObstacle": 9,
+        "crossObstacle": 8,
+        "labelLabel": 9
+      },
+      "ownVerticalGapPxMin": -8.618668700978674,
+      "wMaxBoundMedianPx": 0,
+      "wMaxBoundMinPx": 0,
+      "widthsPx": {
+        "1": {
+          "min": 66.42857142857142,
+          "max": 66.42857142857142
+        },
+        "2": {
+          "min": 93.2142857142857,
+          "max": 93.2142857142857
+        },
+        "cap": null
+      },
+      "nearestAnchorPx": {
+        "min": 36.5839691827307,
+        "median": 44.20774010951149
+      },
+      "leaderCount": 9,
+      "leaderLengthPxMean": 61.0583017007028,
+      "leaderLengthPxMax": 133.12503429713541,
+      "quadHPx": 42.85714285714285,
+      "rows": [
+        {
+          "id": "e1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -5.88,
+          "wMaxPx": 0,
+          "leaderLengthPx": 32.16
+        },
+        {
+          "id": "e2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -5.88,
+          "wMaxPx": 0,
+          "leaderLengthPx": 43.1
+        },
+        {
+          "id": "e3",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8.62,
+          "wMaxPx": 0,
+          "leaderLengthPx": 48.44
+        },
+        {
+          "id": "n1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -7.39,
+          "wMaxPx": 0,
+          "leaderLengthPx": 102.71
+        },
+        {
+          "id": "n2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -3.74,
+          "wMaxPx": 0,
+          "leaderLengthPx": 13.47
+        },
+        {
+          "id": "n3",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8.25,
+          "wMaxPx": 0,
+          "leaderLengthPx": 35.62
+        },
+        {
+          "id": "n4",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -5.88,
+          "wMaxPx": 0,
+          "leaderLengthPx": 115.96
+        },
+        {
+          "id": "p",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -7.39,
+          "wMaxPx": 0,
+          "leaderLengthPx": 133.13
+        },
+        {
+          "id": "q",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -3.74,
+          "wMaxPx": 0,
+          "leaderLengthPx": 24.94
+        }
+      ]
+    },
+    "desktop|7|default": {
+      "labels": 7,
+      "offscreen": 0,
+      "naturalFeasible": 0,
+      "naturalFeasibleFraction": 0,
+      "bindings": {
+        "bounds": 0,
+        "ownObstacle": 7,
+        "crossObstacle": 3,
+        "labelLabel": 0
+      },
+      "ownVerticalGapPxMin": -20.550600765496995,
+      "wMaxBoundMedianPx": 0,
+      "wMaxBoundMinPx": 0,
+      "widthsPx": {
+        "1": {
+          "min": 66.42857142857142,
+          "max": 66.42857142857142
+        },
+        "2": {
+          "min": 93.21428571428571,
+          "max": 93.21428571428571
+        },
+        "cap": null
+      },
+      "nearestAnchorPx": {
+        "min": 61.43134917566767,
+        "median": 88.44434504876082
+      },
+      "leaderCount": 7,
+      "leaderLengthPxMean": 51.79230987017547,
+      "leaderLengthPxMax": 92.71710585227812,
+      "quadHPx": 42.857142857142854,
+      "rows": [
+        {
+          "id": "e1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -9.47,
+          "wMaxPx": 0,
+          "leaderLengthPx": 21.65
+        },
+        {
+          "id": "n1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": false,
+          "ownVerticalGapPx": -20.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 83.95
+        },
+        {
+          "id": "n2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": false,
+          "ownVerticalGapPx": -9.47,
+          "wMaxPx": 0,
+          "leaderLengthPx": 22.27
+        },
+        {
+          "id": "n3",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -20.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 41.43
+        },
+        {
+          "id": "n4",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -20.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 47.6
+        },
+        {
+          "id": "p1",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -20.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 52.94
+        },
+        {
+          "id": "p2",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": false,
+          "ownVerticalGapPx": -20.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 92.72
+        }
+      ]
+    },
+    "desktop|7|zoom-out": {
+      "labels": 7,
+      "offscreen": 0,
+      "naturalFeasible": 0,
+      "naturalFeasibleFraction": 0,
+      "bindings": {
+        "bounds": 0,
+        "ownObstacle": 7,
+        "crossObstacle": 3,
+        "labelLabel": 6
+      },
+      "ownVerticalGapPxMin": -11.302830421023316,
+      "wMaxBoundMedianPx": 0,
+      "wMaxBoundMinPx": 0,
+      "widthsPx": {
+        "1": {
+          "min": 66.42857142857142,
+          "max": 66.42857142857142
+        },
+        "2": {
+          "min": 93.21428571428572,
+          "max": 93.21428571428572
+        },
+        "cap": null
+      },
+      "nearestAnchorPx": {
+        "min": 33.78724204661716,
+        "median": 48.64438977681848
+      },
+      "leaderCount": 7,
+      "leaderLengthPxMean": 65.49505024581605,
+      "leaderLengthPxMax": 120.73458440498172,
+      "quadHPx": 42.857142857142854,
+      "rows": [
+        {
+          "id": "e1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -5.21,
+          "wMaxPx": 0,
+          "leaderLengthPx": 26.24
+        },
+        {
+          "id": "n1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -11.3,
+          "wMaxPx": 0,
+          "leaderLengthPx": 98.79
+        },
+        {
+          "id": "n2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -5.21,
+          "wMaxPx": 0,
+          "leaderLengthPx": 90.53
+        },
+        {
+          "id": "n3",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -11.3,
+          "wMaxPx": 0,
+          "leaderLengthPx": 120.73
+        },
+        {
+          "id": "n4",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -11.3,
+          "wMaxPx": 0,
+          "leaderLengthPx": 21.38
+        },
+        {
+          "id": "p1",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -11.3,
+          "wMaxPx": 0,
+          "leaderLengthPx": 44.48
+        },
+        {
+          "id": "p2",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -11.3,
+          "wMaxPx": 0,
+          "leaderLengthPx": 56.31
+        }
+      ]
+    },
+    "desktop|120|default": {
+      "labels": 9,
+      "offscreen": 0,
+      "naturalFeasible": 0,
+      "naturalFeasibleFraction": 0,
+      "bindings": {
+        "bounds": 0,
+        "ownObstacle": 9,
+        "crossObstacle": 5,
+        "labelLabel": 4
+      },
+      "ownVerticalGapPxMin": -21.29675499089086,
+      "wMaxBoundMedianPx": 0,
+      "wMaxBoundMinPx": 0,
+      "widthsPx": {
+        "1": {
+          "min": 66.42857142857142,
+          "max": 66.42857142857142
+        },
+        "2": {
+          "min": 93.21428571428571,
+          "max": 93.21428571428571
+        },
+        "cap": null
+      },
+      "nearestAnchorPx": {
+        "min": 49.433290793776784,
+        "median": 101.35091069414267
+      },
+      "leaderCount": 9,
+      "leaderLengthPxMean": 71.51532226980723,
+      "leaderLengthPxMax": 143.4541624331252,
+      "quadHPx": 42.857142857142854,
+      "rows": [
+        {
+          "id": "e1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -14.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 34.51
+        },
+        {
+          "id": "e2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": false,
+          "ownVerticalGapPx": -14.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 42.46
+        },
+        {
+          "id": "e3",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": false,
+          "ownVerticalGapPx": -21.3,
+          "wMaxPx": 0,
+          "leaderLengthPx": 80.67
+        },
+        {
+          "id": "n1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -19.23,
+          "wMaxPx": 0,
+          "leaderLengthPx": 93.5
+        },
+        {
+          "id": "n2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -9.47,
+          "wMaxPx": 0,
+          "leaderLengthPx": 58.45
+        },
+        {
+          "id": "n3",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -20.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 55.49
+        },
+        {
+          "id": "n4",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": false,
+          "ownVerticalGapPx": -14.55,
+          "wMaxPx": 0,
+          "leaderLengthPx": 48.49
+        },
+        {
+          "id": "p",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -19.23,
+          "wMaxPx": 0,
+          "leaderLengthPx": 143.45
+        },
+        {
+          "id": "q",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -9.47,
+          "wMaxPx": 0,
+          "leaderLengthPx": 86.61
+        }
+      ]
+    },
+    "desktop|120|zoom-out": {
+      "labels": 9,
+      "offscreen": 0,
+      "naturalFeasible": 0,
+      "naturalFeasibleFraction": 0,
+      "bindings": {
+        "bounds": 0,
+        "ownObstacle": 9,
+        "crossObstacle": 6,
+        "labelLabel": 9
+      },
+      "ownVerticalGapPxMin": -11.713215244989954,
+      "wMaxBoundMedianPx": 0,
+      "wMaxBoundMinPx": 0,
+      "widthsPx": {
+        "1": {
+          "min": 66.42857142857142,
+          "max": 66.42857142857142
+        },
+        "2": {
+          "min": 93.21428571428572,
+          "max": 93.21428571428572
+        },
+        "cap": null
+      },
+      "nearestAnchorPx": {
+        "min": 27.18830993657713,
+        "median": 55.74300088177857
+      },
+      "leaderCount": 9,
+      "leaderLengthPxMean": 71.78881604296197,
+      "leaderLengthPxMax": 151.2153590983773,
+      "quadHPx": 42.857142857142854,
+      "rows": [
+        {
+          "id": "e1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8,
+          "wMaxPx": 0,
+          "leaderLengthPx": 30.03
+        },
+        {
+          "id": "e2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8,
+          "wMaxPx": 0,
+          "leaderLengthPx": 151.22
+        },
+        {
+          "id": "e3",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -11.71,
+          "wMaxPx": 0,
+          "leaderLengthPx": 53.12
+        },
+        {
+          "id": "n1",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -10.58,
+          "wMaxPx": 0,
+          "leaderLengthPx": 81.64
+        },
+        {
+          "id": "n2",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -5.21,
+          "wMaxPx": 0,
+          "leaderLengthPx": 102.69
+        },
+        {
+          "id": "n3",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -11.3,
+          "wMaxPx": 0,
+          "leaderLengthPx": 69.03
+        },
+        {
+          "id": "n4",
+          "digits": "1",
+          "w": 66.43,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": false,
+          "labelLabel": true,
+          "ownVerticalGapPx": -8,
+          "wMaxPx": 0,
+          "leaderLengthPx": 37.29
+        },
+        {
+          "id": "p",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -10.58,
+          "wMaxPx": 0,
+          "leaderLengthPx": 23.78
+        },
+        {
+          "id": "q",
+          "digits": "2",
+          "w": 93.21,
+          "offscreen": false,
+          "inBounds": true,
+          "ownObstacle": true,
+          "crossObstacle": true,
+          "labelLabel": true,
+          "ownVerticalGapPx": -5.21,
+          "wMaxPx": 0,
+          "leaderLengthPx": 97.3
+        }
+      ]
+    }
+  }
+}

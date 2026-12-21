@@ -1,0 +1,33 @@
+{
+  "bodyText": "POCKET FORTS\nWITH PIP\nNL\nFR\nDE\nEN\nVoorlezen\nInstalleren\nEEN KLEIN STRATEGIEAVONTUUR\nKleine fortjes.\nSlimme zetten.\n\nHelp Pip de eilanden te veroveren. Teken een pad en kijk je kleine team marcheren!\n\nSpeel nu\nStart eiland 1\nUitleg\nHoi, ik ben Pip! Zullen we een slim plan maken?\nEILANDENKAART\nZonnig Begin\n01\nWerkt offline\nEerlijke, meedenkende AI",
+  "canvas": {
+    "cssHeight": 800,
+    "cssWidth": 1280,
+    "drawingBufferHeight": 1000,
+    "drawingBufferWidth": 1600,
+    "glError": 0,
+    "height": 1000,
+    "width": 1600
+  },
+  "measuredAt": "2026-12-20T20:20:20.859Z",
+  "screen": {
+    "availHeight": 600,
+    "availWidth": 800,
+    "height": 600,
+    "width": 800
+  },
+  "url": "http://127.0.0.1:8134/",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "visualViewport": {
+    "height": 800,
+    "scale": 1,
+    "width": 1280
+  },
+  "window": {
+    "devicePixelRatio": 1,
+    "innerHeight": 800,
+    "innerWidth": 1280,
+    "outerHeight": 943,
+    "outerWidth": 1280
+  }
+}

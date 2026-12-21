@@ -1,0 +1,92 @@
+// UI target-size guards (audit H5/R7, child-ux.md §1): interactive targets must
+// meet the tiered 44/64/88px guidelines. Parses styles.css directly so a
+// regression below the WCAG 2.5.5 44px floor — in ANY media query, including
+// the small-phone and landscape concessions — fails the suite. Rendered sizes
+// are additionally verified in a real browser at 1280px and 390px.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+
+// Minimal line-based parser: this stylesheet writes one rule per line and
+// wraps media queries in blocks closed by a lone `}` line.
+function parseRules(source) {
+  const rules = [];
+  const mediaStack = [];
+  for (const rawLine of source.split('\n')) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (/^@media[^{]*\{$/.test(line)) { mediaStack.push(line.replace(/\{$/, '').trim()); continue; }
+    if (line === '}') { mediaStack.pop(); continue; }
+    const match = line.match(/^([^{}@]+)\{([^{}]*)\}\s*$/);
+    if (match) rules.push({ media: [...mediaStack], selector: match[1].trim(), body: match[2] });
+  }
+  return rules;
+}
+
+const rules = parseRules(css);
+
+function rulesFor(selector) {
+  return rules.filter((rule) => rule.selector.split(',').map((s) => s.trim()).includes(selector));
+}
+
+function pxValues(body, prop) {
+  const re = new RegExp(`${prop}\\s*:\\s*([0-9.]+)px`, 'g');
+  return [...body.matchAll(re)].map((m) => parseFloat(m[1]));
+}
+
+// Every size declaration for a selector across every media query.
+function allSizes(selector, props = ['width', 'height', 'min-width', 'min-height']) {
+  return rulesFor(selector).flatMap((rule) => props.flatMap((prop) => pxValues(rule.body, prop).map((px) => ({ px, prop, media: rule.media }))));
+}
+
+const INTERACTIVE = [
+  '.language-picker button', '.icon-button', '.hud-button', '.camera-button',
+  '.primary-button', '.secondary-button', '.segmented button', '.modal-close',
+  '.map-card', '.level-button', '#play-button', '.topbar-actions .icon-button',
+  '.coach-card .icon-button',
+];
+
+test('no interactive target drops below the 44px WCAG 2.5.5 floor in any media query', () => {
+  for (const selector of INTERACTIVE) {
+    const sizes = allSizes(selector);
+    assert.ok(sizes.length > 0, `${selector} has at least one sized rule`);
+    for (const { px, prop, media } of sizes) {
+      assert.ok(px >= 44, `${selector} ${prop} is ${px}px (>= 44 required)${media.length ? ` in ${media.join(' / ')}` : ''}`);
+    }
+  }
+});
+
+test('language-picker buttons meet the 44px tier on desktop and mobile', () => {
+  const base = rulesFor('.language-picker button').find((rule) => rule.media.length === 0);
+  assert.ok(base, 'base .language-picker button rule exists');
+  assert.ok(pxValues(base.body, 'min-width').every((px) => px >= 44), 'base min-width >= 44');
+  assert.ok(pxValues(base.body, 'height').every((px) => px >= 44), 'base height >= 44');
+  const mobile = rulesFor('.language-picker button').find((rule) => rule.media.some((m) => m.includes('max-width: 700px')));
+  assert.ok(mobile, 'mobile .language-picker button rule exists');
+  assert.ok(pxValues(mobile.body, 'min-width').every((px) => px >= 44), 'mobile min-width >= 44');
+  assert.ok(pxValues(mobile.body, 'height').every((px) => px >= 44), 'mobile height >= 44');
+});
+
+test('the primary play action meets the 88px guideline on desktop and mobile portrait', () => {
+  const base = rulesFor('#play-button').find((rule) => rule.media.length === 0);
+  assert.ok(base, 'base #play-button rule exists');
+  assert.ok(pxValues(base.body, 'min-height').every((px) => px >= 88), 'desktop #play-button min-height >= 88');
+  const mobile = rulesFor('#play-button').find((rule) => rule.media.some((m) => m.includes('max-width: 700px')));
+  assert.ok(mobile, 'mobile #play-button rule exists');
+  assert.ok(pxValues(mobile.body, 'min-height').every((px) => px >= 88), 'mobile portrait #play-button min-height >= 88');
+});
+
+test('standard buttons meet the 64px tier on desktop', () => {
+  for (const selector of ['.primary-button', '.secondary-button']) {
+    const base = rulesFor(selector).find((rule) => rule.media.length === 0);
+    assert.ok(base, `base ${selector} rule exists`);
+    assert.ok(pxValues(base.body, 'min-height').every((px) => px >= 64), `${selector} desktop min-height >= 64`);
+  }
+  // The standalone `.hud-button` rule (not the shared `.icon-button, .hud-button`
+  // rule) wins the cascade for HUD buttons, so assert that exact rule.
+  const hud = rules.find((rule) => rule.selector === '.hud-button' && rule.media.length === 0);
+  assert.ok(hud, 'base .hud-button rule exists');
+  assert.ok(pxValues(hud.body, 'width').every((px) => px >= 64), 'desktop .hud-button width >= 64');
+});

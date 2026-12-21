@@ -1,0 +1,1166 @@
+{
+  "mode": "immutable-production-readability",
+  "arm": "before",
+  "url": "http://127.0.0.1:8231/tools/label-proof.html",
+  "session": "label-readability",
+  "options": {
+    "levels": [
+      1,
+      5,
+      7,
+      12,
+      30,
+      100,
+      120
+    ],
+    "viewports": [
+      {
+        "w": 390,
+        "h": 844
+      },
+      {
+        "w": 1280,
+        "h": 800
+      }
+    ],
+    "tiers": [
+      "high",
+      "medium",
+      "low"
+    ],
+    "actions": [
+      "default",
+      "zoom-orbit",
+      "zoom-out",
+      "pan"
+    ],
+    "chunkSize": 2,
+    "readabilityTargetPx": 24,
+    "mobileDevice": "iPhone 12",
+    "phases": [
+      "meta"
+    ]
+  },
+  "manifestHash": "6f81dc6cc6b862fca85f7caf999489ca7608931a5426d3f023413dc4958e3721",
+  "environment": {
+    "build": {
+      "files": [
+        {
+          "bytes": 17276,
+          "path": "assets/PostFX-CLircovb.js",
+          "sha256": "a836b60396eebb2646e08ff4f4169c97ab0aca300f725217c4e4173d5680480e"
+        },
+        {
+          "bytes": 56764,
+          "path": "assets/PostFX-CLircovb.js.map",
+          "sha256": "81eb65ad9ccb5ff7a9fa9c5f4360fe335ea4d41deb771d41c8ae798ab208b017"
+        },
+        {
+          "bytes": 18716,
+          "path": "assets/bricolage-grotesque-latin-ext-wght-normal-BzvOKk0a.woff2",
+          "sha256": "a64346ad14f795677589223b8f6466545391cd257cb2f054fc87c08eafe01b3b"
+        },
+        {
+          "bytes": 41248,
+          "path": "assets/bricolage-grotesque-latin-wght-normal-CSj8YlpE.woff2",
+          "sha256": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4"
+        },
+        {
+          "bytes": 8528,
+          "path": "assets/bricolage-grotesque-vietnamese-wght-normal-CP_kUC2S.woff2",
+          "sha256": "5732bce1913b78cac2bb90d5f3ea7ff7d43d180f79981fe88325930ebf13703b"
+        },
+        {
+          "bytes": 21210,
+          "path": "assets/i18n-B8Jnmxra.js",
+          "sha256": "4480903de334571b955be4c5e6c564a0df828034602ee4560edf07fe1139e521"
+        },
+        {
+          "bytes": 35628,
+          "path": "assets/i18n-B8Jnmxra.js.map",
+          "sha256": "e82bf4413c41d6ebe125b07851e3508998657fec149896c0f59fb89c30988f40"
+        },
+        {
+          "bytes": 883733,
+          "path": "assets/labelProof-DEAC10Wc.js",
+          "sha256": "b715d26fcb426a7a5daf1d1e3dac37b357a64bff0a606eb403fd680e0561401b"
+        },
+        {
+          "bytes": 4117022,
+          "path": "assets/labelProof-DEAC10Wc.js.map",
+          "sha256": "ba0dc98fface7c1b848f5f42f592d088b1222c1b320d1f08c2da799a803474a3"
+        },
+        {
+          "bytes": 6227,
+          "path": "assets/labelProof-DS-O-xal.css",
+          "sha256": "89d2a7b740b7c6f9ff63e715fa3047b366a67baa89ef7ef8f76ed990e8bff472"
+        },
+        {
+          "bytes": 14352,
+          "path": "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2",
+          "sha256": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1"
+        },
+        {
+          "bytes": 9268,
+          "path": "assets/manrope-greek-wght-normal-DYTlBpHj.woff2",
+          "sha256": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069"
+        },
+        {
+          "bytes": 15160,
+          "path": "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2",
+          "sha256": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b"
+        },
+        {
+          "bytes": 24532,
+          "path": "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2",
+          "sha256": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e"
+        },
+        {
+          "bytes": 8388,
+          "path": "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2",
+          "sha256": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703"
+        },
+        {
+          "bytes": 105395,
+          "path": "audio/guide-de.mp3",
+          "sha256": "dce1446a1be364d8d6dfa0bd3c7129a06fc6e096e6f4c0a591d6a7274a5095e3"
+        },
+        {
+          "bytes": 80944,
+          "path": "audio/guide-en.mp3",
+          "sha256": "04034c7c4365c4abcb5d38a9e8eecd98e48a85c0211305fff644f3c033dc73bf"
+        },
+        {
+          "bytes": 88624,
+          "path": "audio/guide-fr.mp3",
+          "sha256": "5db154aa63e3f73922eeb6d0858e22718a07d4269b7c6908fbeaf6e19d3dd12b"
+        },
+        {
+          "bytes": 93640,
+          "path": "audio/guide-nl.mp3",
+          "sha256": "c3e924f56bc3b638a5896aed1cacc301a01cefab521112e81e2e7efb365e9d4c"
+        },
+        {
+          "bytes": 1022,
+          "path": "favicon.svg",
+          "sha256": "ff0aa008ff93adea7410089e75b2117d99b5531c051b78732819311bcab2a2c1"
+        },
+        {
+          "bytes": 11937,
+          "path": "icons/apple-touch-icon.png",
+          "sha256": "e9cc613eb1e7070254193e83ae68265468d2b6c7159bf9c8fefd195e2acfc939"
+        },
+        {
+          "bytes": 12711,
+          "path": "icons/icon-192.png",
+          "sha256": "f9b2ca80407530b734d90651b2de4dde992019706b8275eb29227cac3606adcb"
+        },
+        {
+          "bytes": 22018,
+          "path": "icons/icon-512.png",
+          "sha256": "fbb7d7fc3cc86b48a01347f4037092cca9d9fbf8060b37179d36506ba33ee8b0"
+        },
+        {
+          "bytes": 8385,
+          "path": "icons/icon-maskable-192.png",
+          "sha256": "c96212fcadd7b1e35d337ba1f2ebf61368a2bc92e70cc4fbfa44f24281bbed1a"
+        },
+        {
+          "bytes": 14637,
+          "path": "icons/icon-maskable-512.png",
+          "sha256": "99f68f8fe36a11b17f605f682353420c0d0b4fedb1410e8678219f194d47a570"
+        },
+        {
+          "bytes": 1010,
+          "path": "tools/label-proof.html",
+          "sha256": "909271aa6a639bccb73798c91d16b9d2a994287df6ba7598e43a5daab7627cdc"
+        },
+        {
+          "bytes": 6537,
+          "path": "unsupported.js",
+          "sha256": "387676643781d3e8faa6add63a7d79696c4db3ac810f7fe544516acbfd1d267e"
+        }
+      ],
+      "hash": "6f81dc6cc6b862fca85f7caf999489ca7608931a5426d3f023413dc4958e3721",
+      "mode": "production",
+      "note": "Generated once by tools/label-proof.build.mjs; serve this directory without rebuilding during measurement.",
+      "outDir": "/tmp/pip-label-readability-before"
+    },
+    "canvas": {
+      "cssHeight": "844px",
+      "cssWidth": "390px",
+      "height": 844,
+      "width": 390
+    },
+    "devicePixelRatio": 1,
+    "drawingBuffer": [
+      390,
+      844
+    ],
+    "gpu": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "vendor": "Google Inc. (Apple)"
+    },
+    "innerHeight": 577,
+    "innerWidth": 1280,
+    "maxTouchPoints": 0,
+    "mode": "production",
+    "rendererPixelRatio": 1,
+    "screen": {
+      "height": 600,
+      "width": 800
+    },
+    "url": "http://127.0.0.1:8231/tools/label-proof.html",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "visualViewport": {
+      "height": 577,
+      "scale": 1,
+      "width": 1280
+    }
+  },
+  "meta": {
+    "environment": {
+      "build": {
+        "files": [
+          {
+            "bytes": 17276,
+            "path": "assets/PostFX-CLircovb.js",
+            "sha256": "a836b60396eebb2646e08ff4f4169c97ab0aca300f725217c4e4173d5680480e"
+          },
+          {
+            "bytes": 56764,
+            "path": "assets/PostFX-CLircovb.js.map",
+            "sha256": "81eb65ad9ccb5ff7a9fa9c5f4360fe335ea4d41deb771d41c8ae798ab208b017"
+          },
+          {
+            "bytes": 18716,
+            "path": "assets/bricolage-grotesque-latin-ext-wght-normal-BzvOKk0a.woff2",
+            "sha256": "a64346ad14f795677589223b8f6466545391cd257cb2f054fc87c08eafe01b3b"
+          },
+          {
+            "bytes": 41248,
+            "path": "assets/bricolage-grotesque-latin-wght-normal-CSj8YlpE.woff2",
+            "sha256": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4"
+          },
+          {
+            "bytes": 8528,
+            "path": "assets/bricolage-grotesque-vietnamese-wght-normal-CP_kUC2S.woff2",
+            "sha256": "5732bce1913b78cac2bb90d5f3ea7ff7d43d180f79981fe88325930ebf13703b"
+          },
+          {
+            "bytes": 21210,
+            "path": "assets/i18n-B8Jnmxra.js",
+            "sha256": "4480903de334571b955be4c5e6c564a0df828034602ee4560edf07fe1139e521"
+          },
+          {
+            "bytes": 35628,
+            "path": "assets/i18n-B8Jnmxra.js.map",
+            "sha256": "e82bf4413c41d6ebe125b07851e3508998657fec149896c0f59fb89c30988f40"
+          },
+          {
+            "bytes": 883733,
+            "path": "assets/labelProof-DEAC10Wc.js",
+            "sha256": "b715d26fcb426a7a5daf1d1e3dac37b357a64bff0a606eb403fd680e0561401b"
+          },
+          {
+            "bytes": 4117022,
+            "path": "assets/labelProof-DEAC10Wc.js.map",
+            "sha256": "ba0dc98fface7c1b848f5f42f592d088b1222c1b320d1f08c2da799a803474a3"
+          },
+          {
+            "bytes": 6227,
+            "path": "assets/labelProof-DS-O-xal.css",
+            "sha256": "89d2a7b740b7c6f9ff63e715fa3047b366a67baa89ef7ef8f76ed990e8bff472"
+          },
+          {
+            "bytes": 14352,
+            "path": "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2",
+            "sha256": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1"
+          },
+          {
+            "bytes": 9268,
+            "path": "assets/manrope-greek-wght-normal-DYTlBpHj.woff2",
+            "sha256": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069"
+          },
+          {
+            "bytes": 15160,
+            "path": "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2",
+            "sha256": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b"
+          },
+          {
+            "bytes": 24532,
+            "path": "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2",
+            "sha256": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e"
+          },
+          {
+            "bytes": 8388,
+            "path": "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2",
+            "sha256": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703"
+          },
+          {
+            "bytes": 105395,
+            "path": "audio/guide-de.mp3",
+            "sha256": "dce1446a1be364d8d6dfa0bd3c7129a06fc6e096e6f4c0a591d6a7274a5095e3"
+          },
+          {
+            "bytes": 80944,
+            "path": "audio/guide-en.mp3",
+            "sha256": "04034c7c4365c4abcb5d38a9e8eecd98e48a85c0211305fff644f3c033dc73bf"
+          },
+          {
+            "bytes": 88624,
+            "path": "audio/guide-fr.mp3",
+            "sha256": "5db154aa63e3f73922eeb6d0858e22718a07d4269b7c6908fbeaf6e19d3dd12b"
+          },
+          {
+            "bytes": 93640,
+            "path": "audio/guide-nl.mp3",
+            "sha256": "c3e924f56bc3b638a5896aed1cacc301a01cefab521112e81e2e7efb365e9d4c"
+          },
+          {
+            "bytes": 1022,
+            "path": "favicon.svg",
+            "sha256": "ff0aa008ff93adea7410089e75b2117d99b5531c051b78732819311bcab2a2c1"
+          },
+          {
+            "bytes": 11937,
+            "path": "icons/apple-touch-icon.png",
+            "sha256": "e9cc613eb1e7070254193e83ae68265468d2b6c7159bf9c8fefd195e2acfc939"
+          },
+          {
+            "bytes": 12711,
+            "path": "icons/icon-192.png",
+            "sha256": "f9b2ca80407530b734d90651b2de4dde992019706b8275eb29227cac3606adcb"
+          },
+          {
+            "bytes": 22018,
+            "path": "icons/icon-512.png",
+            "sha256": "fbb7d7fc3cc86b48a01347f4037092cca9d9fbf8060b37179d36506ba33ee8b0"
+          },
+          {
+            "bytes": 8385,
+            "path": "icons/icon-maskable-192.png",
+            "sha256": "c96212fcadd7b1e35d337ba1f2ebf61368a2bc92e70cc4fbfa44f24281bbed1a"
+          },
+          {
+            "bytes": 14637,
+            "path": "icons/icon-maskable-512.png",
+            "sha256": "99f68f8fe36a11b17f605f682353420c0d0b4fedb1410e8678219f194d47a570"
+          },
+          {
+            "bytes": 1010,
+            "path": "tools/label-proof.html",
+            "sha256": "909271aa6a639bccb73798c91d16b9d2a994287df6ba7598e43a5daab7627cdc"
+          },
+          {
+            "bytes": 6537,
+            "path": "unsupported.js",
+            "sha256": "387676643781d3e8faa6add63a7d79696c4db3ac810f7fe544516acbfd1d267e"
+          }
+        ],
+        "hash": "6f81dc6cc6b862fca85f7caf999489ca7608931a5426d3f023413dc4958e3721",
+        "mode": "production",
+        "note": "Generated once by tools/label-proof.build.mjs; serve this directory without rebuilding during measurement.",
+        "outDir": "/tmp/pip-label-readability-before"
+      },
+      "canvas": {
+        "cssHeight": "844px",
+        "cssWidth": "390px",
+        "height": 844,
+        "width": 390
+      },
+      "devicePixelRatio": 1,
+      "drawingBuffer": [
+        390,
+        844
+      ],
+      "gpu": {
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+        "vendor": "Google Inc. (Apple)"
+      },
+      "innerHeight": 577,
+      "innerWidth": 1280,
+      "maxTouchPoints": 0,
+      "mode": "production",
+      "rendererPixelRatio": 1,
+      "screen": {
+        "height": 600,
+        "width": 800
+      },
+      "url": "http://127.0.0.1:8231/tools/label-proof.html",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "viewport": {
+        "height": 844,
+        "width": 390
+      },
+      "visualViewport": {
+        "height": 577,
+        "scale": 1,
+        "width": 1280
+      }
+    },
+    "fontMetrics": {
+      "fontLoaded": true,
+      "sizes": {
+        "60": {
+          "MAX": {
+            "advance": 143.1599884033203,
+            "ascent": 39.60000228881836,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 40.19999694824219,
+              "ascent": 40.37999725341797,
+              "descent": 0.8400039672851562,
+              "left": -2.700000047683716,
+              "right": 37.55999755859375
+            },
+            "1": {
+              "advance": 21.59999084472656,
+              "ascent": 39.60000228881836,
+              "descent": 0,
+              "left": -1.7999999523162842,
+              "right": 17.46000099182129
+            },
+            "2": {
+              "advance": 36.779998779296875,
+              "ascent": 40.619998931884766,
+              "descent": 0,
+              "left": -2.2799999713897705,
+              "right": 34.13999938964844
+            },
+            "3": {
+              "advance": 36.65998840332031,
+              "ascent": 39.65999984741211,
+              "descent": 0.8400039672851562,
+              "left": -1.1999999284744265,
+              "right": 34.55999755859375
+            },
+            "4": {
+              "advance": 38.279998779296875,
+              "ascent": 39.65999984741211,
+              "descent": 0,
+              "left": -1.3799999952316284,
+              "right": 37.13999938964844
+            },
+            "5": {
+              "advance": 36.899993896484375,
+              "ascent": 39.60000228881836,
+              "descent": 0.8400039672851562,
+              "left": -2.580000162124634,
+              "right": 34.31999969482422
+            },
+            "6": {
+              "advance": 39.720001220703125,
+              "ascent": 40.619998931884766,
+              "descent": 0.960002899169922,
+              "left": -2.700000047683716,
+              "right": 37.20000076293945
+            },
+            "7": {
+              "advance": 31.019989013671875,
+              "ascent": 39.65999984741211,
+              "descent": 0,
+              "left": -1.1999999284744265,
+              "right": 30.059999465942383
+            },
+            "8": {
+              "advance": 39.65998840332031,
+              "ascent": 40.619998931884766,
+              "descent": 0.960002899169922,
+              "left": -2.580000162124634,
+              "right": 37.02000045776367
+            },
+            "9": {
+              "advance": 39.47999572753906,
+              "ascent": 40.619998931884766,
+              "descent": 0.960002899169922,
+              "left": -2.580000162124634,
+              "right": 36.779998779296875
+            }
+          },
+          "tabular": false
+        },
+        "66": {
+          "MAX": {
+            "advance": 157.47598266601562,
+            "ascent": 43.560001373291016,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 44.220001220703125,
+              "ascent": 44.417999267578125,
+              "descent": 0.9240036010742188,
+              "left": -2.9700000286102295,
+              "right": 41.31599807739258
+            },
+            "1": {
+              "advance": 23.759994506835938,
+              "ascent": 43.560001373291016,
+              "descent": 0,
+              "left": -1.9799998998641968,
+              "right": 19.20600128173828
+            },
+            "2": {
+              "advance": 40.45799255371094,
+              "ascent": 44.68199920654297,
+              "descent": 0,
+              "left": -2.507999897003174,
+              "right": 37.55400085449219
+            },
+            "3": {
+              "advance": 40.32598876953125,
+              "ascent": 43.625999450683594,
+              "descent": 0.9240036010742188,
+              "left": -1.319999933242798,
+              "right": 38.01599884033203
+            },
+            "4": {
+              "advance": 42.108001708984375,
+              "ascent": 43.625999450683594,
+              "descent": 0,
+              "left": -1.5180000066757202,
+              "right": 40.854000091552734
+            },
+            "5": {
+              "advance": 40.589996337890625,
+              "ascent": 43.560001373291016,
+              "descent": 0.9240036010742188,
+              "left": -2.8380000591278076,
+              "right": 37.75200271606445
+            },
+            "6": {
+              "advance": 43.69200134277344,
+              "ascent": 44.68199920654297,
+              "descent": 1.0560035705566406,
+              "left": -2.9700000286102295,
+              "right": 40.92000198364258
+            },
+            "7": {
+              "advance": 34.12199401855469,
+              "ascent": 43.625999450683594,
+              "descent": 0,
+              "left": -1.319999933242798,
+              "right": 33.06599807739258
+            },
+            "8": {
+              "advance": 43.62599182128906,
+              "ascent": 44.68199920654297,
+              "descent": 1.0560035705566406,
+              "left": -2.8380000591278076,
+              "right": 40.72200012207031
+            },
+            "9": {
+              "advance": 43.42799377441406,
+              "ascent": 44.68199920654297,
+              "descent": 1.0560035705566406,
+              "left": -2.8380000591278076,
+              "right": 40.45800018310547
+            }
+          },
+          "tabular": false
+        },
+        "72": {
+          "MAX": {
+            "advance": 171.79197692871094,
+            "ascent": 47.52000045776367,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 48.239990234375,
+              "ascent": 48.455997467041016,
+              "descent": 1.0080032348632812,
+              "left": -3.2400002479553223,
+              "right": 45.071998596191406
+            },
+            "1": {
+              "advance": 25.919998168945312,
+              "ascent": 47.52000045776367,
+              "descent": 0,
+              "left": -2.15999984741211,
+              "right": 20.95199966430664
+            },
+            "2": {
+              "advance": 44.13600158691406,
+              "ascent": 48.74399948120117,
+              "descent": 0,
+              "left": -2.735999822616577,
+              "right": 40.96800231933594
+            },
+            "3": {
+              "advance": 43.99198913574219,
+              "ascent": 47.592002868652344,
+              "descent": 1.0080032348632812,
+              "left": -1.4399999380111694,
+              "right": 41.47200012207031
+            },
+            "4": {
+              "advance": 45.93598937988281,
+              "ascent": 47.592002868652344,
+              "descent": 0,
+              "left": -1.656000018119812,
+              "right": 44.56800079345703
+            },
+            "5": {
+              "advance": 44.279998779296875,
+              "ascent": 47.52000045776367,
+              "descent": 1.0080032348632812,
+              "left": -3.0960001945495605,
+              "right": 41.18400192260742
+            },
+            "6": {
+              "advance": 47.66400146484375,
+              "ascent": 48.74399948120117,
+              "descent": 1.1520042419433594,
+              "left": -3.2400002479553223,
+              "right": 44.63999938964844
+            },
+            "7": {
+              "advance": 37.2239990234375,
+              "ascent": 47.592002868652344,
+              "descent": 0,
+              "left": -1.4399999380111694,
+              "right": 36.071998596191406
+            },
+            "8": {
+              "advance": 47.59199523925781,
+              "ascent": 48.74399948120117,
+              "descent": 1.1520042419433594,
+              "left": -3.0960001945495605,
+              "right": 44.42399978637695
+            },
+            "9": {
+              "advance": 47.37599182128906,
+              "ascent": 48.74399948120117,
+              "descent": 1.1520042419433594,
+              "left": -3.0960001945495605,
+              "right": 44.1359977722168
+            }
+          },
+          "tabular": false
+        },
+        "76": {
+          "MAX": {
+            "advance": 181.33599853515625,
+            "ascent": 50.160003662109375,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 50.91999816894531,
+              "ascent": 51.14799880981445,
+              "descent": 1.0640029907226562,
+              "left": -3.4200000762939453,
+              "right": 47.57600402832031
+            },
+            "1": {
+              "advance": 27.36000061035156,
+              "ascent": 50.160003662109375,
+              "descent": 0,
+              "left": -2.2799999713897705,
+              "right": 22.11600112915039
+            },
+            "2": {
+              "advance": 46.58799743652344,
+              "ascent": 51.45199966430664,
+              "descent": 0,
+              "left": -2.888000011444092,
+              "right": 43.24399948120117
+            },
+            "3": {
+              "advance": 46.43598937988281,
+              "ascent": 50.23600006103515,
+              "descent": 1.0640029907226562,
+              "left": -1.5199999809265137,
+              "right": 43.775997161865234
+            },
+            "4": {
+              "advance": 48.48799133300781,
+              "ascent": 50.23600006103515,
+              "descent": 0,
+              "left": -1.7480000257492063,
+              "right": 47.044002532958984
+            },
+            "5": {
+              "advance": 46.739990234375,
+              "ascent": 50.160003662109375,
+              "descent": 1.0640029907226562,
+              "left": -3.2680001258850098,
+              "right": 43.47200012207031
+            },
+            "6": {
+              "advance": 50.31199645996094,
+              "ascent": 51.45199966430664,
+              "descent": 1.21600341796875,
+              "left": -3.4200000762939453,
+              "right": 47.12000274658203
+            },
+            "7": {
+              "advance": 39.2919921875,
+              "ascent": 50.23600006103515,
+              "descent": 0,
+              "left": -1.5199999809265137,
+              "right": 38.07600021362305
+            },
+            "8": {
+              "advance": 50.235992431640625,
+              "ascent": 51.45199966430664,
+              "descent": 1.21600341796875,
+              "left": -3.2680001258850098,
+              "right": 46.891998291015625
+            },
+            "9": {
+              "advance": 50.00799560546875,
+              "ascent": 51.45199966430664,
+              "descent": 1.21600341796875,
+              "left": -3.2680001258850098,
+              "right": 46.58799743652344
+            }
+          },
+          "tabular": false
+        },
+        "80": {
+          "MAX": {
+            "advance": 190.8799743652344,
+            "ascent": 52.80000305175781,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 53.59999084472656,
+              "ascent": 53.839996337890625,
+              "descent": 1.1200027465820312,
+              "left": -3.6000001430511475,
+              "right": 50.07999801635742
+            },
+            "1": {
+              "advance": 28.79998779296875,
+              "ascent": 52.80000305175781,
+              "descent": 0,
+              "left": -2.3999998569488525,
+              "right": 23.280000686645508
+            },
+            "2": {
+              "advance": 49.03999328613281,
+              "ascent": 54.15999984741211,
+              "descent": 0,
+              "left": -3.0399999618530273,
+              "right": 45.52000045776367
+            },
+            "3": {
+              "advance": 48.87998962402344,
+              "ascent": 52.880001068115234,
+              "descent": 1.1200027465820312,
+              "left": -1.5999999046325684,
+              "right": 46.07999801635742
+            },
+            "4": {
+              "advance": 51.03999328613281,
+              "ascent": 52.880001068115234,
+              "descent": 0,
+              "left": -1.840000033378601,
+              "right": 49.52000045776367
+            },
+            "5": {
+              "advance": 49.19999694824219,
+              "ascent": 52.80000305175781,
+              "descent": 1.1200027465820312,
+              "left": -3.440000057220459,
+              "right": 45.76000213623047
+            },
+            "6": {
+              "advance": 52.959991455078125,
+              "ascent": 54.15999984741211,
+              "descent": 1.2800025939941406,
+              "left": -3.6000001430511475,
+              "right": 49.599998474121094
+            },
+            "7": {
+              "advance": 41.36000061035156,
+              "ascent": 52.880001068115234,
+              "descent": 0,
+              "left": -1.5999999046325684,
+              "right": 40.07999801635742
+            },
+            "8": {
+              "advance": 52.87998962402344,
+              "ascent": 54.15999984741211,
+              "descent": 1.2800025939941406,
+              "left": -3.440000057220459,
+              "right": 49.36000061035156
+            },
+            "9": {
+              "advance": 52.63999938964844,
+              "ascent": 54.15999984741211,
+              "descent": 1.2800025939941406,
+              "left": -3.440000057220459,
+              "right": 49.03999710083008
+            }
+          },
+          "tabular": false
+        },
+        "84": {
+          "MAX": {
+            "advance": 200.4239959716797,
+            "ascent": 55.44000244140625,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 56.279998779296875,
+              "ascent": 56.53199768066406,
+              "descent": 1.1760025024414062,
+              "left": -3.7800002098083496,
+              "right": 52.58399963378906
+            },
+            "1": {
+              "advance": 30.239990234375,
+              "ascent": 55.44000244140625,
+              "descent": 0,
+              "left": -2.5199999809265137,
+              "right": 24.444000244140625
+            },
+            "2": {
+              "advance": 51.49198913574219,
+              "ascent": 56.86800003051758,
+              "descent": 0,
+              "left": -3.191999912261963,
+              "right": 47.79600143432617
+            },
+            "3": {
+              "advance": 51.32398986816406,
+              "ascent": 55.52400207519531,
+              "descent": 1.1760025024414062,
+              "left": -1.6799999475479126,
+              "right": 48.38399887084961
+            },
+            "4": {
+              "advance": 53.59199523925781,
+              "ascent": 55.52400207519531,
+              "descent": 0,
+              "left": -1.9320000410079956,
+              "right": 51.996002197265625
+            },
+            "5": {
+              "advance": 51.65998840332031,
+              "ascent": 55.44000244140625,
+              "descent": 1.1760025024414062,
+              "left": -3.6120002269744873,
+              "right": 48.048004150390625
+            },
+            "6": {
+              "advance": 55.608001708984375,
+              "ascent": 56.86800003051758,
+              "descent": 1.3440055847167969,
+              "left": -3.7800002098083496,
+              "right": 52.08000183105469
+            },
+            "7": {
+              "advance": 43.42799377441406,
+              "ascent": 55.52400207519531,
+              "descent": 0,
+              "left": -1.6799999475479126,
+              "right": 42.08399963378906
+            },
+            "8": {
+              "advance": 55.52398681640625,
+              "ascent": 56.86800003051758,
+              "descent": 1.3440055847167969,
+              "left": -3.6120002269744873,
+              "right": 51.827999114990234
+            },
+            "9": {
+              "advance": 55.27198791503906,
+              "ascent": 56.86800003051758,
+              "descent": 1.3440055847167969,
+              "left": -3.6120002269744873,
+              "right": 51.49199676513672
+            }
+          },
+          "tabular": false
+        },
+        "88": {
+          "MAX": {
+            "advance": 209.9679718017578,
+            "ascent": 58.08000183105469,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 58.959991455078125,
+              "ascent": 59.2239990234375,
+              "descent": 1.2320022583007812,
+              "left": -3.9600000381469727,
+              "right": 55.08799743652344
+            },
+            "1": {
+              "advance": 31.67999267578125,
+              "ascent": 58.08000183105469,
+              "descent": 0,
+              "left": -2.6399998664855957,
+              "right": 25.608001708984375
+            },
+            "2": {
+              "advance": 53.944000244140625,
+              "ascent": 59.57600021362305,
+              "descent": 0,
+              "left": -3.3439998626708984,
+              "right": 50.071998596191406
+            },
+            "3": {
+              "advance": 53.76799011230469,
+              "ascent": 58.167999267578125,
+              "descent": 1.2320022583007812,
+              "left": -1.7599999904632568,
+              "right": 50.68799591064453
+            },
+            "4": {
+              "advance": 56.14399719238281,
+              "ascent": 58.167999267578125,
+              "descent": 0,
+              "left": -2.0239999294281006,
+              "right": 54.47200012207031
+            },
+            "5": {
+              "advance": 54.1199951171875,
+              "ascent": 58.08000183105469,
+              "descent": 1.2320022583007812,
+              "left": -3.784000158309937,
+              "right": 50.33600234985352
+            },
+            "6": {
+              "advance": 58.25599670410156,
+              "ascent": 59.57600021362305,
+              "descent": 1.4080047607421875,
+              "left": -3.9600000381469727,
+              "right": 54.560001373291016
+            },
+            "7": {
+              "advance": 45.49598693847656,
+              "ascent": 58.167999267578125,
+              "descent": 0,
+              "left": -1.7599999904632568,
+              "right": 44.08799743652344
+            },
+            "8": {
+              "advance": 58.167999267578125,
+              "ascent": 59.57600021362305,
+              "descent": 1.4080047607421875,
+              "left": -3.784000158309937,
+              "right": 54.295997619628906
+            },
+            "9": {
+              "advance": 57.90399169921875,
+              "ascent": 59.57600021362305,
+              "descent": 1.4080047607421875,
+              "left": -3.784000158309937,
+              "right": 53.94399642944336
+            }
+          },
+          "tabular": false
+        },
+        "92": {
+          "MAX": {
+            "advance": 219.51199340820312,
+            "ascent": 60.720001220703125,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 61.63999938964844,
+              "ascent": 61.91599655151367,
+              "descent": 1.2880020141601562,
+              "left": -4.140000343322754,
+              "right": 57.59199905395508
+            },
+            "1": {
+              "advance": 33.1199951171875,
+              "ascent": 60.720001220703125,
+              "descent": 0,
+              "left": -2.759999990463257,
+              "right": 26.772001266479492
+            },
+            "2": {
+              "advance": 56.39599609375,
+              "ascent": 62.28400039672851,
+              "descent": 0,
+              "left": -3.495999813079834,
+              "right": 52.347999572753906
+            },
+            "3": {
+              "advance": 56.21199035644531,
+              "ascent": 60.8120002746582,
+              "descent": 1.2880020141601562,
+              "left": -1.8399999141693115,
+              "right": 52.99199676513672
+            },
+            "4": {
+              "advance": 58.69599914550781,
+              "ascent": 60.8120002746582,
+              "descent": 0,
+              "left": -2.115999937057495,
+              "right": 56.948001861572266
+            },
+            "5": {
+              "advance": 56.58000183105469,
+              "ascent": 60.720001220703125,
+              "descent": 1.2880020141601562,
+              "left": -3.9560000896453857,
+              "right": 52.624000549316406
+            },
+            "6": {
+              "advance": 60.90399169921875,
+              "ascent": 62.28400039672851,
+              "descent": 1.4720001220703125,
+              "left": -4.140000343322754,
+              "right": 57.040000915527344
+            },
+            "7": {
+              "advance": 47.563995361328125,
+              "ascent": 60.8120002746582,
+              "descent": 0,
+              "left": -1.8399999141693115,
+              "right": 46.09199905395508
+            },
+            "8": {
+              "advance": 60.81199645996094,
+              "ascent": 62.28400039672851,
+              "descent": 1.4720001220703125,
+              "left": -3.9560000896453857,
+              "right": 56.76399993896485
+            },
+            "9": {
+              "advance": 60.53599548339844,
+              "ascent": 62.28400039672851,
+              "descent": 1.4720001220703125,
+              "left": -3.9560000896453857,
+              "right": 56.39599609375
+            }
+          },
+          "tabular": false
+        },
+        "96": {
+          "MAX": {
+            "advance": 229.0559844970703,
+            "ascent": 63.36000061035156,
+            "descent": 0
+          },
+          "digits": {
+            "0": {
+              "advance": 64.31999206542969,
+              "ascent": 64.60800170898438,
+              "descent": 1.3440093994140625,
+              "left": -4.320000171661377,
+              "right": 60.09600067138672
+            },
+            "1": {
+              "advance": 34.55999755859375,
+              "ascent": 63.36000061035156,
+              "descent": 0,
+              "left": -2.879999876022339,
+              "right": 27.93600082397461
+            },
+            "2": {
+              "advance": 58.847991943359375,
+              "ascent": 64.99199676513672,
+              "descent": 0,
+              "left": -3.6479997634887695,
+              "right": 54.624000549316406
+            },
+            "3": {
+              "advance": 58.65599060058594,
+              "ascent": 63.45600128173828,
+              "descent": 1.3440093994140625,
+              "left": -1.919999957084656,
+              "right": 55.295997619628906
+            },
+            "4": {
+              "advance": 61.24800109863281,
+              "ascent": 63.45600128173828,
+              "descent": 0,
+              "left": -2.2079999446868896,
+              "right": 59.42400360107422
+            },
+            "5": {
+              "advance": 59.03999328613281,
+              "ascent": 63.36000061035156,
+              "descent": 1.3440093994140625,
+              "left": -4.128000259399414,
+              "right": 54.91200256347656
+            },
+            "6": {
+              "advance": 63.55198669433594,
+              "ascent": 64.99199676513672,
+              "descent": 1.5360107421875,
+              "left": -4.320000171661377,
+              "right": 59.52000045776367
+            },
+            "7": {
+              "advance": 49.631988525390625,
+              "ascent": 63.45600128173828,
+              "descent": 0,
+              "left": -1.919999957084656,
+              "right": 48.09600067138672
+            },
+            "8": {
+              "advance": 63.45599365234375,
+              "ascent": 64.99199676513672,
+              "descent": 1.5360107421875,
+              "left": -4.128000259399414,
+              "right": 59.23200225830078
+            },
+            "9": {
+              "advance": 63.167999267578125,
+              "ascent": 64.99199676513672,
+              "descent": 1.5360107421875,
+              "left": -4.128000259399414,
+              "right": 58.847999572753906
+            }
+          },
+          "tabular": false
+        }
+      }
+    },
+    "localeAtlasHashes": {
+      "identicalAcrossLocales": true,
+      "localeAfter": "en",
+      "results": {
+        "de": {
+          "bytes": 589824,
+          "capLabel": "MAX",
+          "hash": "c159a794f38c69b71135b8d9dfb0111f61c0130b2ab6ab45c715f51dbeb1e111"
+        },
+        "en": {
+          "bytes": 589824,
+          "capLabel": "MAX",
+          "hash": "c159a794f38c69b71135b8d9dfb0111f61c0130b2ab6ab45c715f51dbeb1e111"
+        },
+        "fr": {
+          "bytes": 589824,
+          "capLabel": "MAX",
+          "hash": "c159a794f38c69b71135b8d9dfb0111f61c0130b2ab6ab45c715f51dbeb1e111"
+        },
+        "nl": {
+          "bytes": 589824,
+          "capLabel": "MAX",
+          "hash": "c159a794f38c69b71135b8d9dfb0111f61c0130b2ab6ab45c715f51dbeb1e111"
+        }
+      }
+    }
+  },
+  "matrix": {
+    "frames": [],
+    "errors": [],
+    "chunks": []
+  },
+  "gallery": [],
+  "shots": [],
+  "workload": []
+}

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 640" font-family="sans-serif">
+  <rect width="880" height="640" fill="#fffaf0"/>
+
+  <!-- Title -->
+  <text x="440" y="34" font-size="19" font-weight="800" fill="#173f45" text-anchor="middle">Pip&#8217;s Pocket Forts &#8212; North-Star Experience Pillars</text>
+  <text x="440" y="54" font-size="11.5" fill="#52676f" text-anchor="middle">Proposal only &#183; not yet implemented &#183; validate with 7-year-old playtests &#183; docs/research/experience-opportunities.md &#183; 2026-12-20</text>
+
+  <!-- North star + statement banner -->
+  <rect x="60" y="72" width="760" height="86" rx="16" fill="#fff3d6" stroke="#173f45" stroke-width="2"/>
+  <polygon points="110,84 117,106 140,106 121,120 128,143 110,129 92,143 99,120 80,106 103,106" fill="#f6c94c" stroke="#173f45" stroke-width="2" stroke-linejoin="round"/>
+  <text x="150" y="102" font-size="13" font-weight="700" fill="#173f45">NORTH STAR</text>
+  <text x="150" y="122" font-size="12.5" fill="#173f45">Every session, a 7-year-old can say what they did, why it worked,</text>
+  <text x="150" y="140" font-size="12.5" fill="#173f45">and what they want to try next &#8212; and wants to come back without being asked.</text>
+
+  <!-- Pillar cards -->
+  <!-- Card geometry: x = 35 + i*165, width 150, y 186, height 330 -->
+
+  <!-- P1 Readable (cyan) -->
+  <g>
+    <rect x="35" y="186" width="150" height="330" rx="14" fill="#ffffff" stroke="#19b8d0" stroke-width="2.5"/>
+    <rect x="35" y="186" width="150" height="64" rx="14" fill="#19b8d0"/>
+    <rect x="35" y="232" width="150" height="18" fill="#19b8d0"/>
+    <!-- eye icon -->
+    <ellipse cx="110" cy="214" rx="26" ry="15" fill="#ffffff" stroke="#173f45" stroke-width="2"/>
+    <circle cx="110" cy="214" r="7" fill="#173f45"/>
+    <text x="110" y="272" font-size="14" font-weight="800" fill="#173f45" text-anchor="middle">1. READABLE</text>
+    <g font-size="11" fill="#173f45" text-anchor="middle">
+      <text x="110" y="300">clear goals</text>
+      <text x="110" y="320">before play</text>
+      <text x="110" y="352">huge numbers</text>
+      <text x="110" y="372">owner = color</text>
+      <text x="110" y="388">+ shape + icon</text>
+      <text x="110" y="420">instant</text>
+      <text x="110" y="436">feedback</text>
+    </g>
+    <text x="110" y="492" font-size="9.5" fill="#52676f" text-anchor="middle">fun.md S3/S11</text>
+    <text x="110" y="506" font-size="9.5" fill="#52676f" text-anchor="middle">child-ux &#167;3/&#167;4</text>
+  </g>
+
+  <!-- P2 Choosey (green) -->
+  <g>
+    <rect x="200" y="186" width="150" height="330" rx="14" fill="#ffffff" stroke="#5fb377" stroke-width="2.5"/>
+    <rect x="200" y="186" width="150" height="64" rx="14" fill="#5fb377"/>
+    <rect x="200" y="232" width="150" height="18" fill="#5fb377"/>
+    <!-- cursor arrow icon -->
+    <polygon points="268,198 268,232 276,224 283,238 290,234 283,221 293,219" fill="#ffffff" stroke="#173f45" stroke-width="2" stroke-linejoin="round"/>
+    <text x="275" y="272" font-size="14" font-weight="800" fill="#173f45" text-anchor="middle">2. CHOOSEY</text>
+    <g font-size="11" fill="#173f45" text-anchor="middle">
+      <text x="275" y="300">see outcomes</text>
+      <text x="275" y="316">before committing</text>
+      <text x="275" y="348">opt-in help,</text>
+      <text x="275" y="364">never forced</text>
+      <text x="275" y="396">pause anytime</text>
+      <text x="275" y="412">no pressure</text>
+    </g>
+    <text x="275" y="492" font-size="9.5" fill="#52676f" text-anchor="middle">Salen &amp; Zimmerman</text>
+    <text x="275" y="506" font-size="9.5" fill="#52676f" text-anchor="middle">fun.md S1/S2</text>
+  </g>
+
+  <!-- P3 Fair & gentle (navy) -->
+  <g>
+    <rect x="365" y="186" width="150" height="330" rx="14" fill="#ffffff" stroke="#173f45" stroke-width="2.5"/>
+    <rect x="365" y="186" width="150" height="64" rx="14" fill="#173f45"/>
+    <rect x="365" y="232" width="150" height="18" fill="#173f45"/>
+    <!-- balance scale icon -->
+    <g stroke="#ffffff" stroke-width="2.5" fill="none">
+      <line x1="440" y1="196" x2="440" y2="232"/>
+      <line x1="412" y1="204" x2="468" y2="204"/>
+      <line x1="412" y1="204" x2="404" y2="218"/>
+      <line x1="412" y1="204" x2="420" y2="218"/>
+      <line x1="468" y1="204" x2="460" y2="218"/>
+      <line x1="468" y1="204" x2="476" y2="218"/>
+      <path d="M398,218 Q412,230 426,218" fill="#ffffff"/>
+      <path d="M454,218 Q468,230 482,218" fill="#ffffff"/>
+    </g>
+    <text x="440" y="272" font-size="14" font-weight="800" fill="#173f45" text-anchor="middle">3. FAIR &amp; GENTLE</text>
+    <g font-size="11" fill="#173f45" text-anchor="middle">
+      <text x="440" y="300">same visible rules</text>
+      <text x="440" y="316">for AI and kid</text>
+      <text x="440" y="348">changes visible</text>
+      <text x="440" y="364">+ announced</text>
+      <text x="440" y="396">kind retry,</text>
+      <text x="440" y="412">no shame</text>
+    </g>
+    <text x="440" y="492" font-size="9.5" fill="#52676f" text-anchor="middle">adaptive-ai &#167;2</text>
+    <text x="440" y="506" font-size="9.5" fill="#52676f" text-anchor="middle">fun.md B4/B5</text>
+  </g>
+
+  <!-- P4 Delightful (coral) -->
+  <g>
+    <rect x="530" y="186" width="150" height="330" rx="14" fill="#ffffff" stroke="#ff6f61" stroke-width="2.5"/>
+    <rect x="530" y="186" width="150" height="64" rx="14" fill="#ff6f61"/>
+    <rect x="530" y="232" width="150" height="18" fill="#ff6f61"/>
+    <!-- sparkle icon -->
+    <polygon points="605,194 610,210 626,215 610,220 605,236 600,220 584,215 600,210" fill="#ffffff" stroke="#173f45" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="622" cy="200" r="3.5" fill="#ffffff"/>
+    <circle cx="588" cy="230" r="3" fill="#ffffff"/>
+    <text x="605" y="272" font-size="14" font-weight="800" fill="#173f45" text-anchor="middle">4. DELIGHTFUL</text>
+    <g font-size="11" fill="#173f45" text-anchor="middle">
+      <text x="605" y="300">juice, sound,</text>
+      <text x="605" y="316">haptics</text>
+      <text x="605" y="348">hidden surprises</text>
+      <text x="605" y="364">fort emotes</text>
+      <text x="605" y="396">my flags,</text>
+      <text x="605" y="412">my forts</text>
+    </g>
+    <text x="605" y="492" font-size="9.5" fill="#52676f" text-anchor="middle">Jonasson &amp; Purho</text>
+    <text x="605" y="506" font-size="9.5" fill="#52676f" text-anchor="middle">Toca Boca [Obs]</text>
+  </g>
+
+  <!-- P5 Variable (sunny) -->
+  <g>
+    <rect x="695" y="186" width="150" height="330" rx="14" fill="#ffffff" stroke="#f6c94c" stroke-width="2.5"/>
+    <rect x="695" y="186" width="150" height="64" rx="14" fill="#f6c94c"/>
+    <rect x="695" y="232" width="150" height="18" fill="#f6c94c"/>
+    <!-- shuffle arrows icon -->
+    <g stroke="#173f45" stroke-width="2.5" fill="none">
+      <path d="M716,204 C736,204 748,224 768,224"/>
+      <path d="M716,228 C736,228 748,208 768,208"/>
+      <polygon points="768,224 758,219 758,229" fill="#173f45" stroke="none"/>
+      <polygon points="768,208 758,203 758,213" fill="#173f45" stroke="none"/>
+    </g>
+    <text x="770" y="272" font-size="14" font-weight="800" fill="#173f45" text-anchor="middle">5. VARIABLE</text>
+    <g font-size="11" fill="#173f45" text-anchor="middle">
+      <text x="770" y="300">new mechanics,</text>
+      <text x="770" y="316">goals, weather</text>
+      <text x="770" y="348">not bigger stats</text>
+      <text x="770" y="364">not stat inflation</text>
+      <text x="770" y="396">no loot boxes</text>
+      <text x="770" y="412">no FOMO</text>
+    </g>
+    <text x="770" y="492" font-size="9.5" fill="#52676f" text-anchor="middle">variation.md B6</text>
+    <text x="770" y="506" font-size="9.5" fill="#52676f" text-anchor="middle">Inal &amp; Cagiltay 2007</text>
+  </g>
+
+  <!-- Anti-pillar strip -->
+  <rect x="60" y="540" width="760" height="52" rx="14" fill="#ff6f61" opacity="0.12"/>
+  <rect x="60" y="540" width="760" height="52" rx="14" fill="none" stroke="#ff6f61" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="440" y="562" font-size="12.5" font-weight="800" fill="#c94545" text-anchor="middle">NEVER (rejected, Part C): grind &#183; streaks/FOMO &#183; loot boxes &#183; pay-to-win &#183; covert difficulty &#183; punitive failure &#183; network dependence</text>
+  <text x="440" y="580" font-size="10.5" fill="#52676f" text-anchor="middle">Nothing in this chart is proven fun &#8212; every pillar ships only after child playtests confirm it (fun.md B8).</text>
+
+  <!-- Footer -->
+  <text x="440" y="622" font-size="9.5" fill="#52676f" text-anchor="middle">Original artwork created for docs/research/experience-opportunities.md &#183; palette follows src/game/palette.js &#183; 2026-12-20</text>
+</svg>

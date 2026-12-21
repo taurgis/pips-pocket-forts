@@ -1,0 +1,529 @@
+{
+  "arm": "before",
+  "mode": "zoom",
+  "levelId": 37,
+  "biome": {
+    "id": "meadow",
+    "name": "Sunny Meadow",
+    "path": "#fff0c7"
+  },
+  "frames": 40,
+  "viewport": {
+    "w": 1152,
+    "h": 720,
+    "scale": 1
+  },
+  "rig": {
+    "start": {
+      "yaw": 0.3805063771123649,
+      "pitch": 0.6864472190088476,
+      "zoom": 1,
+      "panX": 0,
+      "panZ": 0
+    },
+    "end": {
+      "yaw": 0.3805063771123649,
+      "pitch": 0.6864472190088476,
+      "zoom": 1.1684625554509618,
+      "panX": 0,
+      "panZ": 0
+    }
+  },
+  "streams": [
+    {
+      "from": "p1",
+      "to": "a",
+      "owner": "player"
+    }
+  ],
+  "geometry": {
+    "base": {
+      "geometry": "CylinderGeometry",
+      "polygonOffset": false,
+      "factor": 0,
+      "units": 0
+    },
+    "active": {
+      "geometry": "CylinderGeometry",
+      "polygonOffset": false,
+      "factor": 0,
+      "units": 0
+    },
+    "arrows": {
+      "geometry": "ConeGeometry",
+      "polygonOffset": false,
+      "factor": 0,
+      "units": 0
+    }
+  },
+  "readPixelsError": null,
+  "metrics": {
+    "worldAnchoredStd": {
+      "all": {
+        "n": 324,
+        "mean": 2.7818,
+        "p95": 13.9184,
+        "max": 79.2924
+      },
+      "nearFort": {
+        "n": 103,
+        "mean": 3.7692,
+        "p95": 16.7192,
+        "max": 79.2924
+      },
+      "midLink": {
+        "n": 221,
+        "mean": 2.3217,
+        "p95": 9.8132,
+        "max": 69.3921
+      }
+    },
+    "meanCoverage": 0.2855,
+    "sampleCount": 1133
+  },
+  "dash": {
+    "road": {
+      "alternationMean": {
+        "n": 40,
+        "mean": 0.4914,
+        "p95": 0.5327,
+        "max": 0.5481
+      },
+      "alternationMax": {
+        "n": 40,
+        "mean": 0.6728,
+        "p95": 0.76,
+        "max": 0.7895
+      },
+      "rimAlternationMean": {
+        "n": 40,
+        "mean": 0.4825,
+        "p95": 0.5405,
+        "max": 0.5405
+      },
+      "deviationMean": {
+        "n": 40,
+        "mean": 0.4395,
+        "p95": 0.4692,
+        "max": 0.4694
+      },
+      "secondMean": {
+        "n": 40,
+        "mean": 8.6752,
+        "p95": 9.3557,
+        "max": 9.3688
+      },
+      "matchFracMean": {
+        "n": 40,
+        "mean": 0.6265,
+        "p95": 0.6324,
+        "max": 0.6332
+      },
+      "rimMatchFracMean": {
+        "n": 40,
+        "mean": 0.5612,
+        "p95": 0.5698,
+        "max": 0.5725
+      },
+      "transitionMean": {
+        "n": 40,
+        "mean": 0.0364,
+        "p95": 0.0426,
+        "max": 0.043
+      },
+      "transitionMax": {
+        "n": 40,
+        "mean": 0.0639,
+        "p95": 0.0774,
+        "max": 0.0833
+      },
+      "rimTransitionMean": {
+        "n": 40,
+        "mean": 0.0425,
+        "p95": 0.0496,
+        "max": 0.0496
+      },
+      "perItem": [
+        {
+          "item": 0,
+          "alternationMean": 0.4888,
+          "matchFracMean": 0.7326,
+          "transitionMean": 0.0554,
+          "deviationMean": 0.1699
+        },
+        {
+          "item": 1,
+          "alternationMean": 0.4509,
+          "matchFracMean": 0.664,
+          "transitionMean": 0.0386,
+          "deviationMean": 0.4085
+        },
+        {
+          "item": 2,
+          "alternationMean": 0.4027,
+          "matchFracMean": 0.8241,
+          "transitionMean": 0.0136,
+          "deviationMean": 0.1787
+        },
+        {
+          "item": 3,
+          "alternationMean": 0.5059,
+          "matchFracMean": 0.6604,
+          "transitionMean": 0.057,
+          "deviationMean": 0.3197
+        },
+        {
+          "item": 4,
+          "alternationMean": 0.4778,
+          "matchFracMean": 0.5219,
+          "transitionMean": 0.028,
+          "deviationMean": 0.5166
+        },
+        {
+          "item": 5,
+          "alternationMean": 0.4375,
+          "matchFracMean": 0.6478,
+          "transitionMean": 0.0527,
+          "deviationMean": 0.3538
+        },
+        {
+          "item": 6,
+          "alternationMean": 0.4735,
+          "matchFracMean": 0.5209,
+          "transitionMean": 0.039,
+          "deviationMean": 0.6156
+        },
+        {
+          "item": 7,
+          "alternationMean": 0.4569,
+          "matchFracMean": 0.4944,
+          "transitionMean": 0.0435,
+          "deviationMean": 0.7946
+        },
+        {
+          "item": 8,
+          "alternationMean": 0.5828,
+          "matchFracMean": 0.4918,
+          "transitionMean": 0.0434,
+          "deviationMean": 0.7013
+        },
+        {
+          "item": 9,
+          "alternationMean": 0.4572,
+          "matchFracMean": 0.8017,
+          "transitionMean": 0.0114,
+          "deviationMean": 0.2489
+        },
+        {
+          "item": 10,
+          "alternationMean": 0.5605,
+          "matchFracMean": 0.4793,
+          "transitionMean": 0.0162,
+          "deviationMean": 0.7286
+        },
+        {
+          "item": 11,
+          "alternationMean": 0.4406,
+          "matchFracMean": 0.6001,
+          "transitionMean": 0.0355,
+          "deviationMean": 0.4466
+        },
+        {
+          "item": 12,
+          "alternationMean": 0.5112,
+          "matchFracMean": 0.6461,
+          "transitionMean": 0.0326,
+          "deviationMean": 0.3052
+        },
+        {
+          "item": 13,
+          "alternationMean": 0.6298,
+          "matchFracMean": 0.6376,
+          "transitionMean": 0.0465,
+          "deviationMean": 0.4648
+        },
+        {
+          "item": 14,
+          "alternationMean": 0.4946,
+          "matchFracMean": 0.6757,
+          "transitionMean": 0.0326,
+          "deviationMean": 0.3398
+        }
+      ]
+    },
+    "overlay": {
+      "alternationMean": {
+        "n": 40,
+        "mean": 0.502,
+        "p95": 0.5909,
+        "max": 0.5926
+      },
+      "alternationMax": {
+        "n": 40,
+        "mean": 0.502,
+        "p95": 0.5909,
+        "max": 0.5926
+      },
+      "rimAlternationMean": {
+        "n": 40,
+        "mean": 0.4884,
+        "p95": 0.5769,
+        "max": 0.5769
+      },
+      "deviationMean": {
+        "n": 40,
+        "mean": 0.2372,
+        "p95": 0.2593,
+        "max": 0.2654
+      },
+      "secondMean": {
+        "n": 40,
+        "mean": 7.2357,
+        "p95": 8.561,
+        "max": 9.321
+      },
+      "matchFracMean": {
+        "n": 40,
+        "mean": 0.44,
+        "p95": 0.4506,
+        "max": 0.4568
+      },
+      "rimMatchFracMean": {
+        "n": 40,
+        "mean": 0.2853,
+        "p95": 0.3016,
+        "max": 0.3095
+      },
+      "transitionMean": {
+        "n": 40,
+        "mean": 0.0292,
+        "p95": 0.0497,
+        "max": 0.0621
+      },
+      "transitionMax": {
+        "n": 40,
+        "mean": 0.0292,
+        "p95": 0.0497,
+        "max": 0.0621
+      },
+      "rimTransitionMean": {
+        "n": 40,
+        "mean": 0.0322,
+        "p95": 0.064,
+        "max": 0.072
+      },
+      "perItem": [
+        {
+          "item": 0,
+          "alternationMean": 0.502,
+          "matchFracMean": 0.44,
+          "transitionMean": 0.0292,
+          "deviationMean": 0.2372
+        }
+      ]
+    }
+  },
+  "geometryFirst": {
+    "platformOverlap": {
+      "road": {
+        "count": 11976,
+        "coloredCount": 6413,
+        "meanColor": [
+          188,
+          175,
+          141
+        ],
+        "coloredMeanColor": [
+          219,
+          211,
+          185
+        ]
+      },
+      "overlay": {
+        "count": 315,
+        "coloredCount": 43,
+        "meanColor": [
+          170,
+          174,
+          149
+        ],
+        "coloredMeanColor": [
+          82,
+          196,
+          207
+        ]
+      }
+    },
+    "overlayEnd": [
+      {
+        "from": "p1",
+        "to": "a",
+        "owner": "player",
+        "linkLength": 3.216,
+        "endDistFromTarget": 0.819,
+        "endColor": [
+          84,
+          191,
+          199
+        ],
+        "referenceColor": [
+          78,
+          196,
+          209
+        ],
+        "albedoColor": [
+          25,
+          184,
+          208
+        ]
+      }
+    ],
+    "diagnostics": {
+      "midLinkRoadColor": [
+        200,
+        204,
+        172
+      ],
+      "midOverlayColor": [
+        78,
+        196,
+        209
+      ],
+      "roadColorReference": [
+        255,
+        240,
+        199
+      ],
+      "calibratedRoadRef": [
+        222,
+        213,
+        185
+      ],
+      "calibratedOverlayRefs": {
+        "0": [
+          78,
+          196,
+          209
+        ]
+      }
+    }
+  },
+  "geometryLast": {
+    "platformOverlap": {
+      "road": {
+        "count": 15769,
+        "coloredCount": 8423,
+        "meanColor": [
+          188,
+          175,
+          141
+        ],
+        "coloredMeanColor": [
+          219,
+          212,
+          185
+        ]
+      },
+      "overlay": {
+        "count": 381,
+        "coloredCount": 56,
+        "meanColor": [
+          168,
+          173,
+          149
+        ],
+        "coloredMeanColor": [
+          80,
+          196,
+          208
+        ]
+      }
+    },
+    "overlayEnd": [
+      {
+        "from": "p1",
+        "to": "a",
+        "owner": "player",
+        "linkLength": 3.216,
+        "endDistFromTarget": 0.819,
+        "endColor": [
+          78,
+          196,
+          209
+        ],
+        "referenceColor": [
+          78,
+          196,
+          209
+        ],
+        "albedoColor": [
+          25,
+          184,
+          208
+        ]
+      }
+    ],
+    "diagnostics": {
+      "midLinkRoadColor": [
+        201,
+        204,
+        172
+      ],
+      "midOverlayColor": [
+        78,
+        196,
+        209
+      ],
+      "roadColorReference": [
+        255,
+        240,
+        199
+      ],
+      "calibratedRoadRef": [
+        222,
+        213,
+        185
+      ],
+      "calibratedOverlayRefs": {
+        "0": [
+          78,
+          196,
+          209
+        ]
+      }
+    }
+  },
+  "seriesDump": null,
+  "probeViewport": {
+    "bufferW": 1440,
+    "bufferH": 900,
+    "pixelRatio": 1.25
+  },
+  "streamOpen": {
+    "opened": [
+      {
+        "a": "p1",
+        "b": "a",
+        "method": "real-drag",
+        "before": 0,
+        "after": 1
+      }
+    ],
+    "count": 1
+  },
+  "levelInfo": {
+    "links": 15,
+    "towers": 10,
+    "rigAtStart": {
+      "yaw": 0.3805063771123649,
+      "pitch": 0.6864472190088476,
+      "zoom": 1,
+      "panX": 0,
+      "panZ": 0
+    }
+  },
+  "screenshots": [
+    "shots/before-L37-meadow-zoom-first.png",
+    "shots/before-L37-meadow-zoom-last.png"
+  ]
+}

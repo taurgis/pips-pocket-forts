@@ -1,0 +1,165 @@
+{
+  "schema": "pip-reference-evidence-index-v1",
+  "generatedAt": "2026-12-20T23:05:00Z",
+  "purpose": "Compact committed index of measured results, curated evidence and local-only raw evidence for docs/reference. Verify with: node tools/reference-curation.mjs",
+  "policy": {
+    "committed": ["reports (.md)", "compact aggregated metrics (JSON)", "immutable-build hash records", "viewport/DPR evidence", "manifests", "curated visuals (SVG + selected PNG/WAV)"],
+    "localOnly": ["reproducible raw per-frame matrices", "traces", "screenshot dumps"],
+    "rules": [
+      "A gitignored raw file is not evidence on its own; claims must be readable in a committed report or compact metrics file.",
+      "Browser claims require an immutable production dist (no dev-HMR).",
+      "Draw calls are workload counters, never FPS measurements."
+    ]
+  },
+  "budgetMeasuredAt": "2026-12-20T23:05:00+01:00",
+  "budgetNote": "Point-in-time via git ls-files; active proof sessions keep writing. Re-measure with tools/reference-curation.mjs.",
+  "budget": {
+    "onDiskBytes": 379539961,
+    "wouldCommitBytesBefore": 174449379,
+    "wouldCommitBytesAfter": 57327359,
+    "wholeRepoWouldCommitBytesAfter": 61313935,
+    "ignoredBytesAfter": 322212602
+  },
+  "areas": [
+    {
+      "id": "label-readability",
+      "result": "Targeted matrix frames-with-issues 84/84 -> 0/84 per arm/viewport; digit cap 17 -> 26-27 px; layout gap 2.4 -> 0 px; contrast 7.9-9.6 -> 9.6-10.3:1; all-level 480/480 green on 390x844 and 1280x800; gallery cap 26-31 px all owners incl. MAX; 1 label draw call, max 55 total unchanged.",
+      "report": "docs/reference/label-readability-report.md",
+      "compactMetrics": ["docs/reference/label-final-all-levels.json", "docs/reference/label-readability-final-before-gallery.json", "docs/reference/label-readability-final-after-gallery.json", "docs/reference/label-readability-before-meta.json", "docs/reference/label-target-eval-after.json"],
+      "buildHashes": ["docs/reference/label-readability-before3-build.json", "docs/reference/label-readability-after3-build.json"],
+      "curatedVisuals": ["docs/reference/label-readability-before-*.png (v1 set)", "docs/reference/label-readability-after-*.png (v1 set)"],
+      "localOnlyRaw": ["docs/reference/label-standard-alllevel-after-*.json", "docs/reference/label-readability-{before,before-v2,final-before,final-after,after-v2}-{desktop,mobile}.json"],
+      "reproduce": "tools/label-proof.readability.mjs (immutable dist + proof session)"
+    },
+    {
+      "id": "label-leaders-v8",
+      "result": "Standard route 3x 960/960 frames green (high/medium/low); 32/32 high+PostFX targeted; 40/40 precise-anchor targeted; 7 standard-union dots 9.16-48.31 px outside combined hull -> precise dots 0-1.14e-13 px on own component hull; pixel-diffs byte-identical (changedPixels 0).",
+      "report": "docs/reference/label-screen-report.md",
+      "alsoReport": "docs/reference/label-precise-handoff.md",
+      "compactMetrics": ["docs/reference/label-leader-summary.json", "docs/reference/label-leader-pixel-diffs.json", "docs/reference/label-precise-mesh-validation.json", "docs/reference/label-leader-source-comparison.json"],
+      "buildHashes": ["docs/reference/label-leader-final-build.json"],
+      "curatedVisuals": ["docs/reference/label-leader-l*-*.png (set named by label-screen-report.md)"],
+      "localOnlyRaw": ["docs/reference/label-leader-final-{high,medium,low}.json", "docs/reference/label-leader-*-all.json", "docs/reference/label-leader-medium-pre-repair.json", "docs/reference/label-leader-precise-targeted.json", "docs/reference/label-leader-{final-}postfx.json", "docs/reference/label-leader-screenshots.json", "docs/reference/label-precise-screenshots.json"],
+      "reproduce": "tools/label-proof.matrix.mjs / tools/label-proof.capture.mjs"
+    },
+    {
+      "id": "label-camera",
+      "result": "28 configs, 0 errors; 16 CSS px digit target holds under resize/orbit/zoom via live camera/viewport hook.",
+      "report": "docs/research/label-camera-integration.md",
+      "compactMetrics": ["docs/reference/label-camera-metrics.json", "docs/reference/label-camera-all-levels.json"],
+      "curatedVisuals": ["docs/reference/label-camera-*.png"]
+    },
+    {
+      "id": "animal-vibration",
+      "result": "Two confirmed root causes (convoy shared-state identity; 120 Hz zero-tick speed-sample oscillation) fixed in src/game/animal-motion.js; 86/100 run records byte-identical before/after, all 14 changes at 120 Hz, no 30/60 Hz change; 60 Hz fox screenshots byte-identical.",
+      "report": "docs/research/animal-vibration-fix.md",
+      "compactMetrics": ["docs/reference/animal-vibration-metrics.json", "docs/reference/animal-open-points-metrics.json", "docs/reference/animal-open-points-before-metrics.json", "docs/reference/animal-open-points-after-metrics.json", "docs/reference/animal-open-points-traces.json", "docs/reference/vibration-*-1280x800.json", "docs/reference/vibration-*-390x844.json", "docs/reference/browser-high-refresh-*-fox-trace.json"],
+      "curatedVisuals": ["docs/reference/vibration-*.png (designated set, see evidenceFiles in animal-vibration-metrics.json)"],
+      "localOnlyRaw": ["12 superseded vibration-*.png iterations"],
+      "reproduce": "tools/vibration-probe.html + tools/vibration-evidence-compact.mjs"
+    },
+    {
+      "id": "animal-spacing",
+      "result": "Dataset hashes pinned (dynamic/static/balance 396f3d65, fullscale 40358a33, envelope db460d69, bands db710ad3); superseded hashes documented; raw inputs hashed in manifest (45.9 MB + 13.1 MB in /tmp).",
+      "report": "docs/research/animal-spacing-analysis.md",
+      "compactMetrics": ["docs/reference/animal-spacing-evidence-manifest.json", "docs/reference/animal-spacing-metrics.json", "docs/reference/animal-spacing-fullscale-layout.json", "docs/reference/animal-spacing-balance-alternatives.json"],
+      "reproduce": "tools/spacing-fullscale-layout.mjs, tools/spacing-metrics.mjs, tools/spacing-balance-alternatives.mjs, tools/spacing-evidence-compact.mjs"
+    },
+    {
+      "id": "animal-proportions",
+      "result": "Per-species geometry with sourceHashes/datasetHash/bandsHash for before/after; scale-sweep limitations documented in-file.",
+      "compactMetrics": ["docs/reference/animal-proportion-before.json", "docs/reference/animal-proportion-after.json"],
+      "localOnlyRaw": ["docs/reference/animal-proportion-before-browser/", "docs/reference/animal-proportion-after-browser/"],
+      "reproduce": "tools/proportion-browser-run.mjs"
+    },
+    {
+      "id": "fort-flicker",
+      "result": "Controlled static road max temporal std 40.59-81.14 -> 3.19-6.55 (selection on) and 24.38-59.92 -> 0.36-4.85 (selection off); 0% of mask pixels std>12 in all eight after records; production all-on NOT flicker-free (L102 road max 61.10 -> 61.95, reported); immutable dists verified (integrity pass, executables byte-identical).",
+      "report": "docs/reference/fort-flicker-report.md",
+      "alsoReport": "docs/reference/fort-flicker/metrics.md",
+      "compactMetrics": ["docs/reference/fort-flicker/integrity.json", "docs/reference/fort-flicker/build-comparison.json", "docs/reference/fort-flicker/cadet-clearance-metrics.json", "docs/reference/fort-flicker/*/summary.md"],
+      "curatedVisuals": ["docs/reference/fort-flicker/visual/*.png"],
+      "localOnlyRaw": ["docs/reference/fort-flicker/*/result.json", "docs/reference/fort-flicker/*/shots/", "docs/reference/fort-flicker/*/scenarios/"],
+      "reproduce": "tools/fort-flicker-build.mjs + tools/fort-flicker-run.mjs (+ tools/fort-flicker-verify.mjs after regenerating)"
+    },
+    {
+      "id": "path-ab-historical",
+      "result": "Overlay end 0.819-0.898 (on platform) -> 1.077-1.118 (outside base rim, inset 1.06); platform pixels 26-91 -> 0-27; with fort animations removed line-pixel temporal std <= 0.51 max in both arms.",
+      "report": "docs/reference/path-ab-proof.md",
+      "compactMetrics": ["docs/reference/path-ab/summary.md", "docs/reference/path-ab/mobile/summary.md", "docs/reference/path-ab/result.json"],
+      "localOnlyRaw": ["docs/reference/path-ab/shots/", "docs/reference/path-ab/mobile/shots/", "docs/reference/path-ab/ablations/*/shots/"],
+      "reproduce": "tools/path-ab-proof.mjs"
+    },
+    {
+      "id": "render-interpolation",
+      "result": "Phase 1 implemented and green (25/25 tests); 30/60/120/144 Hz measured; phase 2 live integration pending (separate owner), not claimed as live-fixed.",
+      "report": "docs/reference/render-interpolation-measurements.md",
+      "reproduce": "tests/render-interpolation.test.js"
+    },
+    {
+      "id": "audio-mix",
+      "result": "Music bed -38.6..-42.1 LUFS before tuning -> retuned into documented band (MUSIC_LEVELS 0.32/0.24/0.36 -> 1.9/1.75/1.9, SFX_BUS_GAIN 0.9 -> 3.2); speech -16 LUFS +/- 1 LU, true peak <= -1 dBTP; all machine checks true.",
+      "report": "docs/reference/audio-proof.md",
+      "compactMetrics": ["docs/reference/audio-metrics.json", "docs/reference/audio-proof-result.json"],
+      "buildHashes": ["docs/reference/audio-dist-sha256.txt"],
+      "curatedVisuals": ["docs/reference/audio-renders/ (8 WAV excerpts + 1 WebM live record)"]
+    },
+    {
+      "id": "performance-postfx",
+      "result": "Bloom bypass pixel-identical (0 of 513,785 pixels changed); 57 -> 44 draw calls; 19,409 -> 19,396 triangles; textures 19 -> 8; particle low 32 weather + 4 effects -> 24 + 12 (active 4 -> 12, dropped 352 -> 328).",
+      "report": "docs/research/performance-postfx.md",
+      "compactMetrics": ["docs/reference/performance-allocation-before.json", "docs/reference/performance-allocation-after.json", "docs/reference/performance-allocation-comparison.json"],
+      "curatedVisuals": ["docs/reference/performance-*.png (set named by the report)"],
+      "localOnlyRaw": ["docs/reference/performance-rain-baseline-390x844.png", "docs/reference/performance-rain-after-390x844.png"],
+      "reproduce": "tools/particle-budget-ab.mjs"
+    },
+    {
+      "id": "campaign-balance",
+      "result": "Oracle default 624/720 W -> 720/720 W (0 L, 0 S, 0 slow); seeds 3/10/20/30 all-win (21,600/21,600 at seeds 30); bot-proxy evidence only.",
+      "report": "docs/research/campaign-balance-final.md",
+      "compactMetrics": ["docs/reference/campaign-balance-final.json"],
+      "reproduce": "tools/verify-levels.mjs"
+    },
+    {
+      "id": "cli-parity",
+      "result": "Player-only script replay default; --allow-script-owners tapes labeled DEBUG and never valid as --expect winner proof.",
+      "report": "docs/reference/cli-parity-flags.md"
+    },
+    {
+      "id": "biome-worlds",
+      "result": "7 worlds implemented, 33/33 biome tests, browser-verified on immutable dists at 1280x800 + 390x844; dark-world readability rework with per-shot manifest.",
+      "report": "docs/research/biome-worlds.md",
+      "compactMetrics": ["docs/reference/biome-worlds/manifest.json", "docs/reference/biome-worlds/particle-budget-check.json"],
+      "curatedVisuals": ["docs/reference/biome-worlds/*.png (63, manifest-logged)"]
+    }
+  ],
+  "mustRemainCommitted": {
+    "immutableBuildHashes": ["docs/reference/label-*-build.json (13 files)", "docs/reference/audio-dist-sha256.txt", "docs/reference/fort-flicker/build-comparison.json", "docs/reference/fort-flicker/integrity.json", "docs/reference/label-leader-summary.json"],
+    "viewportDprEvidence": ["docs/reference/anatomy-camera-desktop-1280x800-level1.json", "docs/reference/anatomy-camera-mobile-390x844-level1.json", "docs/reference/label-final-dpr2.json", "docs/reference/label-final-safe-insets.json"],
+    "toolInputs": ["docs/reference/vibration-before-desktop.json", "docs/reference/vibration-before-mobile.json", "docs/reference/vibration-after-desktop.json", "docs/reference/vibration-after-mobile.json (read by tools/vibration-evidence-compact.mjs)"],
+    "enforcedBy": "tools/reference-curation.mjs REQUIRED_KEEP (exit 1 on missing/ignored)"
+  },
+  "honestLimitations": [
+    "No physical device testing: mobile is CDP emulation (390x844, DPR 2 or 3); no physical 120/144 Hz display.",
+    "No FPS claims; draw calls are workload counters; readPixels stalls the GPU pipeline.",
+    "No human/child study; readability and fun are bot-proxy and pixel-metric evidence only.",
+    "Render interpolation phase 2 (live integration) pending.",
+    "Respawn/arrival visible lifecycle pop remains an open visual question.",
+    "Production all-on scene still shows measurable time-driven variance; no flicker-free claim.",
+    "200% label mode not claimed (L100 @ 390x844: 2 strict unresolved + 1 leader conflict).",
+    "Audio evidence is meter-level only; no perceptual claims.",
+    "label-screen-report.md v8 recorded 345/353 npm test with 8 out-of-scope level failures; readability closure later recorded 393/393.",
+    "Pre-existing broken references (not caused by curation): character-glowup-before-after.svg, biome-worlds.svg, label-leader-matrix.json, label-leader-repro-medium.json."
+  ],
+  "openCurationDecisions": [
+    "animal-proportion-*-browser/ (28 MB) ignored though referenced by a test comment and written minutes before curation; compact animal-proportion-*.json kept.",
+    "Label-readability screenshots: v1 before/after set committed; v2 + final-precise generations ignored as superseded.",
+    "10 markdown link targets resolve to local-only raw matrices (5 pre-existing, 5 new); results live in committed reports/metrics.",
+    "path-ab result.json + scenarios (~1 MB) committed while fort-flicker result.json (7 MB) ignored (summary.md coverage differs).",
+    "Legacy vibration JSONs kept unignored as tool input; two unread after-files could be ignored (~590 KB).",
+    "biome-worlds/ (8.9 MB) committed whole incl. byte-identical before/after pairs.",
+    "mobile-framing/ (1.7 MB) committed though unreferenced by markdown.",
+    "Label proof files were still being written during curation; re-run tools/reference-curation.mjs before committing.",
+    "Three new raw per-frame geometry matrices (label-geometry-sim.json, label-geometry-sim-badge44.json, label-geometry-after-anchor-fb.json, ~1.6 MB each, tools/label-proof.geometry.mjs) appeared minutes before this index and are deliberately left unignored pending the active label owner; candidate patterns: docs/reference/label-geometry-sim*.json, docs/reference/label-geometry-after-*.json."
+  ]
+}

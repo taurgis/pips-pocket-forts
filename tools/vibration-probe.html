@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pip's Pocket Forts — vibration probe (articulated cadets)</title>
+<style>
+  html, body { margin: 0; background: #fff4e3; font-family: sans-serif; }
+  #wrap { position: relative; }
+  canvas { display: block; }
+  #overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #out { position: absolute; left: 8px; top: 8px; font: 11px monospace; white-space: pre;
+         background: rgba(255,255,255,0.85); padding: 6px; max-width: 90%; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="wrap"><div id="out">loading…</div></div>
+<script type="module">
+import * as THREE from 'three';
+import { CadetBatch } from '/src/game/CadetBatch.js';
+import { ArticulatedCadetBatch } from '/src/game/ArticulatedCadetBatch.js';
+import { ANIMAL_VARIANTS } from '/src/game/animal-variants.js';
+
+// ---------------------------------------------------------------------------
+// Vibration probe. Measures frame-to-frame motion of the articulated cadets
+// under the LIVE engine pattern (fixed 1/60 sim ticks + variable render dt,
+// convoys of distinct group objects on the same directed link/owner/variant).
+//
+// Modes:
+//   ?mode=metrics — runs every scenario x species x render-dt synchronously and
+//     emits machine-readable frame-delta metrics (no rendering; CPU-deterministic).
+//   ?mode=sheet&scenario=convoy — renders a 5 species x 4 checkpoints contact
+//     sheet of the scenario (real GPU) for visual before/after comparison.
+//
+// Scenarios: solo-walk (control), convoy (3 simultaneous same-link groups —
+// the live stream pattern), convoy-mixed (2 owners), idle, near-fort (clearance
+// scale cap active), turn (link switch), capture (owner switch), respawn
+// (arrival removal + new group on the same link).
+//
+// Sim model mirrors src/main.js: fixed DT=1/60 simulation ticks with an
+// accumulator, one batch.sync per render frame with variable render dt.
+// GROUP_SPEED = 0.4 link-fraction/s (engine.js), STREAM_INTERVAL = 1s.
+// ---------------------------------------------------------------------------
+
+const params = new URLSearchParams(location.search);
+const MODE = params.get('mode') || 'metrics';
+const SHEET_SCENARIO = params.get('scenario') || 'convoy';
+const TRACE = params.get('trace') === '1';
+const DT_SIM = 1 / 60;
+const GROUP_SPEED = 0.4;
+const ERRORS = [];
+window.addEventListener('error', (e) => ERRORS.push(String(e.message)));
+const origError = console.error;
+console.error = (...a) => { ERRORS.push(a.join(' ')); origError(...a); };
+
+// Optional canvas CSS size. w/h alone do NOT emulate the browser viewport:
+// true mobile evidence must also use CDP/agent-browser `set viewport 390 844 2`.
+// ENVIRONMENT records innerWidth/innerHeight, screen, visualViewport and DPR so
+// a canvas-only resize can never be mistaken for a real 390x844 browser proof.
+const VW = parseInt(params.get('w') || '0', 10);
+const VH = parseInt(params.get('h') || '0', 10);
+const W = VW || (MODE === 'sheet' ? 1680 : 1280);
+const H = VH || (MODE === 'sheet' ? 1000 : 800);
+
+// ---------------------------------------------------------------------------
+// Online frame-delta metrics
+// ---------------------------------------------------------------------------
+function channelStats() {
+  return { maxDelta: 0, sumDelta: 0, count: 0, maxDelta2: 0, prevDelta: 0, alternations: 0 };
+}
+function observeChannel(st, value) {
+  if (st.prevValue === undefined) { st.prevValue = value; return; }
+  const d = value - st.prevValue;
+  const ad = Math.abs(d);
+  if (ad > st.maxDelta) st.maxDelta = ad;
+  st.sumDelta += ad;
+  st.count++;
+  if (st.prevDelta !== 0 && d !== 0 && Math.sign(d) !== Math.sign(st.prevDelta)) st.alternations++;
+  const d2 = Math.abs(d - st.prevDelta);
+  if (d2 > st.maxDelta2) st.maxDelta2 = d2;
+  st.prevDelta = d;
+  st.prevValue = value;
+}
+function finalChannel(st) {
+  return {
+    maxDelta: +st.maxDelta.toFixed(6),
+    meanDelta: st.count ? +(st.sumDelta / st.count).toFixed(6) : 0,
+    maxDelta2: +st.maxDelta2.toFixed(6),
+    alternations: st.alternations,
+    samples: st.count,
+  };
+}
+
+class ProbeMetrics {
+  constructor() {
+    this.pids = new Map(); // pid -> per-pid state
+    this.transitions = { maxJointAngleDeg: 0, maxRootYDelta: 0, count: 0 };
+    this.globalPrev = null; // previous frame's last pose channels (any pid)
+    this.traceFrames = new Map();
+    this.currentRoute = null;
+  }
+  _pid(pid) {
+    let p = this.pids.get(pid);
+    if (!p) {
+      p = {
+        frames: 0,
+        rootY: channelStats(), rootScale: channelStats(), rootYaw: channelStats(),
+        rootX: channelStats(), rootZ: channelStats(),
+        scaleDirectionChanges: 0, prevScaleDelta: 0,
+        parts: [], // per part: { pivot: [ch,ch,ch], quat: {x,y,z,w, prev} }
+        prevRootY: undefined,
+      };
+      this.pids.set(pid, p);
+    }
+    return p;
+  }
+  observe(pid, root, pose, parts, partCount) {
+    const p = this._pid(pid);
+    const firstFrame = p.frames === 0;
+    // Transition jump: first frame of a NEW pid after another pid was seen.
+    if (firstFrame && this.globalPrev && this.globalPrev.pid !== pid) {
+      const dy = Math.abs(root.y - this.globalPrev.rootY);
+      if (dy > this.transitions.maxRootYDelta) this.transitions.maxRootYDelta = dy;
+      let maxAng = 0;
+      for (let i = 0; i < partCount; i++) {
+        const prevQ = this.globalPrev.quats[i];
+        if (!prevQ) continue;
+        const o = i * 9;
+        const dot = Math.abs(prevQ[0] * parts[o + 3] + prevQ[1] * parts[o + 4] +
+          prevQ[2] * parts[o + 5] + prevQ[3] * parts[o + 6]);
+        const ang = 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI;
+        if (ang > maxAng) maxAng = ang;
+      }
+      if (maxAng > this.transitions.maxJointAngleDeg) this.transitions.maxJointAngleDeg = maxAng;
+      this.transitions.count++;
+    }
+    observeChannel(p.rootY, root.y);
+    observeChannel(p.rootScale, root.scale);
+    observeChannel(p.rootYaw, root.yaw);
+    observeChannel(p.rootX, root.x);
+    observeChannel(p.rootZ, root.z);
+    const sd = root.scale - (p.prevScale ?? root.scale);
+    if (p.prevScaleDelta !== 0 && sd !== 0 && Math.sign(sd) !== Math.sign(p.prevScaleDelta)) {
+      p.scaleDirectionChanges++;
+    }
+    if (sd !== 0) p.prevScaleDelta = sd;
+    p.prevScale = root.scale;
+    while (p.parts.length < partCount) {
+      p.parts.push({ pivot: [channelStats(), channelStats(), channelStats()], quat: channelStats(), prevQ: null });
+    }
+    let maxAng = 0;
+    let sumAng = 0;
+    for (let i = 0; i < partCount; i++) {
+      const o = i * 9;
+      const ps = p.parts[i];
+      observeChannel(ps.pivot[0], parts[o]);
+      observeChannel(ps.pivot[1], parts[o + 1]);
+      observeChannel(ps.pivot[2], parts[o + 2]);
+      const q = [parts[o + 3], parts[o + 4], parts[o + 5], parts[o + 6]];
+      if (ps.prevQ) {
+        const dot = Math.abs(ps.prevQ[0] * q[0] + ps.prevQ[1] * q[1] + ps.prevQ[2] * q[2] + ps.prevQ[3] * q[3]);
+        const ang = 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI;
+        observeChannel(ps.quat, ang);
+        if (ang > maxAng) maxAng = ang;
+        sumAng += ang;
+      }
+      ps.prevQ = q;
+    }
+    p.lastMaxJointAngle = maxAng;
+    p.lastMeanJointAngle = partCount ? sumAng / partCount : 0;
+    if (TRACE && this.currentRoute) {
+      const route = this.currentRoute;
+      let frame = this.traceFrames.get(route.frame);
+      if (!frame) {
+        frame = {
+          frame: route.frame, elapsed: route.elapsed, simTime: route.simTime,
+          simTicks: route.simTicks, accumulatorBefore: route.accumulatorBefore,
+          accumulatorAfter: route.accumulatorAfter, poses: [],
+        };
+        this.traceFrames.set(route.frame, frame);
+      }
+      frame.poses.push({
+        pid, hasPrevious: p.frames > 0,
+        root: { x: root.x, y: root.y, z: root.z, yaw: root.yaw, scale: root.scale },
+        progress: pose.progress, distance: pose.distance, speed: pose.speed,
+        maxJointAngleDeg: maxAng, meanJointAngleDeg: partCount ? sumAng / partCount : 0,
+      });
+    }
+    p.frames++;
+    this.globalPrev = {
+      pid,
+      rootY: root.y,
+      quats: Array.from({ length: partCount }, (_, i) => [
+        parts[i * 9 + 3], parts[i * 9 + 4], parts[i * 9 + 5], parts[i * 9 + 6],
+      ]),
+    };
+  }
+  result() {
+    const pids = {};
+    let maxRootYDelta = 0, maxRootScaleDelta = 0, maxJointAngleDeg = 0;
+    let sumJointAngle = 0, jointSamples = 0, maxPivotDelta = 0, scaleDirectionChanges = 0;
+    let maxRootYDelta2 = 0;
+    for (const [pid, p] of this.pids) {
+      let pidMaxJoint = 0, pidSumJoint = 0, pidJointCount = 0, pidMaxPivot = 0;
+      for (const ps of p.parts) {
+        const q = finalChannel(ps.quat);
+        if (q.maxDelta > pidMaxJoint) pidMaxJoint = q.maxDelta;
+        pidSumJoint += q.meanDelta * q.samples;
+        pidJointCount += q.samples;
+        for (const c of ps.pivot) {
+          const s = finalChannel(c);
+          if (s.maxDelta > pidMaxPivot) pidMaxPivot = s.maxDelta;
+        }
+      }
+      const ry = finalChannel(p.rootY);
+      const rs = finalChannel(p.rootScale);
+      pids[pid] = {
+        frames: p.frames,
+        rootY: ry, rootScale: rs, rootYaw: finalChannel(p.rootYaw),
+        rootX: finalChannel(p.rootX), rootZ: finalChannel(p.rootZ),
+        scaleDirectionChanges: p.scaleDirectionChanges,
+        maxJointAngleDeg: +pidMaxJoint.toFixed(4),
+        meanJointAngleDeg: pidJointCount ? +(pidSumJoint / pidJointCount).toFixed(4) : 0,
+        maxPivotDelta: +pidMaxPivot.toFixed(6),
+      };
+      if (ry.maxDelta > maxRootYDelta) maxRootYDelta = ry.maxDelta;
+      if (ry.maxDelta2 > maxRootYDelta2) maxRootYDelta2 = ry.maxDelta2;
+      if (rs.maxDelta > maxRootScaleDelta) maxRootScaleDelta = rs.maxDelta;
+      if (pidMaxJoint > maxJointAngleDeg) maxJointAngleDeg = pidMaxJoint;
+      sumJointAngle += pidSumJoint;
+      jointSamples += pidJointCount;
+      if (pidMaxPivot > maxPivotDelta) maxPivotDelta = pidMaxPivot;
+      scaleDirectionChanges += p.scaleDirectionChanges;
+    }
+    const result = {
+      pids,
+      aggregate: {
+        maxRootYDelta: +maxRootYDelta.toFixed(6),
+        maxRootYDelta2: +maxRootYDelta2.toFixed(6),
+        maxRootScaleDelta: +maxRootScaleDelta.toFixed(6),
+        scaleDirectionChanges,
+        maxJointAngleDeg: +maxJointAngleDeg.toFixed(4),
+        meanJointAngleDeg: jointSamples ? +(sumJointAngle / jointSamples).toFixed(4) : 0,
+        maxPivotDelta: +maxPivotDelta.toFixed(6),
+        transitionMaxJointAngleDeg: +this.transitions.maxJointAngleDeg.toFixed(4),
+        transitionMaxRootYDelta: +this.transitions.maxRootYDelta.toFixed(6),
+        transitions: this.transitions.count,
+      },
+    };
+    if (TRACE) result.framePoses = [...this.traceFrames.values()];
+    return result;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Scenario engine (mirrors main.js fixed-tick simulation + variable render dt)
+// ---------------------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+const RENDER_DPR = parseFloat(params.get('dpr') || '1');
+renderer.setPixelRatio(RENDER_DPR);
+renderer.setSize(W, H);
+document.getElementById('wrap').appendChild(renderer.domElement);
+const gl = renderer.getContext();
+const dbgInfo = gl.getExtension('WEBGL_debug_renderer_info');
+const ENVIRONMENT = {
+  measuredAt: new Date().toISOString(),
+  userAgent: navigator.userAgent,
+  gpu: dbgInfo ? gl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) : 'unknown',
+  vendor: dbgInfo ? gl.getParameter(dbgInfo.UNMASKED_VENDOR_WEBGL) : 'unknown',
+  viewport: {
+    width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio,
+    canvasRequest: VW && VH ? { width: VW, height: VH } : null,
+  },
+  window: {
+    innerWidth: window.innerWidth, innerHeight: window.innerHeight,
+    outerWidth: window.outerWidth, outerHeight: window.outerHeight,
+    devicePixelRatio: window.devicePixelRatio,
+  },
+  screen: {
+    width: screen.width, height: screen.height,
+    availWidth: screen.availWidth, availHeight: screen.availHeight,
+  },
+  visualViewport: window.visualViewport ? {
+    width: window.visualViewport.width, height: window.visualViewport.height,
+    scale: window.visualViewport.scale,
+  } : null,
+  canvas: {
+    cssWidth: renderer.domElement.clientWidth, cssHeight: renderer.domElement.clientHeight,
+    drawingBufferWidth: gl.drawingBufferWidth, drawingBufferHeight: gl.drawingBufferHeight,
+    renderPixelRatio: renderer.getPixelRatio(),
+  },
+  webgl2: renderer.capabilities.isWebGL2,
+};
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe8dd');
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.05, 100);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 2.0));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(4, 8, 6);
+scene.add(sun);
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(60, 60),
+  new THREE.MeshStandardMaterial({ color: '#83cfa0', roughness: 1 }),
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = 0.2;
+scene.add(ground);
+
+const legacy = new CadetBatch(scene, 32);
+let currentMetrics = null;
+const articulated = new ArticulatedCadetBatch(scene, 32, {
+  legacyBatch: legacy,
+  onPose: (pose, root, variant) => {
+    if (!currentMetrics) return;
+    currentMetrics.observe(pose.group.pid, root, pose, variant.scratch, variant.rig.partCount);
+  },
+});
+articulated.reducedMotion = params.get('reduced') === '1';
+legacy.group.visible = false;
+
+function makeWorld(linkLength, perpendicular = false) {
+  const positions = new Map();
+  if (!perpendicular) {
+    positions.set('a', new THREE.Vector3(-linkLength / 2, 0.2, 0));
+    positions.set('b', new THREE.Vector3(linkLength / 2, 0.2, 0));
+  } else {
+    positions.set('a', new THREE.Vector3(0, 0.2, -linkLength / 2));
+    positions.set('b', new THREE.Vector3(0, 0.2, linkLength / 2));
+  }
+  return positions;
+}
+
+/**
+ * Run one scenario deterministically.
+ * spec: { linkLength, duration, groups: (t) => group[] , positions }
+ * The sim advances progress in fixed DT_SIM ticks inside a render-dt accumulator,
+ * exactly like main.js frame().
+ */
+function runScenario(species, scenarioName, dtRender, spec) {
+  const variant = ANIMAL_VARIANTS.find((v) => v.animal === species);
+  const positions = spec.positions;
+  const towerVariants = new Map();
+  for (const id of positions.keys()) towerVariants.set(id, variant.id);
+  articulated.setLevelContext(0, towerVariants);
+  const metrics = new ProbeMetrics();
+  currentMetrics = metrics;
+  let elapsed = 0;
+  let acc = 0;
+  let simTime = 0;
+  const frames = Math.round(spec.duration / dtRender);
+  const frameRoutes = [];
+  let groups = spec.groups(0).map((g) => ({ ...g, variant: species }));
+  for (let f = 0; f < frames; f++) {
+    const t = f * dtRender;
+    const next = spec.groups(t + dtRender).map((g) => ({ ...g, variant: species }));
+    // Sim ticks (fixed DT_SIM) advance progress of the CURRENT groups.
+    const accumulatorBefore = acc;
+    acc += dtRender;
+    let loops = 0;
+    while (acc >= DT_SIM && loops < 6) {
+      for (const g of groups) {
+        if (g.fixedProgress) continue;
+        g.progress += GROUP_SPEED * DT_SIM;
+      }
+      // Engine removes arrived groups; spec.respawn spawns replacements.
+      const arrived = groups.filter((g) => g.progress >= 1 && !g.fixedProgress);
+      if (arrived.length && spec.respawn) {
+        groups = groups.filter((g) => g.progress < 1 || g.fixedProgress);
+        for (const g of arrived) {
+          groups.push({ ...g, pid: g.pid + 100 + Math.round(simTime * 1000), progress: 0 });
+        }
+      } else if (arrived.length) {
+        groups = groups.filter((g) => g.progress < 1 || g.fixedProgress);
+      }
+      acc -= DT_SIM;
+      simTime += DT_SIM;
+      loops++;
+    }
+    if (loops === 6) acc = 0;
+    // Scenario-driven group replacement (turn / capture) at exact frame boundaries.
+    if (spec.replaceAt !== undefined && t >= spec.replaceAt && !spec._replaced) {
+      spec._replaced = true;
+      groups = next;
+    }
+    elapsed += dtRender;
+    if (TRACE) frameRoutes.push({
+      frame: f, elapsed, simTime, simTicks: loops, accumulatorBefore, accumulatorAfter: acc,
+      groups: groups.map((g) => ({ pid: g.pid, progress: g.progress })),
+    });
+    metrics.currentRoute = TRACE ? frameRoutes[frameRoutes.length - 1] : null;
+    articulated.sync(groups, positions, elapsed);
+  }
+  currentMetrics = null;
+  const result = metrics.result();
+  result.scenario = scenarioName;
+  result.species = species;
+  result.dtRender = dtRender;
+  result.frames = frames;
+  if (TRACE) result.frameRoutes = frameRoutes;
+  return result;
+}
+
+const SCENARIOS = {
+  'solo-walk': (species) => ({
+    positions: makeWorld(8),
+    duration: 4,
+    groups: () => [{ pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.05 }],
+  }),
+  convoy: (species) => ({
+    positions: makeWorld(8),
+    duration: 4,
+    // Live pattern: one group per STREAM_INTERVAL (1s) on the same directed
+    // link/owner -> progress spacing 0.4 at GROUP_SPEED 0.4.
+    groups: () => [
+      { pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.05 },
+      { pid: 1, from: 'a', to: 'b', owner: 'player', progress: 0.45 },
+      { pid: 2, from: 'a', to: 'b', owner: 'player', progress: 0.85 },
+    ],
+  }),
+  'convoy-mixed': (species) => ({
+    positions: makeWorld(8),
+    duration: 4,
+    groups: () => [
+      { pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.05 },
+      { pid: 1, from: 'a', to: 'b', owner: 'player', progress: 0.45 },
+      { pid: 2, from: 'a', to: 'b', owner: 'enemy', progress: 0.25 },
+      { pid: 3, from: 'a', to: 'b', owner: 'enemy', progress: 0.65 },
+    ],
+  }),
+  idle: (species) => ({
+    positions: makeWorld(8),
+    duration: 3,
+    groups: () => [{ pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.5, fixedProgress: true }],
+  }),
+  'near-fort': (species) => ({
+    positions: makeWorld(2.4),
+    duration: 3,
+    groups: () => [{ pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.02 }],
+  }),
+  turn: (species) => {
+    const spec = {
+      positions: makeWorld(8),
+      duration: 4,
+      replaceAt: 2,
+      groups: (t) => (t < 2
+        ? [{ pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.05 + 0.4 * t }]
+        : [{ pid: 1, from: 'a', to: 'b', owner: 'player', progress: 0.05 + 0.4 * (t - 2) }]),
+    };
+    return spec;
+  },
+  capture: (species) => ({
+    positions: makeWorld(8),
+    duration: 4,
+    replaceAt: 2,
+    groups: (t) => (t < 2
+      ? [{ pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.05 + 0.4 * t }]
+      : [{ pid: 1, from: 'a', to: 'b', owner: 'enemy', progress: 0.05 + 0.4 * (t - 2) }]),
+  }),
+  respawn: (species) => ({
+    positions: makeWorld(4),
+    duration: 8,
+    respawn: true,
+    groups: () => [{ pid: 0, from: 'a', to: 'b', owner: 'player', progress: 0.05 }],
+  }),
+};
+// turn uses a perpendicular second link; patch positions at replace time.
+const origRunScenario = runScenario;
+
+function emit(obj) {
+  const text = JSON.stringify(obj, null, 1);
+  document.getElementById('out').textContent = text;
+  if (MODE !== 'metrics') document.getElementById('out').style.display = 'none'; // keep screenshots clean
+  document.title = 'DONE ' + JSON.stringify(obj).slice(0, 200);
+  window.__DONE__ = obj;
+}
+
+function runMetrics() {
+  const dts = params.has('hz') ? [1 / parseFloat(params.get('hz'))] : [1 / 30, 1 / 60, 1 / 120];
+  const speciesList = params.has('species') ? [params.get('species')] : ANIMAL_VARIANTS.map((v) => v.animal);
+  const scenarioNames = params.has('scenario') ? [SHEET_SCENARIO] : Object.keys(SCENARIOS);
+  const runs = [];
+  for (const scenarioName of scenarioNames) {
+    for (const species of speciesList) {
+      for (const dt of dts) {
+        const spec = SCENARIOS[scenarioName](species);
+        spec._replaced = false;
+        if (scenarioName === 'turn') {
+          // Second link is perpendicular: swap positions at replace time by
+          // using a dedicated positions map and swapping mid-run.
+          const posA = makeWorld(8, false);
+          const posB = makeWorld(8, true);
+          spec.positions = posA;
+          const origSync = articulated.sync.bind(articulated);
+          let swapped = false;
+          articulated.sync = (groups, positions, elapsed) => {
+            if (!swapped && elapsed >= 2) {
+              swapped = true;
+              spec.positions = posB;
+              articulated.setLevelContext(0, new Map([['a', ANIMAL_VARIANTS.find((v) => v.animal === species).id], ['b', ANIMAL_VARIANTS.find((v) => v.animal === species).id]]));
+              return origSync(groups, posB, elapsed);
+            }
+            return origSync(groups, spec.positions, elapsed);
+          };
+          runs.push(runScenario(species, scenarioName, dt, spec));
+          articulated.sync = origSync;
+        } else {
+          runs.push(runScenario(species, scenarioName, dt, spec));
+        }
+      }
+    }
+  }
+  emit({ mode: 'metrics', reducedMotion: articulated.reducedMotion, environment: ENVIRONMENT, runs, errors: ERRORS });
+}
+
+// Camera presets are WORLD-space. The probe link runs along +X and the rig's
+// local forward is +Z, so world +Z is the side view and world +X is the front.
+// game matches BoardScene's default (8,18,20) camera looking at (0,0.35,0).
+function aimCamera(pose, distance, view = 'side') {
+  if (!pose) return null;
+  const lift = (pose.footOffsetY || 0) * pose.scale;
+  const tx = pose.x, ty = pose.groundY + lift + 0.45, tz = pose.z;
+  let ox = 0.02, oy = 0.16, oz = 0.99;
+  if (view === 'front') { ox = 0.99; oy = 0.16; oz = 0.02; }
+  else if (view === 'game') { ox = 8; oy = 17.65; oz = 20; }
+  const invLength = 1 / Math.hypot(ox, oy, oz);
+  ox *= invLength; oy *= invLength; oz *= invLength;
+  camera.position.set(tx + ox * distance, ty + oy * distance, tz + oz * distance);
+  camera.lookAt(tx, ty, tz);
+  return { target: { x: tx, y: ty, z: tz }, offset: { x: ox, y: oy, z: oz }, distance, view };
+}
+
+// ---------------------------------------------------------------------------
+// Contact sheet: 5 species x 4 checkpoints of one scenario (real GPU render)
+// ---------------------------------------------------------------------------
+function renderSheet() {
+  const ROWS = 5;
+  const COLS = W < 600 ? 2 : 4; // mobile emulation: fewer, larger cells
+  const cellW = W / COLS;
+  const cellH = H / ROWS;
+  const times = params.has('times')
+    ? params.get('times').split(',').map(Number)
+    : (W < 600 ? [0.5, 1.5] : [0.25, 0.75, 1.25, 1.75]);
+  const dtRender = 1 / parseFloat(params.get('hz') || '60');
+  renderer.setScissorTest(true);
+  const overlay = document.createElement('canvas');
+  overlay.id = 'overlay';
+  overlay.width = W; overlay.height = H;
+  overlay.style.width = W + 'px'; overlay.style.height = H + 'px';
+  document.getElementById('wrap').appendChild(overlay);
+  const ctx = overlay.getContext('2d');
+  ctx.font = '13px sans-serif';
+  const cells = [];
+  for (let r = 0; r < ROWS; r++) {
+    const species = ANIMAL_VARIANTS[r].animal;
+    for (let c = 0; c < COLS; c++) {
+      const t = times[c];
+      const spec = SCENARIOS[SHEET_SCENARIO](species);
+      spec._replaced = false;
+      spec.duration = t;
+      runScenario(species, SHEET_SCENARIO, dtRender, spec);
+      articulated.variants.forEach((v, vi) => {
+        const on = vi === r;
+        v.body.visible = on && v.body.count > 0;
+        v.accent.visible = on && v.accent.count > 0;
+      });
+      const pose = legacy.poses.find((p) => p.animal === species);
+      const aim = aimCamera(pose, parseFloat(params.get('distance') || '2.4'), params.get('view') || 'side');
+      camera.aspect = cellW / cellH;
+      camera.updateProjectionMatrix();
+      const x = c * cellW;
+      const yGL = H - (r + 1) * cellH;
+      const y2d = r * cellH;
+      renderer.setViewport(x, yGL, cellW, cellH);
+      renderer.setScissor(x, yGL, cellW, cellH);
+      renderer.render(scene, camera);
+      ctx.strokeStyle = 'rgba(23,63,69,0.25)';
+      ctx.strokeRect(x + 1, y2d + 1, cellW - 2, cellH - 2);
+      ctx.fillStyle = '#173f45';
+      ctx.fillText(`${species} ${SHEET_SCENARIO} t=${t.toFixed(1)}s`, x + 8, y2d + 18);
+      cells.push({
+        species, t, aim,
+        pose: pose ? { pid: pose.group.pid, progress: pose.progress, x: pose.x, z: pose.z, scale: pose.scale } : null,
+        render: { ...renderer.info.render }, glError: gl.getError(),
+      });
+    }
+  }
+  articulated.variants.forEach((v) => { v.body.visible = v.body.count > 0; v.accent.visible = v.accent.count > 0; });
+  renderer.setScissorTest(false);
+  emit({ mode: 'sheet', scenario: SHEET_SCENARIO, environment: ENVIRONMENT, cells, errors: ERRORS });
+  window.__SHEET_DONE__ = true;
+}
+
+// ---------------------------------------------------------------------------
+// Sequence sheet: N CONSECUTIVE render frames of one species in a scenario.
+// ?mode=sequence&scenario=solo-walk&species=fox&hz=120&t0=1&n=12
+// The same fixed-tick runScenario path is used for metrics and screenshots.
+// ---------------------------------------------------------------------------
+function renderSequence() {
+  const species = params.get('species') || 'fox';
+  const vi = ANIMAL_VARIANTS.findIndex((v) => v.animal === species);
+  const N = parseInt(params.get('n') || '12', 10);
+  const COLS = W < 600 ? 2 : 6;
+  const ROWS = Math.ceil(N / COLS);
+  const cellW = W / COLS;
+  const cellH = H / ROWS;
+  const t0 = parseFloat(params.get('t0') || '1.0');
+  const hz = parseFloat(params.get('hz') || '60');
+  const dtRender = 1 / hz;
+  renderer.setScissorTest(true);
+  const overlay = document.createElement('canvas');
+  overlay.id = 'overlay';
+  overlay.width = W; overlay.height = H;
+  overlay.style.width = W + 'px'; overlay.style.height = H + 'px';
+  document.getElementById('wrap').appendChild(overlay);
+  const ctx = overlay.getContext('2d');
+  ctx.font = '12px sans-serif';
+  const cells = [];
+  for (let i = 0; i < N; i++) {
+    const t = t0 + i * dtRender;
+    const spec = SCENARIOS[SHEET_SCENARIO](species);
+    spec._replaced = false;
+    spec.duration = t;
+    const result = runScenario(species, SHEET_SCENARIO, dtRender, spec);
+    const route = result.frameRoutes && result.frameRoutes[result.frameRoutes.length - 1];
+    articulated.variants.forEach((v, j) => {
+      const on = j === vi;
+      v.body.visible = on && v.body.count > 0;
+      v.accent.visible = on && v.accent.count > 0;
+    });
+    const pose = legacy.poses.find((p) => p.animal === species);
+    const aim = aimCamera(pose, parseFloat(params.get('distance') || '2.8'), params.get('view') || 'side');
+    camera.aspect = cellW / cellH;
+    camera.updateProjectionMatrix();
+    const c = i % COLS;
+    const r = Math.floor(i / COLS);
+    const x = c * cellW;
+    const yGL = H - (r + 1) * cellH;
+    const y2d = r * cellH;
+    renderer.setViewport(x, yGL, cellW, cellH);
+    renderer.setScissor(x, yGL, cellW, cellH);
+    renderer.render(scene, camera);
+    cells.push({
+      frame: i, t, hz, simTicks: route ? route.simTicks : null, aim,
+      render: { ...renderer.info.render }, glError: gl.getError(),
+      accumulatorBefore: route ? route.accumulatorBefore : null,
+      accumulatorAfter: route ? route.accumulatorAfter : null,
+      pose: pose ? {
+        pid: pose.group.pid, progress: pose.progress, x: pose.x, z: pose.z,
+        scale: pose.scale, groundY: pose.groundY, footOffsetY: pose.footOffsetY,
+      } : null,
+    });
+    ctx.strokeStyle = 'rgba(23,63,69,0.25)';
+    ctx.strokeRect(x + 1, y2d + 1, cellW - 2, cellH - 2);
+    ctx.fillStyle = '#173f45';
+    ctx.fillText(`f${i} t=${t.toFixed(3)} tick=${route ? route.simTicks : '?'} pid=${pose ? pose.group.pid : '-'}`, x + 6, y2d + 16);
+  }
+  articulated.variants.forEach((v) => { v.body.visible = v.body.count > 0; v.accent.visible = v.accent.count > 0; });
+  renderer.setScissorTest(false);
+  emit({ mode: 'sequence', scenario: SHEET_SCENARIO, species, n: N, t0, hz,
+    reducedMotion: articulated.reducedMotion, environment: ENVIRONMENT, cells, errors: ERRORS });
+  window.__SHEET_DONE__ = true;
+}
+
+// Multi-angle anatomy evidence: rows = side/front/default-game cameras,
+// columns = deterministic gait checkpoints. No fifth leg or species swap is
+// involved; this mode only changes the proof camera.
+function renderAnatomy() {
+  const species = params.get('species') || 'fox';
+  const vi = ANIMAL_VARIANTS.findIndex((v) => v.animal === species);
+  const views = (params.get('views') || 'side,front,game').split(',');
+  const times = params.has('times') ? params.get('times').split(',').map(Number)
+    : (W < 600 ? [0.5, 1.0] : [0.5, 0.75, 1.0, 1.25]);
+  const COLS = times.length;
+  const ROWS = views.length;
+  const cellW = W / COLS, cellH = H / ROWS;
+  const dtRender = 1 / parseFloat(params.get('hz') || '60');
+  const scenario = params.get('scenario') || 'solo-walk';
+  renderer.setScissorTest(true);
+  const overlay = document.createElement('canvas');
+  overlay.id = 'overlay';
+  overlay.width = W; overlay.height = H;
+  overlay.style.width = W + 'px'; overlay.style.height = H + 'px';
+  document.getElementById('wrap').appendChild(overlay);
+  const ctx = overlay.getContext('2d');
+  ctx.font = '12px sans-serif';
+  const cells = [];
+  for (let r = 0; r < ROWS; r++) {
+    const view = views[r];
+    for (let c = 0; c < COLS; c++) {
+      const t = times[c];
+      const spec = SCENARIOS[scenario](species);
+      spec._replaced = false;
+      spec.duration = t;
+      runScenario(species, scenario, dtRender, spec);
+      articulated.variants.forEach((v, j) => {
+        const on = j === vi;
+        v.body.visible = on && v.body.count > 0;
+        v.accent.visible = on && v.accent.count > 0;
+      });
+      const pose = legacy.poses.find((p) => p.animal === species);
+      const aim = aimCamera(pose, parseFloat(params.get('distance') || '3.2'), view);
+      camera.aspect = cellW / cellH;
+      camera.updateProjectionMatrix();
+      const x = c * cellW;
+      const yGL = H - (r + 1) * cellH;
+      const y2d = r * cellH;
+      renderer.setViewport(x, yGL, cellW, cellH);
+      renderer.setScissor(x, yGL, cellW, cellH);
+      renderer.render(scene, camera);
+      cells.push({
+        species, view, t, aim,
+        pose: pose ? {
+          pid: pose.group.pid, progress: pose.progress, x: pose.x, z: pose.z,
+          scale: pose.scale, groundY: pose.groundY, footOffsetY: pose.footOffsetY,
+        } : null,
+        render: { ...renderer.info.render }, glError: gl.getError(),
+      });
+      ctx.strokeStyle = 'rgba(23,63,69,0.25)';
+      ctx.strokeRect(x + 1, y2d + 1, cellW - 2, cellH - 2);
+      ctx.fillStyle = '#173f45';
+      ctx.fillText(`${view} ${species} t=${t.toFixed(2)}`, x + 6, y2d + 16);
+    }
+  }
+  articulated.variants.forEach((v) => { v.body.visible = v.body.count > 0; v.accent.visible = v.accent.count > 0; });
+  renderer.setScissorTest(false);
+  emit({ mode: 'anatomy', scenario, species, views, times,
+    reducedMotion: articulated.reducedMotion, environment: ENVIRONMENT, cells, errors: ERRORS });
+  window.__SHEET_DONE__ = true;
+}
+
+try {
+  renderer.compile(scene, camera);
+} catch (e) { ERRORS.push('compile: ' + String(e)); }
+
+if (MODE === 'sheet') renderSheet();
+else if (MODE === 'sequence') renderSequence();
+else if (MODE === 'anatomy') renderAnatomy();
+else runMetrics();
+</script>
+</body>
+</html>

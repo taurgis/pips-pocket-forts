@@ -1,0 +1,3063 @@
+{
+  "mode": "compact-label-leader-final-summary",
+  "generatedAt": "2026-12-20T20:18:30.610Z",
+  "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+  "build": {
+    "outDir": "/tmp/pip-label-leader-final-v8",
+    "manifestVerifiedAtBuild": true,
+    "sourcesVerifiedAtBuild": true,
+    "manifestVerifiedNow": true,
+    "sourcesVerifiedNow": false,
+    "currentSourceNote": "Only FortBatch differs from embedded v8; complete diff is comment-only. LabelBatch, BoardScene and label-proof.js remain byte-identical.",
+    "sourceComparison": "docs/reference/label-leader-source-comparison.json",
+    "files": [
+      {
+        "path": "src/game/LabelBatch.js",
+        "currentSha256": "db4c4508e3b54f0d530cf5be28d3f009981a13bdf092d6f2c2c1c85533ff3ee0",
+        "embeddedSha256": "db4c4508e3b54f0d530cf5be28d3f009981a13bdf092d6f2c2c1c85533ff3ee0",
+        "byteIdentical": true
+      },
+      {
+        "path": "src/game/BoardScene.js",
+        "currentSha256": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3",
+        "embeddedSha256": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3",
+        "byteIdentical": true
+      },
+      {
+        "path": "tools/label-proof.js",
+        "currentSha256": "78dff0c2f3ce1a14bc4200127910680c42ef36916240df5d11bff6f0c51516cb",
+        "embeddedSha256": "78dff0c2f3ce1a14bc4200127910680c42ef36916240df5d11bff6f0c51516cb",
+        "byteIdentical": true
+      },
+      {
+        "path": "src/game/FortBatch.js",
+        "currentSha256": "0a4c7689bc5f59242e8deafa3782f9598794b88033def23e2c8566ee918dd794",
+        "embeddedSha256": "fa04569a6f81109554752d59d7b933704b47dff6d4524447386db664cd68a4fa",
+        "byteIdentical": false,
+        "classification": "comment-only",
+        "functionalChanges": false,
+        "changedHunks": 3,
+        "verification": "Manual inspection of the complete 33-line unified diff: every removed/added line is within a JSDoc or line comment; no executable line changed.",
+        "unifiedDiffSha256": "24c224a430b74744625cb334705e967f530649d3782c881d48577c878d74da8e"
+      }
+    ]
+  },
+  "environment": {
+    "mode": "production",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "gpu": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "vendor": "Google Inc. (Apple)"
+    },
+    "devicePixelRatio": 1,
+    "note": "Headless desktop GPU. Viewport and renderer pixel ratio vary per matrix; quality.fps=60 is a configured target, not measured FPS."
+  },
+  "boardSceneHook": {
+    "applied": true,
+    "path": "src/game/BoardScene.js",
+    "method": "labelFitExtents()",
+    "screenSpaceReturn": {
+      "anchorY": "FORT_TOP_Y",
+      "halfW": 0,
+      "viewH": 0
+    },
+    "legacyRoute": "unchanged live extents",
+    "sha256": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3"
+  },
+  "matrices": [
+    {
+      "file": "docs/reference/label-leader-final-medium.json",
+      "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+      "options": {
+        "levels": {
+          "count": 120,
+          "min": 1,
+          "max": 120
+        },
+        "viewports": [
+          {
+            "w": 390,
+            "h": 844
+          },
+          {
+            "w": 1440,
+            "h": 900
+          }
+        ],
+        "tiers": [
+          "medium"
+        ],
+        "actions": [
+          "default",
+          "zoom-orbit",
+          "zoom-out",
+          "pan"
+        ],
+        "postfx": false,
+        "preciseAnchors": false
+      },
+      "rendererPixelRatios": [
+        1
+      ],
+      "qualityFpsFieldIsTargetNotMeasurement": true,
+      "aggregate": {
+        "frames": 960,
+        "errors": 0,
+        "issueFrames": 0,
+        "warningFrames": 0,
+        "green": true,
+        "minDigitPx": 16,
+        "maxDrawCalls": 57,
+        "maxTriangles": 40015,
+        "maxLabelCalls": 1,
+        "maxAtlasQuads": 50,
+        "maxLeaderSegments": 9,
+        "maxOffscreenAnchors": 6,
+        "maxRouteEvaluations": 99,
+        "maxLeaderRepairPasses": 1,
+        "leaderRepairChanges": 1,
+        "strictLabelUnresolved": 0,
+        "labelsOutsideViewport": 0,
+        "labelsOutsideSafeArea": 0,
+        "leaderLabelConflicts": 0,
+        "leaderCrossFortConflicts": 0,
+        "leaderTerminalConflicts": 0,
+        "leaderLeaderCrossings": 0,
+        "leadersOutsideViewport": 0,
+        "leadersOutsidePlacementBounds": 0,
+        "alternateAnchors": 186,
+        "coarseAnchors": 141,
+        "safeBoundsAnchors": 45,
+        "dotQuads": 186,
+        "dotPixelsExpected": 186,
+        "dotPixelsMeasured": 186,
+        "maxDotCenterDeltaPx": 0.8966443977100298,
+        "offscreenIndicators": 474,
+        "offscreenIndicatorMismatches": 0,
+        "productProofMismatchFrames": 0,
+        "baselineLeaderLeaderCrossings": 124,
+        "baselineObstacleConflicts": 143,
+        "selectedLeaderLeaderCrossings": 0,
+        "selectedObstacleConflicts": 0
+      },
+      "coverageComplete": true,
+      "coverageCells": [
+        {
+          "tier": "medium",
+          "viewport": "390x844",
+          "action": "default",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "390x844",
+          "action": "zoom-orbit",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "390x844",
+          "action": "zoom-out",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "390x844",
+          "action": "pan",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "1440x900",
+          "action": "default",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "1440x900",
+          "action": "zoom-orbit",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "1440x900",
+          "action": "zoom-out",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "1440x900",
+          "action": "pan",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        }
+      ],
+      "byViewport": [
+        {
+          "group": "390x844",
+          "frames": 480,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 57,
+          "maxTriangles": 40015,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 427,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "1440x900",
+          "frames": 480,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 57,
+          "maxTriangles": 40015,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 47,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ],
+      "byAction": [
+        {
+          "group": "default",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 57,
+          "maxTriangles": 40013,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-orbit",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 57,
+          "maxTriangles": 40007,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 391,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-out",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 57,
+          "maxTriangles": 40015,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "pan",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 57,
+          "maxTriangles": 40015,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 83,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ]
+    },
+    {
+      "file": "docs/reference/label-leader-final-high.json",
+      "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+      "options": {
+        "levels": {
+          "count": 120,
+          "min": 1,
+          "max": 120
+        },
+        "viewports": [
+          {
+            "w": 390,
+            "h": 844
+          },
+          {
+            "w": 1440,
+            "h": 900
+          }
+        ],
+        "tiers": [
+          "high"
+        ],
+        "actions": [
+          "default",
+          "zoom-orbit",
+          "zoom-out",
+          "pan"
+        ],
+        "postfx": false,
+        "preciseAnchors": false
+      },
+      "rendererPixelRatios": [
+        1.25
+      ],
+      "qualityFpsFieldIsTargetNotMeasurement": true,
+      "aggregate": {
+        "frames": 960,
+        "errors": 0,
+        "issueFrames": 0,
+        "warningFrames": 0,
+        "green": true,
+        "minDigitPx": 16,
+        "maxDrawCalls": 58,
+        "maxTriangles": 55263,
+        "maxLabelCalls": 1,
+        "maxAtlasQuads": 50,
+        "maxLeaderSegments": 9,
+        "maxOffscreenAnchors": 6,
+        "maxRouteEvaluations": 99,
+        "maxLeaderRepairPasses": 1,
+        "leaderRepairChanges": 1,
+        "strictLabelUnresolved": 0,
+        "labelsOutsideViewport": 0,
+        "labelsOutsideSafeArea": 0,
+        "leaderLabelConflicts": 0,
+        "leaderCrossFortConflicts": 0,
+        "leaderTerminalConflicts": 0,
+        "leaderLeaderCrossings": 0,
+        "leadersOutsideViewport": 0,
+        "leadersOutsidePlacementBounds": 0,
+        "alternateAnchors": 186,
+        "coarseAnchors": 141,
+        "safeBoundsAnchors": 45,
+        "dotQuads": 186,
+        "dotPixelsExpected": 186,
+        "dotPixelsMeasured": 186,
+        "maxDotCenterDeltaPx": 0.8966443977100298,
+        "offscreenIndicators": 474,
+        "offscreenIndicatorMismatches": 0,
+        "productProofMismatchFrames": 0,
+        "baselineLeaderLeaderCrossings": 124,
+        "baselineObstacleConflicts": 143,
+        "selectedLeaderLeaderCrossings": 0,
+        "selectedObstacleConflicts": 0
+      },
+      "coverageComplete": true,
+      "coverageCells": [
+        {
+          "tier": "high",
+          "viewport": "390x844",
+          "action": "default",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "390x844",
+          "action": "zoom-orbit",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "390x844",
+          "action": "zoom-out",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "390x844",
+          "action": "pan",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "1440x900",
+          "action": "default",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "1440x900",
+          "action": "zoom-orbit",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "1440x900",
+          "action": "zoom-out",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "1440x900",
+          "action": "pan",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        }
+      ],
+      "byViewport": [
+        {
+          "group": "390x844",
+          "frames": 480,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 58,
+          "maxTriangles": 55263,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 427,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "1440x900",
+          "frames": 480,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 58,
+          "maxTriangles": 55263,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 47,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ],
+      "byAction": [
+        {
+          "group": "default",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 58,
+          "maxTriangles": 55261,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-orbit",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 58,
+          "maxTriangles": 55255,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 391,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-out",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 58,
+          "maxTriangles": 55263,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "pan",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 58,
+          "maxTriangles": 55263,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 83,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ]
+    },
+    {
+      "file": "docs/reference/label-leader-final-low.json",
+      "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+      "options": {
+        "levels": {
+          "count": 120,
+          "min": 1,
+          "max": 120
+        },
+        "viewports": [
+          {
+            "w": 390,
+            "h": 844
+          },
+          {
+            "w": 1440,
+            "h": 900
+          }
+        ],
+        "tiers": [
+          "low"
+        ],
+        "actions": [
+          "default",
+          "zoom-orbit",
+          "zoom-out",
+          "pan"
+        ],
+        "postfx": false,
+        "preciseAnchors": false
+      },
+      "rendererPixelRatios": [
+        1
+      ],
+      "qualityFpsFieldIsTargetNotMeasurement": true,
+      "aggregate": {
+        "frames": 960,
+        "errors": 0,
+        "issueFrames": 0,
+        "warningFrames": 0,
+        "green": true,
+        "minDigitPx": 16,
+        "maxDrawCalls": 37,
+        "maxTriangles": 16229,
+        "maxLabelCalls": 1,
+        "maxAtlasQuads": 50,
+        "maxLeaderSegments": 9,
+        "maxOffscreenAnchors": 6,
+        "maxRouteEvaluations": 99,
+        "maxLeaderRepairPasses": 1,
+        "leaderRepairChanges": 1,
+        "strictLabelUnresolved": 0,
+        "labelsOutsideViewport": 0,
+        "labelsOutsideSafeArea": 0,
+        "leaderLabelConflicts": 0,
+        "leaderCrossFortConflicts": 0,
+        "leaderTerminalConflicts": 0,
+        "leaderLeaderCrossings": 0,
+        "leadersOutsideViewport": 0,
+        "leadersOutsidePlacementBounds": 0,
+        "alternateAnchors": 186,
+        "coarseAnchors": 141,
+        "safeBoundsAnchors": 45,
+        "dotQuads": 186,
+        "dotPixelsExpected": 186,
+        "dotPixelsMeasured": 186,
+        "maxDotCenterDeltaPx": 0.8966443977100298,
+        "offscreenIndicators": 474,
+        "offscreenIndicatorMismatches": 0,
+        "productProofMismatchFrames": 0,
+        "baselineLeaderLeaderCrossings": 124,
+        "baselineObstacleConflicts": 143,
+        "selectedLeaderLeaderCrossings": 0,
+        "selectedObstacleConflicts": 0
+      },
+      "coverageComplete": true,
+      "coverageCells": [
+        {
+          "tier": "low",
+          "viewport": "390x844",
+          "action": "default",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "low",
+          "viewport": "390x844",
+          "action": "zoom-orbit",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "low",
+          "viewport": "390x844",
+          "action": "zoom-out",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "low",
+          "viewport": "390x844",
+          "action": "pan",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "low",
+          "viewport": "1440x900",
+          "action": "default",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "low",
+          "viewport": "1440x900",
+          "action": "zoom-orbit",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "low",
+          "viewport": "1440x900",
+          "action": "zoom-out",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        },
+        {
+          "tier": "low",
+          "viewport": "1440x900",
+          "action": "pan",
+          "postfx": false,
+          "expectedFrames": 120,
+          "actualFrames": 120,
+          "complete": true
+        }
+      ],
+      "byViewport": [
+        {
+          "group": "390x844",
+          "frames": 480,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 37,
+          "maxTriangles": 16229,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 427,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "1440x900",
+          "frames": 480,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 37,
+          "maxTriangles": 16229,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 47,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ],
+      "byAction": [
+        {
+          "group": "default",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 37,
+          "maxTriangles": 16227,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-orbit",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 37,
+          "maxTriangles": 16221,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 391,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-out",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 37,
+          "maxTriangles": 16229,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "pan",
+          "frames": 240,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 37,
+          "maxTriangles": 16229,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 83,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ]
+    },
+    {
+      "file": "docs/reference/label-leader-final-postfx.json",
+      "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+      "options": {
+        "levels": [
+          7,
+          12,
+          30,
+          120
+        ],
+        "viewports": [
+          {
+            "w": 390,
+            "h": 844
+          },
+          {
+            "w": 1440,
+            "h": 900
+          }
+        ],
+        "tiers": [
+          "high"
+        ],
+        "actions": [
+          "default",
+          "zoom-orbit",
+          "zoom-out",
+          "pan"
+        ],
+        "postfx": true,
+        "preciseAnchors": false
+      },
+      "rendererPixelRatios": [
+        1.25
+      ],
+      "qualityFpsFieldIsTargetNotMeasurement": true,
+      "aggregate": {
+        "frames": 32,
+        "errors": 0,
+        "issueFrames": 0,
+        "warningFrames": 0,
+        "green": true,
+        "minDigitPx": 16,
+        "maxDrawCalls": 53,
+        "maxTriangles": 25122,
+        "maxLabelCalls": 1,
+        "maxAtlasQuads": 45,
+        "maxLeaderSegments": 8,
+        "maxOffscreenAnchors": 4,
+        "maxRouteEvaluations": 96,
+        "maxLeaderRepairPasses": 0,
+        "leaderRepairChanges": 0,
+        "strictLabelUnresolved": 0,
+        "labelsOutsideViewport": 0,
+        "labelsOutsideSafeArea": 0,
+        "leaderLabelConflicts": 0,
+        "leaderCrossFortConflicts": 0,
+        "leaderTerminalConflicts": 0,
+        "leaderLeaderCrossings": 0,
+        "leadersOutsideViewport": 0,
+        "leadersOutsidePlacementBounds": 0,
+        "alternateAnchors": 19,
+        "coarseAnchors": 17,
+        "safeBoundsAnchors": 2,
+        "dotQuads": 19,
+        "dotPixelsExpected": 19,
+        "dotPixelsMeasured": 19,
+        "maxDotCenterDeltaPx": 0.8654999177500956,
+        "offscreenIndicators": 10,
+        "offscreenIndicatorMismatches": 0,
+        "productProofMismatchFrames": 0,
+        "baselineLeaderLeaderCrossings": 9,
+        "baselineObstacleConflicts": 17,
+        "selectedLeaderLeaderCrossings": 0,
+        "selectedObstacleConflicts": 0
+      },
+      "coverageComplete": true,
+      "coverageCells": [
+        {
+          "tier": "high",
+          "viewport": "390x844",
+          "action": "default",
+          "postfx": true,
+          "expectedFrames": 4,
+          "actualFrames": 4,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "390x844",
+          "action": "zoom-orbit",
+          "postfx": true,
+          "expectedFrames": 4,
+          "actualFrames": 4,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "390x844",
+          "action": "zoom-out",
+          "postfx": true,
+          "expectedFrames": 4,
+          "actualFrames": 4,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "390x844",
+          "action": "pan",
+          "postfx": true,
+          "expectedFrames": 4,
+          "actualFrames": 4,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "1440x900",
+          "action": "default",
+          "postfx": true,
+          "expectedFrames": 4,
+          "actualFrames": 4,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "1440x900",
+          "action": "zoom-orbit",
+          "postfx": true,
+          "expectedFrames": 4,
+          "actualFrames": 4,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "1440x900",
+          "action": "zoom-out",
+          "postfx": true,
+          "expectedFrames": 4,
+          "actualFrames": 4,
+          "complete": true
+        },
+        {
+          "tier": "high",
+          "viewport": "1440x900",
+          "action": "pan",
+          "postfx": true,
+          "expectedFrames": 4,
+          "actualFrames": 4,
+          "complete": true
+        }
+      ],
+      "byViewport": [
+        {
+          "group": "390x844",
+          "frames": 16,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 17,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 53,
+          "maxTriangles": 25122,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 10,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "1440x900",
+          "frames": 16,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 53,
+          "maxTriangles": 25116,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ],
+      "byAction": [
+        {
+          "group": "default",
+          "frames": 8,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 17,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 53,
+          "maxTriangles": 25116,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-orbit",
+          "frames": 8,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 17,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 53,
+          "maxTriangles": 25114,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 8,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-out",
+          "frames": 8,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 53,
+          "maxTriangles": 25122,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "pan",
+          "frames": 8,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 17,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 53,
+          "maxTriangles": 25116,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 2,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ]
+    },
+    {
+      "file": "docs/reference/label-leader-precise-targeted.json",
+      "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+      "options": {
+        "levels": [
+          7,
+          12,
+          30,
+          100,
+          120
+        ],
+        "viewports": [
+          {
+            "w": 390,
+            "h": 844
+          },
+          {
+            "w": 1440,
+            "h": 900
+          }
+        ],
+        "tiers": [
+          "medium"
+        ],
+        "actions": [
+          "default",
+          "zoom-orbit",
+          "zoom-out",
+          "pan"
+        ],
+        "postfx": false,
+        "preciseAnchors": true
+      },
+      "rendererPixelRatios": [
+        1
+      ],
+      "qualityFpsFieldIsTargetNotMeasurement": true,
+      "aggregate": {
+        "frames": 40,
+        "errors": 0,
+        "issueFrames": 0,
+        "warningFrames": 0,
+        "green": true,
+        "minDigitPx": 16,
+        "maxDrawCalls": 54,
+        "maxTriangles": 24442,
+        "maxLabelCalls": 1,
+        "maxAtlasQuads": 45,
+        "maxLeaderSegments": 8,
+        "maxOffscreenAnchors": 4,
+        "maxRouteEvaluations": 96,
+        "maxLeaderRepairPasses": 1,
+        "leaderRepairChanges": 1,
+        "strictLabelUnresolved": 0,
+        "labelsOutsideViewport": 0,
+        "labelsOutsideSafeArea": 0,
+        "leaderLabelConflicts": 0,
+        "leaderCrossFortConflicts": 0,
+        "leaderTerminalConflicts": 0,
+        "leaderLeaderCrossings": 0,
+        "leadersOutsideViewport": 0,
+        "leadersOutsidePlacementBounds": 0,
+        "alternateAnchors": 20,
+        "coarseAnchors": 0,
+        "safeBoundsAnchors": 2,
+        "dotQuads": 20,
+        "dotPixelsExpected": 20,
+        "dotPixelsMeasured": 20,
+        "maxDotCenterDeltaPx": 0.8381859598072849,
+        "offscreenIndicators": 14,
+        "offscreenIndicatorMismatches": 0,
+        "productProofMismatchFrames": 0,
+        "baselineLeaderLeaderCrossings": 11,
+        "baselineObstacleConflicts": 18,
+        "selectedLeaderLeaderCrossings": 0,
+        "selectedObstacleConflicts": 0
+      },
+      "coverageComplete": true,
+      "coverageCells": [
+        {
+          "tier": "medium",
+          "viewport": "390x844",
+          "action": "default",
+          "postfx": false,
+          "expectedFrames": 5,
+          "actualFrames": 5,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "390x844",
+          "action": "zoom-orbit",
+          "postfx": false,
+          "expectedFrames": 5,
+          "actualFrames": 5,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "390x844",
+          "action": "zoom-out",
+          "postfx": false,
+          "expectedFrames": 5,
+          "actualFrames": 5,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "390x844",
+          "action": "pan",
+          "postfx": false,
+          "expectedFrames": 5,
+          "actualFrames": 5,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "1440x900",
+          "action": "default",
+          "postfx": false,
+          "expectedFrames": 5,
+          "actualFrames": 5,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "1440x900",
+          "action": "zoom-orbit",
+          "postfx": false,
+          "expectedFrames": 5,
+          "actualFrames": 5,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "1440x900",
+          "action": "zoom-out",
+          "postfx": false,
+          "expectedFrames": 5,
+          "actualFrames": 5,
+          "complete": true
+        },
+        {
+          "tier": "medium",
+          "viewport": "1440x900",
+          "action": "pan",
+          "postfx": false,
+          "expectedFrames": 5,
+          "actualFrames": 5,
+          "complete": true
+        }
+      ],
+      "byViewport": [
+        {
+          "group": "390x844",
+          "frames": 20,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 17,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 54,
+          "maxTriangles": 24442,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 14,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "1440x900",
+          "frames": 20,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 54,
+          "maxTriangles": 24434,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ],
+      "byAction": [
+        {
+          "group": "default",
+          "frames": 10,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 17,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 54,
+          "maxTriangles": 24432,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-orbit",
+          "frames": 10,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 17,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 53,
+          "maxTriangles": 23858,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 11,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "zoom-out",
+          "frames": 10,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 16,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 54,
+          "maxTriangles": 24434,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 0,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        },
+        {
+          "group": "pan",
+          "frames": 10,
+          "issueFrames": 0,
+          "warningFrames": 0,
+          "issues": [],
+          "minDigitPx": 17,
+          "digitMeasurementCoverageMin": 1,
+          "digitCountMismatches": 0,
+          "maxDrawCalls": 54,
+          "maxTriangles": 24442,
+          "maxLabelCalls": 1,
+          "labelCallFramesNotOne": 0,
+          "strictLabelUnresolved": 0,
+          "labelsOutsideViewport": 0,
+          "labelsOutsideSafeArea": 0,
+          "leaderLabelConflicts": 0,
+          "leaderCrossFortConflicts": 0,
+          "leaderTerminalConflicts": 0,
+          "leaderLeaderCrossings": 0,
+          "leadersOutsideViewport": 0,
+          "leadersOutsidePlacementBounds": 0,
+          "offscreenIndicators": 3,
+          "offscreenIndicatorMismatches": 0,
+          "productProofMismatchFrames": 0
+        }
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "docs/reference/label-leader-screenshots.json",
+      "suite": "standard",
+      "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+      "records": 18,
+      "comparisons": [
+        {
+          "case": "l7-390",
+          "arms": {
+            "sprites": {
+              "file": "label-leader-l7-390-sprites.png",
+              "sha256": "714c7eff73346a7b1d8ce0e1bc16c5dc3ab25c306841576904838f6438dbfcb9",
+              "digitPxMeasuredMin": 15,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0.37797260645661546,
+                "unresolved": 7
+              },
+              "draws": {
+                "calls": 46,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 39,
+                "fortBatchCalls": 19,
+                "labelCalls": 7,
+                "labelObjects": 7,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 18597
+              },
+              "leaders": {
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "independent": {
+              "file": "label-leader-l7-390-independent.png",
+              "sha256": "be2be228ba1da1030878b179c50d26a108d8ae0265001bf929f88c3b54548c44",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 40,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 39,
+                "fortBatchCalls": 13,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 18629
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "after": {
+              "file": "label-leader-l7-390-after.png",
+              "sha256": "be2be228ba1da1030878b179c50d26a108d8ae0265001bf929f88c3b54548c44",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 40,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 39,
+                "fortBatchCalls": 13,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 18629
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "independent",
+              "after": "after",
+              "changedPixels": 0,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0,
+              "identical": true,
+              "bbox": null,
+              "maxChannelDelta": 0
+            },
+            {
+              "before": "sprites",
+              "after": "after",
+              "changedPixels": 146718,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0.4457345971563981,
+              "identical": false,
+              "bbox": [
+                0,
+                169,
+                390,
+                690
+              ],
+              "maxChannelDelta": 255
+            }
+          ]
+        },
+        {
+          "case": "l30-390",
+          "arms": {
+            "sprites": {
+              "file": "label-leader-l30-390-sprites.png",
+              "sha256": "a8c01be30b3f77dca7f952bd59409dd04fa1e681e1af4546a3df8189fa465465",
+              "digitPxMeasuredMin": 16,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0.41718580089913654,
+                "unresolved": 5
+              },
+              "draws": {
+                "calls": 51,
+                "callsWithoutForts": 28,
+                "callsWithoutLabels": 46,
+                "fortBatchCalls": 23,
+                "labelCalls": 5,
+                "labelObjects": 5,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 15577
+              },
+              "leaders": {
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "independent": {
+              "file": "label-leader-l30-390-independent.png",
+              "sha256": "f7e16746583be42381cfa98bf5c86989586122a2fa9948b7f201a875c421b90a",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 47,
+                "callsWithoutForts": 28,
+                "callsWithoutLabels": 46,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 15601
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "after": {
+              "file": "label-leader-l30-390-after.png",
+              "sha256": "f7e16746583be42381cfa98bf5c86989586122a2fa9948b7f201a875c421b90a",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 47,
+                "callsWithoutForts": 28,
+                "callsWithoutLabels": 46,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 15601
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "independent",
+              "after": "after",
+              "changedPixels": 0,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0,
+              "identical": true,
+              "bbox": null,
+              "maxChannelDelta": 0
+            },
+            {
+              "before": "sprites",
+              "after": "after",
+              "changedPixels": 112565,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0.3419765463604326,
+              "identical": false,
+              "bbox": [
+                0,
+                82,
+                387,
+                647
+              ],
+              "maxChannelDelta": 255
+            }
+          ]
+        },
+        {
+          "case": "l7-desktop",
+          "arms": {
+            "independent": {
+              "file": "label-leader-l7-desktop-independent.png",
+              "sha256": "5bed56fda93c479503e249eb774c0080ec8e5fabf26060ed55ee17bbfd055706",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 40,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 39,
+                "fortBatchCalls": 13,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 18635
+              },
+              "leaders": {
+                "terminalConflictCount": 2,
+                "crossFortConflictCount": 2,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "after": {
+              "file": "label-leader-l7-desktop-after.png",
+              "sha256": "e7cec1da319d8aaa34c0e2064a6487924070e25c179c9eb4759596286e064e17",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 40,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 39,
+                "fortBatchCalls": 13,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 18641
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 2,
+                "coarseAnchorCount": 2,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 2,
+                  "measured": 2
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "independent",
+              "after": "after",
+              "changedPixels": 1156,
+              "totalPixels": 1296000,
+              "changedPixelFraction": 0.0008919753086419753,
+              "identical": false,
+              "bbox": [
+                678,
+                368,
+                857,
+                472
+              ],
+              "maxChannelDelta": 247
+            }
+          ]
+        },
+        {
+          "case": "l12-desktop",
+          "arms": {
+            "independent": {
+              "file": "label-leader-l12-desktop-independent.png",
+              "sha256": "0a7605092a473687a3c5f177822fe634faf6dc93c44533cbc90044704e7a634a",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 46,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 45,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19724
+              },
+              "leaders": {
+                "terminalConflictCount": 3,
+                "crossFortConflictCount": 3,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "after": {
+              "file": "label-leader-l12-desktop-after.png",
+              "sha256": "03caf5eb2dd7b8b5e107dcf216133d5bc6e8b8046d7222e181d137e87bc3ef12",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 46,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 45,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19732
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 3,
+                "coarseAnchorCount": 3,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 3,
+                  "measured": 3
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "independent",
+              "after": "after",
+              "changedPixels": 1426,
+              "totalPixels": 1296000,
+              "changedPixelFraction": 0.0011003086419753086,
+              "identical": false,
+              "bbox": [
+                511,
+                305,
+                724,
+                456
+              ],
+              "maxChannelDelta": 224
+            }
+          ]
+        },
+        {
+          "case": "l120-desktop",
+          "arms": {
+            "independent": {
+              "file": "label-leader-l120-desktop-independent.png",
+              "sha256": "b4930eefe476bf62eb711ca9876a7cbe34d66e97287dbec05b615098e4b71e47",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 49,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 48,
+                "fortBatchCalls": 22,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 21317
+              },
+              "leaders": {
+                "terminalConflictCount": 2,
+                "crossFortConflictCount": 2,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "after": {
+              "file": "label-leader-l120-desktop-after.png",
+              "sha256": "46a8a499384823606ab0be464a078938759b588f3cc61b0d61d1789fdfa4ca55",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 49,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 48,
+                "fortBatchCalls": 22,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 21321
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 2,
+                "coarseAnchorCount": 2,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 2,
+                  "measured": 2
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "independent",
+              "after": "after",
+              "changedPixels": 887,
+              "totalPixels": 1296000,
+              "changedPixelFraction": 0.0006844135802469136,
+              "identical": false,
+              "bbox": [
+                493,
+                469,
+                778,
+                534
+              ],
+              "maxChannelDelta": 248
+            }
+          ]
+        },
+        {
+          "case": "l12-390-zoom-orbit",
+          "arms": {
+            "independent": {
+              "file": "label-leader-l12-390-zoom-orbit-independent.png",
+              "sha256": "ec118b02c07a68275ae6e5167bd3b29ceb143a8aeaec2ad9d8cc8d905376e552",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 45,
+                "callsWithoutForts": 26,
+                "callsWithoutLabels": 44,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19716
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 2,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 2,
+                "offscreenIndicatorCount": 1,
+                "dotPixels": {
+                  "expected": 2,
+                  "measured": 2
+                }
+              }
+            },
+            "after": {
+              "file": "label-leader-l12-390-zoom-orbit-after.png",
+              "sha256": "ec118b02c07a68275ae6e5167bd3b29ceb143a8aeaec2ad9d8cc8d905376e552",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 45,
+                "callsWithoutForts": 26,
+                "callsWithoutLabels": 44,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19716
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 2,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 2,
+                "offscreenIndicatorCount": 1,
+                "dotPixels": {
+                  "expected": 2,
+                  "measured": 2
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "independent",
+              "after": "after",
+              "changedPixels": 0,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0,
+              "identical": true,
+              "bbox": null,
+              "maxChannelDelta": 0
+            }
+          ]
+        },
+        {
+          "case": "l12-390-pan",
+          "arms": {
+            "independent": {
+              "file": "label-leader-l12-390-pan-independent.png",
+              "sha256": "3693f74b45fa0578ac5c9752a6f2d46dffffe5a0b8b46dc9ce504dcd746bfeeb",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 44,
+                "callsWithoutForts": 25,
+                "callsWithoutLabels": 43,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19666
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 4,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "after": {
+              "file": "label-leader-l12-390-pan-after.png",
+              "sha256": "e755e78adb7f84f1c9a73cc000b047c1c73de0e24d8546884ed6f38f0e4a591e",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 44,
+                "callsWithoutForts": 25,
+                "callsWithoutLabels": 43,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19678
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "independent",
+              "after": "after",
+              "changedPixels": 2587,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0.007859399684044234,
+              "identical": false,
+              "bbox": [
+                213,
+                400,
+                360,
+                650
+              ],
+              "maxChannelDelta": 241
+            }
+          ]
+        },
+        {
+          "case": "l100-390-pan",
+          "arms": {
+            "independent": {
+              "file": "label-leader-l100-390-pan-independent.png",
+              "sha256": "23a243f58aa798f4a9d5711210a81af85d011000fa8e2c2ed6cd894d3acdec14",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 54,
+                "callsWithoutForts": 35,
+                "callsWithoutLabels": 53,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 24438
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 2,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 1,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "after": {
+              "file": "label-leader-l100-390-pan-after.png",
+              "sha256": "8f18c55acd0961ffa7f490ab1736299836b5402647854cc04d0c0bc8cca02077",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 54,
+                "callsWithoutForts": 35,
+                "callsWithoutLabels": 53,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 24442
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 1,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "independent",
+              "after": "after",
+              "changedPixels": 767,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0.002330173775671406,
+              "identical": false,
+              "bbox": [
+                291,
+                368,
+                379,
+                452
+              ],
+              "maxChannelDelta": 224
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "docs/reference/label-precise-screenshots.json",
+      "suite": "precise",
+      "manifestHash": "b85f6f6bb6b8530decb45a073f6eff2fbb264d3d84759dbd3f250978989b1f44",
+      "records": 10,
+      "comparisons": [
+        {
+          "case": "l7-desktop",
+          "arms": {
+            "standard": {
+              "file": "label-leader-l7-desktop-standard.png",
+              "sha256": "e7cec1da319d8aaa34c0e2064a6487924070e25c179c9eb4759596286e064e17",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 40,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 39,
+                "fortBatchCalls": 13,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 18641
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 2,
+                "coarseAnchorCount": 2,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 2,
+                  "measured": 2
+                }
+              }
+            },
+            "precise": {
+              "file": "label-leader-l7-desktop-precise.png",
+              "sha256": "684b97fa18926a4e224db382e5cbc6786d35e04f8951442d452ac67020aae8c4",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 40,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 39,
+                "fortBatchCalls": 13,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 18643
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 2,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 2,
+                  "measured": 2
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "standard",
+              "after": "precise",
+              "changedPixels": 1292,
+              "totalPixels": 1296000,
+              "changedPixelFraction": 0.0009969135802469135,
+              "identical": false,
+              "bbox": [
+                682,
+                368,
+                857,
+                514
+              ],
+              "maxChannelDelta": 233
+            }
+          ]
+        },
+        {
+          "case": "l12-desktop",
+          "arms": {
+            "standard": {
+              "file": "label-leader-l12-desktop-standard.png",
+              "sha256": "03caf5eb2dd7b8b5e107dcf216133d5bc6e8b8046d7222e181d137e87bc3ef12",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 46,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 45,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19732
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 3,
+                "coarseAnchorCount": 3,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 3,
+                  "measured": 3
+                }
+              }
+            },
+            "precise": {
+              "file": "label-leader-l12-desktop-precise.png",
+              "sha256": "43a728f109b0ecc719a4b1e0067e900f720865c55046dffdcc3ba7485c85aa46",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 46,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 45,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19732
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 3,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 3,
+                  "measured": 3
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "standard",
+              "after": "precise",
+              "changedPixels": 1528,
+              "totalPixels": 1296000,
+              "changedPixelFraction": 0.0011790123456790124,
+              "identical": false,
+              "bbox": [
+                511,
+                305,
+                724,
+                463
+              ],
+              "maxChannelDelta": 251
+            }
+          ]
+        },
+        {
+          "case": "l120-desktop",
+          "arms": {
+            "standard": {
+              "file": "label-leader-l120-desktop-standard.png",
+              "sha256": "46a8a499384823606ab0be464a078938759b588f3cc61b0d61d1789fdfa4ca55",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 49,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 48,
+                "fortBatchCalls": 22,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 21321
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 2,
+                "coarseAnchorCount": 2,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 2,
+                  "measured": 2
+                }
+              }
+            },
+            "precise": {
+              "file": "label-leader-l120-desktop-precise.png",
+              "sha256": "4755e894991201d0c7554d62614eba8df63d6bb58d4b6a5e4f1af21bf2b9d56c",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 49,
+                "callsWithoutForts": 27,
+                "callsWithoutLabels": 48,
+                "fortBatchCalls": 22,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 21321
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 2,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 2,
+                  "measured": 2
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "standard",
+              "after": "precise",
+              "changedPixels": 1022,
+              "totalPixels": 1296000,
+              "changedPixelFraction": 0.0007885802469135803,
+              "identical": false,
+              "bbox": [
+                494,
+                486,
+                778,
+                534
+              ],
+              "maxChannelDelta": 248
+            }
+          ]
+        },
+        {
+          "case": "l12-390-pan",
+          "arms": {
+            "standard": {
+              "file": "label-leader-l12-390-pan-standard.png",
+              "sha256": "e755e78adb7f84f1c9a73cc000b047c1c73de0e24d8546884ed6f38f0e4a591e",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 44,
+                "callsWithoutForts": 25,
+                "callsWithoutLabels": 43,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19678
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "precise": {
+              "file": "label-leader-l12-390-pan-precise.png",
+              "sha256": "e755e78adb7f84f1c9a73cc000b047c1c73de0e24d8546884ed6f38f0e4a591e",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 44,
+                "callsWithoutForts": 25,
+                "callsWithoutLabels": 43,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 19678
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 0,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "standard",
+              "after": "precise",
+              "changedPixels": 0,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0,
+              "identical": true,
+              "bbox": null,
+              "maxChannelDelta": 0
+            }
+          ]
+        },
+        {
+          "case": "l100-390-pan",
+          "arms": {
+            "standard": {
+              "file": "label-leader-l100-390-pan-standard.png",
+              "sha256": "8f18c55acd0961ffa7f490ab1736299836b5402647854cc04d0c0bc8cca02077",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 54,
+                "callsWithoutForts": 35,
+                "callsWithoutLabels": 53,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 24442
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 1,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            },
+            "precise": {
+              "file": "label-leader-l100-390-pan-precise.png",
+              "sha256": "8f18c55acd0961ffa7f490ab1736299836b5402647854cc04d0c0bc8cca02077",
+              "digitPxMeasuredMin": 17,
+              "strictAABB": {
+                "labelOverlapMax": 0,
+                "obstacleOverlapMax": 0,
+                "unresolved": 0
+              },
+              "draws": {
+                "calls": 54,
+                "callsWithoutForts": 35,
+                "callsWithoutLabels": 53,
+                "fortBatchCalls": 19,
+                "labelCalls": 1,
+                "labelObjects": 1,
+                "pixelRatio": 1,
+                "postfx": false,
+                "triangles": 24442
+              },
+              "leaders": {
+                "terminalConflictCount": 0,
+                "crossFortConflictCount": 0,
+                "labelConflictCount": 0,
+                "leaderLeaderCrossingCount": 0,
+                "alternateAnchorCount": 0,
+                "coarseAnchorCount": 0,
+                "safeBoundsAnchorCount": 0,
+                "offscreenIndicatorCount": 1,
+                "dotPixels": {
+                  "expected": 0,
+                  "measured": 0
+                }
+              }
+            }
+          },
+          "pixelDiffs": [
+            {
+              "before": "standard",
+              "after": "precise",
+              "changedPixels": 0,
+              "totalPixels": 329160,
+              "changedPixelFraction": 0,
+              "identical": true,
+              "bbox": null,
+              "maxChannelDelta": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "preciseMeshValidation": {
+    "file": "docs/reference/label-precise-mesh-validation.json",
+    "standard": {
+      "count": 7,
+      "outsideCombined": 7,
+      "nearestComponentDistancePxMin": 9.160792861487296,
+      "nearestComponentDistancePxMax": 48.31220442132833
+    },
+    "precise": {
+      "count": 7,
+      "insideCombined": 7,
+      "sameComponentDistancePxMax": 1.1368683772161605e-13,
+      "allInsideOwnComponent": true
+    },
+    "cases": [
+      {
+        "level": 7,
+        "id": "n1",
+        "standardSource": "union-edge:top",
+        "standardAnchorDistancePx": 45.68106562023107,
+        "standardCombinedDistancePx": 42.43563453921095,
+        "standardCombinedInside": false,
+        "preciseSource": "mesh-hull:flag:edge",
+        "preciseAnchorDistancePx": 11.617693163960688,
+        "preciseSameComponentDistancePx": 5.684341886080804e-14,
+        "preciseCombinedInside": true
+      },
+      {
+        "level": 7,
+        "id": "n2",
+        "standardSource": "union-edge:right",
+        "standardAnchorDistancePx": 38.98159232451043,
+        "standardCombinedDistancePx": 31.467459551110316,
+        "standardCombinedInside": false,
+        "preciseSource": "mesh-hull:habitat:vertex",
+        "preciseAnchorDistancePx": 41.75747685710188,
+        "preciseSameComponentDistancePx": 0,
+        "preciseCombinedInside": true
+      },
+      {
+        "level": 12,
+        "id": "e1",
+        "standardSource": "union-edge:top",
+        "standardAnchorDistancePx": 26.95325667690425,
+        "standardCombinedDistancePx": 28.063600129598925,
+        "standardCombinedInside": false,
+        "preciseSource": "mesh-hull:habitat:edge",
+        "preciseAnchorDistancePx": 20.896276417527595,
+        "preciseSameComponentDistancePx": 0,
+        "preciseCombinedInside": true
+      },
+      {
+        "level": 12,
+        "id": "r4",
+        "standardSource": "union-edge:top",
+        "standardAnchorDistancePx": 16.00159782872532,
+        "standardCombinedDistancePx": 17.101116782340412,
+        "standardCombinedInside": false,
+        "preciseSource": "mesh-hull:pole:edge",
+        "preciseAnchorDistancePx": 1.7589851047588725,
+        "preciseSameComponentDistancePx": 0,
+        "preciseCombinedInside": true
+      },
+      {
+        "level": 12,
+        "id": "r5",
+        "standardSource": "union-edge:top",
+        "standardAnchorDistancePx": 48.16148944708715,
+        "standardCombinedDistancePx": 48.31098616275647,
+        "standardCombinedInside": false,
+        "preciseSource": "mesh-hull:habitat:vertex",
+        "preciseAnchorDistancePx": 26.768432825986125,
+        "preciseSameComponentDistancePx": 0,
+        "preciseCombinedInside": true
+      },
+      {
+        "level": 120,
+        "id": "e3",
+        "standardSource": "union-edge:left",
+        "standardAnchorDistancePx": 47.37415609019461,
+        "standardCombinedDistancePx": 29.279382533604053,
+        "standardCombinedInside": false,
+        "preciseSource": "mesh-hull:habitat:edge",
+        "preciseAnchorDistancePx": 28.918355064944368,
+        "preciseSameComponentDistancePx": 1.1368683772161605e-13,
+        "preciseCombinedInside": true
+      },
+      {
+        "level": 120,
+        "id": "n2",
+        "standardSource": "union-edge:left",
+        "standardAnchorDistancePx": 33.44079263232218,
+        "standardCombinedDistancePx": 9.160792861487296,
+        "standardCombinedInside": false,
+        "preciseSource": "mesh-hull:habitat:edge",
+        "preciseAnchorDistancePx": 31.11077959913306,
+        "preciseSameComponentDistancePx": 0,
+        "preciseCombinedInside": true
+      }
+    ],
+    "timing": {
+      "lastSyncMsMax": 0.8999999761581421,
+      "firstOrCumulativeMaxSyncMsMax": 24,
+      "cumulativeMeanSyncMsMax": 3.3578947406066093,
+      "maxCandidateCount": 510,
+      "geometryHullComputeMsMax": 1.8000000715255735,
+      "note": "CPU sync/hull timings in HeadlessChrome; not FPS, not physical-mobile timing, not an all-level precise sweep."
+    },
+    "handoff": "docs/reference/label-precise-handoff.md",
+    "productionActive": false
+  },
+  "tests": {
+    "relevant": {
+      "command": "node --test tests/label-batch.test.js tests/fort-habitats.test.js tests/camera-fit.test.js tests/biome-geometry.test.js tests/biome-integration.test.js tests/biome-variants.test.js",
+      "exitCode": 0,
+      "tests": 97,
+      "pass": 97,
+      "fail": 0,
+      "durationMs": 448.354291,
+      "failures": [],
+      "sha256": "5cfb04d60f6ec3332518c9c24030209a51f6e2da6c1c102b080c9d570c477777"
+    },
+    "full": {
+      "command": "npm test",
+      "exitCode": 1,
+      "tests": 353,
+      "pass": 345,
+      "fail": 8,
+      "durationMs": 11377.302083,
+      "failures": [
+        "tests/level-cli.test.js:40",
+        "tests/level-cli.test.js:52",
+        "tests/level-cli.test.js:88",
+        "tests/level-cli.test.js:135",
+        "tests/level-runner.test.js:393",
+        "tests/verify-levels.test.js:45",
+        "tests/verify-levels.test.js:54",
+        "tests/verify-levels.test.js:86"
+      ],
+      "sha256": "682f31015130dd98dc066cc51baa59203ce2e3793d2245b7e95cf9e58e7bbf56",
+      "note": "Eight failures are in level CLI/runner/verify tests outside this child scope; no label/fort/camera/biome failure."
+    }
+  },
+  "visualReview": {
+    "standardPngsViewed": 18,
+    "precisePngsViewed": 10,
+    "allFinalCapturePngsViewed": true,
+    "observations": [
+      "Legacy sprites cover roofs/entrances; atlas screen-space labels move chips off the forts and preserve readable digits.",
+      "Independent→after desktop L7/L12/L120 changes are local leader/dot regions; phone L12/L100 pan routes become detoured.",
+      "Standard union dots can still look ambiguous on empty ground or nearby decoration; precise desktop dots move onto component hulls.",
+      "Extreme phone pan/zoom-out leader bundles remain visually dense even when proper-crossing metrics are zero.",
+      "No per-pixel mesh-occlusion or child-usability conclusion is drawn from visual review."
+    ]
+  },
+  "openLimitations": [
+    "Standard production anchors use union-edge/safe-bounds fallbacks and are not mesh-exact.",
+    "Precise component-hull anchors are proof-only until the FortBatch owner integrates the handoff; convex hulls remain conservative and are not per-pixel occlusion proof.",
+    "PostFX coverage is 32 targeted frames, not all levels; precise coverage is 40 targeted frames, not all levels.",
+    "No physical-mobile FPS, battery, touch, colorblind-simulation, locale-pixel or child-usability measurement was run.",
+    "Eight unrelated level CLI/runner/verify tests remain failing.",
+    "Extreme pan/zoom-out can still produce visually dense leader bundles despite zero measured proper crossings."
+  ]
+}

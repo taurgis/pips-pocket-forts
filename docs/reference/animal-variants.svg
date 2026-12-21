@@ -1,0 +1,373 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="Bricolage Grotesque Variable, Manrope Variable, sans-serif">
+  <!-- Pip's Pocket Forts — animal habitat & marching-cadet variants (1440x900).
+       Original vector art, hand-authored for this reference board (not copied).
+       Shows the five stable pairs from src/game/animal-variants.js:
+       treehouse/squirrel, cottage/hedgehog, fox-den/fox, rabbit-burrow/rabbit, owl-nest/owl.
+       Habitats are the FULL architectures that replace the generic fort
+       superstructure (design directions: docs/research/habitat-design-directions.md,
+       companion board: docs/reference/habitat-design-directions.svg); owner color
+       rides on each habitat's owner kit (entrance frame + one prop accent, shown
+       here in Pip's turquoise) while roofs/canopies stay nature-colored.
+       Cadets wear the owner color on scarf + cap/headband;
+       fur stays natural and matte. Fonts referenced by name only; no external assets.
+       Palette per docs/visual-direction.md and src/game/palette.js. -->
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.42" r="0.78">
+      <stop offset="0" stop-color="#FFFBF1"/>
+      <stop offset="0.55" stop-color="#FFF4E3"/>
+      <stop offset="1" stop-color="#FFE9C8"/>
+    </radialGradient>
+    <filter id="cardShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1C2B4A" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="1440" height="900" fill="url(#bg)"/>
+
+  <!-- Header -->
+  <text x="40" y="72" font-size="34" font-weight="700" fill="#173f45">Animal habitats &amp; marching cadets</text>
+  <text x="40" y="102" font-size="16" fill="#173f45" opacity="0.75">Five matching pairs — every fort IS a full animal home, and every marching cadet matches the animal of the tower it came from.</text>
+  <text x="1400" y="70" font-size="13" text-anchor="end" fill="#173f45" opacity="0.5">Pip's Pocket Forts · original reference art</text>
+  <text x="1400" y="92" font-size="13" text-anchor="end" fill="#173f45" opacity="0.5">src/game/animal-variants.js · src/game/FortBatch.js · src/game/CadetBatch.js</text>
+  <text x="1400" y="114" font-size="13" text-anchor="end" fill="#173f45" opacity="0.5">Full design directions: docs/reference/habitat-design-directions.svg</text>
+
+  <!-- ============ Card 1: treehouse / squirrel ============ -->
+  <g>
+    <rect x="40" y="170" width="256" height="610" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.08" filter="url(#cardShadow)"/>
+    <rect x="64" y="184" width="208" height="24" rx="12" fill="#173f45" opacity="0.06"/>
+    <text x="168" y="201" font-size="12.5" text-anchor="middle" fill="#173f45" opacity="0.8">treehouse/squirrel</text>
+    <!-- habitat: treehouse — FULL architecture (trunk, deck, railing, ladder,
+         awning, canopy, drey). Owner kit: door frame + awning (turquoise). -->
+    <ellipse cx="168" cy="454" rx="70" ry="10" fill="#83cfa0" opacity="0.45"/>
+    <!-- canopy crown + drey ball -->
+    <circle cx="138" cy="302" r="22" fill="#a8c686"/>
+    <circle cx="198" cy="298" r="20" fill="#7fa35f"/>
+    <circle cx="168" cy="278" r="24" fill="#a8c686"/>
+    <circle cx="188" cy="312" r="10" fill="#8a6a3f"/>
+    <!-- trunk rising through the deck -->
+    <rect x="160" y="308" width="16" height="146" rx="4" fill="#b08954"/>
+    <path d="M160 448 L148 454 L162 454 Z" fill="#8a6a3f"/>
+    <path d="M176 448 L188 454 L174 454 Z" fill="#8a6a3f"/>
+    <!-- deck + skirt + railing -->
+    <ellipse cx="168" cy="384" rx="48" ry="10" fill="#b08954"/>
+    <path d="M120 384 L120 392 A48 10 0 0 0 216 392 L216 384" fill="#8a6a3f"/>
+    <g fill="#b08954">
+      <rect x="124" y="366" width="5" height="16" rx="2"/>
+      <rect x="146" y="362" width="5" height="16" rx="2"/>
+      <rect x="186" y="362" width="5" height="16" rx="2"/>
+      <rect x="208" y="366" width="5" height="16" rx="2"/>
+    </g>
+    <path d="M124 366 A48 10 0 0 1 212 366" fill="none" stroke="#b08954" stroke-width="4"/>
+    <!-- arched trunk door at deck level + owner frame -->
+    <rect x="162" y="398" width="12" height="20" rx="5" fill="#173f45"/>
+    <path d="M158 418 L158 400 A10 10 0 0 1 178 400 L178 418" fill="none" stroke="#19b8d0" stroke-width="3.5"/>
+    <!-- striped awning over half the deck (owner accent) -->
+    <path d="M136 372 A32 20 0 0 1 200 372 Z" fill="#19b8d0"/>
+    <path d="M152 372 A16 12 0 0 1 184 372 Z" fill="#fff3d6" opacity="0.55"/>
+    <!-- ladder flush to the deck edge -->
+    <g stroke="#8a6a3f" stroke-width="4" stroke-linecap="round">
+      <line x1="212" y1="382" x2="222" y2="450"/>
+      <line x1="224" y1="380" x2="234" y2="448"/>
+      <line x1="214" y1="396" x2="226" y2="394"/>
+      <line x1="216" y1="412" x2="228" y2="410"/>
+      <line x1="218" y1="428" x2="230" y2="426"/>
+    </g>
+    <line x1="64" y1="476" x2="272" y2="476" stroke="#173f45" stroke-opacity="0.08"/>
+    <!-- cadet: squirrel with curled tail -->
+    <path d="M182 670 C224 660 236 596 208 578 C194 566 178 572 180 588 C181 598 192 602 202 594" fill="none" stroke="#b5794f" stroke-width="21" stroke-linecap="round"/>
+    <ellipse cx="168" cy="650" rx="27" ry="32" fill="#b5794f"/>
+    <ellipse cx="170" cy="656" rx="15" ry="21" fill="#ffe9c8"/>
+    <ellipse cx="156" cy="682" rx="9" ry="5" fill="#8a5a3b"/>
+    <ellipse cx="180" cy="682" rx="9" ry="5" fill="#8a5a3b"/>
+    <circle cx="168" cy="604" r="25" fill="#b5794f"/>
+    <path d="M150 588 L144 566 L162 582 Z" fill="#b5794f"/>
+    <path d="M186 588 L192 566 L174 582 Z" fill="#b5794f"/>
+    <circle cx="155" cy="610" r="8" fill="#ffe9c8"/>
+    <circle cx="181" cy="610" r="8" fill="#ffe9c8"/>
+    <circle cx="159" cy="600" r="3.4" fill="#173f45"/>
+    <circle cx="177" cy="600" r="3.4" fill="#173f45"/>
+    <circle cx="168" cy="613" r="3" fill="#173f45"/>
+    <rect x="146" y="622" width="44" height="11" rx="5.5" fill="#19b8d0"/>
+    <path d="M164 633 L172 633 L168 646 Z" fill="#087f95"/>
+    <path d="M152 584 A16 16 0 0 1 184 584 Z" fill="#19b8d0"/>
+    <rect x="166" y="564" width="4" height="8" rx="2" fill="#087f95"/>
+    <!-- labels -->
+    <text x="168" y="716" font-size="21" font-weight="700" text-anchor="middle" fill="#173f45">Treehouse</text>
+    <text x="168" y="740" font-size="16" text-anchor="middle" fill="#173f45" opacity="0.75">Squirrel cadet</text>
+    <text x="168" y="762" font-size="13" text-anchor="middle" fill="#173f45" opacity="0.55">Silhouette: curled tail</text>
+  </g>
+
+  <!-- ============ Card 2: cottage / hedgehog ============ -->
+  <g>
+    <rect x="316" y="170" width="256" height="610" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.08" filter="url(#cardShadow)"/>
+    <rect x="340" y="184" width="208" height="24" rx="12" fill="#173f45" opacity="0.06"/>
+    <text x="444" y="201" font-size="12.5" text-anchor="middle" fill="#173f45" opacity="0.8">cottage/hedgehog</text>
+    <!-- habitat: cottage — FULL architecture (stone base, plaster walls, layered
+         thatch roof, chimney + smoke, vent pipe, arched door, round windows,
+         fenced garden). Roof stays thatch; owner kit: door frame + flower boxes. -->
+    <ellipse cx="444" cy="454" rx="70" ry="10" fill="#83cfa0" opacity="0.45"/>
+    <!-- chimney + smoke + rear vent pipe -->
+    <rect x="466" y="336" width="12" height="30" rx="3" fill="#b8b3a7"/>
+    <rect x="463" y="332" width="18" height="6" rx="3" fill="#98937f"/>
+    <circle cx="472" cy="322" r="5" fill="#e8e8e8"/>
+    <circle cx="480" cy="310" r="3.5" fill="#e8e8e8"/>
+    <rect x="404" y="352" width="6" height="22" rx="3" fill="#98937f"/>
+    <!-- layered thatch roof (nature color, not owner) -->
+    <path d="M386 384 L502 384 L444 320 Z" fill="#e3c98f"/>
+    <path d="M400 384 L488 384 L444 338 Z" fill="#c9a96a"/>
+    <circle cx="444" cy="322" r="7" fill="#c9a96a"/>
+    <!-- walls + stone base -->
+    <rect x="402" y="384" width="84" height="56" rx="8" fill="#fff3d6"/>
+    <rect x="396" y="440" width="96" height="12" rx="4" fill="#b8b3a7"/>
+    <!-- arched door + owner frame + porch hood -->
+    <rect x="434" y="414" width="20" height="26" rx="9" fill="#173f45"/>
+    <path d="M430 440 L430 416 A14 14 0 0 1 458 416 L458 440" fill="none" stroke="#19b8d0" stroke-width="3.5"/>
+    <path d="M428 410 L460 410 L444 398 Z" fill="#c9a96a"/>
+    <!-- round windows + owner flower boxes -->
+    <circle cx="416" cy="402" r="7" fill="#f6c94c"/>
+    <circle cx="472" cy="402" r="7" fill="#f6c94c"/>
+    <rect x="406" y="412" width="20" height="7" rx="3" fill="#19b8d0"/>
+    <rect x="462" y="412" width="20" height="7" rx="3" fill="#19b8d0"/>
+    <!-- fenced garden: posts, rail, leaf pile, mushroom -->
+    <g stroke="#b08954" stroke-width="3.5" stroke-linecap="round">
+      <line x1="392" y1="452" x2="392" y2="436"/>
+      <line x1="406" y1="452" x2="406" y2="436"/>
+      <line x1="482" y1="452" x2="482" y2="436"/>
+      <line x1="496" y1="452" x2="496" y2="436"/>
+      <line x1="390" y1="442" x2="408" y2="442"/>
+      <line x1="480" y1="442" x2="498" y2="442"/>
+    </g>
+    <ellipse cx="486" cy="448" rx="9" ry="5" fill="#7fa35f"/>
+    <rect x="398" y="444" width="4" height="7" rx="2" fill="#fff3d6"/>
+    <circle cx="400" cy="442" r="4" fill="#ff8f80"/>
+    <line x1="340" y1="476" x2="548" y2="476" stroke="#173f45" stroke-opacity="0.08"/>
+    <!-- cadet: hedgehog with back spines -->
+    <path d="M414 660 L416 638 L424 648 L428 628 L436 642 L440 624 L448 640 L454 626 L460 644 L468 632 L472 650 L478 640 L476 662 Z" fill="#6b4a2f"/>
+    <ellipse cx="444" cy="656" rx="30" ry="26" fill="#d9b48c"/>
+    <ellipse cx="432" cy="682" rx="8" ry="5" fill="#6b4a2f"/>
+    <ellipse cx="456" cy="682" rx="8" ry="5" fill="#6b4a2f"/>
+    <circle cx="444" cy="650" r="15" fill="#fff3d6"/>
+    <path d="M438 652 L450 652 L444 666 Z" fill="#fff3d6"/>
+    <circle cx="444" cy="666" r="3.5" fill="#173f45"/>
+    <circle cx="438" cy="646" r="3" fill="#173f45"/>
+    <circle cx="450" cy="646" r="3" fill="#173f45"/>
+    <circle cx="432" cy="638" r="4.5" fill="#d9b48c"/>
+    <circle cx="456" cy="638" r="4.5" fill="#d9b48c"/>
+    <rect x="418" y="670" width="52" height="9" rx="4.5" fill="#19b8d0"/>
+    <rect x="430" y="634" width="28" height="6.5" rx="3.25" fill="#19b8d0"/>
+    <!-- labels -->
+    <text x="444" y="716" font-size="21" font-weight="700" text-anchor="middle" fill="#173f45">Cottage</text>
+    <text x="444" y="740" font-size="16" text-anchor="middle" fill="#173f45" opacity="0.75">Hedgehog cadet</text>
+    <text x="444" y="762" font-size="13" text-anchor="middle" fill="#173f45" opacity="0.55">Silhouette: back spines</text>
+  </g>
+
+  <!-- ============ Card 3: fox-den / fox ============ -->
+  <g>
+    <rect x="592" y="170" width="256" height="610" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.08" filter="url(#cardShadow)"/>
+    <rect x="616" y="184" width="208" height="24" rx="12" fill="#173f45" opacity="0.06"/>
+    <text x="720" y="201" font-size="12.5" text-anchor="middle" fill="#173f45" opacity="0.8">fox-den/fox</text>
+    <!-- habitat: fox den — FULL architecture (earth mound + grass cap, main arched
+         entrance, side bolt-hole, roots, stone ring, bushes, banner posts).
+         Owner kit: entrance frame + banner + paw sign (turquoise). -->
+    <ellipse cx="720" cy="454" rx="70" ry="10" fill="#83cfa0" opacity="0.45"/>
+    <!-- mound + grass cap -->
+    <path d="M656 448 A64 44 0 0 1 784 448 Z" fill="#c9a97e"/>
+    <path d="M674 442 A46 26 0 0 1 766 442 Z" fill="#a8c686"/>
+    <!-- roots snaking over the mound -->
+    <path d="M692 428 Q704 408 722 402" fill="none" stroke="#b08954" stroke-width="5" stroke-linecap="round"/>
+    <path d="M752 430 Q742 412 726 406" fill="none" stroke="#b08954" stroke-width="4" stroke-linecap="round"/>
+    <!-- bushes on top -->
+    <circle cx="700" cy="404" r="9" fill="#7fa35f"/>
+    <circle cx="742" cy="400" r="8" fill="#7fa35f"/>
+    <!-- main arched entrance + owner frame -->
+    <ellipse cx="720" cy="434" rx="17" ry="14" fill="#173f45"/>
+    <path d="M701 436 A19 19 0 0 1 739 436" fill="none" stroke="#19b8d0" stroke-width="4.5"/>
+    <!-- side bolt-hole with earth rim -->
+    <ellipse cx="678" cy="440" rx="8" ry="6" fill="#173f45"/>
+    <path d="M669 441 A9 9 0 0 1 687 441" fill="none" stroke="#a98a5f" stroke-width="3"/>
+    <!-- stone ring at the entrance -->
+    <ellipse cx="700" cy="448" rx="7" ry="4.5" fill="#b8b3a7"/>
+    <ellipse cx="740" cy="448" rx="6" ry="4" fill="#98937f"/>
+    <ellipse cx="720" cy="450" rx="7" ry="4" fill="#b8b3a7"/>
+    <!-- banner strung between two root posts (owner accent) + paw sign -->
+    <line x1="696" y1="404" x2="696" y2="428" stroke="#8a6a3f" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="744" y1="404" x2="744" y2="428" stroke="#8a6a3f" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="694" y="402" width="52" height="11" rx="3" fill="#19b8d0"/>
+    <rect x="756" y="432" width="14" height="16" rx="3" fill="#19b8d0" transform="rotate(12 763 440)"/>
+    <circle cx="763" cy="438" r="2" fill="#fff3d6"/>
+    <circle cx="759" cy="434" r="1.4" fill="#fff3d6"/>
+    <circle cx="767" cy="434" r="1.4" fill="#fff3d6"/>
+    <line x1="616" y1="476" x2="824" y2="476" stroke="#173f45" stroke-opacity="0.08"/>
+    <!-- cadet: fox with pointed ears, snout and tail -->
+    <ellipse cx="758" cy="658" rx="30" ry="16" fill="#e07b39" transform="rotate(-35 758 658)"/>
+    <circle cx="778" cy="640" r="10" fill="#fff3d6"/>
+    <ellipse cx="720" cy="652" rx="26" ry="30" fill="#e07b39"/>
+    <ellipse cx="720" cy="658" rx="14" ry="19" fill="#fff3d6"/>
+    <ellipse cx="709" cy="682" rx="8" ry="5" fill="#b45a1e"/>
+    <ellipse cx="731" cy="682" rx="8" ry="5" fill="#b45a1e"/>
+    <circle cx="720" cy="608" r="24" fill="#e07b39"/>
+    <path d="M700 596 L694 564 L716 588 Z" fill="#e07b39"/>
+    <path d="M694 564 L699 578 L705 569 Z" fill="#173f45"/>
+    <path d="M740 596 L746 564 L724 588 Z" fill="#e07b39"/>
+    <path d="M746 564 L741 578 L735 569 Z" fill="#173f45"/>
+    <circle cx="706" cy="616" r="7" fill="#fff3d6"/>
+    <circle cx="734" cy="616" r="7" fill="#fff3d6"/>
+    <path d="M711 612 L729 612 L720 630 Z" fill="#fff3d6"/>
+    <circle cx="720" cy="631" r="4" fill="#173f45"/>
+    <circle cx="711" cy="604" r="3.4" fill="#173f45"/>
+    <circle cx="729" cy="604" r="3.4" fill="#173f45"/>
+    <rect x="700" y="628" width="40" height="10" rx="5" fill="#19b8d0"/>
+    <path d="M716 638 L724 638 L720 650 Z" fill="#087f95"/>
+    <path d="M712 588 L728 588 L720 574 Z" fill="#19b8d0"/>
+    <!-- labels -->
+    <text x="720" y="716" font-size="21" font-weight="700" text-anchor="middle" fill="#173f45">Fox den</text>
+    <text x="720" y="740" font-size="16" text-anchor="middle" fill="#173f45" opacity="0.75">Fox cadet</text>
+    <text x="720" y="762" font-size="13" text-anchor="middle" fill="#173f45" opacity="0.55">Silhouette: pointed ears, snout &amp; tail</text>
+  </g>
+
+  <!-- ============ Card 4: rabbit-burrow / rabbit ============ -->
+  <g>
+    <rect x="868" y="170" width="256" height="610" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.08" filter="url(#cardShadow)"/>
+    <rect x="892" y="184" width="208" height="24" rx="12" fill="#173f45" opacity="0.06"/>
+    <text x="996" y="201" font-size="12.5" text-anchor="middle" fill="#173f45" opacity="0.8">rabbit-burrow/rabbit</text>
+    <!-- habitat: rabbit burrow — FULL architecture (grassy hill, three entrance
+         holes with raised rims, spoil mound, hilltop carrot garden, fence, sign).
+         Owner kit: main-hole frame + gate + sign board (turquoise). -->
+    <ellipse cx="996" cy="454" rx="70" ry="10" fill="#83cfa0" opacity="0.45"/>
+    <!-- hill + grass top -->
+    <path d="M928 448 A68 36 0 0 1 1064 448 Z" fill="#c9a97e"/>
+    <path d="M942 442 A54 24 0 0 1 1050 442 Z" fill="#a8c686"/>
+    <!-- hilltop garden terrace with carrot rows -->
+    <ellipse cx="1016" cy="418" rx="20" ry="7" fill="#a98a5f"/>
+    <g>
+      <path d="M1008 418 L1016 418 L1012 432 Z" fill="#ff8f4d"/>
+      <path d="M1010 418 L1012 410 L1014 418 Z" fill="#7fa35f"/>
+      <path d="M1022 418 L1030 418 L1026 432 Z" fill="#ff8f4d"/>
+      <path d="M1024 418 L1026 410 L1028 418 Z" fill="#7fa35f"/>
+    </g>
+    <circle cx="1000" cy="420" r="5" fill="#7fa35f"/>
+    <!-- three entrance holes: main (owner rim) + two side (earth rims) -->
+    <ellipse cx="996" cy="436" rx="13" ry="9" fill="#173f45"/>
+    <ellipse cx="996" cy="436" rx="16" ry="11.5" fill="none" stroke="#19b8d0" stroke-width="4"/>
+    <ellipse cx="966" cy="442" rx="8" ry="5.5" fill="#173f45"/>
+    <path d="M957 443 A9 9 0 0 1 975 443" fill="none" stroke="#a98a5f" stroke-width="3"/>
+    <ellipse cx="1026" cy="442" rx="7" ry="5" fill="#173f45"/>
+    <path d="M1018 443 A8 8 0 0 1 1034 443" fill="none" stroke="#a98a5f" stroke-width="3"/>
+    <!-- spoil mound beside the main hole -->
+    <ellipse cx="1014" cy="448" rx="8" ry="4" fill="#a98a5f"/>
+    <!-- front fence with gate gap (gate = owner accent) -->
+    <g stroke="#b08954" stroke-width="3.5" stroke-linecap="round">
+      <line x1="940" y1="452" x2="940" y2="438"/>
+      <line x1="954" y1="452" x2="954" y2="438"/>
+      <line x1="1038" y1="452" x2="1038" y2="438"/>
+      <line x1="1052" y1="452" x2="1052" y2="438"/>
+      <line x1="938" y1="444" x2="956" y2="444"/>
+      <line x1="1036" y1="444" x2="1054" y2="444"/>
+    </g>
+    <rect x="972" y="442" width="16" height="12" rx="2" fill="#19b8d0"/>
+    <!-- burrow sign post + owner sign board -->
+    <line x1="948" y1="436" x2="948" y2="452" stroke="#8a6a3f" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="938" y="424" width="20" height="13" rx="3" fill="#19b8d0"/>
+    <circle cx="948" cy="430" r="3" fill="#fff3d6"/>
+    <line x1="892" y1="476" x2="1100" y2="476" stroke="#173f45" stroke-opacity="0.08"/>
+    <!-- cadet: rabbit with long ears -->
+    <g transform="rotate(-8 987 588)">
+      <rect x="980" y="526" width="13" height="64" rx="6.5" fill="#c9c2d9"/>
+      <rect x="983.5" y="536" width="6" height="44" rx="3" fill="#ffd0bd"/>
+    </g>
+    <g transform="rotate(8 1005 588)">
+      <rect x="999" y="526" width="13" height="64" rx="6.5" fill="#c9c2d9"/>
+      <rect x="1002.5" y="536" width="6" height="44" rx="3" fill="#ffd0bd"/>
+    </g>
+    <circle cx="1022" cy="670" r="9" fill="#fff3d6"/>
+    <ellipse cx="996" cy="652" rx="26" ry="30" fill="#c9c2d9"/>
+    <ellipse cx="996" cy="658" rx="14" ry="19" fill="#fff3d6"/>
+    <ellipse cx="985" cy="682" rx="8" ry="5" fill="#9a90b8"/>
+    <ellipse cx="1007" cy="682" rx="8" ry="5" fill="#9a90b8"/>
+    <circle cx="996" cy="606" r="24" fill="#c9c2d9"/>
+    <ellipse cx="996" cy="616" rx="12" ry="9" fill="#fff3d6"/>
+    <circle cx="996" cy="611" r="3" fill="#173f45"/>
+    <circle cx="986" cy="602" r="3.4" fill="#173f45"/>
+    <circle cx="1006" cy="602" r="3.4" fill="#173f45"/>
+    <rect x="976" y="626" width="40" height="10" rx="5" fill="#19b8d0"/>
+    <path d="M992 636 L1000 636 L996 648 Z" fill="#087f95"/>
+    <rect x="982" y="586" width="28" height="7" rx="3.5" fill="#19b8d0"/>
+    <!-- labels -->
+    <text x="996" y="716" font-size="21" font-weight="700" text-anchor="middle" fill="#173f45">Rabbit burrow</text>
+    <text x="996" y="740" font-size="16" text-anchor="middle" fill="#173f45" opacity="0.75">Rabbit cadet</text>
+    <text x="996" y="762" font-size="13" text-anchor="middle" fill="#173f45" opacity="0.55">Silhouette: long ears</text>
+  </g>
+
+  <!-- ============ Card 5: owl-nest / owl ============ -->
+  <g>
+    <rect x="1144" y="170" width="256" height="610" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.08" filter="url(#cardShadow)"/>
+    <rect x="1168" y="184" width="208" height="24" rx="12" fill="#173f45" opacity="0.06"/>
+    <text x="1272" y="201" font-size="12.5" text-anchor="middle" fill="#173f45" opacity="0.8">owl-nest/owl</text>
+    <!-- habitat: owl nest — FULL architecture (hollow broken-top trunk, round
+         entrance hole with nest bowl + eggs, perch branch, canopy tuft, lantern).
+         Owner kit: hole frame + trunk ribbon + lantern (turquoise). -->
+    <ellipse cx="1272" cy="454" rx="70" ry="10" fill="#83cfa0" opacity="0.45"/>
+    <!-- canopy tuft seated on the back edge of the broken top -->
+    <circle cx="1256" cy="302" r="16" fill="#a8c686"/>
+    <circle cx="1288" cy="298" r="14" fill="#7fa35f"/>
+    <circle cx="1272" cy="288" r="18" fill="#a8c686"/>
+    <!-- thick hollow trunk + broken-top rim + dark inner top -->
+    <rect x="1258" y="318" width="28" height="130" rx="6" fill="#b08954"/>
+    <ellipse cx="1272" cy="318" rx="17" ry="7" fill="#8a6a3f"/>
+    <ellipse cx="1272" cy="318" rx="11" ry="4" fill="#173f45"/>
+    <!-- round entrance hole: dark mouth, nest bowl + eggs, bark rim, owner frame -->
+    <circle cx="1272" cy="382" r="11" fill="#173f45"/>
+    <path d="M1264 386 A8 6 0 0 0 1280 386" fill="none" stroke="#e3c98f" stroke-width="3"/>
+    <circle cx="1268" cy="384" r="2" fill="#fff3d6"/>
+    <circle cx="1276" cy="384" r="2" fill="#fff3d6"/>
+    <circle cx="1272" cy="382" r="14.5" fill="none" stroke="#8a6a3f" stroke-width="3.5"/>
+    <circle cx="1272" cy="382" r="11" fill="none" stroke="#19b8d0" stroke-width="2.5"/>
+    <!-- perch branch with twig + feather bunch -->
+    <rect x="1284" y="402" width="46" height="8" rx="4" fill="#b08954" transform="rotate(6 1284 402)"/>
+    <line x1="1326" y1="406" x2="1334" y2="398" stroke="#8a6a3f" stroke-width="3" stroke-linecap="round"/>
+    <path d="M1304 400 L1308 388 L1312 400 Z" fill="#fff3d6"/>
+    <path d="M1312 401 L1317 391 L1320 402 Z" fill="#e3c98f"/>
+    <!-- owner ribbon around the trunk + hanging lantern -->
+    <rect x="1256" y="416" width="32" height="9" rx="4" fill="#19b8d0"/>
+    <line x1="1322" y1="410" x2="1322" y2="420" stroke="#19b8d0" stroke-width="2.5"/>
+    <circle cx="1322" cy="426" r="5.5" fill="#19b8d0"/>
+    <!-- second branch -->
+    <rect x="1230" y="352" width="30" height="7" rx="3.5" fill="#b08954" transform="rotate(-24 1230 352)"/>
+    <line x1="1168" y1="476" x2="1376" y2="476" stroke="#173f45" stroke-opacity="0.08"/>
+    <!-- cadet: owl with round facial disks and wings -->
+    <path d="M1250 596 L1244 576 L1262 590 Z" fill="#5f6b7d"/>
+    <path d="M1294 596 L1300 576 L1282 590 Z" fill="#5f6b7d"/>
+    <ellipse cx="1272" cy="636" rx="34" ry="46" fill="#8d99ae"/>
+    <ellipse cx="1242" cy="640" rx="10" ry="30" fill="#5f6b7d" transform="rotate(12 1242 640)"/>
+    <ellipse cx="1302" cy="640" rx="10" ry="30" fill="#5f6b7d" transform="rotate(-12 1302 640)"/>
+    <ellipse cx="1272" cy="644" rx="20" ry="30" fill="#fff3d6"/>
+    <circle cx="1259" cy="600" r="17" fill="#fff3d6"/>
+    <circle cx="1285" cy="600" r="17" fill="#fff3d6"/>
+    <circle cx="1259" cy="600" r="7" fill="#173f45"/>
+    <circle cx="1285" cy="600" r="7" fill="#173f45"/>
+    <circle cx="1261" cy="598" r="2.2" fill="#ffffff"/>
+    <circle cx="1287" cy="598" r="2.2" fill="#ffffff"/>
+    <path d="M1267 606 L1277 606 L1272 618 Z" fill="#f6c94c"/>
+    <ellipse cx="1260" cy="680" rx="8" ry="4" fill="#f6c94c"/>
+    <ellipse cx="1284" cy="680" rx="8" ry="4" fill="#f6c94c"/>
+    <rect x="1246" y="658" width="52" height="11" rx="5.5" fill="#19b8d0"/>
+    <path d="M1258 588 A14 14 0 0 1 1286 588 Z" fill="#19b8d0"/>
+    <!-- labels -->
+    <text x="1272" y="716" font-size="21" font-weight="700" text-anchor="middle" fill="#173f45">Owl nest</text>
+    <text x="1272" y="740" font-size="16" text-anchor="middle" fill="#173f45" opacity="0.75">Owl cadet</text>
+    <text x="1272" y="762" font-size="13" text-anchor="middle" fill="#173f45" opacity="0.55">Silhouette: facial disks &amp; wings</text>
+  </g>
+
+  <!-- Footer: owner colors + implementation notes -->
+  <rect x="40" y="800" width="1360" height="72" rx="16" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.08"/>
+  <text x="64" y="830" font-size="17" font-weight="700" fill="#173f45">Owner color: habitat entrance frame + one accent, and the cadet scarf + cap.</text>
+  <text x="64" y="852" font-size="13.5" fill="#173f45" opacity="0.65">Deterministic per tower id (no randomness) · 2 instanced draws per variant present · matte materials, no glow</text>
+  <text x="976" y="830" font-size="12.5" text-anchor="end" fill="#173f45" opacity="0.6">Owner colors</text>
+  <g font-size="11.5" text-anchor="middle" fill="#173f45">
+    <circle cx="1000" cy="826" r="9" fill="#19b8d0"/><text x="1000" y="852" opacity="0.7">Pip</text>
+    <circle cx="1076" cy="826" r="9" fill="#ff6f61"/><text x="1076" y="852" opacity="0.7">Coral</text>
+    <circle cx="1152" cy="826" r="9" fill="#9b7ede"/><text x="1152" y="852" opacity="0.7">Berry</text>
+    <circle cx="1228" cy="826" r="9" fill="#f6c94c"/><text x="1228" y="852" opacity="0.7">Sunny</text>
+    <circle cx="1304" cy="826" r="9" fill="#82968f"/><text x="1304" y="852" opacity="0.7">Sleepy</text>
+  </g>
+</svg>

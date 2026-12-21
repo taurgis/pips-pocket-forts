@@ -1,0 +1,376 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="Bricolage Grotesque Variable, Manrope Variable, sans-serif">
+  <!-- Pip's Pocket Forts — animal gait & motion reference (1440x900).
+       Original vector art, hand-authored for this reference board (not copied).
+       Companion to docs/research/animal-animation.md: one panel per cadet species with
+       the proposed procedural motion arcs and a footfall timeline strip drawn from the
+       sourced gait patterns [S48]-[S61]. All amplitudes are design proposals [Rec],
+       not measurements. Tags: [S#] sourced fact · [Rec] proposal · [Hyp] unverified.
+       Fonts referenced by name only (self-hosted in the app); no external assets.
+       Palette per docs/visual-direction.md and src/game/animal-variants.js. -->
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.42" r="0.78">
+      <stop offset="0" stop-color="#FFFBF1"/>
+      <stop offset="0.55" stop-color="#FFF4E3"/>
+      <stop offset="1" stop-color="#FFE9C8"/>
+    </radialGradient>
+    <filter id="cardShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#1C2B4A" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#173f45"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c94545"/>
+    </marker>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#087f95"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="900" fill="url(#bg)"/>
+
+  <!-- Header -->
+  <text x="40" y="52" font-size="28" font-weight="700" fill="#173f45">Animal gait &amp; motion reference — marching cadets</text>
+  <text x="40" y="76" font-size="13.5" fill="#173f45" opacity="0.8">Five species, five gaits — original schematics of the cadet variants with the proposed procedural motion arcs and footfall timelines.</text>
+  <text x="40" y="95" font-size="13.5" fill="#173f45" opacity="0.8">Tags: [S#] sourced fact · [Rec] design proposal · [Hyp] unverified hypothesis. Full spec + sources: docs/research/animal-animation.md</text>
+  <text x="1400" y="50" font-size="12" text-anchor="end" fill="#173f45" opacity="0.5">Pip's Pocket Forts · original reference art</text>
+
+  <!-- ==================== PANEL 1 — SQUIRREL ==================== -->
+  <g transform="translate(40,0)">
+    <rect x="0" y="120" width="264" height="710" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.12" filter="url(#cardShadow)"/>
+    <circle cx="26" cy="152" r="6" fill="#b5794f"/>
+    <text x="40" y="158" font-size="19" font-weight="700" fill="#173f45">Squirrel</text>
+    <text x="20" y="178" font-size="11.5" fill="#173f45" opacity="0.7">treehouse · full bound [S48]</text>
+    <rect x="20" y="186" width="60" height="4" rx="2" fill="#b5794f"/>
+
+    <line x1="24" y1="430" x2="240" y2="430" stroke="#173f45" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.35"/>
+
+    <!-- silhouette (side view, facing right) -->
+    <path d="M 96 392 C 62 386 52 330 74 296 C 88 274 116 274 118 296" stroke="#b5794f" stroke-width="17" fill="none" stroke-linecap="round"/>
+    <circle cx="118" cy="296" r="8" fill="#8a5a3b"/>
+    <circle cx="104" cy="388" r="15" fill="#8a5a3b"/>
+    <ellipse cx="132" cy="362" rx="30" ry="36" fill="#b5794f"/>
+    <ellipse cx="140" cy="372" rx="16" ry="22" fill="#ffe9c8" opacity="0.9"/>
+    <polygon points="146,290 152,268 160,288" fill="#b5794f"/>
+    <polygon points="162,288 170,268 176,290" fill="#b5794f"/>
+    <circle cx="158" cy="306" r="21" fill="#b5794f"/>
+    <circle cx="166" cy="302" r="3" fill="#173f45"/>
+    <ellipse cx="176" cy="312" rx="6" ry="4" fill="#ffe9c8"/>
+    <circle cx="181" cy="311" r="2" fill="#173f45"/>
+    <ellipse cx="158" cy="332" rx="17" ry="6" fill="#2ec4b6"/>
+    <ellipse cx="118" cy="426" rx="9" ry="4" fill="#8a5a3b"/>
+    <ellipse cx="146" cy="426" rx="9" ry="4" fill="#8a5a3b"/>
+
+    <!-- motion annotations (drawn on top) -->
+    <path d="M 70 330 Q 132 205 206 336" stroke="#173f45" stroke-width="2" stroke-dasharray="5 5" fill="none" opacity="0.55" marker-end="url(#arr)"/>
+    <path d="M 66 360 Q 44 322 66 288" stroke="#c94545" stroke-width="2" fill="none" marker-end="url(#arrRed)"/>
+    <text x="20" y="210" font-size="9" fill="#173f45">hop 0.10–0.16 wu · pitch ±0.10–0.18 rad [Rec]</text>
+    <text x="20" y="223" font-size="9" fill="#173f45">nose-up at push-off, squash on landing [S66]</text>
+    <text x="20" y="236" font-size="9" fill="#c94545">tail counter-rotates, lag ¼ cycle [S51][Rec]</text>
+
+    <!-- footfall timeline -->
+    <text x="20" y="462" font-size="10" font-weight="700" letter-spacing="1" fill="#173f45">FOOTFALL — FULL BOUND [S48]</text>
+    <text x="20" y="492" font-size="9" fill="#173f45" opacity="0.7">fore</text>
+    <rect x="44" y="482" width="26" height="14" rx="3" fill="#b5794f"/>
+    <rect x="74" y="482" width="26" height="14" rx="3" fill="#b5794f"/>
+    <rect x="104" y="482" width="60" height="14" rx="3" fill="none" stroke="#173f45" stroke-dasharray="3 3" opacity="0.5"/>
+    <text x="134" y="492" font-size="8.5" text-anchor="middle" fill="#173f45" opacity="0.6">air</text>
+    <text x="20" y="516" font-size="9" fill="#173f45" opacity="0.7">hind</text>
+    <rect x="44" y="506" width="60" height="14" rx="3" fill="none" stroke="#173f45" stroke-dasharray="3 3" opacity="0.5"/>
+    <rect x="108" y="506" width="26" height="14" rx="3" fill="#8a5a3b"/>
+    <rect x="138" y="506" width="26" height="14" rx="3" fill="#8a5a3b"/>
+    <text x="20" y="536" font-size="9.5" fill="#173f45" opacity="0.85">front pair together → suspension</text>
+    <text x="20" y="550" font-size="9.5" fill="#173f45" opacity="0.85">→ hind pair together [S48][S58]</text>
+
+    <!-- params -->
+    <rect x="16" y="576" width="232" height="190" rx="12" fill="#fffaf0" stroke="#173f45" stroke-opacity="0.18"/>
+    <g font-size="10.5" fill="#173f45">
+      <text x="28" y="600">2.0–2.6 Hz bound cycle [Rec]</text>
+      <text x="28" y="622">hop 0.10–0.16 wu · pitch ±0.10–0.18 rad</text>
+      <text x="28" y="644">land squash 0.90–0.94 y (~100 ms)</text>
+      <text x="28" y="666">slow speed → 4-beat walk blend [S49]</text>
+      <text x="28" y="688">tail: counter-rotation, lag 0.2–0.3 cycle</text>
+      <text x="28" y="710">phase: distance-based, per-instance hash</text>
+      <text x="28" y="732">reduced motion: hop → ≤0.02 wu bob</text>
+    </g>
+    <text x="20" y="792" font-size="11" font-weight="700" fill="#087f95">Tier 1 body + Tier 2A tail mesh (+1 draw)</text>
+  </g>
+
+  <!-- ==================== PANEL 2 — HEDGEHOG ==================== -->
+  <g transform="translate(316,0)">
+    <rect x="0" y="120" width="264" height="710" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.12" filter="url(#cardShadow)"/>
+    <circle cx="26" cy="152" r="6" fill="#d9b48c"/>
+    <text x="40" y="158" font-size="19" font-weight="700" fill="#173f45">Hedgehog</text>
+    <text x="20" y="178" font-size="11.5" fill="#173f45" opacity="0.7">cottage · slow toddle [S54]</text>
+    <rect x="20" y="186" width="60" height="4" rx="2" fill="#d9b48c"/>
+
+    <line x1="24" y1="430" x2="240" y2="430" stroke="#173f45" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.35"/>
+
+    <!-- silhouette -->
+    <path d="M 84 428 Q 84 356 132 356 Q 180 356 180 428 Z" fill="#d9b48c"/>
+    <polygon points="96,368 104,340 112,366" fill="#6b4a2f"/>
+    <polygon points="112,358 122,326 132,356" fill="#6b4a2f"/>
+    <polygon points="130,352 142,322 152,354" fill="#6b4a2f"/>
+    <polygon points="150,356 160,330 168,362" fill="#6b4a2f"/>
+    <polygon points="166,366 176,344 182,372" fill="#6b4a2f"/>
+    <polygon points="180,398 206,406 180,414" fill="#d9b48c"/>
+    <circle cx="206" cy="406" r="3" fill="#173f45"/>
+    <circle cx="192" cy="396" r="3" fill="#173f45"/>
+    <ellipse cx="186" cy="414" rx="12" ry="5" fill="#2ec4b6"/>
+    <ellipse cx="100" cy="426" rx="7" ry="3.5" fill="#6b4a2f"/>
+    <ellipse cx="120" cy="426" rx="7" ry="3.5" fill="#6b4a2f"/>
+    <ellipse cx="146" cy="426" rx="7" ry="3.5" fill="#6b4a2f"/>
+    <ellipse cx="166" cy="426" rx="7" ry="3.5" fill="#6b4a2f"/>
+
+    <!-- motion annotations (drawn on top) -->
+    <text x="20" y="298" font-size="9.5" fill="#173f45">sniff pause every 2.5–4 s:</text>
+    <text x="20" y="311" font-size="9.5" fill="#173f45">bob→0, nose-down [S54][Rec]</text>
+    <rect x="206" y="372" width="4" height="14" fill="#173f45" opacity="0.7"/>
+    <rect x="214" y="372" width="4" height="14" fill="#173f45" opacity="0.7"/>
+    <circle cx="224" cy="402" r="2" fill="#173f45" opacity="0.6"/>
+    <circle cx="232" cy="397" r="2" fill="#173f45" opacity="0.6"/>
+    <circle cx="240" cy="392" r="2" fill="#173f45" opacity="0.6"/>
+    <line x1="84" y1="344" x2="180" y2="344" stroke="#087f95" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="184" y="340" font-size="9" fill="#087f95">low stance [S55]</text>
+    <path d="M 96 448 L 168 448" stroke="#173f45" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+    <text x="132" y="466" font-size="9.5" text-anchor="middle" fill="#173f45">waddle roll ±0.05–0.09 rad [Rec]</text>
+
+    <!-- footfall timeline -->
+    <text x="20" y="490" font-size="10" font-weight="700" letter-spacing="1" fill="#173f45">FOOTFALL — TODDLE [S54][S59]</text>
+    <text x="20" y="516" font-size="9" fill="#173f45" opacity="0.7">feet</text>
+    <rect x="44" y="506" width="30" height="14" rx="3" fill="#d9b48c"/>
+    <rect x="82" y="506" width="30" height="14" rx="3" fill="#d9b48c"/>
+    <rect x="120" y="506" width="30" height="14" rx="3" fill="#d9b48c"/>
+    <rect x="158" y="506" width="30" height="14" rx="3" fill="#d9b48c"/>
+    <g font-size="9" font-weight="700" fill="#ffffff" text-anchor="middle">
+      <text x="59" y="516">1</text><text x="97" y="516">2</text><text x="135" y="516">3</text><text x="173" y="516">4</text>
+    </g>
+    <text x="20" y="540" font-size="9.5" fill="#173f45" opacity="0.85">short rapid steps, always ≥1 foot down —</text>
+    <text x="20" y="554" font-size="9.5" fill="#173f45" opacity="0.85">no suspension phase [S54][S59]</text>
+
+    <!-- params -->
+    <rect x="16" y="572" width="232" height="194" rx="12" fill="#fffaf0" stroke="#173f45" stroke-opacity="0.18"/>
+    <g font-size="10.5" fill="#173f45">
+      <text x="28" y="596">5–7 Hz short steps [S54][Rec]</text>
+      <text x="28" y="618">bob 0.015–0.03 wu · low stance</text>
+      <text x="28" y="640">waddle roll ±0.05–0.09 rad @ step freq</text>
+      <text x="28" y="662">sniff pause 2.5–4 s → 0.4–0.8 s freeze</text>
+      <text x="28" y="684">speed burst raises body [S54]</text>
+      <text x="28" y="706">plantigrade, short legs, large feet [S55]</text>
+      <text x="28" y="728">very slow animal: 110–220 yd/h [S56]</text>
+      <text x="28" y="750">reduced motion: ×0.12, no pauses</text>
+    </g>
+    <text x="20" y="792" font-size="11" font-weight="700" fill="#087f95">Tier 1 only · 0 extra draws</text>
+  </g>
+
+  <!-- ==================== PANEL 3 — FOX ==================== -->
+  <g transform="translate(592,0)">
+    <rect x="0" y="120" width="264" height="710" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.12" filter="url(#cardShadow)"/>
+    <circle cx="26" cy="152" r="6" fill="#e07b39"/>
+    <text x="40" y="158" font-size="19" font-weight="700" fill="#173f45">Fox</text>
+    <text x="20" y="178" font-size="11.5" fill="#173f45" opacity="0.7">fox-den · diagonal trot [S53]</text>
+    <rect x="20" y="186" width="60" height="4" rx="2" fill="#e07b39"/>
+
+    <line x1="24" y1="430" x2="240" y2="430" stroke="#173f45" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.35"/>
+
+    <!-- silhouette -->
+    <path d="M 92 372 C 60 376 44 396 40 412" stroke="#e07b39" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <circle cx="40" cy="412" r="7" fill="#fff3d6"/>
+    <rect x="100" y="392" width="8" height="34" rx="4" fill="#b45a1e"/>
+    <rect x="114" y="392" width="8" height="34" rx="4" fill="#b45a1e"/>
+    <rect x="158" y="392" width="8" height="34" rx="4" fill="#b45a1e"/>
+    <rect x="172" y="392" width="8" height="34" rx="4" fill="#b45a1e"/>
+    <ellipse cx="132" cy="366" rx="36" ry="26" fill="#e07b39"/>
+    <ellipse cx="156" cy="376" rx="14" ry="16" fill="#fff3d6" opacity="0.95"/>
+    <polygon points="152,308 156,284 164,306" fill="#e07b39"/>
+    <polygon points="168,306 176,284 180,308" fill="#e07b39"/>
+    <circle cx="166" cy="322" r="18" fill="#e07b39"/>
+    <polygon points="182,326 206,334 182,342" fill="#fff3d6"/>
+    <circle cx="206" cy="334" r="3" fill="#173f45"/>
+    <circle cx="172" cy="318" r="3" fill="#173f45"/>
+    <ellipse cx="152" cy="344" rx="15" ry="5.5" fill="#2ec4b6"/>
+
+    <!-- motion annotations (drawn on top) -->
+    <text x="20" y="206" font-size="9" fill="#173f45">trot: diagonal pairs in concert + brief</text>
+    <text x="20" y="218" font-size="9" fill="#173f45">airborne moment [S53]</text>
+    <text x="20" y="230" font-size="9" fill="#173f45">tail: subtle sway, not counterbalance [S60]</text>
+    <circle cx="100" cy="258" r="5" fill="#173f45"/>
+    <circle cx="132" cy="258" r="5" fill="#173f45"/>
+    <circle cx="100" cy="286" r="5" fill="#173f45"/>
+    <circle cx="132" cy="286" r="5" fill="#173f45"/>
+    <text x="86" y="262" font-size="8.5" text-anchor="end" fill="#173f45" opacity="0.7">LF</text>
+    <text x="146" y="262" font-size="8.5" fill="#173f45" opacity="0.7">RF</text>
+    <text x="86" y="290" font-size="8.5" text-anchor="end" fill="#173f45" opacity="0.7">LH</text>
+    <text x="146" y="290" font-size="8.5" fill="#173f45" opacity="0.7">RH</text>
+    <line x1="100" y1="258" x2="132" y2="286" stroke="#c94545" stroke-width="2.5"/>
+    <line x1="132" y1="258" x2="100" y2="286" stroke="#087f95" stroke-width="2.5"/>
+    <text x="20" y="306" font-size="9" fill="#173f45" opacity="0.85">LF+RH then RF+LH [S53]</text>
+    <path d="M 52 388 Q 36 372 44 352" stroke="#173f45" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+    <path d="M 112 452 L 112 436" stroke="#173f45" stroke-width="2" marker-end="url(#arr)"/>
+    <path d="M 152 452 L 152 436" stroke="#173f45" stroke-width="2" marker-end="url(#arr)"/>
+    <text x="132" y="468" font-size="9.5" text-anchor="middle" fill="#173f45">2 bounces per stride [Rec]</text>
+
+    <!-- footfall timeline -->
+    <text x="20" y="492" font-size="10" font-weight="700" letter-spacing="1" fill="#173f45">FOOTFALL — TROT [S53][S58]</text>
+    <rect x="78" y="504" width="44" height="80" fill="none" stroke="#173f45" stroke-dasharray="3 3" opacity="0.4"/>
+    <rect x="156" y="504" width="44" height="80" fill="none" stroke="#173f45" stroke-dasharray="3 3" opacity="0.4"/>
+    <g font-size="8.5" fill="#173f45" opacity="0.7">
+      <text x="20" y="516">LF</text><text x="20" y="536">RF</text><text x="20" y="556">LH</text><text x="20" y="576">RH</text>
+    </g>
+    <rect x="44" y="506" width="34" height="12" rx="3" fill="#e07b39"/>
+    <rect x="122" y="526" width="34" height="12" rx="3" fill="#e07b39"/>
+    <rect x="122" y="546" width="34" height="12" rx="3" fill="#b45a1e"/>
+    <rect x="44" y="566" width="34" height="12" rx="3" fill="#b45a1e"/>
+    <text x="20" y="600" font-size="9.5" fill="#173f45" opacity="0.85">LF+RH then RF+LH; dashed = suspension [S53]</text>
+
+    <!-- params -->
+    <rect x="16" y="616" width="232" height="150" rx="12" fill="#fffaf0" stroke="#173f45" stroke-opacity="0.18"/>
+    <g font-size="10.5" fill="#173f45">
+      <text x="28" y="640">stride 1.4–2.0 Hz · bounce 2×/stride</text>
+      <text x="28" y="662">bounce 0.03–0.05 wu · roll ±0.03–0.05</text>
+      <text x="28" y="684">head counter-pitch −0.7× body [Hyp]</text>
+      <text x="28" y="706">tail sway ±0.08–0.12 rad, lag ¼ cycle</text>
+      <text x="28" y="728">walk blend at low speed [S53]</text>
+      <text x="28" y="750">reduced motion: ×0.12</text>
+    </g>
+    <text x="20" y="792" font-size="11" font-weight="700" fill="#087f95">Tier 1 + optional tail mesh (+1 draw)</text>
+  </g>
+
+  <!-- ==================== PANEL 4 — RABBIT ==================== -->
+  <g transform="translate(868,0)">
+    <rect x="0" y="120" width="264" height="710" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.12" filter="url(#cardShadow)"/>
+    <circle cx="26" cy="152" r="6" fill="#c9c2d9"/>
+    <text x="40" y="158" font-size="19" font-weight="700" fill="#173f45">Rabbit</text>
+    <text x="20" y="178" font-size="11.5" fill="#173f45" opacity="0.7">rabbit-burrow · half-bound hop [S49]</text>
+    <rect x="20" y="186" width="60" height="4" rx="2" fill="#c9c2d9"/>
+
+    <line x1="24" y1="430" x2="240" y2="430" stroke="#173f45" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.35"/>
+
+    <!-- silhouette -->
+    <circle cx="92" cy="376" r="10" fill="#fff3d6" stroke="#9a90b8" stroke-width="1"/>
+    <circle cx="108" cy="388" r="19" fill="#c9c2d9"/>
+    <ellipse cx="136" cy="366" rx="32" ry="30" fill="#c9c2d9"/>
+    <ellipse cx="146" cy="378" rx="15" ry="17" fill="#fff3d6"/>
+    <ellipse cx="150" cy="272" rx="7" ry="28" transform="rotate(-18 150 272)" fill="#c9c2d9"/>
+    <ellipse cx="150" cy="274" rx="3.5" ry="20" transform="rotate(-18 150 274)" fill="#ffd0bd"/>
+    <ellipse cx="168" cy="268" rx="7" ry="28" transform="rotate(-8 168 268)" fill="#c9c2d9"/>
+    <ellipse cx="168" cy="270" rx="3.5" ry="20" transform="rotate(-8 168 270)" fill="#ffd0bd"/>
+    <circle cx="162" cy="318" r="19" fill="#c9c2d9"/>
+    <circle cx="170" cy="314" r="3" fill="#173f45"/>
+    <circle cx="180" cy="324" r="2.5" fill="#173f45"/>
+    <circle cx="172" cy="326" r="4" fill="#ffd0bd" opacity="0.8"/>
+    <ellipse cx="150" cy="342" rx="15" ry="5.5" fill="#2ec4b6"/>
+    <ellipse cx="112" cy="426" rx="12" ry="4.5" fill="#9a90b8"/>
+    <ellipse cx="156" cy="426" rx="8" ry="4" fill="#9a90b8"/>
+
+    <!-- motion annotations (drawn on top) -->
+    <path d="M 66 330 Q 132 190 200 330" stroke="#173f45" stroke-width="2" stroke-dasharray="5 5" fill="none" opacity="0.55" marker-end="url(#arr)"/>
+    <text x="132" y="208" font-size="9.5" text-anchor="middle" fill="#173f45">single hop per cycle — hindlimbs</text>
+    <text x="132" y="221" font-size="9.5" text-anchor="middle" fill="#173f45">push off together [S49][Rec]</text>
+    <path d="M 176 240 Q 196 252 190 272" stroke="#173f45" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+    <text x="184" y="230" font-size="9" fill="#173f45">ears lag 100–150 ms,</text>
+    <text x="184" y="242" font-size="9" fill="#173f45">decaying swings [S66][Rec]</text>
+    <path d="M 216 336 L 216 384" stroke="#c94545" stroke-width="2" marker-start="url(#arrRed)" marker-end="url(#arrRed)"/>
+    <text x="20" y="452" font-size="9.5" fill="#c94545">squash on landing 0.88–0.92 y ·</text>
+    <text x="20" y="466" font-size="9.5" fill="#c94545">stretch at apex 1.06–1.10 y [S66][Rec]</text>
+
+    <!-- footfall timeline -->
+    <text x="20" y="492" font-size="10" font-weight="700" letter-spacing="1" fill="#173f45">FOOTFALL — HALF-BOUND [S49][S58]</text>
+    <text x="20" y="522" font-size="9" fill="#173f45" opacity="0.7">fore</text>
+    <rect x="44" y="512" width="22" height="13" rx="3" fill="#c9c2d9"/>
+    <rect x="72" y="512" width="22" height="13" rx="3" fill="#c9c2d9"/>
+    <text x="20" y="545" font-size="9" fill="#173f45" opacity="0.7">hind</text>
+    <rect x="44" y="535" width="72" height="13" rx="6" fill="#9a90b8"/>
+    <rect x="120" y="506" width="56" height="45" fill="none" stroke="#173f45" stroke-dasharray="3 3" opacity="0.5"/>
+    <text x="148" y="533" font-size="9" text-anchor="middle" fill="#173f45" opacity="0.6">air</text>
+    <text x="20" y="570" font-size="9.5" fill="#173f45" opacity="0.85">fore feet staggered → hind feet together</text>
+    <text x="20" y="584" font-size="9.5" fill="#173f45" opacity="0.85">→ suspension [S49][S58]</text>
+
+    <!-- params -->
+    <rect x="16" y="600" width="232" height="166" rx="12" fill="#fffaf0" stroke="#173f45" stroke-opacity="0.18"/>
+    <g font-size="10.5" fill="#173f45">
+      <text x="28" y="624">hop 1.6–2.4 Hz · arc 0.12–0.20 wu</text>
+      <text x="28" y="646">anticipation crouch 80–120 ms pre-push</text>
+      <text x="28" y="668">land squash 0.88–0.92 y + 1.06–1.10 xz</text>
+      <text x="28" y="690">apex stretch 1.06–1.10 y [S66]</text>
+      <text x="28" y="712">ears: trail back, flop on landing, lag</text>
+      <text x="28" y="734">100–150 ms, 2–3 decaying swings</text>
+      <text x="28" y="756">reduced motion: hop → ≤0.02 wu, no squash</text>
+    </g>
+    <text x="20" y="792" font-size="11" font-weight="700" fill="#087f95">Tier 1 + ears part mesh (+1 draw)</text>
+  </g>
+
+  <!-- ==================== PANEL 5 — OWL ==================== -->
+  <g transform="translate(1144,0)">
+    <rect x="0" y="120" width="264" height="710" rx="18" fill="#fffdf6" stroke="#173f45" stroke-opacity="0.12" filter="url(#cardShadow)"/>
+    <circle cx="26" cy="152" r="6" fill="#8d99ae"/>
+    <text x="40" y="158" font-size="19" font-weight="700" fill="#173f45">Owl</text>
+    <text x="20" y="178" font-size="11.5" fill="#173f45" opacity="0.7">owl-nest · deliberate walk [S59][Hyp]</text>
+    <rect x="20" y="186" width="60" height="4" rx="2" fill="#8d99ae"/>
+
+    <line x1="24" y1="430" x2="240" y2="430" stroke="#173f45" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.35"/>
+
+    <!-- silhouette -->
+    <ellipse cx="100" cy="366" rx="9" ry="24" transform="rotate(14 100 366)" fill="#5f6b7d"/>
+    <ellipse cx="164" cy="366" rx="9" ry="24" transform="rotate(-14 164 366)" fill="#5f6b7d"/>
+    <ellipse cx="132" cy="362" rx="34" ry="42" fill="#8d99ae"/>
+    <ellipse cx="132" cy="378" rx="20" ry="24" fill="#fff3d6" opacity="0.95"/>
+    <polygon points="112,302 116,284 124,300" fill="#5f6b7d"/>
+    <polygon points="140,300 148,284 152,302" fill="#5f6b7d"/>
+    <circle cx="120" cy="316" r="13" fill="#fff3d6"/>
+    <circle cx="146" cy="316" r="13" fill="#fff3d6"/>
+    <circle cx="120" cy="316" r="4.5" fill="#173f45"/>
+    <circle cx="146" cy="316" r="4.5" fill="#173f45"/>
+    <polygon points="130,326 138,326 134,336" fill="#f6c94c"/>
+    <ellipse cx="132" cy="400" rx="18" ry="6" fill="#2ec4b6"/>
+    <ellipse cx="120" cy="426" rx="7" ry="3.5" fill="#f6c94c"/>
+    <ellipse cx="146" cy="426" rx="7" ry="3.5" fill="#f6c94c"/>
+
+    <!-- motion annotations (drawn on top) -->
+    <path d="M 104 258 Q 132 236 162 258" stroke="#173f45" stroke-width="2" fill="none" marker-start="url(#arr)" marker-end="url(#arr)"/>
+    <text x="132" y="228" font-size="9.5" text-anchor="middle" fill="#173f45">scan ±0.8–1.4 rad every 3–5 s [S62][Rec]</text>
+    <text x="20" y="264" font-size="9.5" fill="#087f95">head holds level while</text>
+    <text x="20" y="276" font-size="9.5" fill="#087f95">body moves [S63][Rec]</text>
+    <line x1="60" y1="316" x2="204" y2="316" stroke="#087f95" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="M 176 300 Q 192 316 176 332" stroke="#c94545" stroke-width="2" fill="none" marker-end="url(#arrRed)"/>
+    <text x="182" y="292" font-size="9" fill="#c94545">counter-</text>
+    <text x="182" y="304" font-size="9" fill="#c94545">rotation</text>
+    <line x1="112" y1="434" x2="112" y2="441" stroke="#173f45" stroke-width="1.5"/>
+    <line x1="122" y1="434" x2="122" y2="441" stroke="#173f45" stroke-width="1.5"/>
+    <line x1="132" y1="434" x2="132" y2="441" stroke="#173f45" stroke-width="1.5"/>
+    <line x1="142" y1="434" x2="142" y2="441" stroke="#173f45" stroke-width="1.5"/>
+    <line x1="152" y1="434" x2="152" y2="441" stroke="#173f45" stroke-width="1.5"/>
+    <text x="132" y="456" font-size="9" text-anchor="middle" fill="#173f45" opacity="0.85">deliberate steps, long stance [S59][Hyp]</text>
+
+    <!-- footfall timeline -->
+    <text x="20" y="492" font-size="10" font-weight="700" letter-spacing="1" fill="#173f45">FOOTFALL — WALK [S59][Hyp]</text>
+    <text x="20" y="520" font-size="9" fill="#173f45" opacity="0.7">feet</text>
+    <rect x="44" y="510" width="40" height="14" rx="3" fill="#8d99ae"/>
+    <rect x="96" y="510" width="40" height="14" rx="3" fill="#8d99ae"/>
+    <rect x="148" y="510" width="40" height="14" rx="3" fill="#8d99ae"/>
+    <rect x="200" y="510" width="40" height="14" rx="3" fill="#8d99ae"/>
+    <g font-size="9" font-weight="700" fill="#ffffff" text-anchor="middle">
+      <text x="64" y="520">1</text><text x="116" y="520">2</text><text x="168" y="520">3</text><text x="220" y="520">4</text>
+    </g>
+    <text x="20" y="544" font-size="9.5" fill="#173f45" opacity="0.85">long stance, no suspension phase [S59];</text>
+    <text x="20" y="558" font-size="9.5" fill="#173f45" opacity="0.85">owl walking specifics are [Hyp]</text>
+
+    <!-- params -->
+    <rect x="16" y="576" width="232" height="190" rx="12" fill="#fffaf0" stroke="#173f45" stroke-opacity="0.18"/>
+    <g font-size="10.5" fill="#173f45">
+      <text x="28" y="600">walk 1.0–1.6 Hz [Hyp] · bob 0.01–0.02 wu</text>
+      <text x="28" y="622">head counter-rotation −0.8…−1.0× [S63]</text>
+      <text x="28" y="644">scan ±0.8–1.4 rad + hold 0.3–0.5 s</text>
+      <text x="28" y="666">micro head-bobs to triangulate [S63]</text>
+      <text x="28" y="688">wings flare ±0.04–0.08 rad [Rec]</text>
+      <text x="28" y="710">silent flight — no flutter [S64][S65]</text>
+      <text x="28" y="732">270° head ability [S62] — we use ≤ ~80°</text>
+      <text x="28" y="754">reduced motion: ×0.12, no scans</text>
+    </g>
+    <text x="20" y="792" font-size="11" font-weight="700" fill="#087f95">Tier 1 + head part mesh (+1 draw)</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="40" y="852" font-size="11" fill="#52676f">Original vector art, hand-authored for this reference (not copied). Motion amplitudes are design proposals [Rec], not measurements; gait patterns after sources [S48]–[S61] (accessed 2026-12-20).</text>
+  <text x="40" y="870" font-size="11" fill="#52676f">No browser/playtest verification yet — test checklist in docs/research/animal-animation.md §5. Draw-call notes assume the selective Tier 2A set (≤ 14 cadet draws total).</text>
+</svg>

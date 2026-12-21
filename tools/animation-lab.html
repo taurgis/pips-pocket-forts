@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pip's Pocket Forts — animation lab (articulated cadets)</title>
+<style>
+  html, body { margin: 0; background: #fff4e3; font-family: sans-serif; }
+  #wrap { position: relative; }
+  canvas { display: block; }
+  #overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #out { position: absolute; left: 8px; top: 8px; font: 11px monospace; white-space: pre;
+         background: rgba(255,255,255,0.85); padding: 6px; max-width: 90%; max-height: 90%;
+         overflow: hidden; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="out">loading…</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { CadetBatch } from '/src/game/CadetBatch.js';
+import { ArticulatedCadetBatch } from '/src/game/ArticulatedCadetBatch.js';
+import { ANIMAL_VARIANTS } from '/src/game/animal-variants.js';
+import { PathBatch } from '/src/game/PathBatch.js';
+import { FortBatch } from '/src/game/FortBatch.js';
+import { ROAD_TOP_Y, FURNITURE_TOP_Y } from '/src/game/cadet-spatial.js';
+import { forEachPosedVertex } from '/src/game/animal-envelope.js';
+
+// ---------------------------------------------------------------------------
+// Animation lab. Modes:
+//   measure — renderer.info draw calls / triangles, articulated vs legacy.
+//   diag    — one species close-up on a solid magenta background; dumps poses,
+//             root, scratch, CPU texture data, instanceMatrix, gl.getError and
+//             EXACT visible-pixel counts (articulated vs legacy). This is the
+//             visibility truth serum: renderer.info counts submitted triangles
+//             even when every vertex collapses or is clipped.
+//   verify  — per species x time checkpoints: exact non-background pixel
+//             counts + bbox + centroid for articulated AND legacy, plus
+//             consecutive-checkpoint pixel diffs (motion proof) and pose.scale
+//             (clearance) per checkpoint.
+//   sheet   — 5 species x 6 checkpoints contact sheet PNG. Per cell the lab
+//             renders once with cadets and once without; the pixel diff is the
+//             exact number of cadet pixels in that cell. Labels use top-down
+//             coordinates (the old sheet mirrored them vs the GL viewports).
+//   frame   — single close-up frame (?species=&t=) for video frame capture.
+//   road    — 5 species x 3 checkpoints on REAL PathBatch roads + active stream
+//             overlays + REAL FortBatch forts (layout=road, endpoints x=-3/+3,
+//             per=3 cadets per species). Per cell: exact cadet-pixel diff,
+//             glError, motion diffs; per species: minimum WORLD vertex y across
+//             every pose of every cadet (onPose hook + CPU vertex mirror), to
+//             prove feet never sink below road/overlay/furniture tops.
+//
+// Layouts (?layout=):
+//   minimal — one lane, endpoints x=-3/+3 (replicates the main-agent probe).
+//   dense   — ORIGINAL lab: 5 lanes 1.1wu apart, 10 fort positions, links 12wu.
+//   sparse  — 5 lanes 4wu apart, links 12wu (less clearance suppression).
+// ---------------------------------------------------------------------------
+
+const params = new URLSearchParams(location.search);
+const MODE = params.get('mode') || 'measure';
+const ROAD = MODE === 'road';
+const LAYOUT = params.get('layout') || (MODE === 'diag' ? 'minimal' : ROAD ? 'road' : 'sparse');
+const SPECIES_FILTER = params.get('species');
+const T = parseFloat(params.get('t') || '0');
+const SPEED = parseFloat(params.get('speed') || ((LAYOUT === 'minimal' || LAYOUT === 'road') ? '0.4' : '0.1'));
+const PER = parseInt(params.get('per') || (MODE === 'measure' ? '8' : MODE === 'diag' ? '1' : ROAD ? '3' : '2'), 10);
+const MAXC = Math.max(8, PER * 5);
+const ERRORS = [];
+window.addEventListener('error', (e) => ERRORS.push(String(e.message)));
+const origError = console.error;
+console.error = (...a) => { ERRORS.push(a.join(' ')); origError(...a); };
+
+const W = (MODE === 'sheet' || ROAD) ? 1680 : MODE === 'diag' ? 640 : MODE === 'verify' ? 480 : 1280;
+const H = (MODE === 'sheet' || ROAD) ? 1000 : MODE === 'diag' ? 480 : MODE === 'verify' ? 360 : 800;
+const PRETTY = MODE === 'sheet' || MODE === 'frame' || MODE === 'measure' || ROAD;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(1);
+document.getElementById('wrap').appendChild(renderer.domElement);
+renderer.debug.onShaderError = (gl, program, vs, fs) => {
+  ERRORS.push('SHADER ' + gl.getProgramInfoLog(program) + ' | VS ' + gl.getShaderInfoLog(vs) + ' | FS ' + gl.getShaderInfoLog(fs));
+};
+const gl = renderer.getContext();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PRETTY ? '#cfe8dd' : '#ff00ff');
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.05, 100);
+camera.position.set(0, 6.5, 11);
+camera.lookAt(0, 0.6, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 2.0));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(4, 8, 6);
+scene.add(sun);
+
+// ground + fort markers only in pretty modes; forts sit at lane ENDPOINTS so
+// they never block a close-up camera mid-link (the old lab put a fort at
+// x=0,z=0 directly between the camera and three of the five lanes).
+let ground = null;
+if (PRETTY) {
+  ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({ color: '#83cfa0', roughness: 1 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = 0.2;
+  scene.add(ground);
+}
+
+// --- layout -----------------------------------------------------------------
+const positions = new Map();
+const groups = [];
+let LANE_Z = [];
+// minimal = ONE lane carrying ONLY the requested species (default fox, which
+// replicates the main-agent probe: endpoints x=-3/+3, owner alternates p1/e1).
+const MINIMAL_VI = Math.max(0, variantIndexForSpecies(SPECIES_FILTER || 'fox'));
+if (LAYOUT === 'minimal') {
+  LANE_Z = [0];
+  positions.set('a0', new THREE.Vector3(-3, 0.2, 0));
+  positions.set('b0', new THREE.Vector3(3, 0.2, 0));
+} else if (LAYOUT === 'dense') {
+  LANE_Z = [-2.2, -1.1, 0, 1.1, 2.2];
+  ANIMAL_VARIANTS.forEach((v, vi) => {
+    positions.set(`a${vi}`, new THREE.Vector3(-6, 0.2, LANE_Z[vi]));
+    positions.set(`b${vi}`, new THREE.Vector3(6, 0.2, LANE_Z[vi]));
+  });
+} else if (LAYOUT === 'road') {
+  // road mode: real PathBatch roads + active stream overlays + FortBatch forts;
+  // endpoints x=-3/+3 (L=6) per species lane.
+  LANE_Z = [-8, -4, 0, 4, 8];
+  ANIMAL_VARIANTS.forEach((v, vi) => {
+    positions.set(`a${vi}`, new THREE.Vector3(-3, 0.2, LANE_Z[vi]));
+    positions.set(`b${vi}`, new THREE.Vector3(3, 0.2, LANE_Z[vi]));
+  });
+} else { // sparse
+  LANE_Z = [-8, -4, 0, 4, 8];
+  ANIMAL_VARIANTS.forEach((v, vi) => {
+    positions.set(`a${vi}`, new THREE.Vector3(-6, 0.2, LANE_Z[vi]));
+    positions.set(`b${vi}`, new THREE.Vector3(6, 0.2, LANE_Z[vi]));
+  });
+}
+
+const fortMat = new THREE.MeshStandardMaterial({ color: '#fff3d6', roughness: 0.9 });
+if (PRETTY && !ROAD) { // road mode uses the real FortBatch forts instead
+  for (const [id, p] of positions) {
+    const fort = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.4, 10), fortMat);
+    fort.position.set(p.x, 0.4, p.z);
+    scene.add(fort);
+  }
+}
+
+const laneIndices = LAYOUT === 'minimal' ? [MINIMAL_VI] : [0, 1, 2, 3, 4];
+for (const vi of laneIndices) {
+  const variant = ANIMAL_VARIANTS[vi];
+  const laneId = LAYOUT === 'minimal' ? 0 : vi; // minimal has only positions a0/b0
+  for (let i = 0; i < PER; i++) {
+    groups.push({
+      from: `a${laneId}`, to: `b${laneId}`, owner: i % 2 === 0 ? 'player' : 'enemy',
+      progress: 0, variant: variant.animal,
+      stagger: PER > 1 ? i / PER : 0,
+      speciesIndex: vi,
+    });
+  }
+}
+
+// Road mode: per-species foot-clearance tracking via the batch's read-only
+// onPose hook. For EVERY pose of EVERY cadet we transform the real rig
+// vertices (CPU mirror of the vertex shader) and record the lowest WORLD y.
+const footStats = {};
+if (ROAD) {
+  for (const v of ANIMAL_VARIANTS) {
+    footStats[v.animal] = { minWorldY: Infinity, poses: 0, at: null };
+  }
+}
+const footScratch = new Float32Array(3);
+function trackFootClearance(pose, root, variant) {
+  const st = footStats[pose.animal];
+  if (!st) return;
+  let localMin = Infinity;
+  for (const g of [variant.rig.body, variant.rig.accent]) {
+    forEachPosedVertex(g, variant.scratch, (x, y, z) => {
+      if (y < localMin) localMin = y;
+    }, footScratch);
+  }
+  const worldY = root.y + root.scale * localMin;
+  st.poses++;
+  if (worldY < st.minWorldY) {
+    st.minWorldY = worldY;
+    st.at = {
+      footOffsetY: pose.footOffsetY, scale: pose.scale, rootY: root.y,
+      groundY: pose.groundY, localMinY: localMin, slot: pose.slot,
+    };
+  }
+}
+
+const legacy = new CadetBatch(scene, MAXC);
+const articulated = new ArticulatedCadetBatch(scene, MAXC, {
+  legacyBatch: legacy,
+  onPose: ROAD ? trackFootClearance : null,
+});
+legacy.group.visible = false;
+
+// Road mode scene: REAL PathBatch (roads + active stream overlays + arrows)
+// and REAL FortBatch forts, with tower variants pinned to the lane species on
+// both batches (the BoardScene contract: same setLevelContext args).
+let pathBatch = null;
+let fortBatch = null;
+let roadLinks = [];
+let roadStreams = [];
+let roadTowers = [];
+let towerVariantsMap = null;
+if (ROAD) {
+  pathBatch = new PathBatch(scene, 64, '#fff0c7');
+  fortBatch = new FortBatch(scene, 16);
+  roadLinks = laneIndices.map((vi) => ({ a: `a${vi}`, b: `b${vi}` }));
+  roadStreams = laneIndices.map((vi, i) => ({
+    from: `a${vi}`, to: `b${vi}`, owner: i % 2 ? 'enemy' : 'player', timer: 0,
+  }));
+  roadTowers = [];
+  towerVariantsMap = new Map();
+  for (const vi of laneIndices) {
+    for (const end of ['a', 'b']) {
+      const id = `${end}${vi}`;
+      roadTowers.push({ id, owner: end === 'a' ? 'player' : 'enemy', troops: 2 });
+      towerVariantsMap.set(id, ANIMAL_VARIANTS[vi].id);
+    }
+  }
+  fortBatch.load(roadTowers, positions);
+  fortBatch.setLevelContext(0, towerVariantsMap);
+  articulated.setLevelContext(0, towerVariantsMap);
+  pathBatch.sync(roadLinks, roadStreams, positions);
+}
+
+const DT = 1 / 60;
+let simTime = 0;
+function step() {
+  simTime += DT;
+  for (const g of groups) g.progress = (g.progress + SPEED * DT) % 1;
+  articulated.sync(groups, positions, simTime);
+  if (ROAD) {
+    fortBatch.sync(roadTowers, DT, simTime);
+    pathBatch.sync(roadLinks, roadStreams, positions);
+  }
+}
+function resetSim() {
+  simTime = 0;
+  articulated.setLevelContext(0, ROAD ? towerVariantsMap : null);
+  if (ROAD) fortBatch.setLevelContext(0, towerVariantsMap);
+  // Road mode spreads cadets over the whole link (less overlap in close-ups).
+  for (const g of groups) g.progress = ROAD ? g.stagger : g.stagger * 0.5;
+}
+function stepTo(t) {
+  resetSim();
+  const steps = Math.round(t / DT);
+  for (let i = 0; i < steps; i++) step();
+}
+function poseForGroup(gi) {
+  for (let k = 0; k < legacy.poseCount; k++) {
+    if (legacy.poses[k].groupIndex === gi) return legacy.poses[k];
+  }
+  return null;
+}
+function variantIndexForSpecies(species) {
+  return ANIMAL_VARIANTS.findIndex((v) => v.animal === species);
+}
+function showOnlyVariant(vi) {
+  articulated.variants.forEach((v, i) => {
+    const on = vi < 0 || i === vi;
+    v.body.visible = on && v.body.count > 0;
+    v.accent.visible = on && v.accent.count > 0;
+  });
+}
+function showAllVariants() {
+  articulated.variants.forEach((v) => {
+    v.body.visible = v.body.count > 0;
+    v.accent.visible = v.accent.count > 0;
+  });
+}
+const VIEW = params.get('view') || 'threequarter'; // threequarter | side
+/** Close camera following one cadet's ACTUAL pose (never analytic guesses).
+ *  side = near-pure side view (gait/leg-phase readability); threequarter = 3/4 front. */
+function framePose(pose, dist = 2.3) {
+  // Include the clipping-fix footOffsetY lift so the lifted rig stays centered.
+  const lift = (pose.footOffsetY || 0) * pose.scale;
+  const tx = pose.x, ty = pose.groundY + lift + 0.45, tz = pose.z;
+  if (VIEW === 'side') camera.position.set(tx + dist * 0.02, ty + dist * 0.16, tz + dist * 0.99);
+  else camera.position.set(tx + dist * 0.26, ty + dist * 0.22, tz + dist * 0.94);
+  camera.lookAt(tx, ty, tz);
+  camera.updateProjectionMatrix();
+}
+
+// --- pixel evidence -----------------------------------------------------------
+function clearGLErrors() { let n = 0; while (gl.getError() !== 0 && n++ < 16) { /* drain */ } }
+function readRegion(x, y, w, h) {
+  const buf = new Uint8Array(w * h * 4);
+  gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  return buf;
+}
+/** Pixels differing from bg by > threshold; bbox/centroid in GL (bottom-up) coords. */
+function statsFrom(buf, w, h, bg, threshold = 12) {
+  let count = 0, minX = w, minY = h, maxX = -1, maxY = -1, sx = 0, sy = 0;
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const k = (j * w + i) * 4;
+      const d = Math.max(
+        Math.abs(buf[k] - bg[0]), Math.abs(buf[k + 1] - bg[1]), Math.abs(buf[k + 2] - bg[2]),
+      );
+      if (d > threshold) {
+        count++; sx += i; sy += j;
+        if (i < minX) minX = i; if (i > maxX) maxX = i;
+        if (j < minY) minY = j; if (j > maxY) maxY = j;
+      }
+    }
+  }
+  return {
+    count,
+    bbox: count ? [minX, minY, maxX, maxY] : null,
+    centroid: count ? [+(sx / count).toFixed(1), +(sy / count).toFixed(1)] : null,
+  };
+}
+function diffCount(a, b, threshold = 12) {
+  let n = 0;
+  for (let k = 0; k < a.length; k += 4) {
+    if (Math.abs(a[k] - b[k]) > threshold || Math.abs(a[k + 1] - b[k + 1]) > threshold ||
+        Math.abs(a[k + 2] - b[k + 2]) > threshold) n++;
+  }
+  return n;
+}
+const MAGENTA = [255, 0, 255];
+function emit(obj) {
+  const text = JSON.stringify(obj, null, 1);
+  const out = document.getElementById('out');
+  out.textContent = text;
+  if (MODE === 'sheet' || ROAD) out.style.display = 'none'; // keep the PNG clean
+  document.title = 'DONE ' + JSON.stringify(obj).slice(0, 300);
+  window.__DONE__ = obj;
+}
+
+// --- modes --------------------------------------------------------------------
+function measure() {
+  resetSim();
+  for (let i = 0; i < 120; i++) step();
+  clearGLErrors();
+  renderer.info.reset();
+  renderer.render(scene, camera);
+  const glError = gl.getError();
+  const art = {
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    variants: articulated.variants.map((v, vi) => ({
+      id: v.id, species: v.species, parts: v.rig.partCount,
+      bodyTris: v.rig.triangles.body, accentTris: v.rig.triangles.accent,
+      count: v.body.count, legacyCount: legacy.variants[vi].count,
+    })),
+    cadets: legacy.poseCount,
+  };
+  articulated.group.visible = false;
+  legacy.group.visible = true;
+  legacy.sync(groups, positions, simTime);
+  renderer.info.reset();
+  renderer.render(scene, camera);
+  const leg = {
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    cadets: legacy.poseCount,
+    variants: legacy.variants.map((v) => ({
+      id: v.id,
+      bodyTris: v.body.geometry.index ? v.body.geometry.index.count / 3 : v.body.geometry.attributes.position.count / 3,
+      accentTris: v.accent.geometry.index ? v.accent.geometry.index.count / 3 : v.accent.geometry.attributes.position.count / 3,
+      count: v.body.count,
+    })),
+  };
+  articulated.group.visible = true;
+  legacy.group.visible = false;
+  emit({
+    mode: 'measure', layout: LAYOUT, per: PER, speed: SPEED,
+    webgl2: renderer.capabilities.isWebGL2,
+    maxVertexTextures: gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS),
+    maxVertexAttribs: gl.getParameter(gl.MAX_VERTEX_ATTRIBS),
+    maxCadets: MAXC, glError, articulated: art, legacy: leg, errors: ERRORS,
+  });
+}
+
+function diag() {
+  const vi = LAYOUT === 'minimal' ? MINIMAL_VI : (SPECIES_FILTER ? variantIndexForSpecies(SPECIES_FILTER) : 0);
+  const species = ANIMAL_VARIANTS[vi].animal;
+  stepTo(0.5);
+  showOnlyVariant(vi);
+  const gi = groups.findIndex((g) => g.speciesIndex === vi);
+  const pose = poseForGroup(gi);
+  if (pose) framePose(pose); else camera.position.set(0, 2, 4);
+  const variant = articulated.variants[vi];
+
+  // Capture simulation-side state BEFORE the legacy comparison pass below
+  // (legacy.sync re-runs computePoses at the same elapsed, which zeroes the
+  // speed delta and would overwrite the poses array).
+  const poses = [];
+  for (let k = 0; k < legacy.poseCount; k++) {
+    const p = legacy.poses[k];
+    poses.push({
+      groupIndex: p.groupIndex, animal: p.animal, slot: p.slot,
+      x: +p.x.toFixed(3), z: +p.z.toFixed(3), groundY: +p.groundY.toFixed(3),
+      scale: +p.scale.toFixed(4), distance: +p.distance.toFixed(3),
+      speed: +p.speed.toFixed(3), heading: +p.heading.toFixed(3),
+    });
+  }
+  const rootSample = { ...articulated._root };
+  const scratchSample = Array.from(variant.scratch.slice(0, 18)).map((n) => +n.toFixed(4));
+  const cpuTextureSample = Array.from(variant.partTex.data.slice(0, 12)).map((n) => +n.toFixed(4));
+  const instanceMatrixSample = Array.from(variant.body.instanceMatrix.array.slice(0, 16)).map((n) => +n.toFixed(4));
+  const variantCount = variant.body.count;
+  const legacyVariantCount = legacy.variants[vi].count;
+  const bodyVisible = variant.body.visible;
+  const poseCount = legacy.poseCount;
+
+  clearGLErrors();
+  renderer.info.reset();
+  renderer.render(scene, camera);
+  const glErrorArt = gl.getError();
+  const artInfo = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+  const artPixels = statsFrom(readRegion(0, 0, W, H), W, H, MAGENTA);
+
+  // legacy comparison on the exact same poses
+  articulated.group.visible = false;
+  legacy.group.visible = true;
+  legacy.sync(groups, positions, simTime);
+  clearGLErrors();
+  renderer.info.reset();
+  renderer.render(scene, camera);
+  const glErrorLeg = gl.getError();
+  const legInfo = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+  const legPixels = statsFrom(readRegion(0, 0, W, H), W, H, MAGENTA);
+  articulated.group.visible = true;
+  legacy.group.visible = false;
+
+  emit({
+    mode: 'diag', layout: LAYOUT, per: PER, speed: SPEED, species,
+    poseCount,
+    variantCount,
+    legacyVariantCount,
+    bodyVisible,
+    root: rootSample,
+    camera: camera.position.toArray().map((n) => +n.toFixed(2)),
+    pose0: poses[0] || null,
+    poses,
+    scratchSample,
+    cpuTextureSample,
+    partTexWidth: variant.partTex.width,
+    partTexHeight: variant.partTex.height,
+    instanceMatrixSample,
+    glErrorArt, glErrorLeg,
+    artInfo, legInfo,
+    artPixels, legPixels,
+    programs: renderer.info.programs.length,
+    errors: ERRORS,
+  });
+}
+
+function verify() {
+  const rows = [];
+  const times = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2];
+  const speciesList = SPECIES_FILTER ? [SPECIES_FILTER] : ANIMAL_VARIANTS.map((v) => v.animal);
+  for (const species of speciesList) {
+    const vi = variantIndexForSpecies(species);
+    if (vi < 0) continue;
+    const gi = groups.findIndex((g) => g.speciesIndex === vi);
+    if (gi < 0) continue; // layout has no lane for this species (e.g. minimal)
+    const row = { species, checkpoints: [], motionDiffs: [], legacyCheckpoints: [] };
+    let prevBuf = null;
+    for (const t of times) {
+      stepTo(t);
+      showOnlyVariant(vi);
+      const pose = poseForGroup(gi);
+      if (pose) framePose(pose);
+      clearGLErrors();
+      renderer.render(scene, camera);
+      const glError = gl.getError();
+      const buf = readRegion(0, 0, W, H);
+      const stats = statsFrom(buf, W, H, MAGENTA);
+      row.checkpoints.push({
+        t, glError,
+        pixels: stats.count, bbox: stats.bbox, centroid: stats.centroid,
+        poseScale: pose ? +pose.scale.toFixed(4) : null,
+        poseX: pose ? +pose.x.toFixed(3) : null,
+        poseSlot: pose ? pose.slot : null,
+        variantCount: articulated.variants[vi].body.count,
+      });
+      row.motionDiffs.push(prevBuf ? diffCount(buf, prevBuf) : 0);
+      prevBuf = buf;
+      // legacy on the same pose
+      articulated.group.visible = false;
+      legacy.group.visible = true;
+      legacy.sync(groups, positions, simTime);
+      renderer.render(scene, camera);
+      const lbuf = readRegion(0, 0, W, H);
+      const lstats = statsFrom(lbuf, W, H, MAGENTA);
+      row.legacyCheckpoints.push({ t, pixels: lstats.count, bbox: lstats.bbox });
+      articulated.group.visible = true;
+      legacy.group.visible = false;
+    }
+    rows.push(row);
+  }
+  showAllVariants();
+  emit({ mode: 'verify', layout: LAYOUT, per: PER, speed: SPEED, rows, errors: ERRORS });
+}
+
+function renderSheet() {
+  const ROWS = laneIndices.length;
+  const COLS = 6;
+  const cellW = W / COLS;
+  const cellH = H / ROWS;
+  const times = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2];
+  renderer.setScissorTest(true);
+  const overlay = document.createElement('canvas');
+  overlay.id = 'overlay';
+  overlay.width = W; overlay.height = H;
+  overlay.style.width = W + 'px'; overlay.style.height = H + 'px';
+  document.getElementById('wrap').appendChild(overlay);
+  const ctx = overlay.getContext('2d');
+  ctx.font = '13px sans-serif';
+
+  const cells = [];
+  for (let r = 0; r < ROWS; r++) {
+    const vi = laneIndices[r];
+    const variant = ANIMAL_VARIANTS[vi];
+    const gi = groups.findIndex((g) => g.speciesIndex === vi);
+    const rowInfo = { species: variant.animal, cells: [], motionDiffs: [] };
+    let prevBuf = null;
+    for (let c = 0; c < COLS; c++) {
+      const t = times[c];
+      stepTo(t);
+      showOnlyVariant(vi);
+      const pose = poseForGroup(gi);
+      if (pose) framePose(pose, 2.3);
+      camera.aspect = cellW / cellH;
+      camera.updateProjectionMatrix();
+      const x = c * cellW;
+      const yGL = H - (r + 1) * cellH;      // GL viewport: bottom-up
+      const y2d = r * cellH;                // overlay canvas: top-down
+      renderer.setViewport(x, yGL, cellW, cellH);
+      renderer.setScissor(x, yGL, cellW, cellH);
+
+      // A: with cadets
+      renderer.render(scene, camera);
+      const bufA = readRegion(x, yGL, cellW, cellH);
+      // B: same cell without any cadets -> exact cadet-pixel diff
+      articulated.group.visible = false;
+      renderer.render(scene, camera);
+      const bufB = readRegion(x, yGL, cellW, cellH);
+      articulated.group.visible = true;
+      // leave the cell WITH cadets for the final screenshot
+      renderer.render(scene, camera);
+
+      let cadetPixels = 0, minX = cellW, minY = cellH, maxX = -1, maxY = -1;
+      for (let k = 0; k < bufA.length; k += 4) {
+        if (Math.abs(bufA[k] - bufB[k]) > 12 || Math.abs(bufA[k + 1] - bufB[k + 1]) > 12 ||
+            Math.abs(bufA[k + 2] - bufB[k + 2]) > 12) {
+          const p = k / 4;
+          const i = p % cellW, j = Math.floor(p / cellW);
+          cadetPixels++;
+          if (i < minX) minX = i; if (i > maxX) maxX = i;
+          if (j < minY) minY = j; if (j > maxY) maxY = j;
+        }
+      }
+      rowInfo.cells.push({
+        t, cadetPixels,
+        bbox: cadetPixels ? [minX, minY, maxX, maxY] : null,
+        poseScale: pose ? +pose.scale.toFixed(4) : null,
+        poseX: pose ? +pose.x.toFixed(3) : null,
+        variantCount: articulated.variants[vi].body.count,
+      });
+      rowInfo.motionDiffs.push(prevBuf ? diffCount(bufA, prevBuf) : 0);
+      prevBuf = bufA;
+
+      ctx.strokeStyle = 'rgba(23,63,69,0.25)';
+      ctx.strokeRect(x + 1, y2d + 1, cellW - 2, cellH - 2);
+      ctx.fillStyle = '#173f45';
+      ctx.fillText(`${variant.animal}  t=${t.toFixed(2)}s  px=${cadetPixels}`, x + 8, y2d + 18);
+    }
+    cells.push(rowInfo);
+  }
+  showAllVariants();
+  renderer.setScissorTest(false);
+  emit({ mode: 'sheet', layout: LAYOUT, per: PER, speed: SPEED, rows: cells, errors: ERRORS });
+  window.__SHEET_DONE__ = true;
+}
+
+function renderRoad() {
+  // 5 species rows x 3 checkpoints on REAL roads + active stream overlays with
+  // REAL forts. Per cell: cadet-pixel diff (render with minus without cadets),
+  // glError, and the running per-species minimum WORLD vertex y measured via
+  // the onPose hook across every frame of every cadet (count >= 2 per variant).
+  const ROWS = laneIndices.length;
+  const COLS = 3;
+  const cellW = W / COLS;
+  const cellH = H / ROWS;
+  const times = [0.3, 0.7, 1.1];
+  renderer.setScissorTest(true);
+  const overlay = document.createElement('canvas');
+  overlay.id = 'overlay';
+  overlay.width = W; overlay.height = H;
+  overlay.style.width = W + 'px'; overlay.style.height = H + 'px';
+  document.getElementById('wrap').appendChild(overlay);
+  const ctx = overlay.getContext('2d');
+  ctx.font = '13px sans-serif';
+
+  const rows = [];
+  for (let r = 0; r < ROWS; r++) {
+    const vi = laneIndices[r];
+    const variant = ANIMAL_VARIANTS[vi];
+    const gi = groups.findIndex((g) => g.speciesIndex === vi);
+    const rowInfo = { species: variant.animal, cells: [], motionDiffs: [] };
+    let prevBuf = null;
+    for (let c = 0; c < COLS; c++) {
+      const t = times[c];
+      stepTo(t);
+      showOnlyVariant(vi);
+      const pose = poseForGroup(gi);
+      if (pose) framePose(pose, 2.0);
+      camera.aspect = cellW / cellH;
+      camera.updateProjectionMatrix();
+      const x = c * cellW;
+      const yGL = H - (r + 1) * cellH;
+      const y2d = r * cellH;
+      renderer.setViewport(x, yGL, cellW, cellH);
+      renderer.setScissor(x, yGL, cellW, cellH);
+
+      clearGLErrors();
+      renderer.render(scene, camera);
+      const glError = gl.getError();
+      const bufA = readRegion(x, yGL, cellW, cellH);
+      articulated.group.visible = false;
+      renderer.render(scene, camera);
+      const bufB = readRegion(x, yGL, cellW, cellH);
+      articulated.group.visible = true;
+      renderer.render(scene, camera); // leave the cell WITH cadets
+
+      let cadetPixels = 0, minX = cellW, minY = cellH, maxX = -1, maxY = -1;
+      for (let k = 0; k < bufA.length; k += 4) {
+        if (Math.abs(bufA[k] - bufB[k]) > 12 || Math.abs(bufA[k + 1] - bufB[k + 1]) > 12 ||
+            Math.abs(bufA[k + 2] - bufB[k + 2]) > 12) {
+          const p = k / 4;
+          const i = p % cellW, j = Math.floor(p / cellW);
+          cadetPixels++;
+          if (i < minX) minX = i; if (i > maxX) maxX = i;
+          if (j < minY) minY = j; if (j > maxY) maxY = j;
+        }
+      }
+      rowInfo.cells.push({
+        t, glError, cadetPixels,
+        bbox: cadetPixels ? [minX, minY, maxX, maxY] : null,
+        poseScale: pose ? +pose.scale.toFixed(4) : null,
+        poseX: pose ? +pose.x.toFixed(3) : null,
+        footOffsetY: pose ? pose.footOffsetY : null,
+        variantCount: articulated.variants[vi].body.count,
+      });
+      rowInfo.motionDiffs.push(prevBuf ? diffCount(bufA, prevBuf) : 0);
+      prevBuf = bufA;
+
+      const st = footStats[variant.animal];
+      ctx.strokeStyle = 'rgba(23,63,69,0.25)';
+      ctx.strokeRect(x + 1, y2d + 1, cellW - 2, cellH - 2);
+      ctx.fillStyle = '#173f45';
+      ctx.fillText(
+        `${variant.animal} t=${t.toFixed(2)}s px=${cadetPixels} minWorldY=${st.minWorldY.toFixed(3)}`,
+        x + 8, y2d + 18,
+      );
+    }
+    rowInfo.footClearance = footStats[variant.animal];
+    rows.push(rowInfo);
+  }
+  showAllVariants();
+  renderer.setScissorTest(false);
+  emit({
+    mode: 'road', layout: LAYOUT, per: PER, speed: SPEED, view: VIEW,
+    constants: { ROAD_TOP_Y, FURNITURE_TOP_Y, OVERLAY_STRIP_TOP: 0.335, CADET_GROUND_Y: 0.34 },
+    rows, errors: ERRORS,
+  });
+  window.__SHEET_DONE__ = true;
+}
+
+function renderFrame() {
+  const vi = LAYOUT === 'minimal' ? MINIMAL_VI : (SPECIES_FILTER ? variantIndexForSpecies(SPECIES_FILTER) : 0);
+  stepTo(T);
+  showOnlyVariant(vi);
+  const gi = groups.findIndex((g) => g.speciesIndex === vi);
+  const pose = poseForGroup(gi);
+  if (pose) framePose(pose, 2.3);
+  renderer.render(scene, camera);
+  emit({ mode: 'frame', t: T, species: ANIMAL_VARIANTS[vi].animal, poseScale: pose ? pose.scale : null, errors: ERRORS });
+  window.__FRAME_DONE__ = true;
+}
+
+try {
+  renderer.compile(scene, camera);
+} catch (e) { ERRORS.push('compile: ' + String(e)); }
+
+if (MODE === 'measure') measure();
+else if (MODE === 'diag') diag();
+else if (MODE === 'verify') verify();
+else if (MODE === 'sheet') renderSheet();
+else if (ROAD) renderRoad();
+else renderFrame();
+</script>
+</body>
+</html>

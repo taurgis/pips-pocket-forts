@@ -1,0 +1,155 @@
+/**
+ * @file Graphics quality presets, shared particle budget, and adaptive FPS scaler.
+ *
+ * Starts from a conservative hardware-based tier (`low` / `medium` / `high`) and
+ * adjusts at most one step at a time with cooldowns so visuals stay smooth on phones.
+ */
+
+function particleCount(value) {
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+
+/**
+ * One total particle budget shared by weather and gameplay effects.
+ * By default weather is capped so the tier's minimum effect allocation survives.
+ * Set capWeather=false only for a read-only legacy observer that cannot apply
+ * the weather allocation itself; current BoardScene weather stays within maxWeather.
+ */
+export class ParticleBudget {
+  constructor(preset) {
+    if (!preset || !Number.isFinite(preset.particles)) throw new Error('ParticleBudget requires a quality preset');
+    this.tier = preset.tier;
+    this.total = particleCount(preset.particles);
+    this.minEffects = Math.min(this.total, particleCount(preset.minEffectParticles));
+    const reserve = particleCount(preset.weatherParticles ?? this.total - this.minEffects);
+    this.maxWeather = Math.max(0, Math.min(this.total - this.minEffects, reserve));
+    this.weatherRequested = reserve;
+    this.weather = this.maxWeather;
+    this.effects = this.total - this.weather;
+    this.weatherDropped = reserve - this.weather;
+    this.capWeather = true;
+  }
+
+  /** Updates numbers only (no objects); returns true when an allocation changed. */
+  setWeather(requested, capWeather = true) {
+    const nextRequested = particleCount(requested);
+    const nextWeather = Math.min(nextRequested, capWeather ? this.maxWeather : this.total);
+    const changed = nextRequested !== this.weatherRequested
+      || nextWeather !== this.weather || capWeather !== this.capWeather;
+    this.weatherRequested = nextRequested;
+    this.weather = nextWeather;
+    this.effects = this.total - nextWeather;
+    this.weatherDropped = nextRequested - nextWeather;
+    this.capWeather = capWeather;
+    return changed;
+  }
+
+  getStats() {
+    return {
+      tier: this.tier,
+      total: this.total,
+      minEffects: this.minEffects,
+      maxWeather: this.maxWeather,
+      weatherRequested: this.weatherRequested,
+      weather: this.weather,
+      effects: this.effects,
+      weatherDropped: this.weatherDropped,
+      capWeather: this.capWeather,
+    };
+  }
+}
+
+export const QUALITY_PRESETS = Object.freeze({
+  high: Object.freeze({ tier: 'high', label: 'High', pixelRatioCap: 2, minPixelRatio: 1.25, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
+  medium: Object.freeze({ tier: 'medium', label: 'Balanced', pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
+  low: Object.freeze({ tier: 'low', label: 'Battery saver', pixelRatioCap: 1, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
+});
+
+const MODE_TIER = { high: 'high', balanced: 'medium', battery: 'low' };
+const ORDER = ['low', 'medium', 'high'];
+
+export function detectInitialTier({ hardwareConcurrency = 8, deviceMemory = 8, mobile = false } = {}) {
+  if (hardwareConcurrency <= 2 || deviceMemory <= 2) return 'low';
+  if (mobile || hardwareConcurrency <= 4 || deviceMemory <= 4) return 'medium';
+  return 'high';
+}
+
+/** Measures real frame delivery and changes one bounded step at a time. */
+export class QualityManager {
+  constructor(renderer, options = {}) {
+    this.renderer = renderer;
+    this.mode = options.mode || 'auto';
+    this.dpr = options.devicePixelRatio || globalThis.devicePixelRatio || 1;
+    this.onChange = options.onChange || (() => {});
+    this.tier = MODE_TIER[this.mode] || options.initialTier || detectInitialTier(options);
+    this.fps = 60;
+    this.time = 0;
+    this.windowTime = 0;
+    this.windowFrames = 0;
+    this.goodWindows = 0;
+    this.badWindows = 0;
+    this.cooldown = 4;
+    this.apply();
+  }
+
+  get preset() { return QUALITY_PRESETS[this.tier]; }
+
+  setMode(mode) {
+    if (!['auto', 'high', 'balanced', 'battery'].includes(mode)) return;
+    this.mode = mode;
+    this.goodWindows = 0;
+    this.badWindows = 0;
+    this.cooldown = 3;
+    if (MODE_TIER[mode]) this.setTier(MODE_TIER[mode]);
+  }
+
+  setTier(tier) {
+    if (!QUALITY_PRESETS[tier] || tier === this.tier) return;
+    this.tier = tier;
+    this.cooldown = 8;
+    this.goodWindows = 0;
+    this.badWindows = 0;
+    this.apply();
+  }
+
+  apply() {
+    const preset = this.preset;
+    const ratio = Math.min(Math.max(this.dpr, preset.minPixelRatio || 1), preset.pixelRatioCap);
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.shadowMap.enabled = preset.shadows;
+    this.onChange(preset, this.tier);
+  }
+
+  sample(dt) {
+    if (!Number.isFinite(dt) || dt <= 0 || dt > 0.5) return;
+    this.time += dt;
+    this.windowTime += dt;
+    this.windowFrames += 1;
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    if (this.windowTime < 2.5 - 1e-6) return;
+
+    this.fps = this.windowFrames / this.windowTime;
+    this.windowTime = 0;
+    this.windowFrames = 0;
+    if (this.mode !== 'auto' || this.time < 5 || this.cooldown > 0) return;
+
+    if (this.fps < 43) {
+      this.badWindows += 1;
+      this.goodWindows = 0;
+    } else if (this.fps > 57) {
+      this.goodWindows += 1;
+      this.badWindows = 0;
+    } else {
+      this.goodWindows = 0;
+      this.badWindows = 0;
+    }
+
+    const index = ORDER.indexOf(this.tier);
+    if (this.badWindows >= 2 && index > 0) this.setTier(ORDER[index - 1]);
+    else if (this.goodWindows >= 4 && index < ORDER.length - 1) this.setTier(ORDER[index + 1]);
+  }
+
+  getStats() {
+    return { tier: this.tier, mode: this.mode, fps: Math.round(this.fps), pixelRatio: this.renderer.getPixelRatio() };
+  }
+}

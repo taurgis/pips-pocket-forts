@@ -1,0 +1,101 @@
+{
+  "baseDistance": 27.848204609992365,
+  "basePitch": 0.95,
+  "baseTarget": [
+    0,
+    0.35,
+    0
+  ],
+  "baseView": {
+    "centerX": 1.0860267857142851,
+    "centerY": -1.7651121944567538,
+    "height": 33.948392857142856,
+    "width": 15.687053571428573
+  },
+  "baseYaw": 0,
+  "boardHeight": 844,
+  "boardWidth": 390,
+  "camOffset": [
+    0,
+    22.652161410314704,
+    16.198829693562725
+  ],
+  "camTarget": [
+    0,
+    0.35,
+    0
+  ],
+  "camera": {
+    "bottom": -18.739308623028183,
+    "far": 120,
+    "left": -6.757500000000001,
+    "near": 0.1,
+    "position": [
+      0,
+      23.002161410314702,
+      16.198829693562725
+    ],
+    "quaternion": [
+      -0.4573384471789555,
+      0,
+      0,
+      0.8892927216231682
+    ],
+    "right": 8.929553571428572,
+    "top": 15.209084234114677,
+    "type": "OrthographicCamera",
+    "zoom": 1
+  },
+  "levelId": 1,
+  "measuredAt": "2026-12-20T21:07:56.216Z",
+  "mode": "game",
+  "rig": {
+    "panX": 0,
+    "panZ": 0,
+    "pitch": 0.95,
+    "yaw": 0,
+    "zoom": 1
+  },
+  "url": "http://127.0.0.1:8130/",
+  "viewport": {
+    "dpr": 2,
+    "innerHeight": 844,
+    "innerWidth": 390,
+    "outerHeight": 987,
+    "outerWidth": 500,
+    "screenAvailHeight": 600,
+    "screenAvailWidth": 800,
+    "screenHeight": 600,
+    "screenWidth": 800,
+    "visualHeight": 844,
+    "visualWidth": 390
+  },
+  "worldDepth": 14.5,
+  "worldWidth": 10.5,
+  "liveRenderInfo": {
+    "calls": 49,
+    "triangles": 20761,
+    "pixelRatio": 2,
+    "drawingBuffer": {
+      "height": 1688,
+      "width": 780
+    },
+    "postFX": true,
+    "postFXPasses": 4
+  },
+  "presetType": "exact-live-board-scene-orthographic-camera",
+  "usage": "Controlled anatomy probe using the full-viewport live camera position/quaternion/frustum. This is camera evidence, not a claim of live BoardScene animal integration.",
+  "source": {
+    "buildUrl": "http://127.0.0.1:8130/",
+    "asset": "assets/index-CmvMDOum.js",
+    "assetSha256": "ff4bd38193a24681c3631335e21966556cd1e5f51bdb2930e42834cf70a6b2d1",
+    "sourceSha256": {
+      "src/main.js": "619884446dff861daa6f705565ffcbe9f0dbf0dba5a82c0ba0c60ecd05fb9610",
+      "src/game/BoardScene.js": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3",
+      "src/game/CadetBatch.js": "bc063acd179f145472a15972a6b990a67c1f210923470a4e3ddd7ca4b3ea574d",
+      "src/game/ArticulatedCadetBatch.js": "fa57d422bad44029001ac121238364827fc23dc064920b1e40c4c168e02b4486",
+      "src/game/animal-motion.js": "55fc9e2564ea11a9dca603bc4fa8716b1fbb3ed2e352760ac0def130f45903bc"
+    },
+    "verification": "Served asset is byte-identical to the immutable snapshot build; listed source files are byte-identical to the current tree at capture time."
+  }
+}

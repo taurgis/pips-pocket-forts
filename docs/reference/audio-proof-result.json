@@ -1,0 +1,633 @@
+{
+  "startedAt": "2026-12-20T19:49:14.146Z",
+  "finishedAt": "2026-12-20T19:49:32.105Z",
+  "agentBrowser": "agent-browser 0.45.0",
+  "node": "v26.15.1",
+  "platform": "darwin arm64",
+  "port": 8137,
+  "work": "/var/folders/xk/wk_4w7w55hqdns2xf7jfyzn40000gn/T/pip-audio-proof",
+  "distSha256Manifest": "/var/folders/xk/wk_4w7w55hqdns2xf7jfyzn40000gn/T/pip-audio-proof/dist-sha256.txt",
+  "gesture": "mouse 400,300",
+  "artifacts": [
+    {
+      "name": "live-record.webm",
+      "bytes": 97065
+    },
+    {
+      "name": "mix-full.wav",
+      "bytes": 374894
+    },
+    {
+      "name": "mood-battle.wav",
+      "bytes": 904094
+    },
+    {
+      "name": "mood-celebrate.wav",
+      "bytes": 904094
+    },
+    {
+      "name": "mood-menu.wav",
+      "bytes": 904094
+    },
+    {
+      "name": "solo-music.wav",
+      "bytes": 286694
+    },
+    {
+      "name": "solo-sfx.wav",
+      "bytes": 286694
+    },
+    {
+      "name": "solo-voice.wav",
+      "bytes": 286694
+    },
+    {
+      "name": "variation-45s.wav",
+      "bytes": 2006594
+    },
+    {
+      "name": "voice-with-ducked-music.wav",
+      "bytes": 374894
+    }
+  ],
+  "result": {
+    "duckDb": -16.39421805112383,
+    "env": {
+      "devicePixelRatio": 1,
+      "hardwareConcurrency": 14,
+      "hasLibHook": true,
+      "hasPipAudioHook": true,
+      "hasRecordHook": true,
+      "liveAudioState": "running",
+      "liveSampleRate": 48000,
+      "mediaRecorder": true,
+      "offlineAudioContext": true,
+      "platform": "MacIntel",
+      "url": "http://127.0.0.1:8137/dist/index.html?audio-proof=1",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "webglVendor": "Google Inc. (Apple)"
+    },
+    "errors": [],
+    "finishedAt": "2026-12-20T19:49:32.101Z",
+    "live": {
+      "masterRmsLive": 0.09390274580571532,
+      "musicRmsLive": 0.10581533501066352,
+      "recordBytes": 97065,
+      "recordUpload": {
+        "bytes": 97065,
+        "name": "live-record.webm",
+        "ok": true
+      },
+      "stateAfter": {
+        "barIndex": 4,
+        "cycleSeconds": 80,
+        "ducked": false,
+        "loopIndex": 0,
+        "loopSeconds": 20,
+        "mood": "battle",
+        "musicGain": 1.75,
+        "muted": false,
+        "nextNoteIn": 0.34433333333333316,
+        "paused": false,
+        "pendingMood": null,
+        "phraseId": "A",
+        "state": "running",
+        "step": 38,
+        "voiceGain": 1
+      },
+      "stateBefore": {
+        "barIndex": 0,
+        "cycleSeconds": 80,
+        "ducked": false,
+        "loopIndex": 0,
+        "loopSeconds": 20,
+        "mood": "menu",
+        "musicGain": 1.899999976158142,
+        "muted": false,
+        "nextNoteIn": 0.29000000000000004,
+        "paused": false,
+        "pendingMood": "battle",
+        "phraseId": "A",
+        "state": "running",
+        "step": 4,
+        "voiceGain": 1
+      },
+      "voiceRmsLive": 0.2398878384519914,
+      "voiceSourceConnected": true
+    },
+    "mixGains": {
+      "duckRatio": 0.140625,
+      "masterGain": 0.7,
+      "menu": {
+        "filterHz": 1800,
+        "masterGain": 0.7,
+        "musicGain": 1.9
+      },
+      "menuDucked": {
+        "filterHz": 650,
+        "masterGain": 0.7,
+        "musicGain": 0.26718749999999997
+      },
+      "menuMuted": {
+        "filterHz": 1800,
+        "masterGain": 0,
+        "musicGain": 1.9
+      },
+      "menuPaused": {
+        "filterHz": 800,
+        "masterGain": 0.7,
+        "musicGain": 0.35624999999999996
+      },
+      "musicLevels": {
+        "battle": 1.75,
+        "celebrate": 1.9,
+        "menu": 1.9
+      },
+      "pauseRatio": 0.1875,
+      "sfxBusGain": 3.2,
+      "voiceGain": 1
+    },
+    "mutedPeak": 0,
+    "pauseDb": -14.114047526362754,
+    "scenarios": [
+      {
+        "name": "mood-menu",
+        "opts": {
+          "ducked": false,
+          "mood": "menu",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 20,
+          "sfx": false,
+          "solo": null,
+          "voice": false
+        },
+        "renderSeconds": 20.5,
+        "stats": {
+          "nonSilentSamples": 431281,
+          "peak": 0.3749187290668487,
+          "rms": 0.06575823448940835,
+          "sampleRate": 22050,
+          "seconds": 20.5,
+          "totalSamples": 452025
+        },
+        "upload": {
+          "bytes": 904094,
+          "name": "mood-menu.wav",
+          "ok": true
+        }
+      },
+      {
+        "name": "mood-battle",
+        "opts": {
+          "ducked": false,
+          "mood": "battle",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 20,
+          "sfx": false,
+          "solo": null,
+          "voice": false
+        },
+        "renderSeconds": 20.5,
+        "stats": {
+          "nonSilentSamples": 430745,
+          "peak": 0.32419389486312866,
+          "rms": 0.060162488449372144,
+          "sampleRate": 22050,
+          "seconds": 20.5,
+          "totalSamples": 452025
+        },
+        "upload": {
+          "bytes": 904094,
+          "name": "mood-battle.wav",
+          "ok": true
+        }
+      },
+      {
+        "name": "mood-celebrate",
+        "opts": {
+          "ducked": false,
+          "mood": "celebrate",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 20,
+          "sfx": false,
+          "solo": null,
+          "voice": false
+        },
+        "renderSeconds": 20.5,
+        "stats": {
+          "nonSilentSamples": 431155,
+          "peak": 0.4111306965351105,
+          "rms": 0.06569994492418309,
+          "sampleRate": 22050,
+          "seconds": 20.5,
+          "totalSamples": 452025
+        },
+        "upload": {
+          "bytes": 904094,
+          "name": "mood-celebrate.wav",
+          "ok": true
+        }
+      },
+      {
+        "name": "variation-45s",
+        "opts": {
+          "ducked": false,
+          "mood": "menu",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 45,
+          "sfx": false,
+          "solo": null,
+          "voice": false
+        },
+        "renderSeconds": 45.5,
+        "stats": {
+          "nonSilentSamples": 969895,
+          "peak": 0.3749187290668487,
+          "rms": 0.06598776664197481,
+          "sampleRate": 22050,
+          "seconds": 45.5,
+          "totalSamples": 1003275
+        },
+        "upload": {
+          "bytes": 2006594,
+          "name": "variation-45s.wav",
+          "ok": true
+        }
+      },
+      {
+        "name": "solo-music",
+        "opts": {
+          "ducked": false,
+          "mood": "battle",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 6,
+          "sfx": false,
+          "solo": "music",
+          "voice": false
+        },
+        "renderSeconds": 6.5,
+        "stats": {
+          "nonSilentSamples": 138797,
+          "peak": 0.29044246673583984,
+          "rms": 0.06112840031371047,
+          "sampleRate": 22050,
+          "seconds": 6.5,
+          "totalSamples": 143325
+        },
+        "upload": {
+          "bytes": 286694,
+          "name": "solo-music.wav",
+          "ok": true
+        }
+      },
+      {
+        "name": "solo-sfx",
+        "opts": {
+          "ducked": false,
+          "mood": "menu",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 6,
+          "sfx": true,
+          "solo": "sfx",
+          "voice": false
+        },
+        "renderSeconds": 6.5,
+        "stats": {
+          "nonSilentSamples": 25648,
+          "peak": 0.4266425967216492,
+          "rms": 0.03895983204865325,
+          "sampleRate": 22050,
+          "seconds": 6.5,
+          "totalSamples": 143325
+        },
+        "upload": {
+          "bytes": 286694,
+          "name": "solo-sfx.wav",
+          "ok": true
+        }
+      },
+      {
+        "name": "solo-voice",
+        "opts": {
+          "ducked": false,
+          "mood": "menu",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 6,
+          "sfx": false,
+          "solo": "voice",
+          "voice": true
+        },
+        "renderSeconds": 6.5,
+        "stats": {
+          "nonSilentSamples": 124219,
+          "peak": 0.48394033312797546,
+          "rms": 0.131818565972092,
+          "sampleRate": 22050,
+          "seconds": 6.5,
+          "totalSamples": 143325
+        },
+        "upload": {
+          "bytes": 286694,
+          "name": "solo-voice.wav",
+          "ok": true
+        }
+      },
+      {
+        "name": "mix-music-sfx",
+        "opts": {
+          "ducked": false,
+          "mood": "battle",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 6,
+          "sfx": true,
+          "solo": null,
+          "voice": false
+        },
+        "renderSeconds": 6.5,
+        "stats": {
+          "nonSilentSamples": 139587,
+          "peak": 0.5737766623497009,
+          "rms": 0.07219185268225663,
+          "sampleRate": 22050,
+          "seconds": 6.5,
+          "totalSamples": 143325
+        }
+      },
+      {
+        "name": "mix-full",
+        "opts": {
+          "ducked": false,
+          "mood": "celebrate",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 8,
+          "sfx": true,
+          "solo": null,
+          "voice": true
+        },
+        "renderSeconds": 8.5,
+        "stats": {
+          "nonSilentSamples": 185326,
+          "peak": 0.7623006701469421,
+          "rms": 0.1528247873312149,
+          "sampleRate": 22050,
+          "seconds": 8.5,
+          "totalSamples": 187425
+        },
+        "upload": {
+          "bytes": 374894,
+          "name": "mix-full.wav",
+          "ok": true
+        }
+      },
+      {
+        "name": "gain-base",
+        "opts": {
+          "ducked": false,
+          "mood": "menu",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 6,
+          "sfx": false,
+          "solo": "music",
+          "voice": false
+        },
+        "renderSeconds": 6.5,
+        "stats": {
+          "nonSilentSamples": 138953,
+          "peak": 0.33197084069252014,
+          "rms": 0.06663636792513605,
+          "sampleRate": 22050,
+          "seconds": 6.5,
+          "totalSamples": 143325
+        }
+      },
+      {
+        "name": "gain-ducked",
+        "opts": {
+          "ducked": true,
+          "mood": "menu",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 6,
+          "sfx": false,
+          "solo": "music",
+          "voice": false
+        },
+        "renderSeconds": 6.5,
+        "stats": {
+          "nonSilentSamples": 131886,
+          "peak": 0.04705527797341347,
+          "rms": 0.010092538502088744,
+          "sampleRate": 22050,
+          "seconds": 6.5,
+          "totalSamples": 143325
+        }
+      },
+      {
+        "name": "gain-paused",
+        "opts": {
+          "ducked": false,
+          "mood": "menu",
+          "muted": false,
+          "paused": true,
+          "sampleRate": 22050,
+          "seconds": 6,
+          "sfx": false,
+          "solo": "music",
+          "voice": false
+        },
+        "renderSeconds": 6.5,
+        "stats": {
+          "nonSilentSamples": 133196,
+          "peak": 0.06277590245008469,
+          "rms": 0.013122269144504324,
+          "sampleRate": 22050,
+          "seconds": 6.5,
+          "totalSamples": 143325
+        }
+      },
+      {
+        "name": "gain-muted",
+        "opts": {
+          "ducked": false,
+          "mood": "menu",
+          "muted": true,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 6,
+          "sfx": false,
+          "solo": "music",
+          "voice": false
+        },
+        "renderSeconds": 6.5,
+        "stats": {
+          "nonSilentSamples": 0,
+          "peak": 0,
+          "rms": 0,
+          "sampleRate": 22050,
+          "seconds": 6.5,
+          "totalSamples": 143325
+        }
+      },
+      {
+        "name": "voice-with-music",
+        "opts": {
+          "ducked": false,
+          "mood": "menu",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 8,
+          "sfx": false,
+          "solo": null,
+          "voice": true
+        },
+        "renderSeconds": 8.5,
+        "stats": {
+          "nonSilentSamples": 185322,
+          "peak": 0.6403871178627014,
+          "rms": 0.1496891736041003,
+          "sampleRate": 22050,
+          "seconds": 8.5,
+          "totalSamples": 187425
+        }
+      },
+      {
+        "name": "voice-with-ducked-music",
+        "opts": {
+          "ducked": true,
+          "mood": "menu",
+          "muted": false,
+          "paused": false,
+          "sampleRate": 22050,
+          "seconds": 8,
+          "sfx": true,
+          "solo": null,
+          "voice": true
+        },
+        "renderSeconds": 8.5,
+        "stats": {
+          "nonSilentSamples": 185045,
+          "peak": 0.7512405514717102,
+          "rms": 0.1391027160918291,
+          "sampleRate": 22050,
+          "seconds": 8.5,
+          "totalSamples": 187425
+        },
+        "upload": {
+          "bytes": 374894,
+          "name": "voice-with-ducked-music.wav",
+          "ok": true
+        }
+      }
+    ],
+    "startedAt": "2026-12-20T19:49:20.481Z",
+    "variation": {
+      "cycleSeconds": 80,
+      "eventAtPhraseStarts": [
+        {
+          "bass": 36,
+          "pad": [
+            60,
+            64,
+            67
+          ],
+          "phraseId": "A",
+          "pluck": 72,
+          "step": 0
+        },
+        {
+          "bass": 31,
+          "pad": [
+            59,
+            62,
+            67
+          ],
+          "phraseId": "B",
+          "pluck": 67,
+          "step": 64
+        },
+        {
+          "bass": 36,
+          "pad": [
+            60,
+            64,
+            67
+          ],
+          "phraseId": "Aprime",
+          "pluck": 72,
+          "step": 128
+        },
+        {
+          "bass": 31,
+          "pad": [
+            59,
+            62,
+            67
+          ],
+          "phraseId": "Bprime",
+          "pluck": null,
+          "step": 192
+        }
+      ],
+      "loopSeconds": 20,
+      "loopSequence": [
+        "A",
+        "B",
+        "Aprime",
+        "Bprime"
+      ],
+      "phraseAtStep": [
+        {
+          "phrase": "A",
+          "step": 0
+        },
+        {
+          "phrase": "B",
+          "step": 64
+        },
+        {
+          "phrase": "Aprime",
+          "step": 128
+        },
+        {
+          "phrase": "Bprime",
+          "step": 192
+        },
+        {
+          "phrase": "A",
+          "step": 256
+        },
+        {
+          "phrase": "B",
+          "step": 320
+        },
+        {
+          "phrase": "Aprime",
+          "step": 384
+        }
+      ]
+    }
+  }
+}

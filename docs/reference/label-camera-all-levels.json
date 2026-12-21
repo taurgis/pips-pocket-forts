@@ -1,0 +1,2183 @@
+{
+  "methodology": "Real Chromium via agent-browser; actual BoardScene/FortBatch/LabelBatch; game UI started before sampling so HUD insets are nonzero; 390x844; two fit/update settle passes per level; CSS-pixel measure() projection.",
+  "summary": {
+    "levels": 120,
+    "errors": 0,
+    "minPxPerWorld": 24.352431994853916,
+    "maxAnchorY": 9.070403168086376,
+    "maxAnchorLevel": 34,
+    "maxHalfW": 1.672659771391251,
+    "maxHalfWLevel": 34,
+    "maxViewH": 0.821273210175737,
+    "maxViewHLevel": 34,
+    "outsideLabelCount": 0,
+    "unresolvedCount": 2,
+    "unresolvedLevels": [
+      7,
+      30
+    ],
+    "note": "Default-game HUD sample; every row is above the 20 px/world zoom-out cap threshold, so the final conditional cap is the same six-step path used for the exported default contract."
+  },
+  "rows": [
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 4,
+      "level": 1,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 2,
+      "maxAnchor": 3.954910652296883,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 4,
+      "level": 3,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 4,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 5,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n5",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 6,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "p2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 7,
+      "maxAnchor": 7.319464280945915,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 6,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 1
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 8,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 9,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 10,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 11,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "r2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 12,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "nE",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 13,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 14,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n4",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 15,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "b2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 16,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 17,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 18,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n5",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 19,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 20,
+      "maxAnchor": 5.4397321142469135,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 3,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 21,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "nR",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 22,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "nL",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 23,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "mid",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 24,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "b2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 25,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 26,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "r2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 27,
+      "maxAnchor": 4.542983208512965,
+      "maxHalfW": 1.6533719759252177,
+      "maxStagger": 1,
+      "maxViewH": 0.8118029341695011,
+      "outside": [],
+      "pxPerWorld": 24.636520956235028,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "hub",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 28,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 10,
+      "level": 29,
+      "maxAnchor": 4.542983208512965,
+      "maxHalfW": 1.6533719759252177,
+      "maxStagger": 1,
+      "maxViewH": 0.8118029341695011,
+      "outside": [],
+      "pxPerWorld": 24.636520956235028,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "p1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 5,
+      "level": 30,
+      "maxAnchor": 8.094464257104057,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 6,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 1
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 31,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "s1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 32,
+      "maxAnchor": 4.859979847478289,
+      "maxHalfW": 1.6570874616430458,
+      "maxStagger": 2,
+      "maxViewH": 0.8136272315759636,
+      "outside": [],
+      "pxPerWorld": 24.581281481030068,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n0",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 33,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "p1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 34,
+      "maxAnchor": 9.070403168086376,
+      "maxHalfW": 1.672659771391251,
+      "maxStagger": 6,
+      "maxViewH": 0.821273210175737,
+      "outside": [],
+      "pxPerWorld": 24.352431994853916,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "c1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 10,
+      "level": 35,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "hubA",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 36,
+      "maxAnchor": 4.544989935660073,
+      "maxHalfW": 1.6570874616430458,
+      "maxStagger": 1,
+      "maxViewH": 0.8136272315759636,
+      "outside": [],
+      "pxPerWorld": 24.581281481030068,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "p1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 10,
+      "level": 37,
+      "maxAnchor": 9.00789934644522,
+      "maxHalfW": 1.6533719759252177,
+      "maxStagger": 6,
+      "maxViewH": 0.8118029341695011,
+      "outside": [],
+      "pxPerWorld": 24.636520956235028,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 38,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "r2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 10,
+      "level": 39,
+      "maxAnchor": 4.553213908328724,
+      "maxHalfW": 1.6723142716446997,
+      "maxStagger": 1,
+      "maxViewH": 0.8211035703656462,
+      "outside": [],
+      "pxPerWorld": 24.357463201741755,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 40,
+      "maxAnchor": 5.449642828532627,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 4,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 41,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 42,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 43,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 44,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 45,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 46,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 47,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 48,
+      "maxAnchor": 3.681862871460632,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 49,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 50,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 51,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 52,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 53,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 54,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 55,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 56,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 57,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 58,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 59,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 60,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 61,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 62,
+      "maxAnchor": 2.90686289530249,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 63,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 64,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 65,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 66,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 67,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 68,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 69,
+      "maxAnchor": 3.9668628380820303,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 70,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 71,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 72,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 73,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 74,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 75,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 76,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 77,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 78,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 79,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 2,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 80,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 81,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 82,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 83,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 10,
+      "level": 84,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 85,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n4",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 86,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 87,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 88,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 89,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 90,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 91,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 2,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 92,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 93,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 94,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 95,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 96,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 97,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 98,
+      "maxAnchor": 4.534910695212227,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 1,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 99,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 8,
+      "level": 100,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 101,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 102,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 103,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 104,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 105,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 106,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 107,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 108,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 109,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "q",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 110,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n4",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 111,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 112,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 113,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 114,
+      "maxAnchor": 3.9668628380820303,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "q",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 10,
+      "level": 115,
+      "maxAnchor": 4.600588671602355,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 3,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 116,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 117,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n2",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 7,
+      "level": 118,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "n3",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 6,
+      "level": 119,
+      "maxAnchor": 4.554821399961199,
+      "maxHalfW": 1.638425595238095,
+      "maxStagger": 2,
+      "maxViewH": 0.8044642857142856,
+      "outside": [],
+      "pxPerWorld": 24.86126526082131,
+      "unresolved": 0
+    },
+    {
+      "anchorId": "e1",
+      "insets": {
+        "bottom": 128,
+        "left": 0,
+        "right": 54,
+        "top": 68
+      },
+      "labels": 9,
+      "level": 120,
+      "maxAnchor": 4.546862880997375,
+      "maxHalfW": 1.6605552483130197,
+      "maxStagger": 1,
+      "maxViewH": 0.8153299091553288,
+      "outside": [],
+      "pxPerWorld": 24.52994766341853,
+      "unresolved": 0
+    }
+  ]
+}

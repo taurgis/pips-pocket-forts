@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173f45">
+  <meta name="description" content="Pip’s Pocket Forts — een kleurrijk 3D-strategieavontuur voor kleine grote denkers. Speel offline op telefoon, tablet en computer.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pocket Forts">
+  <title>Pip’s Pocket Forts — Kleine fortjes, grote plannen</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+      <symbol id="icon-back" viewBox="0 0 24 24"><path d="M19 12H6m5-6-6 6 6 6"/></symbol>
+      <symbol id="icon-map" viewBox="0 0 24 24"><path d="m3 6 5-2 8 3 5-2v13l-5 2-8-3-5 2zM8 4v13m8-10v13"/></symbol>
+      <symbol id="icon-sound" viewBox="0 0 24 24"><path d="M5 10v4h3l4 4V6l-4 4zm10-1c1 1 1 5 0 6m2-8c2 2 2 8 0 10"/></symbol>
+      <symbol id="icon-mute" viewBox="0 0 24 24"><path d="M5 10v4h3l4 4V6l-4 4zm10 0 5 5m0-5-5 5"/></symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke-width="3"/></symbol>
+      <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="m9 3-.7 2.2-2 .9L4 5.5 2.5 9l1.8 1.5v3L2.5 15 4 18.5l2.3-.6 2 .9L9 21h6l.7-2.2 2-.9 2.3.6L20.5 15l-1.8-1.5v-3l1.8-1.5L19 5.5l-2.3.6-2-.9L15 3z"/></symbol>
+      <symbol id="icon-restart" viewBox="0 0 24 24"><path d="M5 8V4m0 0h4M5 4l3 3a7 7 0 1 1-2 7"/></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="icon-install" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M5 15v5h14v-5"/></symbol>
+      <symbol id="icon-book" viewBox="0 0 24 24"><path d="M4 5c3-1 5 0 8 2v13c-3-2-5-3-8-2zm16 0c-3-1-5 0-8 2v13c3-2 5-3 8-2z"/></symbol>
+      <symbol id="icon-spark" viewBox="0 0 24 24"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+      <symbol id="icon-offline" viewBox="0 0 24 24"><path d="M6 15a4 4 0 0 1 .5-8A6 6 0 0 1 18 9a3 3 0 0 1 0 6zm4 3 2 2 4-4"/></symbol>
+      <symbol id="icon-rotate-left" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+      <symbol id="icon-rotate-right" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+      <symbol id="icon-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></symbol>
+      <symbol id="icon-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M8 11h6"/></symbol>
+      <symbol id="icon-view-reset" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></symbol>
+      <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+      <symbol id="fort-mark" viewBox="0 0 64 64">
+        <ellipse cx="32" cy="51" rx="26" ry="8" fill="#83cfa0" stroke="#173f45" stroke-width="3"/>
+        <path d="M19 27h26v22H19z" fill="#fff3d6" stroke="#173f45" stroke-width="3" stroke-linejoin="round"/>
+        <path d="m15 28 17-15 17 15z" fill="#19b8d0" stroke="#173f45" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M32 13V5m0 1 12 4-12 4" fill="#ff6f61" stroke="#173f45" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M28 49V38a4 4 0 0 1 8 0v11" fill="#173f45"/>
+      </symbol>
+      <symbol id="pip-fox" viewBox="0 0 120 120">
+        <path d="M83 87c25 2 31-17 20-28 2 14-9 15-17 12" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linecap="round"/>
+        <path d="M35 70c-8 12-8 29 4 38h45c10-12 8-29-1-39z" fill="#e87b3c" stroke="#173f45" stroke-width="4"/>
+        <path d="M28 42 25 12l24 17m43 13L95 12 71 29" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/>
+        <path d="m30 25 3 14 10-8zm60 0-3 14-10-8z" fill="#173f45"/>
+        <path d="M27 47c0-19 15-29 33-29s33 10 33 29v15c0 20-15 31-33 31S27 82 27 62z" fill="#f29a4a" stroke="#173f45" stroke-width="4"/>
+        <path d="M30 60c8-2 15-8 19-17 4 8 9 12 14 12s10-4 14-12c4 9 11 15 17 17 0 18-11 29-29 29S30 78 30 60z" fill="#fff3d6"/>
+        <circle cx="45" cy="52" r="4.5" fill="#173f45"/><circle cx="75" cy="52" r="4.5" fill="#173f45"/>
+        <circle cx="46.5" cy="50.5" r="1.4" fill="white"/><circle cx="76.5" cy="50.5" r="1.4" fill="white"/>
+        <path d="m54 68 6-4 6 4-6 5z" fill="#173f45"/>
+        <path d="M60 73v4m0 0c-4 5-9 4-11 1m11-1c4 5 9 4 11 1" fill="none" stroke="#173f45" stroke-width="3" stroke-linecap="round"/>
+        <path d="M39 91c12 7 30 7 42 0l4 10c-15 9-35 9-50 0z" fill="#19b8d0" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/>
+        <path d="m77 99 12 12-16-2z" fill="#ff6f61" stroke="#173f45" stroke-width="3"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="app">
+    <main id="scene-wrap" aria-label="3D game board">
+      <canvas id="game-canvas" tabindex="0" aria-label="Game board. Drag between forts or use arrow keys and Enter. WASD pans the camera, Q and E rotate, plus and minus zoom, R resets the view."></canvas>
+    </main>
+    <div class="scene-shade" aria-hidden="true"></div>
+
+    <section id="menu" class="screen menu is-hidden" aria-label="Main menu">
+      <header class="menu-topbar">
+        <div class="brand"><svg class="brand-mark"><use href="#fort-mark"/></svg><div><strong>POCKET FORTS</strong><span>with Pip</span></div></div>
+        <div class="topbar-actions">
+          <div class="language-picker" role="group" data-i18n-aria="menu.language" aria-label="Taal">
+            <svg class="icon small"><use href="#icon-globe"/></svg>
+            <button type="button" data-locale="nl" aria-pressed="true">NL</button>
+            <button type="button" data-locale="fr" aria-pressed="false">FR</button>
+            <button type="button" data-locale="de" aria-pressed="false">DE</button>
+            <button type="button" data-locale="en" aria-pressed="false">EN</button>
+          </div>
+          <button id="menu-read" class="icon-button labeled" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon"><use href="#icon-book"/></svg><span data-i18n="menu.read">Voorlezen</span></button>
+          <button id="menu-sound" class="icon-button" type="button" data-i18n-aria="hud.soundOn" aria-label="Geluid aan"><svg class="icon"><use href="#icon-sound"/></svg></button>
+          <button id="menu-settings" class="icon-button" type="button" data-i18n-aria="hud.settings" aria-label="Instellingen"><svg class="icon"><use href="#icon-settings"/></svg></button>
+          <button id="install-button" class="icon-button labeled is-hidden" type="button" data-i18n-aria="menu.install" aria-label="Installeren"><svg class="icon"><use href="#icon-install"/></svg><span data-i18n="menu.install">Installeren</span></button>
+        </div>
+      </header>
+
+      <div class="menu-copy">
+        <div class="eyebrow"><span></span><span data-i18n="menu.eyebrow">EEN KLEIN STRATEGIEAVONTUUR</span></div>
+        <h1><span data-i18n="menu.line1">Kleine fortjes.</span><strong data-i18n="menu.line2">Slimme zetten.</strong></h1>
+        <p data-i18n="menu.description">Help Pip de eilanden te veroveren. Teken een pad en kijk je kleine team marcheren!</p>
+        <div class="menu-actions">
+          <button id="play-button" class="primary-button" type="button"><span class="button-icon"><svg class="icon"><use href="#icon-play"/></svg></span><span class="button-copy"><strong id="play-label" data-i18n="menu.play">Speel nu</strong><small id="play-subtitle"></small></span><svg class="icon button-arrow"><use href="#icon-arrow"/></svg></button>
+          <button id="how-button" class="secondary-button" type="button"><svg class="icon"><use href="#icon-book"/></svg><span data-i18n="menu.how">Uitleg</span></button>
+        </div>
+      </div>
+
+      <div class="pip-greeting"><div class="speech-bubble" data-i18n="menu.pip">Hoi, ik ben Pip! Zullen we een slim plan maken?</div><svg class="pip-avatar"><use href="#pip-fox"/></svg></div>
+
+      <footer class="menu-dock">
+        <button id="open-map" class="map-card" type="button"><span class="map-card-icon"><svg class="icon"><use href="#icon-map"/></svg></span><span><small data-i18n="menu.map">Eilandenkaart</small><strong id="menu-level-name">Zonnig Begin</strong></span><span id="menu-level-number" class="level-number">01</span><svg class="icon"><use href="#icon-arrow"/></svg></button>
+        <div id="level-dots" class="level-dots" aria-hidden="true"></div>
+        <div class="feature-row"><span><svg class="icon small"><use href="#icon-offline"/></svg><span data-i18n="menu.offline">Werkt offline</span></span><span><svg class="icon small"><use href="#icon-spark"/></svg><span data-i18n="menu.adaptive">Eerlijke, meedenkende AI</span></span></div>
+      </footer>
+    </section>
+
+    <section id="level-select" class="screen level-select is-hidden" aria-label="Island map">
+      <div class="panel-shell">
+        <header class="panel-header"><button id="map-back" class="icon-button" type="button" data-i18n-aria="select.back" aria-label="Terug"><svg class="icon"><use href="#icon-back"/></svg></button><div><span class="eyebrow-simple">POCKET FORTS</span><h2 data-i18n="select.title">Kies een eiland</h2><p data-i18n="select.subtitle">Elk eiland is een nieuwe puzzel.</p></div><div class="panel-header-spacer"></div></header>
+        <div id="level-grid" class="level-grid"></div>
+        <footer class="map-legend"><span><i class="legend-dot player"></i>Pip</span><span><svg class="icon small"><use href="#icon-star"/></svg><span data-i18n="result.stars">Jouw sterren</span></span><span><svg class="icon small"><use href="#icon-lock"/></svg><span id="map-progress"></span></span></footer>
+      </div>
+    </section>
+
+    <header id="game-hud" class="game-hud is-hidden">
+      <div class="hud-group"><button id="pause-button" class="hud-button" type="button" data-i18n-aria="hud.pause" aria-label="Pauze"><svg class="icon"><use href="#icon-pause"/></svg></button><button id="restart-button" class="hud-button optional-hud" type="button" data-i18n-aria="hud.restart" aria-label="Opnieuw"><svg class="icon"><use href="#icon-restart"/></svg></button></div>
+      <div class="mission-pill"><small id="hud-level-number">EILAND 1</small><strong id="hud-level-name">Zonnig Begin</strong><div class="score-row"><span class="score-chip score-player"><i class="legend-dot player"></i><b id="score-player">1</b></span><span class="score-chip score-enemy"><i class="legend-dot enemy"></i><b id="score-enemy">1</b></span></div><div class="ownership-track" data-i18n-aria="hud.ownership" aria-label="Bezit van fortjes"><i id="own-player"></i><i id="own-enemy"></i><i id="own-neutral"></i></div></div>
+      <div class="hud-group"><button id="game-sound" class="hud-button" type="button" data-i18n-aria="hud.soundOn" aria-label="Geluid aan"><svg class="icon"><use href="#icon-sound"/></svg></button><button id="settings-button" class="hud-button" type="button" data-i18n-aria="hud.settings" aria-label="Instellingen"><svg class="icon"><use href="#icon-settings"/></svg></button></div>
+    </header>
+
+    <div id="game-bottom" class="game-bottom is-hidden">
+      <div id="forts-left" class="forts-left"><span class="legend-dot enemy"></span><span>3</span></div>
+      <div class="coach-card"><svg class="pip-avatar small"><use href="#pip-fox"/></svg><p id="coach-text" aria-live="polite" data-i18n="coach.drag">Sleep van een blauw fortje naar een ander fortje.</p><button id="coach-read" class="icon-button" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon"><use href="#icon-book"/></svg></button></div>
+    </div>
+
+    <div id="camera-controls" role="group" data-i18n-aria="camera.label" aria-label="Camera">
+      <button type="button" class="hud-button camera-button" data-camera="rotate-left" data-i18n-aria="camera.rotateLeft" aria-label="Draai beeld linksom"><svg class="icon"><use href="#icon-rotate-left"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="rotate-right" data-i18n-aria="camera.rotateRight" aria-label="Draai beeld rechtsom"><svg class="icon"><use href="#icon-rotate-right"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="zoom-in" data-i18n-aria="camera.zoomIn" aria-label="Zoom in"><svg class="icon"><use href="#icon-zoom-in"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="zoom-out" data-i18n-aria="camera.zoomOut" aria-label="Zoom uit"><svg class="icon"><use href="#icon-zoom-out"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="reset" data-i18n-aria="camera.reset" aria-label="Reset camera"><svg class="icon"><use href="#icon-view-reset"/></svg></button>
+    </div>
+
+    <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+    <div id="capture-vignette" aria-hidden="true"></div>
+
+    <div id="modal" class="modal is-hidden" role="presentation">
+      <div class="modal-backdrop"></div>
+      <section id="modal-card" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section>
+    </div>
+
+    <section id="unsupported" class="screen unsupported is-hidden"><svg class="brand-mark large"><use href="#fort-mark"/></svg><h1 data-i18n="unsupported.title">Je browser heeft een update nodig</h1><p data-i18n="unsupported.text">Pocket Forts heeft WebGL 2 nodig.</p></section>
+    <section id="loading" class="loading"><svg class="brand-mark large"><use href="#fort-mark"/></svg><strong>POCKET FORTS</strong><div class="loading-track"><i></i></div><p data-i18n="loading">Je eiland wordt gebouwd…</p></section>
+  </div>
+  <!-- Classic ES5 compat bootstrap (public/unsupported.js): runs before the
+       deferred module bundle and shows a localized unsupported screen on
+       browsers below the floor (Safari/iOS 16.4, Chrome/Edge 111, Firefox 114)
+       instead of an endless loading spinner. Keep this tag BEFORE the module
+       script in source. Execution order is guaranteed by script semantics, not
+       tag position: this classic script is parser-blocking while module
+       scripts are deferred, so it always runs first — even though Vite hoists
+       the module tag into <head> in production builds. Do not add async/defer
+       to this tag or async to the module tag; tools/compat-lint.mjs enforces
+       both invariants in source and in the built bundle. -->
+  <script src="./unsupported.js"></script>
+  <script type="module" src="/src/main.js"></script>
+  <noscript>
+    <style>#loading { display: none !important; }</style>
+    <p class="noscript-note">Pocket Forts heeft JavaScript nodig. Schakel JavaScript in en ververs de pagina. / Pocket Forts needs JavaScript. Enable JavaScript and reload the page.</p>
+  </noscript>
+</body>
+</html>
