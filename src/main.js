@@ -437,9 +437,12 @@ function readGuide(line) {
   }
   audio.ensure();
   audio.setDucked(true);
-  if (!reader.speak(text, getLocale(), { onEnd: () => audio.setDucked(false) })) {
+  const onUnavailable = () => {
     audio.setDucked(false);
     ui.showToast(t('toast.speech'));
+  };
+  if (!reader.speak(text, getLocale(), { onEnd: () => audio.setDucked(false), onUnavailable })) {
+    onUnavailable();
   }
 }
 
