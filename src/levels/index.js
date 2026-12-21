@@ -23,7 +23,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 1,
     name: 'Sunny Start',
-    aiCadence: 8,
+    aiCadence: 12,
     towers: [
       { id: 'p1', x: 0.15, y: 0.50, owner: 'player', troops: 40 },
       { id: 'n1', x: 0.42, y: 0.50, owner: 'neutral', troops: 2 },
@@ -37,7 +37,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 2,
     name: 'Crossroads Camp',
-    aiCadence: 8,
+    aiCadence: 12,
     towers: [
       { id: 'p1', x: 0.20, y: 0.80, owner: 'player', troops: 46 },
       { id: 'n1', x: 0.50, y: 0.55, owner: 'neutral', troops: 3 },
@@ -52,7 +52,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 3,
     name: 'Pincer Cove',
-    aiCadence: 14,
+    aiCadence: 11,
     towers: [
       { id: 'p1', x: 0.15, y: 0.50, owner: 'player', troops: 56 },
       { id: 'n1', x: 0.42, y: 0.72, owner: 'neutral', troops: 3 },
@@ -83,7 +83,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 5,
     name: 'Two Fronts',
-    aiCadence: 12,
+    aiCadence: 10,
     towers: [
       { id: 'p1', x: 0.50, y: 0.86, owner: 'player', troops: 44 },
       { id: 'n1', x: 0.28, y: 0.60, owner: 'neutral', troops: 3 },
@@ -118,7 +118,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 7,
     name: 'Tower Town',
-    aiCadence: 5,
+    aiCadence: 10,
     towers: [
       { id: 'p1', x: 0.18, y: 0.82, owner: 'player', troops: 40 },
       { id: 'p2', x: 0.44, y: 0.92, owner: 'player', troops: 16 },
@@ -136,7 +136,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 8,
     name: 'Giggle Gap',
-    aiCadence: 11,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.12, y: 0.50, owner: 'player', troops: 80 },
       { id: 'n1', x: 0.32, y: 0.74, owner: 'neutral', troops: 4 },
@@ -154,7 +154,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 9,
     name: 'Acorn Alley',
-    aiCadence: 12,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.16, y: 0.80, owner: 'player', troops: 48 },
       { id: 'n1', x: 0.42, y: 0.62, owner: 'neutral', troops: 3 },
@@ -162,17 +162,17 @@ const ORIGINAL_LEVELS = [
       { id: 'n3', x: 0.30, y: 0.36, owner: 'neutral', troops: 2 },
       { id: 'n4', x: 0.60, y: 0.42, owner: 'neutral', troops: 3 },
       { id: 'n5', x: 0.86, y: 0.50, owner: 'neutral', troops: 3 },
-      { id: 'e1', x: 0.82, y: 0.16, owner: 'enemy', troops: 16 },
+      { id: 'e1', x: 0.82, y: 0.16, owner: 'enemy', troops: 10 },
     ],
     links: [
       ['p1', 'n1'], ['p1', 'n2'], ['n1', 'n3'], ['n1', 'n4'], ['n2', 'n5'],
-      ['n3', 'n4'], ['n4', 'n5'], ['n5', 'e1'],
+      ['n3', 'n4'], ['n4', 'n5'], ['n5', 'e1'], ['n3', 'e1'],
     ],
   },
   {
     id: 10,
     name: 'The Big Push',
-    aiCadence: 4,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.14, y: 0.84, owner: 'player', troops: 50 },
       { id: 'p2', x: 0.42, y: 0.93, owner: 'player', troops: 18 },
@@ -191,7 +191,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 11,
     name: 'Bramble Bridge',
-    aiCadence: 4,
+    aiCadence: 11,
     towers: [
       { id: 'p1', x: 0.15, y: 0.50, owner: 'player', troops: 46 },
       { id: 'n1', x: 0.38, y: 0.62, owner: 'neutral', troops: 4 },
@@ -206,7 +206,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 12,
     name: 'Ring-a-Ding Road',
-    aiCadence: 5,
+    aiCadence: 11,
     towers: [
       { id: 'p1', x: 0.10, y: 0.90, owner: 'player', troops: 47 },
       { id: 'r1', x: 0.50, y: 0.24, owner: 'neutral', troops: 2 },
@@ -225,7 +225,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 13,
     name: 'Starlight Star',
-    aiCadence: 4,
+    aiCadence: 10,
     towers: [
       { id: 'p1', x: 0.50, y: 0.90, owner: 'player', troops: 44 },
       { id: 'hub', x: 0.50, y: 0.52, owner: 'neutral', troops: 3 },
@@ -240,7 +240,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 14,
     name: 'Twin Towers',
-    aiCadence: 4,
+    aiCadence: 10,
     towers: [
       { id: 'p1', x: 0.16, y: 0.50, owner: 'player', troops: 46 },
       { id: 'n1', x: 0.40, y: 0.66, owner: 'neutral', troops: 4 },
@@ -255,7 +255,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 15,
     name: 'Fortress Fun',
-    aiCadence: 7,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.14, y: 0.78, owner: 'player', troops: 48 },
       { id: 'p2', x: 0.34, y: 0.92, owner: 'player', troops: 16 },
@@ -273,7 +273,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 16,
     name: 'Double Bridge',
-    aiCadence: 3,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.12, y: 0.50, owner: 'player', troops: 48 },
       { id: 'b1', x: 0.38, y: 0.66, owner: 'neutral', troops: 5 },
@@ -288,7 +288,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 17,
     name: 'Snail Spiral',
-    aiCadence: 4,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.08, y: 0.88, owner: 'player', troops: 56 },
       { id: 'n1', x: 0.34, y: 0.90, owner: 'neutral', troops: 4 },
@@ -297,7 +297,7 @@ const ORIGINAL_LEVELS = [
       { id: 'n4', x: 0.88, y: 0.42, owner: 'neutral', troops: 5 },
       { id: 'n5', x: 0.70, y: 0.20, owner: 'neutral', troops: 4 },
       { id: 'n6', x: 0.40, y: 0.24, owner: 'neutral', troops: 4 },
-      { id: 'e1', x: 0.16, y: 0.48, owner: 'enemy', troops: 2 },
+      { id: 'e1', x: 0.16, y: 0.48, owner: 'enemy', troops: 10 },
     ],
     links: [
       ['p1', 'n1'], ['p1', 'e1'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'n5'],
@@ -307,7 +307,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 18,
     name: 'Three Color Picnic',
-    aiCadence: 14,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.14, y: 0.50, owner: 'player', troops: 77 },
       { id: 'n1', x: 0.38, y: 0.68, owner: 'neutral', troops: 2 },
@@ -324,7 +324,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 19,
     name: 'Mega Web',
-    aiCadence: 5,
+    aiCadence: 8,
     towers: [
       { id: 'p1', x: 0.12, y: 0.50, owner: 'player', troops: 58 },
       { id: 'n1', x: 0.30, y: 0.75, owner: 'neutral', troops: 2 },
@@ -342,7 +342,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 20,
     name: 'The Big Challenge',
-    aiCadence: 5,
+    aiCadence: 8,
     towers: [
       { id: 'p1', x: 0.12, y: 0.80, owner: 'player', troops: 56 },
       { id: 'p2', x: 0.36, y: 0.94, owner: 'player', troops: 22 },
@@ -351,18 +351,19 @@ const ORIGINAL_LEVELS = [
       { id: 'n3', x: 0.30, y: 0.34, owner: 'neutral', troops: 5 },
       { id: 'n4', x: 0.58, y: 0.40, owner: 'neutral', troops: 5 },
       { id: 'n5', x: 0.82, y: 0.50, owner: 'neutral', troops: 6 },
-      { id: 'e1', x: 0.84, y: 0.18, owner: 'enemy', troops: 26 },   // red boss
+      { id: 'e1', x: 0.84, y: 0.18, owner: 'enemy', troops: 22 },   // red boss
       { id: 'e2', x: 0.60, y: 0.14, owner: 'enemy2', troops: 6 },  // green escort
     ],
     links: [
       ['p1', 'p2'], ['p2', 'n1'], ['p1', 'n3'], ['n1', 'n2'], ['n1', 'n4'],
       ['n2', 'n5'], ['n4', 'n5'], ['n4', 'e2'], ['n5', 'e1'], ['n3', 'e2'],
+      ['e2', 'e1'],
     ],
   },
   {
     id: 21,
     name: 'Zigzag Zoom',
-    aiCadence: 4,
+    aiCadence: 10,
     towers: [
       { id: 'p1', x: 0.1, y: 0.85, owner: 'player', troops: 50 },
       { id: 'n1', x: 0.32, y: 0.68, owner: 'neutral', troops: 2 },
@@ -371,13 +372,14 @@ const ORIGINAL_LEVELS = [
       { id: 'e1', x: 0.9, y: 0.42, owner: 'enemy', troops: 2 },
     ],
     links: [
-      ['p1', 'n1'],       ['p1', 'n2'],       ['n1', 'n2'],       ['n2', 'n3'],       ['n3', 'e1'],
+      ['p1', 'n1'], ['p1', 'n2'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'e1'],
+      ['n1', 'e1'],
     ],
   },
   {
     id: 22,
     name: 'Diamond Cove',
-    aiCadence: 4,
+    aiCadence: 10,
     towers: [
       { id: 'p1', x: 0.5, y: 0.9, owner: 'player', troops: 50 },
       { id: 'nT', x: 0.5, y: 0.62, owner: 'neutral', troops: 4 },
@@ -392,7 +394,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 23,
     name: 'Crosswalk Crossing',
-    aiCadence: 4,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.5, y: 0.88, owner: 'player', troops: 50 },
       { id: 'hub', x: 0.5, y: 0.5, owner: 'neutral', troops: 5 },
@@ -408,7 +410,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 24,
     name: 'Hourglass Hideaway',
-    aiCadence: 4,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.15, y: 0.8, owner: 'player', troops: 50 },
       { id: 'a', x: 0.38, y: 0.64, owner: 'neutral', troops: 2 },
@@ -426,7 +428,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 25,
     name: 'Twin Bridges',
-    aiCadence: 6,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.12, y: 0.5, owner: 'player', troops: 58 },
       { id: 'b1', x: 0.36, y: 0.7, owner: 'neutral', troops: 5 },
@@ -442,7 +444,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 26,
     name: 'Color Carnival',
-    aiCadence: 12,
+    aiCadence: 9,
     towers: [
       { id: 'p1', x: 0.15, y: 0.75, owner: 'player', troops: 50 },
       { id: 'n1', x: 0.4, y: 0.6, owner: 'neutral', troops: 4 },
@@ -458,7 +460,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 27,
     name: 'Big Ring',
-    aiCadence: 4,
+    aiCadence: 8,
     towers: [
       { id: 'p1', x: 0.06, y: 0.93, owner: 'player', troops: 56 },
       { id: 'r1', x: 0.52, y: 0.86, owner: 'neutral', troops: 4 },
@@ -477,7 +479,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 28,
     name: 'Star Power',
-    aiCadence: 12,
+    aiCadence: 8,
     towers: [
       { id: 'p1', x: 0.5, y: 0.9, owner: 'player', troops: 52 },
       { id: 'hub', x: 0.5, y: 0.52, owner: 'neutral', troops: 3 },
@@ -488,7 +490,7 @@ const ORIGINAL_LEVELS = [
     ],
     links: [
       ['p1', 'hub'], ['hub', 'nE'], ['hub', 'nW'], ['nW', 'e1'], ['nE', 'e1'],
-      ['p1', 'nNE'],
+      ['p1', 'nNE'], ['nNE', 'nE'],
     ],
   },
   {
@@ -516,7 +518,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 30,
     name: 'Bumblebee Gate',
-    aiCadence: 11,
+    aiCadence: 8,
     towers: [
       { id: 'p1', x: 0.12, y: 0.5, owner: 'player', troops: 54 },
       { id: 'n1', x: 0.34, y: 0.64, owner: 'neutral', troops: 4 },
@@ -531,7 +533,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 31,
     name: 'Four Color Fiesta',
-    aiCadence: 12,
+    aiCadence: 10,
     towers: [
       { id: 'p1', x: 0.12, y: 0.5, owner: 'player', troops: 77 },
       { id: 'n1', x: 0.36, y: 0.7, owner: 'neutral', troops: 6 },
@@ -565,7 +567,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 33,
     name: 'Funnel Forest',
-    aiCadence: 6,
+    aiCadence: 8,
     towers: [
       { id: 'p1', x: 0.08, y: 0.68, owner: 'player', troops: 70 },
       { id: 'n0', x: 0.1, y: 0.4, owner: 'neutral', troops: 4 },
@@ -581,25 +583,25 @@ const ORIGINAL_LEVELS = [
   {
     id: 34,
     name: 'Island Hop',
-    aiCadence: 6,
+    aiCadence: 8,
     towers: [
       { id: 'p1', x: 0.06, y: 0.66, owner: 'player', troops: 68 },
       { id: 'a', x: 0.28, y: 0.84, owner: 'neutral', troops: 2 },
       { id: 'b', x: 0.28, y: 0.54, owner: 'neutral', troops: 2 },
       { id: 'm', x: 0.5, y: 0.69, owner: 'neutral', troops: 3 },
-      { id: 'c', x: 0.7, y: 0.84, owner: 'neutral', troops: 2 },
-      { id: 'd', x: 0.72, y: 0.54, owner: 'neutral', troops: 2 },
+      { id: 'c', x: 0.7, y: 0.84, owner: 'neutral', troops: 1 },
+      { id: 'd', x: 0.72, y: 0.54, owner: 'neutral', troops: 1 },
       { id: 'e1', x: 0.93, y: 0.7, owner: 'enemy', troops: 2 },
     ],
     links: [
       ['p1', 'a'], ['p1', 'b'], ['a', 'm'], ['b', 'm'], ['m', 'c'],
-      ['c', 'd'], ['c', 'e1'], ['d', 'e1'],
+      ['c', 'd'], ['c', 'e1'], ['d', 'e1'], ['b', 'd'],
     ],
   },
   {
     id: 35,
     name: 'Crown Castle',
-    aiCadence: 4,
+    aiCadence: 8,
     towers: [
       { id: 'p1', x: 0.08, y: 0.9, owner: 'player', troops: 57 },
       { id: 'c1', x: 0.5, y: 0.79, owner: 'neutral', troops: 4 },
@@ -638,7 +640,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 37,
     name: 'Lollipop Labyrinth',
-    aiCadence: 9,
+    aiCadence: 7,
     towers: [
       { id: 'p1', x: 0.06, y: 0.9, owner: 'player', troops: 82 },
       { id: 'a', x: 0.28, y: 0.76, owner: 'neutral', troops: 4 },
@@ -660,7 +662,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 38,
     name: 'Triple Trouble',
-    aiCadence: 5,
+    aiCadence: 7,
     towers: [
       { id: 'p1', x: 0.14, y: 0.5, owner: 'player', troops: 76 },
       { id: 'n1', x: 0.38, y: 0.66, owner: 'neutral', troops: 2 },
@@ -677,7 +679,7 @@ const ORIGINAL_LEVELS = [
   {
     id: 39,
     name: 'Mega Ring',
-    aiCadence: 11,
+    aiCadence: 7,
     towers: [
       { id: 'p1', x: 0.05, y: 0.93, owner: 'player', troops: 58 },
       { id: 'r1', x: 0.52, y: 0.86, owner: 'neutral', troops: 4 },
@@ -693,13 +695,13 @@ const ORIGINAL_LEVELS = [
     links: [
       ['p1', 'r8'], ['r1', 'r2'], ['r2', 'r3'], ['r3', 'r4'], ['r4', 'r5'],
       ['r5', 'r6'], ['r6', 'r7'], ['r7', 'r8'], ['r8', 'r1'], ['r1', 'e1'],
-      ['r3', 'e1'],
+      ['r3', 'e1'], ['r7', 'e1'],
     ],
   },
   {
     id: 40,
     name: 'The Grand Picnic',
-    aiCadence: 8,
+    aiCadence: 7,
     towers: [
       { id: 'p1', x: 0.1, y: 0.8, owner: 'player', troops: 58 },
       { id: 'p2', x: 0.32, y: 0.94, owner: 'player', troops: 24 },

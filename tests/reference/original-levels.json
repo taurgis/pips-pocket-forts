@@ -2,7 +2,7 @@
   {
     "id": 1,
     "name": "Sunny Start",
-    "aiCadence": 8,
+    "aiCadence": 12,
     "towers": [
       {
         "id": "p1",
@@ -51,7 +51,7 @@
   {
     "id": 2,
     "name": "Crossroads Camp",
-    "aiCadence": 8,
+    "aiCadence": 12,
     "towers": [
       {
         "id": "p1",
@@ -115,7 +115,7 @@
   {
     "id": 3,
     "name": "Pincer Cove",
-    "aiCadence": 14,
+    "aiCadence": 11,
     "towers": [
       {
         "id": "p1",
@@ -251,7 +251,7 @@
   {
     "id": 5,
     "name": "Two Fronts",
-    "aiCadence": 12,
+    "aiCadence": 10,
     "towers": [
       {
         "id": "p1",
@@ -412,7 +412,7 @@
   {
     "id": 7,
     "name": "Tower Town",
-    "aiCadence": 5,
+    "aiCadence": 10,
     "towers": [
       {
         "id": "p1",
@@ -498,7 +498,7 @@
   {
     "id": 8,
     "name": "Giggle Gap",
-    "aiCadence": 11,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -592,7 +592,7 @@
   {
     "id": 9,
     "name": "Acorn Alley",
-    "aiCadence": 12,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -641,7 +641,7 @@
         "x": 0.82,
         "y": 0.16,
         "owner": "enemy",
-        "troops": 16
+        "troops": 10
       }
     ],
     "links": [
@@ -676,13 +676,17 @@
       [
         "n5",
         "e1"
+      ],
+      [
+        "n3",
+        "e1"
       ]
     ]
   },
   {
     "id": 10,
     "name": "The Big Push",
-    "aiCadence": 4,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -783,7 +787,7 @@
   {
     "id": 11,
     "name": "Bramble Bridge",
-    "aiCadence": 4,
+    "aiCadence": 11,
     "towers": [
       {
         "id": "p1",
@@ -851,7 +855,7 @@
   {
     "id": 12,
     "name": "Ring-a-Ding Road",
-    "aiCadence": 5,
+    "aiCadence": 11,
     "towers": [
       {
         "id": "p1",
@@ -956,7 +960,7 @@
   {
     "id": 13,
     "name": "Starlight Star",
-    "aiCadence": 4,
+    "aiCadence": 10,
     "towers": [
       {
         "id": "p1",
@@ -1020,7 +1024,7 @@
   {
     "id": 14,
     "name": "Twin Towers",
-    "aiCadence": 4,
+    "aiCadence": 10,
     "towers": [
       {
         "id": "p1",
@@ -1084,7 +1088,7 @@
   {
     "id": 15,
     "name": "Fortress Fun",
-    "aiCadence": 7,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -1174,7 +1178,7 @@
   {
     "id": 16,
     "name": "Double Bridge",
-    "aiCadence": 3,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -1242,7 +1246,7 @@
   {
     "id": 17,
     "name": "Snail Spiral",
-    "aiCadence": 4,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -1298,7 +1302,7 @@
         "x": 0.16,
         "y": 0.48,
         "owner": "enemy",
-        "troops": 2
+        "troops": 10
       }
     ],
     "links": [
@@ -1339,7 +1343,7 @@
   {
     "id": 18,
     "name": "Three Color Picnic",
-    "aiCadence": 14,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -1418,7 +1422,7 @@
   {
     "id": 19,
     "name": "Mega Web",
-    "aiCadence": 5,
+    "aiCadence": 8,
     "towers": [
       {
         "id": "p1",
@@ -1504,7 +1508,7 @@
   {
     "id": 20,
     "name": "The Big Challenge",
-    "aiCadence": 5,
+    "aiCadence": 8,
     "towers": [
       {
         "id": "p1",
@@ -1560,7 +1564,7 @@
         "x": 0.84,
         "y": 0.18,
         "owner": "enemy",
-        "troops": 26
+        "troops": 22
       },
       {
         "id": "e2",
@@ -1610,13 +1614,17 @@
       [
         "n3",
         "e2"
+      ],
+      [
+        "e2",
+        "e1"
       ]
     ]
   },
   {
     "id": 21,
     "name": "Zigzag Zoom",
-    "aiCadence": 4,
+    "aiCadence": 10,
     "towers": [
       {
         "id": "p1",
@@ -1674,13 +1682,17 @@
       [
         "n3",
         "e1"
+      ],
+      [
+        "n1",
+        "e1"
       ]
     ]
   },
   {
     "id": 22,
     "name": "Diamond Cove",
-    "aiCadence": 4,
+    "aiCadence": 10,
     "towers": [
       {
         "id": "p1",
@@ -1744,7 +1756,7 @@
   {
     "id": 23,
     "name": "Crosswalk Crossing",
-    "aiCadence": 4,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -1812,7 +1824,7 @@
   {
     "id": 24,
     "name": "Hourglass Hideaway",
-    "aiCadence": 4,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -1898,7 +1910,7 @@
   {
     "id": 25,
     "name": "Twin Bridges",
-    "aiCadence": 6,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -1981,7 +1993,7 @@
   {
     "id": 26,
     "name": "Color Carnival",
-    "aiCadence": 12,
+    "aiCadence": 9,
     "towers": [
       {
         "id": "p1",
@@ -2049,7 +2061,7 @@
   {
     "id": 27,
     "name": "Big Ring",
-    "aiCadence": 4,
+    "aiCadence": 8,
     "towers": [
       {
         "id": "p1",
@@ -2154,7 +2166,7 @@
   {
     "id": 28,
     "name": "Star Power",
-    "aiCadence": 12,
+    "aiCadence": 8,
     "towers": [
       {
         "id": "p1",
@@ -2223,6 +2235,10 @@
       [
         "p1",
         "nNE"
+      ],
+      [
+        "nNE",
+        "nE"
       ]
     ]
   },
@@ -2356,7 +2372,7 @@
   {
     "id": 30,
     "name": "Bumblebee Gate",
-    "aiCadence": 11,
+    "aiCadence": 8,
     "towers": [
       {
         "id": "p1",
@@ -2424,7 +2440,7 @@
   {
     "id": 31,
     "name": "Four Color Fiesta",
-    "aiCadence": 12,
+    "aiCadence": 10,
     "towers": [
       {
         "id": "p1",
@@ -2574,7 +2590,7 @@
   {
     "id": 33,
     "name": "Funnel Forest",
-    "aiCadence": 6,
+    "aiCadence": 8,
     "towers": [
       {
         "id": "p1",
@@ -2653,7 +2669,7 @@
   {
     "id": 34,
     "name": "Island Hop",
-    "aiCadence": 6,
+    "aiCadence": 8,
     "towers": [
       {
         "id": "p1",
@@ -2688,14 +2704,14 @@
         "x": 0.7,
         "y": 0.84,
         "owner": "neutral",
-        "troops": 2
+        "troops": 1
       },
       {
         "id": "d",
         "x": 0.72,
         "y": 0.54,
         "owner": "neutral",
-        "troops": 2
+        "troops": 1
       },
       {
         "id": "e1",
@@ -2737,13 +2753,17 @@
       [
         "d",
         "e1"
+      ],
+      [
+        "b",
+        "d"
       ]
     ]
   },
   {
     "id": 35,
     "name": "Crown Castle",
-    "aiCadence": 4,
+    "aiCadence": 8,
     "towers": [
       {
         "id": "p1",
@@ -2971,7 +2991,7 @@
   {
     "id": 37,
     "name": "Lollipop Labyrinth",
-    "aiCadence": 9,
+    "aiCadence": 7,
     "towers": [
       {
         "id": "p1",
@@ -3098,7 +3118,7 @@
   {
     "id": 38,
     "name": "Triple Trouble",
-    "aiCadence": 5,
+    "aiCadence": 7,
     "towers": [
       {
         "id": "p1",
@@ -3177,7 +3197,7 @@
   {
     "id": 39,
     "name": "Mega Ring",
-    "aiCadence": 11,
+    "aiCadence": 7,
     "towers": [
       {
         "id": "p1",
@@ -3294,13 +3314,17 @@
       [
         "r3",
         "e1"
+      ],
+      [
+        "r7",
+        "e1"
       ]
     ]
   },
   {
     "id": 40,
     "name": "The Grand Picnic",
-    "aiCadence": 8,
+    "aiCadence": 7,
     "towers": [
       {
         "id": "p1",
