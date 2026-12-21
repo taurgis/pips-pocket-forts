@@ -18,6 +18,8 @@ import { updatePlayerModel, getDifficulty } from './core/player-model.js';
 import { Engine } from './render/Engine.js';
 import { QualityManager, detectInitialTier, ParticleBudget } from './render/QualityManager.js';
 import { AudioManager } from './audio/AudioManager.js';
+import { themeForBiome } from './audio/music/themes.js';
+import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
@@ -115,6 +117,7 @@ function applyMotion() {
   const calm = calmMotion();
   document.body.classList.toggle('calm-motion', calm);
   board?.setReducedMotion(calm);
+  audio.setCalm(calm);
 }
 
 function showMenu() {
@@ -175,6 +178,7 @@ function startLevel(index) {
   ui.showGame(level);
   ui.updateHUD(game, isEnemy);
   input.enabled = true;
+  audio.setTheme(themeForBiome(biomeForLevel(level).id));
   audio.setMood('battle');
   audio.setPaused(false);
   canvas.focus({ preventScroll: true });
@@ -192,6 +196,7 @@ function attachBattleEvents(battle) {
       idleHintShown = false;
       captureStreak = battle.time - lastCaptureTime <= 7.5 ? captureStreak + 1 : 1;
       lastCaptureTime = battle.time;
+      if (event.kind === 'air') audio.landing();
       audio.capture(captureStreak);
       if (captureStreak >= 3) ui.showToast(t('toast.superCombo', { count: captureStreak }), 2100, 'success');
       else if (captureStreak === 2) ui.showToast(t('toast.combo', { count: captureStreak }), 2000, 'success');
@@ -207,6 +212,10 @@ function attachBattleEvents(battle) {
       if (!calmMotion()) ui.flashCapture();
       navigator.vibrate?.(45);
     }
+  });
+  on(battle, 'send', (event) => { if (event.owner === 'player') audio.send(event.kind); });
+  on(battle, 'stream', (event) => {
+    if (event.action === 'opened' && event.owner === 'player' && event.kind === 'air') audio.liftoff();
   });
   on(battle, 'clash', (event) => {
     board.clash(event.from, event.to, event.progress, event.ownerA, event.ownerB);
@@ -528,6 +537,7 @@ function frame(dt, elapsed) {
     hudAccumulator += dt;
     if (hudAccumulator > 0.15) {
       ui.updateHUD(game, isEnemy);
+      audio.updateBattle(game.towers, game.streams);
       hudAccumulator = 0;
     }
     if (!paused && game.phase === 'playing' && LEVELS[currentLevelIndex].id <= 5) {

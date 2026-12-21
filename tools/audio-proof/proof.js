@@ -67,6 +67,7 @@
     menuMuted: LIB.musicGainFor({ mood: 'menu', muted: true }),
   };
 
+  const sfxList = ['click', 'drag', 'capture', 'tierUp', 'win'].map((name, i) => ({ name, at: 0.5 + i * 1.2 }));
   const wavBlob = (r) => new Blob([LIB.encodeWav({ sampleRate: r.sampleRate, channels: r.channels })], { type: 'audio/wav' });
   const run = async (name, opts, saveWav) => {
     try {
@@ -98,23 +99,20 @@
   }
   // 2) Horizontal variation: 45 s render crosses the A->B phrase boundary at 20 s.
   await run('variation-45s', { seconds: 45, mood: 'menu', sampleRate: 22050 }, true);
+  // Different seeds give different songs; both renders reach phrase 1 (a new section) within 45 s.
+  const seedA = await run('variation-seed-1', { seconds: 45, mood: 'menu', seed: 1, sampleRate: 22050 }, false);
+  const seedB = await run('variation-seed-2', { seconds: 45, mood: 'menu', seed: 2, sampleRate: 22050 }, false);
   out.variation = {
-    loopSequence: LIB.MUSIC_SCORE.loopSequence,
-    loopSeconds: LIB.MUSIC_SCORE.loopSeconds,
-    cycleSeconds: LIB.MUSIC_SCORE.cycleSeconds,
-    phraseAtStep: [0, 64, 128, 192, 256, 320, 384].map((s) => ({ step: s, phrase: LIB.phraseIdForStep(s) })),
-    eventAtPhraseStarts: [0, 64, 128, 192].map((s) => {
-      const e = LIB.scoreEventForStep(s, 'menu');
-      return { step: s, phraseId: e.phraseId, pad: e.pad, pluck: e.pluck, bass: e.bass };
-    }),
+    engineSeed1: seedA && seedA.engine, engineSeed2: seedB && seedB.engine,
+    rmsDiffers: !!(seedA && seedB && seedA.stats.rms !== seedB.stats.rms),
   };
   // 3) Routing: each solo bus must be non-silent; the full mix contains them.
   await run('solo-music', { seconds: 6, mood: 'battle', solo: 'music', sampleRate: 22050 }, true);
-  await run('solo-sfx', { seconds: 6, mood: 'menu', solo: 'sfx', sfx: true, sampleRate: 22050 }, true);
+  await run('solo-sfx', { seconds: 6, mood: 'menu', solo: 'sfx', sfx: sfxList, sampleRate: 22050 }, true);
   await run('solo-voice', { seconds: 6, mood: 'menu', solo: 'voice', voiceUrl: '/dist/audio/guide-nl.mp3', sampleRate: 22050 }, true);
-  await run('mix-music-sfx', { seconds: 6, mood: 'battle', sfx: true, sampleRate: 22050 }, false);
+  await run('mix-music-sfx', { seconds: 6, mood: 'battle', sfx: sfxList, sampleRate: 22050 }, false);
   // Worst-case true-peak check: loudest mood + SFX + voice together.
-  await run('mix-full', { seconds: 8, mood: 'celebrate', sfx: true, voiceUrl: '/dist/audio/guide-nl.mp3', sampleRate: 22050 }, true);
+  await run('mix-full', { seconds: 8, mood: 'celebrate', sfx: sfxList, voiceUrl: '/dist/audio/guide-nl.mp3', sampleRate: 22050 }, true);
   // 4) Duck / pause / mute on the music bus (solo music for exact RMS ratios).
   const base = await run('gain-base', { seconds: 6, mood: 'menu', solo: 'music', sampleRate: 22050 }, false);
   const duck = await run('gain-ducked', { seconds: 6, mood: 'menu', solo: 'music', ducked: true, sampleRate: 22050 }, false);
@@ -125,7 +123,7 @@
   if (muted) out.mutedPeak = muted.stats.peak;
   // 5) Read-aloud scenario: voice bus + music, ducked vs not.
   await run('voice-with-music', { seconds: 8, mood: 'menu', voiceUrl: '/dist/audio/guide-nl.mp3', sampleRate: 22050 }, false);
-  await run('voice-with-ducked-music', { seconds: 8, mood: 'menu', sfx: true, voiceUrl: '/dist/audio/guide-nl.mp3', ducked: true, sampleRate: 22050 }, true);
+  await run('voice-with-ducked-music', { seconds: 8, mood: 'menu', sfx: sfxList, voiceUrl: '/dist/audio/guide-nl.mp3', ducked: true, sampleRate: 22050 }, true);
   // 6) Live proof on the real-time graph: analyser taps + the record() hook.
   try {
     if (A.context && A.context.state !== 'running') { try { await A.context.resume(); } catch (e) { /* gesture may be required */ } }
