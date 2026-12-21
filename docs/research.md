@@ -30,6 +30,21 @@ Every statement is marked as either:
 | [campaign-balance-final.md](research/campaign-balance-final.md) | Gemeten campaign-balans en oracle-resultaten |
 | [verification-oracle.md](research/verification-oracle.md) | Gedeelde deterministische runner en agentic CLI-contract |
 
+> **Afspraak:** elk onderzoek (online research, audits, metingen, ontwerpkeuzes van de eigenaar) wordt opgeslagen als Markdown in `docs/research/` en hier in de index opgenomen. Meetbewijs en screenshots horen in `docs/reference/` en `docs/screenshots/`.
+
+### Ronde december 2026 (iOS 15, PWA, visuele rework, wegen, AI, audio)
+
+| File | Topics |
+|------|--------|
+| [ios15-pwa-saves-tooling.md](research/ios15-pwa-saves-tooling.md) | iOS 15-floor, GitHub Pages, offline-PWA en updatebanner, veilige saves, oxlint/fallow/pre-commit |
+| [soft-toy-look-and-animals.md](research/soft-toy-look-and-animals.md) | Zacht-speelgoedstijl (toon, inktlijnen) en procedurele dieren v2 |
+| [procedural-islands.md](research/procedural-islands.md) | Procedurele eilandvorm per level |
+| [roads-and-crossings.md](research/roads-and-crossings.md) | Wegcurves, kruisingen met brug/tunnel, wegmesh |
+| [level-clarity.md](research/level-clarity.md) | Hoeveel wegen per fort: keuze-overload voorkomen (Hick, werkgeheugen, kruisingen) |
+| [air-routes-balloons.md](research/air-routes-balloons.md) | Luchtroutes leesbaar maken: luchtballonnen; ballonfort nooit startfort |
+| [audio-music-glowup.md](research/audio-music-glowup.md) | Procedurele adaptieve muziek en SFX voor kinderen |
+| [copyright-licensing.md](research/copyright-licensing.md) | Copyright-/licentie-audit en open punten |
+
 ### Visuals, dieren, eilanden en interactie
 
 | File | Topics |
