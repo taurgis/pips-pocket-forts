@@ -31,6 +31,17 @@ function groundAt(ctx, x, z) {
   return ctx.island ? ctx.island.heightAt(x, z) : PLAY_DECK_Y;
 }
 
+/**
+ * Sample ground height at (x, z) and check that it lies inside the island coast
+ * above the waterline rim. Falls back to `fallbackY` when `ctx.island` is absent.
+ */
+function sampleGround(ctx, x, z, fallbackY = PLAY_DECK_Y, minInset = 0.15) {
+  if (!ctx.island) return { ok: true, y: fallbackY };
+  if (!ctx.island.contains(x, z) || ctx.island.inset(x, z) < minInset) return { ok: false, y: fallbackY };
+  const y = ctx.island.heightAt(x, z);
+  return { ok: y > 0.02, y };
+}
+
 /** Every sample along segment a→b (step ≤ 0.35) passes dressingClear. */
 function segmentClear(island, ax, az, bx, bz, clear = DRESSING_CLEAR) {
   const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.35));
@@ -169,15 +180,19 @@ function buildLogs(ctx) {
   ]);
   const logs = new THREE.InstancedMesh(logGeometry, vertexMaterial(), 8);
   const dummy = new THREE.Object3D();
-  for (let i = 0; i < 8; i++) {
+  let placed = 0;
+  for (let attempt = 0; placed < 8 && attempt < (ctx.island ? 40 : 8); attempt++) {
     const p = rimPointFor(ctx, 0.3 + random() * 0.6);
+    const ground = sampleGround(ctx, p.x, p.z, 0.13);
+    if (!ground.ok) continue;
     const s = 0.7 + random() * 0.6;
-    dummy.position.set(p.x, 0.13, p.z);
+    dummy.position.set(p.x, ground.y, p.z);
     dummy.rotation.set(0, random() * Math.PI * 2, 0);
     dummy.scale.set(s, s, s);
     dummy.updateMatrix();
-    logs.setMatrixAt(i, dummy.matrix);
+    logs.setMatrixAt(placed++, dummy.matrix);
   }
+  logs.count = placed;
   logs.castShadow = true;
   group.add(logs);
   return { group, minTier: 'medium' };
@@ -199,18 +214,22 @@ function buildFerns(ctx) {
   const ferns = new THREE.InstancedMesh(fernGeometry, vertexMaterial({ flatShading: true }), 20);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
-  for (let i = 0; i < 20; i++) {
+  let placed = 0;
+  for (let attempt = 0; placed < 20 && attempt < (ctx.island ? 80 : 20); attempt++) {
     const p = rimPointFor(ctx, 0.15 + random() * 0.7);
+    const ground = sampleGround(ctx, p.x, p.z, 0.13);
+    if (!ground.ok) continue;
     const s = 0.6 + random() * 0.7;
-    dummy.position.set(p.x, 0.13, p.z);
+    dummy.position.set(p.x, ground.y, p.z);
     dummy.rotation.set(0, random() * Math.PI * 2, 0);
     dummy.scale.set(s, s, s);
     dummy.updateMatrix();
-    ferns.setMatrixAt(i, dummy.matrix);
-    ferns.setColorAt(i, color.set('#ffffff'));
+    ferns.setMatrixAt(placed, dummy.matrix);
+    ferns.setColorAt(placed, color.set('#ffffff'));
+    placed += 1;
   }
   group.add(ferns);
-  const applyQuality = (quality) => { ferns.count = tierCount(20, quality, 'decorations', 4); };
+  const applyQuality = (quality) => { ferns.count = tierCount(placed, quality, 'decorations', Math.min(4, placed)); };
   applyQuality(preset);
   return { group, minTier: 'medium', applyQuality };
 }
@@ -484,14 +503,18 @@ function buildTidePools(ctx) {
   ]);
   const pools = new THREE.InstancedMesh(poolGeometry, vertexMaterial(), 3);
   const dummy = new THREE.Object3D();
-  for (let i = 0; i < 3; i++) {
+  let placed = 0;
+  for (let attempt = 0; placed < 3 && attempt < (ctx.island ? 24 : 3); attempt++) {
     const p = rimPointFor(ctx, 0.35 + random() * 0.4);
-    dummy.position.set(p.x, 0.15, p.z);
+    const ground = sampleGround(ctx, p.x, p.z, 0.13);
+    if (!ground.ok) continue;
+    dummy.position.set(p.x, ground.y + 0.02, p.z);
     dummy.rotation.set(0, random() * Math.PI, 0);
     dummy.scale.set(1 + random() * 0.4, 1, 0.8 + random() * 0.3);
     dummy.updateMatrix();
-    pools.setMatrixAt(i, dummy.matrix);
+    pools.setMatrixAt(placed++, dummy.matrix);
   }
+  pools.count = placed;
   group.add(pools);
   return { group, minTier: 'medium' };
 }
@@ -591,16 +614,26 @@ function buildCrystalClusters(ctx) {
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   const tints = ['#d7c5ff', '#8fd8ff', '#c8b8f0'];
-  const spots = [rimPointFor(ctx, 0.9), rimPointFor(ctx, 0.3), rimPointFor(ctx, 0.3)];
-  spots.forEach((p, i) => {
+  const insets = [0.9, 0.3, 0.3];
+  let placed = 0;
+  for (let i = 0; i < insets.length; i++) {
+    let chosen = null;
+    for (let attempt = 0; attempt < (ctx.island ? 12 : 1); attempt++) {
+      const p = rimPointFor(ctx, insets[i]);
+      const ground = sampleGround(ctx, p.x, p.z, 0.13);
+      if (ground.ok) { chosen = { p, y: ground.y }; break; }
+    }
+    if (!chosen) continue;
     const s = 1.0 + i * 0.25;
-    dummy.position.set(p.x, 0.13, p.z);
+    dummy.position.set(chosen.p.x, chosen.y, chosen.p.z);
     dummy.rotation.set(0, random() * Math.PI * 2, 0);
     dummy.scale.set(s, s * (0.9 + random() * 0.4), s);
     dummy.updateMatrix();
-    clusters.setMatrixAt(i, dummy.matrix);
-    clusters.setColorAt(i, color.set(tints[i]));
-  });
+    clusters.setMatrixAt(placed, dummy.matrix);
+    clusters.setColorAt(placed, color.set(tints[i]));
+    placed += 1;
+  }
+  clusters.count = placed;
   clusters.castShadow = true;
   group.add(clusters);
   return { group, minTier: 'low' };
@@ -636,13 +669,25 @@ function buildTunnels(ctx) {
   group.name = 'Geode tunnels';
   const parts = [];
   for (const side of [-1, 1]) {
-    const spot = ctx.island ? ctx.island.anchor(side < 0 ? 'left' : 'right', 0.5) : null;
-    const x = spot ? spot.x : side * (worldWidth / 2 + 0.55);
-    const z = spot ? spot.z : worldDepth * 0.1;
-    parts.push([new THREE.TorusGeometry(0.55, 0.14, 6, 14, Math.PI).rotateY(Math.PI / 2).translate(x, 0.55, z), '#fff0c7']);
-    parts.push([new THREE.BoxGeometry(0.5, 0.7, 0.9).translate(x, 0.45, z), '#1c2b4a']);
+    let x = side * (worldWidth / 2 + 0.55);
+    let z = worldDepth * 0.1;
+    let groundY = PLAY_DECK_Y;
+    if (ctx.island) {
+      let chosen = null;
+      for (const inside of [0.5, 0.9, 1.3]) {
+        const spot = ctx.island.anchor(side < 0 ? 'left' : 'right', inside);
+        if (!spot) continue;
+        const ground = sampleGround(ctx, spot.x, spot.z, PLAY_DECK_Y, 0.15);
+        if (ground.ok) { chosen = { x: spot.x, z: spot.z, y: ground.y }; break; }
+      }
+      if (!chosen) continue;
+      ({ x, z, y: groundY } = chosen);
+    }
+    const dy = groundY - PLAY_DECK_Y;
+    parts.push([new THREE.TorusGeometry(0.55, 0.14, 6, 14, Math.PI).rotateY(Math.PI / 2).translate(x, 0.55 + dy, z), '#fff0c7']);
+    parts.push([new THREE.BoxGeometry(0.5, 0.7, 0.9).translate(x, (ctx.island ? 0.47 : 0.45) + dy, z), '#1c2b4a']);
   }
-  group.add(coloredMesh(parts, { flatShading: true }));
+  if (parts.length) group.add(coloredMesh(parts, { flatShading: true }));
   return { group, minTier: 'medium' };
 }
 
@@ -661,18 +706,24 @@ function buildGlowMushrooms(ctx) {
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   const tints = ['#d7c5ff', '#8fd8ff', '#fff3a6'];
-  for (let i = 0; i < 3; i++) {
+  let placed = 0;
+  for (let attempt = 0; placed < 3 && attempt < (ctx.island ? 24 : 3); attempt++) {
     const p = rimPointFor(ctx, 0.3 + random() * 0.5);
-    dummy.position.set(p.x, 0.22, p.z);
+    const ground = sampleGround(ctx, p.x, p.z, 0.13);
+    if (!ground.ok) continue;
+    dummy.position.set(p.x, ground.y + 0.09, p.z);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    stems.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(p.x, 0.33, p.z);
+    stems.setMatrixAt(placed, dummy.matrix);
+    dummy.position.set(p.x, ground.y + 0.2, p.z);
     dummy.updateMatrix();
-    caps.setMatrixAt(i, dummy.matrix);
-    caps.setColorAt(i, color.set(tints[i]));
+    caps.setMatrixAt(placed, dummy.matrix);
+    caps.setColorAt(placed, color.set(tints[placed]));
+    placed += 1;
   }
+  stems.count = placed;
+  caps.count = placed;
   group.add(stems, caps);
   const update = (elapsed, reducedMotion) => {
     capMaterial.opacity = reducedMotion ? 0.95 : 0.7 + Math.sin(elapsed * 1.8) * 0.25;
@@ -694,31 +745,45 @@ function buildBasaltColumns(ctx) {
   );
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
-  for (let i = 0; i < 10; i++) {
+  let placed = 0;
+  for (let attempt = 0; placed < 10 && attempt < (ctx.island ? 48 : 10); attempt++) {
     const h = 0.5 + random() * 1.1;
     const spot = ctx.island ? rimPointFor(ctx, 0.3 + random() * 0.6) : null;
-    dummy.position.set(
-      spot ? spot.x : -worldWidth / 2 - 0.5 + (random() - 0.5) * 0.8,
-      0.13 + h / 2,
-      spot ? spot.z : (random() - 0.5) * worldDepth * 0.7,
-    );
+    const x = spot ? spot.x : -worldWidth / 2 - 0.5 + (random() - 0.5) * 0.8;
+    const z = spot ? spot.z : (random() - 0.5) * worldDepth * 0.7;
+    const ground = sampleGround(ctx, x, z, 0.13);
+    if (!ground.ok) continue;
+    dummy.position.set(x, ground.y + h / 2, z);
     dummy.rotation.set(0, random() * Math.PI, 0);
     dummy.scale.set(1, h, 1);
     dummy.updateMatrix();
-    columns.setMatrixAt(i, dummy.matrix);
-    columns.setColorAt(i, color.set(i % 3 === 0 ? '#3a2a2e' : i % 3 === 1 ? '#2e1a1f' : '#4a3038'));
+    columns.setMatrixAt(placed, dummy.matrix);
+    columns.setColorAt(placed, color.set(placed % 3 === 0 ? '#3a2a2e' : placed % 3 === 1 ? '#2e1a1f' : '#4a3038'));
+    placed += 1;
   }
+  columns.count = placed;
   columns.castShadow = true;
   columns.receiveShadow = true;
   group.add(columns);
-  const padA = ctx.island ? rimPointFor(ctx, 0.5) : { x: worldWidth * 0.32, z: worldDepth * 0.28 };
-  const padB = ctx.island ? rimPointFor(ctx, 0.5) : { x: worldWidth * 0.42, z: worldDepth * 0.05 };
-  const terraces = coloredMesh([
-    [new THREE.CylinderGeometry(0.9, 1.0, 0.22, 8).translate(padA.x, 0.2, padA.z), '#4a3038'],
-    [new THREE.CylinderGeometry(0.7, 0.8, 0.18, 8).translate(padB.x, 0.16, padB.z), '#3a2a2e'],
-  ], { flatShading: true });
-  terraces.receiveShadow = true;
-  group.add(terraces);
+  const pickPad = (fallback) => {
+    if (!ctx.island) return { x: fallback.x, z: fallback.z, y: PLAY_DECK_Y, ok: true };
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const p = rimPointFor(ctx, 0.5);
+      const ground = sampleGround(ctx, p.x, p.z, PLAY_DECK_Y);
+      if (ground.ok) return { x: p.x, z: p.z, y: ground.y, ok: true };
+    }
+    return { x: fallback.x, z: fallback.z, y: PLAY_DECK_Y, ok: false };
+  };
+  const padA = pickPad({ x: worldWidth * 0.32, z: worldDepth * 0.28 });
+  const padB = pickPad({ x: worldWidth * 0.42, z: worldDepth * 0.05 });
+  const terraceParts = [];
+  if (padA.ok) terraceParts.push([new THREE.CylinderGeometry(0.9, 1.0, 0.22, 8).translate(padA.x, ctx.island ? padA.y + 0.1 : 0.2, padA.z), '#4a3038']);
+  if (padB.ok) terraceParts.push([new THREE.CylinderGeometry(0.7, 0.8, 0.18, 8).translate(padB.x, ctx.island ? padB.y + 0.08 : 0.16, padB.z), '#3a2a2e']);
+  if (terraceParts.length) {
+    const terraces = coloredMesh(terraceParts, { flatShading: true });
+    terraces.receiveShadow = true;
+    group.add(terraces);
+  }
   return { group, minTier: 'low' };
 }
 
@@ -896,12 +961,14 @@ function buildRipples(ctx) {
   );
   const dummy = new THREE.Object3D();
   const seeds = [];
-  for (let i = 0; i < count; i++) {
+  for (let attempt = 0; seeds.length < count && attempt < (ctx.island ? 56 : count); attempt++) {
     const p = rimPointFor(ctx, -1.2 + random() * 2.2);
-    seeds.push({ x: p.x, z: p.z, phase: random() * Math.PI * 2 });
+    const ground = sampleGround(ctx, p.x, p.z, 0.13);
+    if (!ground.ok) continue;
+    seeds.push({ x: p.x, y: ground.y + 0.035, z: p.z, phase: random() * Math.PI * 2 });
   }
   group.add(mesh);
-  const applyQuality = (quality) => { mesh.count = tierCount(count, quality, 'decorations', 4); };
+  const applyQuality = (quality) => { mesh.count = tierCount(seeds.length, quality, 'decorations', Math.min(4, seeds.length)); };
   applyQuality(preset);
   const update = (elapsed, reducedMotion) => {
     const t = reducedMotion ? 0 : elapsed;
@@ -909,7 +976,7 @@ function buildRipples(ctx) {
       const seed = seeds[i];
       const cycle = reducedMotion ? 0.35 : (t * 0.9 + seed.phase) % 1;
       const s = 0.4 + cycle * 2.6;
-      dummy.position.set(seed.x, 0.165, seed.z);
+      dummy.position.set(seed.x, seed.y, seed.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(s, 1, s);
       dummy.updateMatrix();
@@ -946,8 +1013,14 @@ function buildFrozenPond(ctx) {
   const group = new THREE.Group();
   group.name = 'Frozen pond';
   // 1.6 deep: the 1.17-wide oval stays on land (rimPoint keeps it off roads/forts/creek).
-  const p = ctx.island ? ctx.island.rimPoint(ctx.random, 1.6) : rimPointFor(ctx, 0.4);
-  const y = groundAt(ctx, p.x, p.z) + 0.02;
+  let p = null;
+  let y = PLAY_DECK_Y + 0.02;
+  for (let attempt = 0; attempt < (ctx.island ? 16 : 1); attempt++) {
+    const cand = ctx.island ? ctx.island.rimPoint(ctx.random, 1.6) : rimPointFor(ctx, 0.4);
+    const ground = sampleGround(ctx, cand.x, cand.z, PLAY_DECK_Y);
+    if (ground.ok) { p = cand; y = ground.y + 0.02; break; }
+  }
+  if (!p) return { group, minTier: 'medium' };
   const pond = new THREE.Mesh(
     new THREE.CircleGeometry(0.9, 20).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: '#b8dcf0', roughness: 0.6, metalness: 0, transparent: true, opacity: 0.92 }),
@@ -979,8 +1052,18 @@ function buildSnowman(ctx) {
     paint(transformed(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 10), 0, 1.28, 0), '#173f45'),
   ]);
   const mesh = new THREE.Mesh(geometry, vertexMaterial({ flatShading: true }));
-  const p = rimPointFor(ctx, 0.5);
-  mesh.position.set(p.x, 0.13, p.z);
+  let chosen = null;
+  for (let attempt = 0; attempt < (ctx.island ? 16 : 1); attempt++) {
+    const p = rimPointFor(ctx, 0.5);
+    const ground = sampleGround(ctx, p.x, p.z, 0.13);
+    if (ground.ok) { chosen = { x: p.x, y: ground.y, z: p.z }; break; }
+  }
+  if (!chosen) {
+    geometry.dispose();
+    mesh.material.dispose();
+    return { group, minTier: 'medium' };
+  }
+  mesh.position.set(chosen.x, chosen.y, chosen.z);
   mesh.rotation.y = random() * Math.PI * 2;
   mesh.castShadow = true;
   group.add(mesh);
@@ -1076,13 +1159,15 @@ function buildLollipops(ctx) {
   );
   const dummy = new THREE.Object3D();
   const seeds = [];
-  for (let i = 0; i < count; i++) {
+  for (let attempt = 0; seeds.length < count && attempt < (ctx.island ? 40 : count); attempt++) {
     const p = rimPointFor(ctx, 0.3 + random() * 0.7);
-    seeds.push({ x: p.x, z: p.z, tilt: -0.5 - random() * 0.4, spin: random() * Math.PI * 2, s: 0.8 + random() * 0.5 });
+    const ground = sampleGround(ctx, p.x, p.z, 0.13);
+    if (!ground.ok) continue;
+    seeds.push({ x: p.x, y: ground.y, z: p.z, tilt: -0.5 - random() * 0.4, spin: random() * Math.PI * 2, s: 0.8 + random() * 0.5 });
   }
   group.add(discs, sticks);
   const applyQuality = (quality) => {
-    const n = tierCount(count, quality, 'decorations', 3);
+    const n = tierCount(seeds.length, quality, 'decorations', Math.min(3, seeds.length));
     discs.count = n;
     sticks.count = n;
   };
@@ -1091,12 +1176,12 @@ function buildLollipops(ctx) {
     const t = reducedMotion ? 0 : elapsed;
     for (let i = 0; i < discs.count; i++) {
       const seed = seeds[i];
-      dummy.position.set(seed.x, 0.85 * seed.s, seed.z);
+      dummy.position.set(seed.x, seed.y + 0.78 * seed.s, seed.z);
       dummy.rotation.set(seed.tilt, seed.spin + t * 0.5, 0);
       dummy.scale.setScalar(seed.s);
       dummy.updateMatrix();
       discs.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(seed.x, 0.42 * seed.s, seed.z);
+      dummy.position.set(seed.x, seed.y + 0.35 * seed.s, seed.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(seed.s, seed.s, seed.s);
       dummy.updateMatrix();
@@ -1122,16 +1207,21 @@ function buildCandyRocks(ctx) {
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   const tints = ['#ffd9ec', '#d7c5ff', '#b8f3ef', '#fff3a6', '#ff8f80'];
-  for (let i = 0; i < 10; i++) {
+  let placed = 0;
+  for (let attempt = 0; placed < 10 && attempt < (ctx.island ? 48 : 10); attempt++) {
     const p = rimPointFor(ctx, 0.2 + random() * 0.7);
+    const ground = sampleGround(ctx, p.x, p.z, 0.13);
+    if (!ground.ok) continue;
     const s = 0.7 + random() * 0.7;
-    dummy.position.set(p.x, 0.3 * s, p.z);
+    dummy.position.set(p.x, ground.y + 0.18 * s, p.z);
     dummy.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.6);
     dummy.scale.setScalar(s);
     dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix);
-    mesh.setColorAt(i, color.set(tints[i % tints.length]));
+    mesh.setMatrixAt(placed, dummy.matrix);
+    mesh.setColorAt(placed, color.set(tints[placed % tints.length]));
+    placed += 1;
   }
+  mesh.count = placed;
   mesh.castShadow = true;
   group.add(mesh);
   return { group, minTier: 'medium' };
@@ -1157,6 +1247,7 @@ function buildFrosting(ctx) {
       // Drips sit ON the organic coast lip (not on the legacy rectangle in mid-air),
       // never in the creek mouth / waterfall.
       const p = coastPoint(island, ((i + random() * 0.6) / 22) * Math.PI * 2, 0.08);
+      if (!island.contains(p.x, p.z)) continue;
       if (island.riverDistance && island.riverDistance(p.x, p.z) < 0.9) continue;
       x = p.x;
       z = p.z;
@@ -1215,7 +1306,9 @@ function buildCropRows(ctx) {
     rows.setMatrixAt(row++, dummy.matrix);
     for (let k = 0; k < 3 && sprout < 24; k++) {
       const along = (k - 1) * length * 0.3;
-      dummy.position.set(p.x + Math.cos(angle) * along, 0.22 + ground, p.z - Math.sin(angle) * along);
+      const sx = p.x + Math.cos(angle) * along;
+      const sz = p.z - Math.sin(angle) * along;
+      dummy.position.set(sx, groundAt(ctx, sx, sz) + 0.09, sz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -1348,9 +1441,9 @@ const FEATURE_ANCHORS = {
   'circuit-stack': (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.6, inside: 1.9, footprint: 2.3 }),
   'hologram-card': (c) => ({ dir: 'right', x: c.worldWidth * 0.22, z: -c.worldDepth * 0.18, inside: 1.1 }),
   lighthouse: (c) => ({ dir: 'left', x: -c.worldWidth / 2 - 0.7, z: c.worldDepth * 0.15, inside: 0.5 }),
-  dock: (c) => ({ dir: 'front', x: 0, z: c.worldDepth / 2 + 0.9, inside: 0.9 }),
+  dock: (c) => ({ dir: 'front', x: 0, z: c.worldDepth / 2 + 0.9, inside: 0.9, ground: false }),
   'echo-arch': (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.3, inside: 1.0 }),
-  constellation: (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.8, inside: 0.5 }),
+  constellation: (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.8, inside: 0.5, ground: false }),
 };
 
 function anchorToIsland(group, spec, island) {
@@ -1390,13 +1483,16 @@ function anchorToIsland(group, spec, island) {
       return;
     }
   }
+  const groundShift = spec.inside > 0 && spec.ground !== false
+    ? island.heightAt(a.x, a.z) - PLAY_DECK_Y * scale
+    : 0;
   if (scale !== 1) {
     group.scale.setScalar(scale);
-    group.position.set(a.x - spec.x * scale, group.position.y, a.z - spec.z * scale);
+    group.position.set(a.x - spec.x * scale, group.position.y + groundShift, a.z - spec.z * scale);
     return;
   }
   group.scale.x = sx;
-  group.position.set(a.x - spec.x * sx, group.position.y, a.z - spec.z);
+  group.position.set(a.x - spec.x * sx, group.position.y + groundShift, a.z - spec.z);
 }
 
 // --- registry ------------------------------------------------------------------
