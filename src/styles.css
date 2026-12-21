@@ -1,11 +1,13 @@
 :root {
   --ink: #173f45;
-  --ink-soft: #527078;
+  --ink-soft: #425e66;
   --cream: #f7f2e8;
   --paper: #fffaf0;
   --teal: #19b8d0;
-  --teal-dark: #087f95;
+  --teal-dark: #076f83;
   --coral: #fd6d5c;
+  --coral-text: #b83223;
+  --coral-badge: #c23626;
   --yellow: #ffd031;
   --lavender: #8766e0;
   --mint: #83cfa0;
@@ -38,7 +40,7 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 .icon-button:hover, .hud-button:hover { transform: translateY(-2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.9), 0 6px 0 var(--ink); background: #fff; }
 .icon-button:active, .hud-button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .primary-button, .secondary-button { min-height: 64px; border: 3px solid var(--ink); border-radius: 19px; padding: 12px 20px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; font-weight: 800; transition: transform .16s cubic-bezier(.22,1.28,.36,1), box-shadow .16s ease, filter .12s ease; }
-.primary-button { color: #fff; background: linear-gradient(180deg, #27cde5 0%, var(--teal) 100%); box-shadow: inset 0 3px 0 rgba(255,255,255,.38), 0 6px 0 var(--ink); }
+.primary-button { color: var(--ink); background: linear-gradient(180deg, #27cde5 0%, var(--teal) 100%); box-shadow: inset 0 3px 0 rgba(255,255,255,.38), 0 6px 0 var(--ink); }
 .secondary-button { color: var(--ink); background: var(--paper); box-shadow: inset 0 3px 0 rgba(255,255,255,.8), 0 5px 0 var(--ink); }
 .primary-button:hover, .secondary-button:hover { transform: translateY(-2px); filter: saturate(1.08); }
 .primary-button:hover { box-shadow: inset 0 3px 0 rgba(255,255,255,.45), 0 8px 0 var(--ink); }
@@ -73,7 +75,7 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 .button-icon .icon { width: 28px; height: 28px; }
 .button-copy { display: flex; flex-direction: column; gap: 2px; }
 .button-copy strong { font-family: var(--display); font-size: 23px; font-weight: 850; line-height: 1.1; }
-.button-copy small { max-width: 180px; overflow: hidden; color: rgba(255,255,255,.86); font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.button-copy small { max-width: 180px; overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .button-arrow { margin-left: auto; }
 .pip-greeting { position: absolute; right: 3.5vw; bottom: 34px; display: flex; align-items: flex-end; gap: 0; pointer-events: none; }
 .pip-avatar { width: 112px; height: 112px; flex: none; filter: drop-shadow(0 7px 0 rgba(23,63,69,.13)); animation: pip-bob 3.4s ease-in-out infinite; }
@@ -112,11 +114,12 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 .chapter-tab:hover { transform: translateY(-2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 6px 0 var(--ink); }
 .chapter-tab:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 .chapter-tab.active { background: var(--teal-dark); color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,.28), 0 4px 0 var(--ink); }
-.chapter-tab small { display: block; font-size: 10px; font-weight: 800; opacity: .88; }
+.chapter-tab small { display: block; font-size: 10px; font-weight: 800; }
 .level-button:not(:disabled):hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 8px 0 var(--ink); }
 .level-button:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 .level-button .level-index { font-family: var(--display); font-size: 27px; font-weight: 850; line-height: 1; }
 .level-button .level-name { width: 100%; overflow: hidden; font-size: 10px; font-weight: 800; line-height: 1.2; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.level-button .level-family { color: var(--ink-soft); font-size: 8px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .level-button.done { background: #e1f3e9; }
 .level-button.current { border-color: var(--teal-dark); background: #dff5f2; box-shadow: 0 5px 0 var(--teal-dark); }
 .level-button.locked { border-color: #82918e; color: #82918e; background: #e7e3da; box-shadow: 0 3px 0 #82918e; }
@@ -263,7 +266,7 @@ body.calm-motion .how-arrow { display: block; }
 .result-stat strong { display: block; margin-top: 3px; font-family: var(--display); font-size: 25px; font-weight: 850; }
 .ai-note { margin-top: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; border: 2px solid var(--ink); border-radius: 15px; background: #e1f3e9; font-size: 11px; font-weight: 800; line-height: 1.4; }
 .ai-note .pip-avatar { width: 46px; height: 46px; }
-.new-best { color: var(--coral); font-size: 11px; font-weight: 900; letter-spacing: 1px; text-align: center; text-transform: uppercase; }
+.new-best { color: var(--coral-text); font-size: 11px; font-weight: 900; letter-spacing: 1px; text-align: center; text-transform: uppercase; }
 
 /* Loading and fallback */
 .loading, .unsupported { position: fixed; z-index: 100; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; }
@@ -585,7 +588,7 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 .tile-switch:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .tile-switch .tile-icon { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tile-label { font-size: 13px; font-weight: 850; line-height: 1.15; }
-.tile-state { padding: 1px 9px; border-radius: 99px; background: rgba(23,63,69,.12); font-size: 10px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; }
+.tile-state { padding: 1px 9px; border-radius: 99px; background: rgba(23,63,69,.12); color: var(--ink); font-size: 10px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; }
 .tile-switch[aria-checked='true'] { color: #fff; background: var(--teal-dark); }
 .tile-switch[aria-checked='true'] .tile-state { background: var(--yellow); color: var(--ink); }
 .set-note { margin: 8px 2px 0; color: var(--ink-soft); font-size: 12px; font-weight: 700; }
