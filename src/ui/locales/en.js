@@ -60,6 +60,7 @@ export const en = {
     capture: 'You captured a fort! Keep going!', lost: 'No worries—protect your blue forts!',
     idleHint: 'Tip: drag from a blue fort to a neighbor to start!',
   },
+  update: { available: 'A new version of Pocket Forts is ready!', reload: 'Update' },
   toast: { captured: 'Fort captured!', combo: 'Double capture! ×{count}', superCombo: 'Super streak! ×{count}!', tierUp: 'Fort upgraded! Faster new animals!', comeback: 'Keep going! Your forts rally with extra courage!', lost: 'Blue fort needs help!', stopped: 'March stopped', invalid: 'Those forts are not connected', speech: 'Read-aloud is not available offline in this browser.', offlineReady: 'Ready to play offline!', installed: 'Pocket Forts is on your home screen!', balloon: 'Balloon Fort! Soar over every road!', tunnel: 'Secret tunnel open! Extra fast!' },
   pause: { title: 'Take a little break', subtitle: 'Your island will wait for you.', resume: 'Keep playing', restart: 'Start again', map: 'Island map', menu: 'Main menu' },
   settings: {

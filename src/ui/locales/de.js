@@ -60,6 +60,7 @@ export const de = {
     capture: 'Du hast ein Fort erobert! Weiter so!', lost: 'Kein Problem—schütze deine blauen Forts!',
     idleHint: 'Tipp: Ziehe von einem blauen Fort zu einem Nachbarn, um zu starten!',
   },
+  update: { available: 'Es gibt eine neue Version von Pocket Forts!', reload: 'Aktualisieren' },
   toast: { captured: 'Fort erobert!', combo: 'Doppel-Eroberung! ×{count}', superCombo: 'Super-Serie! ×{count}!', tierUp: 'Fort verstärkt! Schnellere Tiere!', comeback: 'Los geht’s! Deine Forts sammeln neuen Mut!', lost: 'Ein blaues Fort braucht Hilfe!', stopped: 'Marsch gestoppt', invalid: 'Diese Forts sind nicht verbunden', speech: 'Vorlesen ist in diesem Browser offline nicht verfügbar.', offlineReady: 'Bereit zum Offline-Spielen!', installed: 'Pocket Forts ist auf deinem Startbildschirm!', balloon: 'Ballonhütte! Fliege über alle Wege!', tunnel: 'Geheimtunnel offen! Extra schnell!' },
   pause: { title: 'Kleine Pause', subtitle: 'Deine Insel wartet auf dich.', resume: 'Weiterspielen', restart: 'Von vorn', map: 'Inselkarte', menu: 'Hauptmenü' },
   settings: {

@@ -85,6 +85,7 @@
       <canvas id="game-canvas" tabindex="0" aria-label="Game board. Drag between forts or use arrow keys and Enter. WASD pans the camera, Q and E rotate, plus and minus zoom, R resets the view."></canvas>
     </main>
     <div class="scene-shade" aria-hidden="true"></div>
+    <div id="scene-fade" class="scene-fade" aria-hidden="true"></div>
 
     <section id="menu" class="screen menu is-hidden" aria-label="Main menu">
       <header class="menu-topbar">
@@ -151,6 +152,11 @@
     </div>
 
     <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+    <div id="update-banner" class="update-banner is-hidden" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg>
+      <span data-i18n="update.available">Er is een nieuwe versie van Pocket Forts!</span>
+      <button id="update-button" class="update-button" type="button" data-i18n="update.reload">Vernieuwen</button>
+    </div>
     <div id="capture-vignette" aria-hidden="true"></div>
 
     <div id="modal" class="modal is-hidden" role="presentation">

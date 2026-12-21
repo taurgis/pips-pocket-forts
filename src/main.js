@@ -86,6 +86,9 @@ function stopGuide() { speech.cancel(); audio.setDucked(false); }
 // real adaptive AI with the exact same rules as a campaign battle.
 const DEMO_POOL = LEVELS.filter((level) => level.id > 20 && level.towers.length >= 7);
 const DEMO_MAX_SECONDS = 90;
+const DEMO_HOLD_SECONDS = 3.5; // linger on the finished battle
+const DEMO_FADE_SECONDS = 0.7; // matches the #scene-fade CSS transition
+let demoSwitch = null;
 const DEMO_BOT = { profile: 'aggressive', thinkEvery: 0.6 };
 const DEMO_DIFFICULTY = { cadenceScale: 1, noise: 0.3, coordination: 0.45, prediction: 0.45 };
 
@@ -124,6 +127,8 @@ function showMenu() {
   if (input) input.enabled = false;
   stopGuide();
   demo = createDemo();
+  demoSwitch = null;
+  document.body.classList.remove('scene-fading');
   demoAccumulator = 0;
   resetRenderView(gameView);
   resetRenderView(demoView);
@@ -469,12 +474,30 @@ function updateDemo(dt) {
     demoAccumulator -= DT;
     loops++;
   }
-  if (demo.time > DEMO_MAX_SECONDS || demo.phase !== 'playing') {
+  if (!demoSwitch && (demo.time > DEMO_MAX_SECONDS || demo.phase !== 'playing')) {
+    // Show the finished battle for a moment, then fade to the next island.
+    demoSwitch = { hold: DEMO_HOLD_SECONDS, fading: false };
+  }
+  if (demoSwitch) advanceDemoSwitch(dt);
+}
+
+/** Hold → fade out → swap island → fade in. Timed by the frame loop. */
+function advanceDemoSwitch(dt) {
+  demoSwitch.hold -= dt;
+  if (!demoSwitch.fading && demoSwitch.hold <= 0) {
+    demoSwitch.fading = true;
+    demoSwitch.hold = DEMO_FADE_SECONDS;
+    document.body.classList.add('scene-fading');
+    return;
+  }
+  if (demoSwitch.fading && demoSwitch.hold <= 0) {
     demo = createDemo();
     demoAccumulator = 0;
     resetRenderView(demoView);
     board.loadLevel(demo.level, quality.preset);
     board.setMode('menu');
+    demoSwitch = null;
+    document.body.classList.remove('scene-fading');
   }
 }
 
@@ -535,6 +558,7 @@ async function boot() {
     onIOSInstall: () => ui.showInstallGuide(),
     onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
     onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
+    onUpdateReady: (apply) => ui.showUpdate(apply),
   });
   try {
     engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });

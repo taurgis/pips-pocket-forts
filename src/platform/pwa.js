@@ -8,6 +8,9 @@
 
 import { registerSW } from 'virtual:pwa-register';
 
+/** How often an open app checks GitHub Pages for a new version. */
+const UPDATE_CHECK_MS = 30 * 60 * 1000;
+
 /**
  * Return true when the app is already running as an installed standalone PWA.
  *
@@ -69,9 +72,10 @@ export async function requestPersistentStorage() {
  * @param {() => void} [handlers.onIOSInstall] - Opens the localized iOS 2-step install modal.
  * @param {() => void} [handlers.onOfflineReady] - Called when precaching finishes.
  * @param {() => void} [handlers.onInstalled] - Called after installation completes.
+ * @param {(apply: () => void) => void} [handlers.onUpdateReady] - A new version is waiting; call `apply` to reload into it.
  * @returns {(reloadPage?: boolean) => Promise<void>} Service-worker update handle from VitePWA.
  */
-export function initPWA({ onInstall, onIOSInstall, onOfflineReady, onInstalled }) {
+export function initPWA({ onInstall, onIOSInstall, onOfflineReady, onInstalled, onUpdateReady }) {
   requestPersistentStorage();
 
   // registerType is 'prompt' (vite.config.js): a new version waits instead of
@@ -84,6 +88,17 @@ export function initPWA({ onInstall, onIOSInstall, onOfflineReady, onInstalled }
     onNeedRefresh() {
       updatePending = true;
       if (document.visibilityState === 'hidden') update(true);
+      else onUpdateReady?.(() => update(true));
+    },
+    onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+      // An installed app can stay open for days: look for a new version every
+      // 30 minutes and whenever the child comes back to the app.
+      const check = () => { if (navigator.onLine !== false) registration.update().catch(() => {}); };
+      setInterval(check, UPDATE_CHECK_MS);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
     },
     onOfflineReady() { onOfflineReady?.(); },
     onRegisterError() { /* HTTP LAN preview can still be played online. */ },

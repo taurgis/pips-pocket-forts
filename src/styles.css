@@ -419,11 +419,23 @@ body.calm-motion *, body.calm-motion *::before, body.calm-motion *::after { anim
 .unsupported-detail { max-width: 520px; margin: 14px 0 0; font-size: 12px; font-weight: 700; line-height: 1.5; opacity: .75; overflow-wrap: break-word; }
 .noscript-note { position: fixed; z-index: 200; top: auto; right: 20px; bottom: 20px; left: 20px; margin: 0; padding: 16px 18px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 14px; font-weight: 700; line-height: 1.5; text-align: center; }
 
-/* Narrow phones: keep the language picker and all icon buttons (incl. Install)
-   on ONE row so they never wrap over the menu title. */
+/* Narrow phones: the language picker plus four icon buttons fill the row, so
+   the Install button moves up next to the logo instead of wrapping over the
+   menu title. All targets stay >= 44px (tests/ui-targets.test.js). */
 @media (max-width: 420px) {
-  .topbar-actions { flex-wrap: nowrap; gap: 5px; }
-  .language-picker { min-width: 0; }
-  .language-picker button { min-width: 0; flex: 1 1 0; padding: 0 2px; }
-  .topbar-actions .icon-button, #install-button { width: 42px; height: 42px; }
+  .topbar-actions { flex-wrap: nowrap; }
+  #install-button { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }
 }
+
+/* "New version" banner (src/platform/pwa.js → ui.showUpdate). Only shown on
+   the menu and island map so it never interrupts a level. */
+.update-banner { position: fixed; z-index: 40; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; color: var(--ink); background: #fff8e6; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); font-weight: 800; font-size: 14px; }
+.update-banner > .icon { width: 22px; height: 22px; flex: none; color: var(--coral); }
+.update-banner > span { flex: 1; }
+.update-button { flex: none; min-height: 44px; padding: 0 16px; color: #fff; background: var(--teal-dark, #11808f); border: 2px solid var(--ink); border-radius: 12px; font-weight: 900; font-size: 14px; }
+body[data-screen='game'] .update-banner { display: none; }
+
+/* Menu demo: soft cross-fade between attract islands (src/main.js advanceDemoSwitch). */
+.scene-fade { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: var(--bg, #f7f2e8); opacity: 0; transition: opacity .7s ease; }
+body.scene-fading .scene-fade { opacity: 1; }
+body[data-screen='game'] .scene-fade { display: none; }

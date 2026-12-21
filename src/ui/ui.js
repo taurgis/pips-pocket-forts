@@ -38,7 +38,7 @@ export class UI {
       'play-subtitle', 'menu-level-name', 'menu-level-number',
       'hud-level-number', 'hud-level-name', 'coach-text',
       'forts-left', 'toast', 'capture-vignette', 'install-button',
-      'map-progress', 'loading', 'unsupported',
+      'map-progress', 'loading', 'unsupported', 'update-banner', 'update-button',
     ];
     for (const id of elementIds) {
       this.elements[id] = document.getElementById(id);
@@ -358,6 +358,21 @@ export class UI {
       toast.classList.remove('show');
       this.toastTimer = setTimeout(() => toast.classList.add('is-hidden'), 200);
     }, duration);
+  }
+
+  /**
+   * Show the "new version" banner. It is only visible on the menu/map screens
+   * (CSS), so a child is never interrupted in the middle of a level.
+   *
+   * @param {() => void} apply - Reloads into the new version.
+   */
+  showUpdate(apply) {
+    const banner = this.elements['update-banner'];
+    this.elements['update-button'].onclick = () => {
+      banner.classList.add('is-hidden');
+      apply();
+    };
+    banner.classList.remove('is-hidden');
   }
 
   flashCapture() {

@@ -60,6 +60,7 @@ export const nl = {
     capture: 'Je hebt een fortje veroverd! Ga zo door!', lost: 'Geen zorg—bescherm je blauwe fortjes!',
     idleHint: 'Tip: sleep van een blauw fortje naar een buur om te beginnen!',
   },
+  update: { available: 'Er is een nieuwe versie van Pocket Forts!', reload: 'Vernieuwen' },
   toast: { captured: 'Fortje veroverd!', combo: 'Dubbele verovering! ×{count}', superCombo: 'Super-reeks! ×{count}!', tierUp: 'Fort versterkt! Sneller nieuwe dieren!', comeback: 'Kom op! Je fortjes verzamelen extra moed!', lost: 'Blauw fortje heeft hulp nodig!', stopped: 'Mars gestopt', invalid: 'Die fortjes zijn niet verbonden', speech: 'Voorlezen is offline niet beschikbaar in deze browser.', offlineReady: 'Klaar om offline te spelen!', installed: 'Pocket Forts staat op je beginscherm!', balloon: 'Ballonhut! Vlieg over alle paden heen!', tunnel: 'Geheime tunnel ontdekt! Extra snel!' },
   pause: { title: 'Even een pauze', subtitle: 'Je eiland wacht op je.', resume: 'Verder spelen', restart: 'Opnieuw beginnen', map: 'Eilandenkaart', menu: 'Hoofdmenu' },
   settings: {
