@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { PathBatch } from '../src/game/PathBatch.js';
-import { LEVELS } from '../src/levels.js';
+import { PathBatch } from '../src/render/board/PathBatch.js';
+import { LEVELS } from '../src/levels/index.js';
 import {
   ROAD_ENDPOINT_TUCK,
   ROAD_THIRD_ZONE,
   OVERLAY_ENDPOINT_INSET,
   OVERLAY_THIRD_ZONE,
-} from '../src/game/cadet-spatial.js';
+} from '../src/render/animals/cadet-spatial.js';
 
 const ASPECTS = Object.freeze([
   Object.freeze({ name: 'desktop-1280x800', width: 16.5, depth: 13.0 }),

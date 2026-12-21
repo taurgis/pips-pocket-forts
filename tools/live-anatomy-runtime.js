@@ -245,9 +245,9 @@ export async function runLiveAnatomy(options = {}) {
   }
 
   const assetUrl = [...document.scripts].map((script) => script.src).find((src) => src.includes('/assets/index-') && src.endsWith('.js'));
-  const sourcePaths = ['/src/main.js', '/src/game/BoardScene.js', '/src/game/CadetBatch.js',
-    '/src/game/ArticulatedCadetBatch.js', '/src/game/animal-motion.js', '/src/game/animal-rig.js',
-    '/src/game/animal-rig-data.js', '/src/game/animal-envelope.js', '/tools/anatomy-metrics.js', '/tools/live-anatomy-runtime.js'];
+  const sourcePaths = ['/src/main.js', '/src/render/board/BoardScene.js', '/src/render/animals/CadetBatch.js',
+    '/src/render/animals/ArticulatedCadetBatch.js', '/src/render/animals/animal-motion.js', '/src/render/animals/animal-rig.js',
+    '/src/render/animals/animal-rig-data.js', '/src/render/animals/animal-envelope.js', '/tools/anatomy-metrics.js', '/tools/live-anatomy-runtime.js'];
   const sourceSha256 = {};
   for (const path of sourcePaths) sourceSha256[path] = await sha256(path);
   const result = {

@@ -87,27 +87,27 @@ npm run oracle -- check --profiles all --json
 npm run oracle -- script 1 --script '0:p1>n1,30:n1>n2' --json
 ```
 
-All browser-independent tools share a single simulation core (`src/game/level-runner.js`). Both the live game and the oracle run on fixed **1/60 s** simulation steps. Script replay is player-only by default; actions for other owners require an explicitly labeled debug mode and never count as win proof. Empty selections and silent parameter clamps are treated as errors rather than false green runs. Frustration metrics are deterministic **proxies**, not proof of real-world fun or perceived frustration.
+All browser-independent tools share a single simulation core (`src/core/level-runner.js`). Both the live game and the oracle run on fixed **1/60 s** simulation steps. Script replay is player-only by default; actions for other owners require an explicitly labeled debug mode and never count as win proof. Empty selections and silent parameter clamps are treated as errors rather than false green runs. Frustration metrics are deterministic **proxies**, not proof of real-world fun or perceived frustration.
 
 See [CLI parity and flags](docs/reference/cli-parity-flags.md) and `npm run oracle -- --help` for full details.
 
 ## Project Structure
 
 - `src/main.js` — App bootstrap, screens, and live frame loop.
-- `src/game/engine.js` — Pure simulation rules; `adaptive-ai.js` and `player-model.js` — fair adaptive opponent and AI director.
-- `src/game/level-runner.js` — Shared headless simulation core for CLI and oracle verification.
-- `src/game/BoardScene.js`, `FortBatch.js`, `CadetBatch.js`, `ArticulatedCadetBatch.js`, `PathBatch.js`, `LabelBatch.js` — Three.js scene, instanced rendering, curved cobblestone roads, and HUD labels.
-- `src/game/biome-variants.js`, `biome-geometry.js`, `animal-variants.js`, `animal-rig.js`, `animal-motion.js` — Biomes, landmarks, animal rigs, and doorway/gait animation.
+- `src/core/simulation.js` — Pure simulation rules; `adaptive-ai.js` and `player-model.js` — fair adaptive opponent and AI director.
+- `src/core/level-runner.js` — Shared headless simulation core for CLI and oracle verification.
+- `src/render/board/BoardScene.js`, `FortBatch.js`, `CadetBatch.js`, `ArticulatedCadetBatch.js`, `PathBatch.js`, `LabelBatch.js` — Three.js scene, instanced rendering, curved cobblestone roads, and HUD labels.
+- `src/render/biomes/biome-variants.js`, `biome-geometry.js`, `animal-variants.js`, `animal-rig.js`, `animal-motion.js` — Biomes, landmarks, animal rigs, and doorway/gait animation.
 - `src/engine/` — WebGL engine, procedural textures, quality manager, post-processing, and Web Audio synthesizer.
-- `src/levels.js` + `src/levels-extra.js` + `src/levels-master.js` — The 200 campaign levels (10 chapters, including Bridges, Tunnels, and Balloon Treehouses).
-- `src/locales/` — NL / FR / DE / EN translations; `src/i18n.js`, `src/speech.js`, `src/ui.js`, `src/pwa.js`.
+- `src/levels/index.js` + `src/levels/generated-levels.js` + `src/levels/master-levels.js` — The 200 campaign levels (10 chapters, including Bridges, Tunnels, and Balloon Treehouses).
+- `src/locales/` — NL / FR / DE / EN translations; `src/ui/i18n.js`, `src/audio/speech.js`, `src/ui/ui.js`, `src/platform/pwa.js`.
 - `tests/` — Unit, geometry, animation, biome, compatibility, and level-oracle regression tests.
 - `tools/` — Level CLI, verification oracle, clearance/animation/label/audio proofs, and asset generators.
 - `docs/DEVELOPER-GUIDE.md` — Onboarding guide and cookbook for junior developers.
 - `docs/screenshots/` — Live desktop and mobile screenshots.
 - `docs/research.md` — Research index; `docs/reference/README.md` — curated reports and verification evidence.
 
-Product requirements live in [goal-and-requirements.md](goal-and-requirements.md); technical invariants live in [architecture.md](architecture.md).
+Product requirements live in [docs/goal-and-requirements.md](docs/goal-and-requirements.md); technical invariants live in [docs/architecture.md](docs/architecture.md).
 
 ## Languages & Privacy
 

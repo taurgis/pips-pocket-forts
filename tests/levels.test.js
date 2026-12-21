@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import {
   LEVELS, CHAPTER_COUNT, CHAPTER_SIZE, DIFFICULTY_MAX, FAMILIES, AI_STYLES,
   chapterOf, variantOf, difficultyFor, levelsOfChapter,
-} from '../src/levels.js';
-import { EXTRA_LEVELS } from '../src/levels-extra.js';
-import { isEnemy } from '../src/game/engine.js';
+} from '../src/levels/index.js';
+import { EXTRA_LEVELS } from '../src/levels/generated-levels.js';
+import { isEnemy } from '../src/core/simulation.js';
 
 // Reference snapshot of levels 1..40 (id, name, aiCadence, towers, links).
 // Originally taken before the 41..120 integration; intentionally updated by the

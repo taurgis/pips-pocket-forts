@@ -11,7 +11,7 @@
  *     x 5 variants x 11 progress steps (0..1 inclusive), owner 'player'.
  *   - Fixed envelope configs (ENVELOPE_CONFIGS): 'swept' is the LIVE production
  *     default of ArticulatedCadetBatch (vertex-swept bands from
- *     src/game/animal-envelope-data.js, registered through registerCadetBands);
+ *     src/render/animals/animal-envelope-data.js, registered through registerCadetBands);
  *     'scale-1.5' is the explicit A/B comparison (options.envelope='scale').
  *   - The bands under test are READ BACK from the clearance registry
  *     (cadetBandOverride) after constructing the real ArticulatedCadetBatch —
@@ -28,11 +28,11 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { ArticulatedCadetBatch } from '../src/game/ArticulatedCadetBatch.js';
-import { LEVELS } from '../src/levels.js';
-import { ANIMAL_VARIANTS } from '../src/game/animal-variants.js';
-import { ENVELOPE_DATA } from '../src/game/animal-envelope-data.js';
-import { VARIANT_TO_SPECIES } from '../src/game/animal-rig-data.js';
+import { ArticulatedCadetBatch } from '../src/render/animals/ArticulatedCadetBatch.js';
+import { LEVELS } from '../src/levels/index.js';
+import { ANIMAL_VARIANTS } from '../src/render/animals/animal-variants.js';
+import { ENVELOPE_DATA } from '../src/render/animals/animal-envelope-data.js';
+import { VARIANT_TO_SPECIES } from '../src/render/animals/animal-rig-data.js';
 import {
   CADET_ORIGIN_Y,
   CADET_BOB_MAX,
@@ -40,7 +40,7 @@ import {
   FURNITURE_TOP_Y,
   cadetBandOverride,
   resetClearanceRegistry,
-} from '../src/game/cadet-spatial.js';
+} from '../src/render/animals/cadet-spatial.js';
 
 export const SWEEP_CONFIG = Object.freeze({
   aspects: Object.freeze([Object.freeze(['landscape', 13, 10.5]), Object.freeze(['portrait', 10.5, 14.5])]),

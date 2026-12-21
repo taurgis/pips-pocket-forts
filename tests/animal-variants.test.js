@@ -17,11 +17,11 @@ import {
   habitatClearanceReport,
   HABITAT_RADIUS_BUDGET,
   HABITAT_MAX_SCALE,
-} from '../src/game/animal-variants.js';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { linkCurveParams, evalLinkCurve } from '../src/game/cadet-spatial.js';
-import { LEVELS } from '../src/levels.js';
-import { ownerInfo } from '../src/game/palette.js';
+} from '../src/render/animals/animal-variants.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { linkCurveParams, evalLinkCurve } from '../src/render/animals/cadet-spatial.js';
+import { LEVELS } from '../src/levels/index.js';
+import { ownerInfo } from '../src/render/palette.js';
 
 const EXPECTED_PAIRS = [
   'treehouse/squirrel',

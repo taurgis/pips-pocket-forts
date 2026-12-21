@@ -9,7 +9,7 @@ export default defineConfig({
   },
   plugins: [
     VitePWA({
-      // 'prompt': a new version waits and is applied by src/pwa.js only while the
+      // 'prompt': a new version waits and is applied by src/platform/pwa.js only while the
       // app is hidden, so a child is never reloaded in the middle of a level.
       registerType: 'prompt',
       // The virtual register module must also be resolved by `vite dev`.
@@ -46,7 +46,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // No skipWaiting/clientsClaim: the update is applied deliberately by
-        // src/pwa.js (see registerType above).
+        // src/platform/pwa.js (see registerType above).
       },
     }),
   ],

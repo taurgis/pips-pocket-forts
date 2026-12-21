@@ -13,9 +13,9 @@ import {
   weatherForBiome,
   createWeatherState,
   sampleWeather,
-} from '../src/game/biome-variants.js';
-import { QUALITY_PRESETS } from '../src/engine/QualityManager.js';
-import { FEATURE_IDS } from '../src/game/biome-features.js';
+} from '../src/render/biomes/biome-variants.js';
+import { QUALITY_PRESETS } from '../src/render/QualityManager.js';
+import { FEATURE_IDS } from '../src/render/biomes/biome-features.js';
 
 const TERRAIN_STYLES = ['island', 'forest', 'desert', 'tech', 'volcano', 'crescent', 'coast', 'geode'];
 
@@ -180,7 +180,7 @@ test('an optional variant seed reshuffles selection deterministically', () => {
 });
 
 test('module source avoids Math.random and wall-clock APIs', () => {
-  const source = readFileSync(new URL('../src/game/biome-variants.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../src/render/biomes/biome-variants.js', import.meta.url), 'utf8');
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   assert.equal(code.includes('Math.random'), false, 'no Math.random in module code');
   assert.equal(/new Date|Date\.now|performance\.now/.test(code), false, 'no wall-clock reads in module code');

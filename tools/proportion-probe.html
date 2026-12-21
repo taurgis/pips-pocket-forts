@@ -21,11 +21,11 @@
 <div id="wrap"><div id="out">loading…</div></div>
 <script type="module">
 import * as THREE from 'three';
-import { CadetBatch } from '/src/game/CadetBatch.js';
-import { ArticulatedCadetBatch } from '/src/game/ArticulatedCadetBatch.js';
-import { ANIMAL_VARIANTS } from '/src/game/animal-variants.js';
+import { CadetBatch } from '/src/render/animals/CadetBatch.js';
+import { ArticulatedCadetBatch } from '/src/render/animals/ArticulatedCadetBatch.js';
+import { ANIMAL_VARIANTS } from '/src/render/animals/animal-variants.js';
 import { measureFeet } from '/tools/anatomy-metrics.js';
-import { GAITS } from '/src/game/animal-motion.js';
+import { GAITS } from '/src/render/animals/animal-motion.js';
 
 async function sha256Url(url) {
   const response = await fetch(url);
@@ -305,9 +305,9 @@ async function main() {
     }
   }
   articulated.variants.forEach((v) => { v.body.visible = v.body.count > 0; v.accent.visible = v.body.count > 0; });
-  const sourcePaths = ['/src/game/animal-rig.js', '/src/game/animal-rig-data.js', '/src/game/animal-motion.js',
-    '/src/game/ArticulatedCadetBatch.js', '/src/game/CadetBatch.js', '/src/game/cadet-spatial.js',
-    '/src/game/animal-envelope.js', '/src/game/animal-envelope-data.js', '/src/game/animal-variants.js',
+  const sourcePaths = ['/src/render/animals/animal-rig.js', '/src/render/animals/animal-rig-data.js', '/src/render/animals/animal-motion.js',
+    '/src/render/animals/ArticulatedCadetBatch.js', '/src/render/animals/CadetBatch.js', '/src/render/animals/cadet-spatial.js',
+    '/src/render/animals/animal-envelope.js', '/src/render/animals/animal-envelope-data.js', '/src/render/animals/animal-variants.js',
     '/tools/anatomy-metrics.js', '/tools/proportion-probe.html'];
   const sourceSha256 = {};
   for (const path of sourcePaths) sourceSha256[path] = await sha256Url(path);

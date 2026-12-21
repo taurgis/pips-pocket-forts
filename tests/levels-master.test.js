@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MASTER_LEVELS, generateMasterLevels, MASTER_DEFAULT_SEED } from '../src/levels-master.js';
+import { MASTER_LEVELS, generateMasterLevels, MASTER_DEFAULT_SEED } from '../src/levels/master-levels.js';
 import {
   createGame, step, toggleStream, canReach, linkKey, linkKind, GROUP_SPEED, PLAYER, ENEMY,
-} from '../src/game/engine.js';
-import { en } from '../src/locales/en.js';
+} from '../src/core/simulation.js';
+import { en } from '../src/ui/locales/en.js';
 
 test('master campaign contains 80 deterministic levels with ids 121..200 across chapters 7..10', () => {
   assert.equal(MASTER_LEVELS.length, 80);

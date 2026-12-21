@@ -28,21 +28,21 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { LEVELS } from '../src/levels.js';
-import { ANIMAL_VARIANTS, createCadetGeometries } from '../src/game/animal-variants.js';
-import { buildSpeciesRig } from '../src/game/animal-rig.js';
-import { VARIANT_TO_SPECIES } from '../src/game/animal-rig-data.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { LEVELS } from '../src/levels/index.js';
+import { ANIMAL_VARIANTS, createCadetGeometries } from '../src/render/animals/animal-variants.js';
+import { buildSpeciesRig } from '../src/render/animals/animal-rig.js';
+import { VARIANT_TO_SPECIES } from '../src/render/animals/animal-rig-data.js';
 import {
   cadetBands,
   registerCadetBands,
   resetClearanceRegistry,
-} from '../src/game/cadet-spatial.js';
+} from '../src/render/animals/cadet-spatial.js';
 import {
   registerProductionEnvelope,
   envelopeDataHash,
   hashString,
-} from '../src/game/animal-envelope.js';
+} from '../src/render/animals/animal-envelope.js';
 
 const ASPECTS = [
   ['landscape', 13, 10.5],

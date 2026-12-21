@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS } from '../src/levels.js';
+import { LEVELS } from '../src/levels/index.js';
 import {
   simulateLevel, summarizeResult, summarizeFriction, classifyTimeout,
   evaluateLevelGates, DEFAULT_GATE_LEVELS,
-} from '../src/game/level-runner.js';
+} from '../src/core/level-runner.js';
 
 // Micro levels keep metric expectations hand-computable and isolate the player
 // from the adaptive AI (an isolated enemy tower has no links, so the AI can never

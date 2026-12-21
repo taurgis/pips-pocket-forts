@@ -6,7 +6,7 @@ Part of the [research index](../research.md) (proposed addition — this audit w
 
 > **Honesty note.** No browser session was run for this audit. FPS, `renderer.info` draw calls/triangles and real-device thermals were **not** measured. Every runtime figure below is a **code-derived estimate** marked [Code]; every pixel figure is a **measurement of the two reference PNGs** marked [M]. The baseline in [visual-3d.md](visual-3d.md) ("~31–38 draw calls, 17–22k triangles, 60fps in desktop Chrome") is that doc's own claim, not re-verified here.
 
-**Files inspected:** `docs/reference/desktop-glowup-v2.png` (1440×900) and `docs/reference/mobile-glowup.png` (1170×2532 = 390×844 CSS @3x) — both menu/landing mode · `src/game/CadetBatch.js`, `FortBatch.js`, `BoardScene.js`, `PathBatch.js`, `palette.js`, `Effects.js` · `src/engine/PostFX.js`, `Engine.js`, `QualityManager.js`, `procedural.js` (troop labels) · `docs/research/visual-3d.md`, `child-ux.md`, `performance.md` · `docs/visual-direction.md` §8.
+**Files inspected:** `docs/reference/desktop-glowup-v2.png` (1440×900) and `docs/reference/mobile-glowup.png` (1170×2532 = 390×844 CSS @3x) — both menu/landing mode · `src/render/animals/CadetBatch.js`, `FortBatch.js`, `BoardScene.js`, `PathBatch.js`, `palette.js`, `Effects.js` · `src/render/PostFX.js`, `Engine.js`, `QualityManager.js`, `procedural.js` (troop labels) · `docs/research/visual-3d.md`, `child-ux.md`, `performance.md` · `docs/visual-direction.md` §8.
 
 ---
 

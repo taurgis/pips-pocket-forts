@@ -1,5 +1,5 @@
 // A/B PROOF FIXTURE — do not edit by hand.
-// Verbatim copy of src/game/PathBatch.js as it existed when the user reported
+// Verbatim copy of src/render/board/PathBatch.js as it existed when the user reported
 // flickering/dashed road and overlay lines (tube overlays at y 0.34, cone
 // arrows at y 0.42 buried in the target fort, endpoint inset min(0.88, L*0.25),
 // no third-fort splitting, no polygonOffset). The ONLY change versus the
@@ -8,7 +8,7 @@
 // original source is recorded in docs/reference/path-ab-proof.md.
 // Built into the "before" dist by tools/proof/vite.path-before.config.js.
 import * as THREE from 'three';
-import { ownerInfo } from '../../../src/game/palette.js';
+import { ownerInfo } from '../../../src/render/palette.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 

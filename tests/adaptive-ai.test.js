@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createGame, step, toggleStream, towerById, connected, hasStream, isEnemy, PLAYER,
-} from '../src/game/engine.js';
+} from '../src/core/simulation.js';
 import {
   DEFAULT_PLAYER_MODEL, createPlayerModel, updatePlayerModel, getDifficulty,
-} from '../src/game/player-model.js';
-import { createAdaptiveAI, stepAdaptiveAI } from '../src/game/adaptive-ai.js';
+} from '../src/core/player-model.js';
+import { createAdaptiveAI, stepAdaptiveAI } from '../src/core/adaptive-ai.js';
 
 const tower = (id, owner, troops) => ({ id, x: 0, y: 0, owner, troops });
 const makeLevel = (towers, links, aiCadence = 1) => ({

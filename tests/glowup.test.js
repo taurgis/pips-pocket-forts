@@ -27,7 +27,7 @@ test('textures return null cleanly without DOM', async () => {
   const prev = globalThis.document;
   delete globalThis.document;
   try {
-    const tex = await import('../src/engine/textures.js');
+    const tex = await import('../src/render/textures.js');
     tex.disposeTextureCache();
     assert.equal(tex.createTerrainSurfaceTexture({ id: 'meadow' }), null);
     assert.equal(tex.createIslandSideTexture({ id: 'meadow' }), null);
@@ -41,7 +41,7 @@ test('textures return null cleanly without DOM', async () => {
 
 test('textures create and cache CanvasTexture instances per biome with DOM stub', async () => {
   installDomStub();
-  const tex = await import('../src/engine/textures.js');
+  const tex = await import('../src/render/textures.js');
   tex.disposeTextureCache();
   const a1 = tex.createTerrainSurfaceTexture({ id: 'meadow', grassLight: '#a8e3b4' });
   const a2 = tex.createTerrainSurfaceTexture({ id: 'meadow', grassLight: '#a8e3b4' });
@@ -57,7 +57,7 @@ test('textures create and cache CanvasTexture instances per biome with DOM stub'
 
 test('PathBatch animates uTime and preserves exact instance counts with elapsed/reducedMotion', async () => {
   installDomStub();
-  const { PathBatch } = await import('../src/game/PathBatch.js');
+  const { PathBatch } = await import('../src/render/board/PathBatch.js');
   const batch = new PathBatch(new THREE.Group(), 16, '#fff0c7');
   const positions = new Map([
     ['a', new THREE.Vector3(-3, 0.2, 0)],
@@ -86,9 +86,9 @@ test('PathBatch animates uTime and preserves exact instance counts with elapsed/
 
 test('BoardScene capture triggers shockwave ring without affecting ParticleBudget or Effects stats', async () => {
   installDomStub();
-  const { BoardScene } = await import('../src/game/BoardScene.js');
-  const { QUALITY_PRESETS } = await import('../src/engine/QualityManager.js');
-  const { createGame } = await import('../src/game/engine.js');
+  const { BoardScene } = await import('../src/render/board/BoardScene.js');
+  const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+  const { createGame } = await import('../src/core/simulation.js');
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b9e3d7');
@@ -150,18 +150,18 @@ test('BoardScene capture triggers shockwave ring without affecting ParticleBudge
 });
 
 test('PWA module supports standalone check and iOS Safari guide fallback', () => {
-  const pwaSource = readFileSync(new URL('../src/pwa.js', import.meta.url), 'utf8');
+  const pwaSource = readFileSync(new URL('../src/platform/pwa.js', import.meta.url), 'utf8');
   assert.match(pwaSource, /export function isStandaloneMode/);
   assert.match(pwaSource, /export function isIOSSafari/);
   assert.match(pwaSource, /onIOSInstall/);
   assert.match(pwaSource, /onInstalled/);
-  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /#install-button\s*\{\s*display:\s*none\s*!important;/);
 });
 
 test('LabelBatch places labels tightly hugging their own hut rect', async () => {
   installDomStub();
-  const { LabelBatch } = await import('../src/game/LabelBatch.js');
+  const { LabelBatch } = await import('../src/render/board/LabelBatch.js');
   const viewport = { width: 1280, height: 800 };
   const camera = new THREE.OrthographicCamera(-10, 10, 6.25, -6.25, 0.1, 120);
   camera.position.set(8, 18, 20);
@@ -183,8 +183,8 @@ test('LabelBatch places labels tightly hugging their own hut rect', async () => 
 });
 
 test('GameInput allows panning from a neutral/enemy fort and supports magnetic drop-assist', async () => {
-  const { GameInput } = await import('../src/game/GameInput.js');
-  const { createGame, PLAYER, NEUTRAL, ENEMY } = await import('../src/game/engine.js');
+  const { GameInput } = await import('../src/input/GameInput.js');
+  const { createGame, PLAYER, NEUTRAL, ENEMY } = await import('../src/core/simulation.js');
   const target = new EventTarget();
   const canvas = {
     style: {},
@@ -264,9 +264,9 @@ test('GameInput allows panning from a neutral/enemy fort and supports magnetic d
 
 test('BoardScene gives airy spacing on desktop & mobile and auto-orients horizontal levels vertically on portrait', async () => {
   installDomStub();
-  const { BoardScene } = await import('../src/game/BoardScene.js');
-  const { QUALITY_PRESETS } = await import('../src/engine/QualityManager.js');
-  const { LEVELS } = await import('../src/levels.js');
+  const { BoardScene } = await import('../src/render/board/BoardScene.js');
+  const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+  const { LEVELS } = await import('../src/levels/index.js');
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b9e3d7');
@@ -315,7 +315,7 @@ test('BoardScene gives airy spacing on desktop & mobile and auto-orients horizon
 });
 
 test('GameInput prevents right-click mousedown/auxclick defaults and supports Alt+left-drag orbit', async () => {
-  const { GameInput } = await import('../src/game/GameInput.js');
+  const { GameInput } = await import('../src/input/GameInput.js');
   const target = new EventTarget();
   const canvas = {
     style: {},
@@ -365,9 +365,9 @@ test('GameInput prevents right-click mousedown/auxclick defaults and supports Al
 
 test('BoardScene enforces universal MIN_HUT_DISTANCE even on 4-6 hut short-link levels', async () => {
   installDomStub();
-  const { BoardScene, MIN_HUT_DISTANCE, LANDSCAPE_WIDTH, PORTRAIT_WIDTH } = await import('../src/game/BoardScene.js');
-  const { QUALITY_PRESETS } = await import('../src/engine/QualityManager.js');
-  const { LEVELS } = await import('../src/levels.js');
+  const { BoardScene, MIN_HUT_DISTANCE, LANDSCAPE_WIDTH, PORTRAIT_WIDTH } = await import('../src/render/board/BoardScene.js');
+  const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+  const { LEVELS } = await import('../src/levels/index.js');
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b9e3d7');
@@ -403,7 +403,7 @@ test('BoardScene enforces universal MIN_HUT_DISTANCE even on 4-6 hut short-link 
 });
 
 test('AnimalMotion doorway envelope smoothly exits/enters huts and stays full-scale mid-road', async () => {
-  const { AnimalMotion, speciesRuntime } = await import('../src/game/animal-motion.js');
+  const { AnimalMotion, speciesRuntime } = await import('../src/render/animals/animal-motion.js');
   const motion = new AnimalMotion(8);
   const rt = speciesRuntime('fox');
   const parts = new Float32Array(rt.P * 9);
@@ -444,8 +444,8 @@ test('AnimalMotion doorway envelope smoothly exits/enters huts and stays full-sc
 });
 
 test('ArticulatedCadetBatch packs doorScale/doorZ and shader applies gDoorScale/gDoorZ', async () => {
-  const { ArticulatedCadetBatch } = await import('../src/game/ArticulatedCadetBatch.js');
-  const { injectArticulatedVertexShader } = await import('../src/game/animal-rig.js');
+  const { ArticulatedCadetBatch } = await import('../src/render/animals/ArticulatedCadetBatch.js');
+  const { injectArticulatedVertexShader } = await import('../src/render/animals/animal-rig.js');
 
   const parent = new THREE.Group();
   const batch = new ArticulatedCadetBatch(parent, 8);
@@ -474,7 +474,7 @@ test('engine dynamic neutral/enemy regrowth, tower tiers, and mid-road animal cl
     NEUTRAL_REGROWTH_INTERVAL, NEUTRAL_SOFT_CAP,
     TOWER_TIER_2, TOWER_TIER_3,
     towerTier, enemyRegrowthForChapter,
-  } = await import('../src/game/engine.js');
+  } = await import('../src/core/simulation.js');
 
   // 1. Neutral slower regrowth & soft cap
   assert.equal(NEUTRAL_REGROWTH_INTERVAL, 2.6);
@@ -540,7 +540,7 @@ test('engine dynamic neutral/enemy regrowth, tower tiers, and mid-road animal cl
 });
 
 test('linkCurveParams is symmetric, zero at endpoints, and damped near third forts', async () => {
-  const { linkCurveParams, evalLinkCurve } = await import('../src/game/cadet-spatial.js');
+  const { linkCurveParams, evalLinkCurve } = await import('../src/render/animals/cadet-spatial.js');
   const ab = linkCurveParams('p1', 'e1', 0, 0, 6, 0);
   const ba = linkCurveParams('e1', 'p1', 6, 0, 0, 0);
   assert.ok(Math.abs(ab.arc) > 0.1, 'long link curves visibly');
@@ -564,8 +564,8 @@ test('linkCurveParams is symmetric, zero at endpoints, and damped near third for
 });
 
 test('PathBatch renders idle grey brick roads and lights up active streams in owner color with curve attrs', async () => {
-  const { PathBatch } = await import('../src/game/PathBatch.js');
-  const { ownerInfo } = await import('../src/game/palette.js');
+  const { PathBatch } = await import('../src/render/board/PathBatch.js');
+  const { ownerInfo } = await import('../src/render/palette.js');
   const batch = new PathBatch(new THREE.Group(), 16);
   const positions = new Map([
     ['p1', new THREE.Vector3(0, 0.2, 0)],
@@ -589,7 +589,7 @@ test('PathBatch renders idle grey brick roads and lights up active streams in ow
 });
 
 test('engine comeback courage boosts cornered player and turns off on recovery', async () => {
-  const { createGame, step, on, PLAYER, ENEMY, COMEBACK_REGROWTH_MUL, isPlayerUnderdog } = await import('../src/game/engine.js');
+  const { createGame, step, on, PLAYER, ENEMY, COMEBACK_REGROWTH_MUL, isPlayerUnderdog } = await import('../src/core/simulation.js');
   assert.equal(COMEBACK_REGROWTH_MUL, 1.3);
   const game = createGame({
     id: 1, chapter: 1,
@@ -615,9 +615,9 @@ test('engine comeback courage boosts cornered player and turns off on recovery',
 });
 
 test('adaptive AI Director wakes up against rushes, eases when player is cornered, and punishes overextension', async () => {
-  const { createGame, toggleStream, PLAYER, ENEMY } = await import('../src/game/engine.js');
-  const { createAdaptiveAI, stepAdaptiveAI, computeDirectorState } = await import('../src/game/adaptive-ai.js');
-  const { getDifficulty } = await import('../src/game/player-model.js');
+  const { createGame, toggleStream, PLAYER, ENEMY } = await import('../src/core/simulation.js');
+  const { createAdaptiveAI, stepAdaptiveAI, computeDirectorState } = await import('../src/core/adaptive-ai.js');
+  const { getDifficulty } = await import('../src/core/player-model.js');
 
   const gRush = createGame({
     id: 2, chapter: 1, aiCadence: 8,
@@ -664,7 +664,7 @@ test('adaptive AI Director wakes up against rushes, eases when player is cornere
 });
 
 test('solveRoadCurves keeps parallel roads separated, inside bounds, and pointCurvedLinkDistance tracks bends', async () => {
-  const { solveRoadCurves, lookupRoadCurve, pointCurvedLinkDistance, evalLinkCurve } = await import('../src/game/cadet-spatial.js');
+  const { solveRoadCurves, lookupRoadCurve, pointCurvedLinkDistance, evalLinkCurve } = await import('../src/render/animals/cadet-spatial.js');
   const positions = new Map([
     ['a1', { x: -4.5, z: -0.9 }],
     ['b1', { x: 4.5, z: -0.9 }],

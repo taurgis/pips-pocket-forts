@@ -32,14 +32,14 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LEVELS } from '../src/levels.js';
-import { biomeForLevel } from '../src/game/biome-variants.js';
-import { OWNER_INFO } from '../src/game/palette.js';
+import { LEVELS } from '../src/levels/index.js';
+import { biomeForLevel } from '../src/render/biomes/biome-variants.js';
+import { OWNER_INFO } from '../src/render/palette.js';
 import {
   FORT_PLATFORM_Y, FORT_BASE_RADIUS, ROAD_TOP_Y, FURNITURE_TOP_Y,
   OVERLAY_ENDPOINT_INSET, ROAD_ENDPOINT_TUCK,
   ROAD_THIRD_ZONE, OVERLAY_THIRD_ZONE,
-} from '../src/game/cadet-spatial.js';
+} from '../src/render/animals/cadet-spatial.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);

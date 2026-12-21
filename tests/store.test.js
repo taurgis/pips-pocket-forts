@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS } from '../src/levels.js';
+import { LEVELS } from '../src/levels/index.js';
 
 const MAIN = 'pip-pocket-forts.v2';
 const BACKUP = 'pip-pocket-forts.v2.backup';
@@ -22,7 +22,7 @@ function installStorage() {
   return ls;
 }
 
-const { loadStore, saveStore, getLastLoadInfo, exportSave, importSave } = await import('../src/store.js');
+const { loadStore, saveStore, getLastLoadInfo, exportSave, importSave } = await import('../src/platform/store.js');
 
 test('round trip save and load via main slot', () => {
   installStorage();

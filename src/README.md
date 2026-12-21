@@ -1,0 +1,23 @@
+# `src/` — how the game code is organised
+
+Start reading at **`main.js`**: it boots the game, wires every part together and runs the frame loop.
+
+| Folder | What lives here | Uses Three.js? |
+| --- | --- | --- |
+| `core/` | The **game rules**: the deterministic battle simulation (`simulation.js`), the adaptive opponent (`adaptive-ai.js`), the player skill model and the headless level runner used by tests and tools. | No — pure logic, easy to unit-test |
+| `levels/` | The **campaign**: `index.js` exports `LEVELS` (200 islands); authored levels plus the seeded generators for chapters 3–10. | No |
+| `render/` | Everything you **see**: the WebGL `Engine`, quality tiers, post-processing, textures, colours. | Yes |
+| `render/board/` | The island scene: forts, roads, labels, effects (`BoardScene.js` is the conductor). | Yes |
+| `render/animals/` | The marching animals: rig, motion, instanced batches and path spacing. | Yes |
+| `render/biomes/` | Island styles, props and decorations per chapter. | Yes |
+| `input/` | Touch, mouse and keyboard handling (`GameInput.js`). | Reads the scene |
+| `ui/` | The HTML menus/HUD (`ui.js`), translations (`i18n.js`, `locales/`). | No |
+| `audio/` | Music, sound effects and the read-aloud guide. | No |
+| `platform/` | Browser services: save games (`store.js`), PWA/offline (`pwa.js`), debug hooks. | No |
+
+**Naming:** files that export a class use `PascalCase.js` (`BoardScene.js`); other modules use `kebab-case.js` (`adaptive-ai.js`).
+
+**Rules of thumb**
+- `core/` and `levels/` must never import from `render/`, `ui/` or the DOM — that keeps the rules testable in Node.
+- Only `platform/store.js` touches `localStorage` (enforced by `npm run lint`).
+- Stay within the Safari/iOS 15 floor (enforced by `npm run lint` and `npm run lint:compat`).

@@ -186,8 +186,8 @@ function walkMd(d, out = []) {
 const mdFiles = [
   ...walkMd(join(ROOT, 'docs')),
   join(ROOT, 'README.md'),
-  join(ROOT, 'architecture.md'),
-  join(ROOT, 'goal-and-requirements.md'),
+  join(ROOT, 'docs/architecture.md'),
+  join(ROOT, 'docs/goal-and-requirements.md'),
 ].filter((f) => existsSync(f));
 
 const linkRe = /!?\[[^\]]*\]\(([^)\s]+)[^)]*\)|\[[^\]]+\]:\s*(\S+)/g;

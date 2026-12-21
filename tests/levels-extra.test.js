@@ -1,4 +1,4 @@
-// Tests for the generated extra campaign (src/levels-extra.js, levels 41–120).
+// Tests for the generated extra campaign (src/levels/generated-levels.js, levels 41–120).
 //
 // Structural tests independently check graph geometry, metadata, determinism and
 // data-only generation. Gameplay evidence comes ONLY from the shared runner:
@@ -14,10 +14,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EXTRA_LEVELS, generateExtraLevels, DEFAULT_SEED, EXTRA_FAMILIES, EXTRA_AI_STYLES,
-} from '../src/levels-extra.js';
-import { simulateLevel, PROFILES, PROFILE_SETTINGS } from '../src/game/level-runner.js';
-import { PLAYER, NEUTRAL, isEnemy } from '../src/game/engine.js';
-import { en } from '../src/locales/en.js';
+} from '../src/levels/generated-levels.js';
+import { simulateLevel, PROFILES, PROFILE_SETTINGS } from '../src/core/level-runner.js';
+import { PLAYER, NEUTRAL, isEnemy } from '../src/core/simulation.js';
+import { en } from '../src/ui/locales/en.js';
 
 const BOUND_LO = 0.06;
 const BOUND_HI = 0.94;

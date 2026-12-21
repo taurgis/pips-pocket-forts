@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   advanceTransport, createTransport, moodAppliesAtStep, barForStep,
   STEP_DURATION, STEPS_PER_LOOP, LOOKAHEAD_S,
-} from '../src/engine/AudioManager.js';
+} from '../src/audio/AudioManager.js';
 
 // Runs the pure transport over `seconds` of audio-clock time in `tick` steps,
 // optionally with deterministic jitter, and collects every scheduled event

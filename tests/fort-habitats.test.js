@@ -33,8 +33,8 @@ const {
   SELECTION_INNER_RADIUS,
   SELECTION_OUTER_RADIUS,
   SELECTION_POLYGON_OFFSET,
-} = await import('../src/game/FortBatch.js');
-const { CadetBatch } = await import('../src/game/CadetBatch.js');
+} = await import('../src/render/board/FortBatch.js');
+const { CadetBatch } = await import('../src/render/animals/CadetBatch.js');
 const {
   ANIMAL_VARIANTS,
   createHabitatGeometries,
@@ -43,7 +43,7 @@ const {
   resolveVariantIndex,
   HABITAT_RADIUS_BUDGET,
   HABITAT_MAX_SCALE,
-} = await import('../src/game/animal-variants.js');
+} = await import('../src/render/animals/animal-variants.js');
 const {
   FORT_CLEARANCE_RADIUS,
   FORT_MAX_PULSE,
@@ -53,10 +53,10 @@ const {
   deriveHabitatBands,
   configureClearanceSources,
   resetClearanceRegistry,
-} = await import('../src/game/cadet-spatial.js');
-const { QUALITY_PRESETS } = await import('../src/engine/QualityManager.js');
-const { ownerInfo } = await import('../src/game/palette.js');
-const { LEVELS } = await import('../src/levels.js');
+} = await import('../src/render/animals/cadet-spatial.js');
+const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+const { ownerInfo } = await import('../src/render/palette.js');
+const { LEVELS } = await import('../src/levels/index.js');
 
 function makeTowers(ids) {
   return ids.map((id, index) => ({

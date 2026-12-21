@@ -38,11 +38,11 @@ const noModernApis = {
 const storageOnlyInStore = {
   meta: {
     type: 'problem',
-    docs: { description: 'Browser storage may only be touched in src/store.js (corruption-safe save layer).' },
+    docs: { description: 'Browser storage may only be touched in src/platform/store.js (corruption-safe save layer).' },
     schema: [],
   },
   create(context) {
-    const isStore = /(^|[\\/])src[\\/]store\.js$/.test(context.filename ?? context.getFilename?.() ?? '');
+    const isStore = /(^|[\\/])src[\\/]platform[\\/]store\.js$/.test(context.filename ?? context.getFilename?.() ?? '');
     if (isStore) return {};
     const banned = new Set(['localStorage', 'sessionStorage', 'indexedDB']);
     return {
@@ -53,7 +53,7 @@ const storageOnlyInStore = {
         const isOwnerGlobal = parent && parent.type === 'MemberExpression' && parent.object && ['window', 'globalThis', 'self'].includes(parent.object.name);
         if (parent && parent.type === 'MemberExpression' && parent.property === node && !parent.computed && !isOwnerGlobal) return;
         if (parent && parent.type === 'Property' && parent.key === node && !parent.computed) return;
-        context.report({ node, message: `Do not use ${node.name} here. Go through src/store.js so saves stay validated and recoverable.` });
+        context.report({ node, message: `Do not use ${node.name} here. Go through src/platform/store.js so saves stay validated and recoverable.` });
       },
     };
   },

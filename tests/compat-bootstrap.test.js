@@ -197,8 +197,8 @@ test('src/main.js bevat de boot-guard op __PIP_UNSUPPORTED__', () => {
   assert.match(main, /if \(!window\.__PIP_UNSUPPORTED__\) boot\(\);/, 'guard aan de boot()-aanroep ontbreekt');
 });
 
-test('styles.css bevat fallback-stijlen gescoped op unsupported/noscript', () => {
-  const css = read('styles.css');
+test('src/styles.css bevat fallback-stijlen gescoped op unsupported/noscript', () => {
+  const css = read('src/styles.css');
   assert.match(css, /\.unsupported-detail\s*\{/);
   assert.match(css, /\.noscript-note\s*\{/);
 });

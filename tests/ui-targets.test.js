@@ -1,5 +1,5 @@
 // UI target-size guards (audit H5/R7, child-ux.md §1): interactive targets must
-// meet the tiered 44/64/88px guidelines. Parses styles.css directly so a
+// meet the tiered 44/64/88px guidelines. Parses src/styles.css directly so a
 // regression below the WCAG 2.5.5 44px floor — in ANY media query, including
 // the small-phone and landscape concessions — fails the suite. Rendered sizes
 // are additionally verified in a real browser at 1280px and 390px.
@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 
 // Minimal line-based parser: this stylesheet writes one rule per line and
 // wraps media queries in blocks closed by a lone `}` line.

@@ -29,9 +29,9 @@ const aggregateActual = aggregate.digest('hex');
 const manifestVerified = aggregateActual === manifest.hash && fileVerification.every((entry) => entry.verified);
 
 const targets = [
-  'src/game/LabelBatch.js',
-  'src/game/FortBatch.js',
-  'src/game/BoardScene.js',
+  'src/render/board/LabelBatch.js',
+  'src/render/board/FortBatch.js',
+  'src/render/board/BoardScene.js',
   'tools/label-proof.js',
 ];
 const sourceVerification = [];

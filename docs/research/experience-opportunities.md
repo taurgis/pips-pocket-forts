@@ -20,14 +20,14 @@ Part of the [research index](../research.md). **This doc writes only this file**
 
 ## §0. Codebase facts this doc builds on [Repo]
 
-Verified by reading `src/game/engine.js` and `src/game/level-runner.js` directly, plus facts recorded in `verification-oracle.md` §1 and `difficulty-scaling.md` §0:
+Verified by reading `src/core/simulation.js` and `src/core/level-runner.js` directly, plus facts recorded in `verification-oracle.md` §1 and `difficulty-scaling.md` §0:
 
-- **Rules:** a swipe/tap toggles a **stream** on a link; an active stream dispatches **1 troop/s** (`STREAM_INTERVAL = 1`) until severed or the source changes owner. Every tower regrows **+1 troop / 2 s** (`REGROWTH_INTERVAL = 2`), capped at 99 (`MAX_TROOPS`). Marching progress is **normalized per link** (`progress += dt * GROUP_SPEED`, `GROUP_SPEED = 0.4` link-fraction/s → **every link takes ~2.5 s regardless of pixel length**). Arrival combat is **1:1 in arrival order**; capture when arrivals outnumber defenders; surplus occupies. Win = no enemy-colored tower remains; lose = no player tower remains. Owners: `player / neutral / enemy / enemy2 / enemy3`. `[Repo: src/game/engine.js — constants block, toggleStream, step, resolveArrival, checkEnd]`
-- **Engine is pure and DOM-free**; game state (towers, streams, groups, time, phase) is JSON-safe; `level-runner.js` already has a `snapshot()` and emits `stream`/`capture`/`win`/`lose` events. `[Repo: src/game/engine.js; src/game/level-runner.js — snapshot, on/emit listeners]`
-- **A deterministic player policy exists** (`policy(game, profile)`) with profiles `rush/aggressive/defensive/careful/kid/casual`; `simulateLevel()` runs headless with optional `script` input tapes and `trace` event logs. `[Repo: src/game/level-runner.js — PROFILES, PROFILE_SETTINGS, policy, simulateLevel]`
-- **Adaptive AI changes decisions only** (`cadenceScale 0.65–1.35`, `noise 0.03–0.35`, `coordination 0–1`, `prediction 0.1–1`); `BASE_RESERVE = 2` identical for all difficulties; its only state write is `engine.toggleStream`. Player model is local, between-battle only (`skill 0–100`, default 30). AI seed varies per battle: `level.id * 1009 + battles * 97`. `[Repo: src/game/adaptive-ai.js; src/game/player-model.js; src/main.js:95 — as recorded in verification-oracle.md §1]`
+- **Rules:** a swipe/tap toggles a **stream** on a link; an active stream dispatches **1 troop/s** (`STREAM_INTERVAL = 1`) until severed or the source changes owner. Every tower regrows **+1 troop / 2 s** (`REGROWTH_INTERVAL = 2`), capped at 99 (`MAX_TROOPS`). Marching progress is **normalized per link** (`progress += dt * GROUP_SPEED`, `GROUP_SPEED = 0.4` link-fraction/s → **every link takes ~2.5 s regardless of pixel length**). Arrival combat is **1:1 in arrival order**; capture when arrivals outnumber defenders; surplus occupies. Win = no enemy-colored tower remains; lose = no player tower remains. Owners: `player / neutral / enemy / enemy2 / enemy3`. `[Repo: src/core/simulation.js — constants block, toggleStream, step, resolveArrival, checkEnd]`
+- **Engine is pure and DOM-free**; game state (towers, streams, groups, time, phase) is JSON-safe; `level-runner.js` already has a `snapshot()` and emits `stream`/`capture`/`win`/`lose` events. `[Repo: src/core/simulation.js; src/core/level-runner.js — snapshot, on/emit listeners]`
+- **A deterministic player policy exists** (`policy(game, profile)`) with profiles `rush/aggressive/defensive/careful/kid/casual`; `simulateLevel()` runs headless with optional `script` input tapes and `trace` event logs. `[Repo: src/core/level-runner.js — PROFILES, PROFILE_SETTINGS, policy, simulateLevel]`
+- **Adaptive AI changes decisions only** (`cadenceScale 0.65–1.35`, `noise 0.03–0.35`, `coordination 0–1`, `prediction 0.1–1`); `BASE_RESERVE = 2` identical for all difficulties; its only state write is `engine.toggleStream`. Player model is local, between-battle only (`skill 0–100`, default 30). AI seed varies per battle: `level.id * 1009 + battles * 97`. `[Repo: src/core/adaptive-ai.js; src/core/player-model.js; src/main.js:95 — as recorded in verification-oracle.md §1]`
 - **Known fragility:** at live-parity defaults, level 21 has **zero** winning profiles and levels 5/32/38 have exactly one — any new mechanic or variant must be re-verified with the oracle, not assumed safe. `[Repo: verification-oracle.md §1.4, Appendix B]`
-- **Shell facts:** 40 data-driven levels; 4 biome palettes with owner **color + symbol** encoding; `aiMode ∈ auto | relaxed | tactician`; WebAudio-synthesized SFX (`src/game/audio.js`); progress persisted locally; hard **zero-network** constraint after first load; Safari-13-safe JS/CSS allowlist. `[Repo: src/levels.js; src/game/palette.js; src/store.js; goal-and-requirements.md; research.md]`
+- **Shell facts:** 40 data-driven levels; 4 biome palettes with owner **color + symbol** encoding; `aiMode ∈ auto | relaxed | tactician`; WebAudio-synthesized SFX (`src/game/audio.js`); progress persisted locally; hard **zero-network** constraint after first load; Safari-13-safe JS/CSS allowlist. `[Repo: src/levels/index.js; src/render/palette.js; src/platform/store.js; docs/goal-and-requirements.md; research.md]`
 
 ---
 
@@ -94,7 +94,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 
 ## Part B — Proposals (all [Rec]; none proven fun)
 
-**15 original proposals**, each with player fantasy, exact mechanic, age-7 fit, variability value, fairness/privacy/performance risks, an MVP slice, and a playtest metric. Ranked by **impact ÷ effort** for MVP sequencing; Phase 3 items are strategic bets with larger effort. "Engine change?" states whether the proposal needs `src/game/engine.js` changes (all proposals respect the Safari-13 allowlist and zero-network constraint).
+**15 original proposals**, each with player fantasy, exact mechanic, age-7 fit, variability value, fairness/privacy/performance risks, an MVP slice, and a playtest metric. Ranked by **impact ÷ effort** for MVP sequencing; Phase 3 items are strategic bets with larger effort. "Engine change?" states whether the proposal needs `src/core/simulation.js` changes (all proposals respect the Safari-13 allowlist and zero-network constraint).
 
 | # | Proposal | Impact | Effort | Phase | Engine change? |
 |---|----------|--------|--------|-------|----------------|
@@ -119,7 +119,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P1 · "Will it capture?" forecast chip — Impact H · Effort S · Phase 1
 
 - **Player fantasy:** "I'm a clever commander — I can see what my move will do *before* I do it."
-- **Exact mechanic:** when the child selects a source fort (tap, or drag-start), each linked target shows a large icon chip predicting the **single tapped action only**: troops that would arrive (source troops minus already-dispatched, ~2.5 s travel at `GROUP_SPEED = 0.4`, defender regrowth +1/2 s during travel) vs. the defender count → green flag "capture!" or gray shield "hold — needs N more". Never a multi-step solver. Read-only computation over existing state. `[Repo: src/game/engine.js — GROUP_SPEED, REGROWTH_INTERVAL, resolveArrival]`
+- **Exact mechanic:** when the child selects a source fort (tap, or drag-start), each linked target shows a large icon chip predicting the **single tapped action only**: troops that would arrive (source troops minus already-dispatched, ~2.5 s travel at `GROUP_SPEED = 0.4`, defender regrowth +1/2 s during travel) vs. the defender count → green flag "capture!" or gray shield "hold — needs N more". Never a multi-step solver. Read-only computation over existing state. `[Repo: src/core/simulation.js — GROUP_SPEED, REGROWTH_INTERVAL, resolveArrival]`
 - **Why age 7:** makes action→outcome **discernible before committing** (meaningful play, evaluative definition [E3]); offloads working memory — kids skip instructions and need the goal shown, not told (`fun.md S11/S12`); icon + huge numeral, zero reading (`child-ux.md §3`).
 - **Variability value:** medium — no new content, but makes *every* board readable, which multiplies the value of all existing and future levels.
 - **Risks:** **fairness** — forecast must be exact (property-test forecast vs. simulated arrival in the oracle across all 40 levels × profiles); could trivialize late levels → ship behind a grown-up toggle or early chapters only [Hyp]. **performance** — O(towers×links) per selection, trivial. **privacy** — none.
@@ -139,7 +139,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P3 · Think-time (pause-and-plan) — Impact M–H · Effort S · Phase 1
 
 - **Player fantasy:** "I can stop time, look at the whole board, and make a plan."
-- **Exact mechanic:** the pause button freezes `step()`/`stepAdaptiveAI` (the main loop simply stops calling them) while the board stays interactive in **plan mode**: selection rings and P1 forecast chips work, but no stream opens until Resume. Pause anywhere, anytime, no penalty, progress saved. `[Repo: src/main.js fixed-step loop; src/game/engine.js step is pure]`
+- **Exact mechanic:** the pause button freezes `step()`/`stepAdaptiveAI` (the main loop simply stops calling them) while the board stays interactive in **plan mode**: selection rings and P1 forecast chips work, but no stream opens until Resume. Pause anywhere, anytime, no penalty, progress saved. `[Repo: src/main.js fixed-step loop; src/core/simulation.js step is pure]`
 - **Why age 7:** autonomy (`fun.md S1/S2`); lets the child read the board at their own pace (flow antecedent: clear goals, `fun.md S3`); directly answers the NN/g observation that 7-year-olds are confused when shown controls but not how to win (`fun.md S11`).
 - **Variability value:** low content; high accessibility and comfort value.
 - **Risks:** **fairness** — none (AI frozen too; helps everyone equally); stalling indefinitely is acceptable (autonomy; no streaks/timers exist). **performance** — none.
@@ -149,7 +149,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P4 · Fort emotes (icon bubbles) — Impact M · Effort S · Phase 1
 
 - **Player fantasy:** "The forts have feelings! They cheer when I help them."
-- **Exact mechanic:** pre-authored icon bubbles (no text, no network, no user content): enemy fort shows "!" when targeted by a stream; player fort shows "♥" when reinforced; a captured fort bursts a star then raises the new owner's flag; a neutral fort shows "?" on first selection. Driven purely by existing engine events. `[Repo: src/game/engine.js — emit('stream'/'capture')]`
+- **Exact mechanic:** pre-authored icon bubbles (no text, no network, no user content): enemy fort shows "!" when targeted by a stream; player fort shows "♥" when reinforced; a captured fort bursts a star then raises the new owner's flag; a neutral fort shows "?" on first selection. Driven purely by existing engine events. `[Repo: src/core/simulation.js — emit('stream'/'capture')]`
 - **Why age 7:** readable without reading (`child-ux.md §3`); immediate feedback (`fun.md S3`); small unexpected reactions reward exploration — the "hidden surprise" pattern [E16, Obs].
 - **Variability value:** medium — same events, different personalities per owner color (pairs with P10).
 - **Risks:** **fairness** — emotes must never mislead ("!" only on real targeting); cap 2 bubbles on screen, ~1.5 s lifetime to avoid clutter. **performance** — pooled sprites. **privacy** — no chat, no UGC.
@@ -159,7 +159,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P5 · Pip's hint paw (opt-in hint) — Impact H · Effort S–M · Phase 1
 
 - **Player fantasy:** "When I'm stuck, Pip can show me one good idea."
-- **Exact mechanic:** a Pip-paw button runs the existing `policy(game, 'kid')` one step on the current state and highlights its top candidate source→target pair with a pulsing dashed arrow + a ≤6-word Pip line ("Try the big fort → gray fort!"). Opt-in only, never automatic; after repeated losses the overlay offers [Hint] [Try again] [Easier level] per `fun.md B5`. Hint requests are already a player-model signal. `[Repo: src/game/level-runner.js — policy; adaptive-ai.md §2]`
+- **Exact mechanic:** a Pip-paw button runs the existing `policy(game, 'kid')` one step on the current state and highlights its top candidate source→target pair with a pulsing dashed arrow + a ≤6-word Pip line ("Try the big fort → gray fort!"). Opt-in only, never automatic; after repeated losses the overlay offers [Hint] [Try again] [Easier level] per `fun.md B5`. Hint requests are already a player-model signal. `[Repo: src/core/level-runner.js — policy; adaptive-ai.md §2]`
 - **Why age 7:** proximal subgoals build self-efficacy (`fun.md S6`); autonomy-supportive help — offered, not forced (`fun.md S8`); minimal reading (`child-ux.md §3`).
 - **Variability value:** medium — lets the same level meet different skill levels on replay.
 - **Risks:** **fairness** — hint uses only visible board info (the policy does); one suggestion per tap, child still executes. **performance** — policy is O(towers×links), trivial. **privacy** — local only.
@@ -169,7 +169,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P6 · Goal variants from events — Impact H · Effort S–M · Phase 2
 
 - **Player fantasy:** "This time the mission is different: rescue the gray fort first!"
-- **Exact mechanic:** level data gains optional `goals` — **star conditions computed from existing engine events, with no rule changes and no change to the win condition**: `rescueFirst` (first capture must be a specific neutral fort), `keepBoth` (`lostTowers = 0`), `captureCount` (capture N forts). Count/order-based only — **no countdown or speed goals** (`fun.md B3`). `[Repo: src/game/level-runner.js — capture/lostTowers events]`
+- **Exact mechanic:** level data gains optional `goals` — **star conditions computed from existing engine events, with no rule changes and no change to the win condition**: `rescueFirst` (first capture must be a specific neutral fort), `keepBoth` (`lostTowers = 0`), `captureCount` (capture N forts). Count/order-based only — **no countdown or speed goals** (`fun.md B3`). `[Repo: src/core/level-runner.js — capture/lostTowers events]`
 - **Why age 7:** proximal subgoals (`fun.md S6`); clear goals shown before play (`fun.md S3`; [E11] — challenge/complexity drive children's flow, so varied missions matter more than decoration).
 - **Variability value:** high — same 40 maps × several missions multiplies content without new mechanics (variety through mechanics, not stats, `variation.md B6`).
 - **Risks:** **fairness** — goals pre-announced with icons on the intro card; never gate basic progress behind optional goals; stars never removed (`fun.md B3`). **performance** — event counting trivial. **privacy** — none.
@@ -179,7 +179,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P7 · "Oops!" one-step rewind — Impact H · Effort M · Phase 2
 
 - **Player fantasy:** "I can undo an oopsie and try again — mistakes are okay."
-- **Exact mechanic:** a big curved-arrow button restores the state to just before the child's most recent stream toggle, from a small ring buffer of pre-action snapshots (towers, streams, groups, time — all JSON-safe). **3 visible rewind tokens per attempt** (dots that refill on retry) — countable, no currency. Pip line: "Oops! Let's try that again." No penalty, no lost stars. `[Repo: src/game/level-runner.js — snapshot; src/game/engine.js state shape]`
+- **Exact mechanic:** a big curved-arrow button restores the state to just before the child's most recent stream toggle, from a small ring buffer of pre-action snapshots (towers, streams, groups, time — all JSON-safe). **3 visible rewind tokens per attempt** (dots that refill on retry) — countable, no currency. Pip line: "Oops! Let's try that again." No penalty, no lost stars. `[Repo: src/core/level-runner.js — snapshot; src/core/simulation.js state shape]`
 - **Why age 7:** mis-taps are common with developing motor control [E6; `fun.md S10`]; recovery supports competence and autonomy (`fun.md S1/S2`); error-positive learning beats error-avoidance [E5 — adult training literature, flagged]; Thinkrolls' no-penalty retry [E12, Obs].
 - **Variability value:** low (safety net), high retention value.
 - **Risks:** **fairness** — unlimited undo would erase meaningful choice [E3] → hard cap of 3 visible tokens; **implementation risk** — the snapshot must include AI internal state or rewinds can desync the opponent (flag for the engine owner; oracle test: rewind restores a byte-identical pre-action snapshot incl. AI). **performance** — snapshots are small (≤16 towers). **privacy** — none.
@@ -209,7 +209,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P10 · Enemy mood icons (readable AI styles) — Impact M–H · Effort M · Phase 2
 
 - **Player fantasy:** "The red forts look grumpy — they're the bold ones!"
-- **Exact mechanic:** each enemy color gets a visible mood icon + short localized name on the level-intro card (e.g., red "Bold", green "Cautious"), mapped to the **decision-only** AI styles proposed in `variation.md B5`. Rules, cadence bounds, and stats unchanged — only decisions differ. `[Repo: src/game/adaptive-ai.js]`
+- **Exact mechanic:** each enemy color gets a visible mood icon + short localized name on the level-intro card (e.g., red "Bold", green "Cautious"), mapped to the **decision-only** AI styles proposed in `variation.md B5`. Rules, cadence bounds, and stats unchanged — only decisions differ. `[Repo: src/core/adaptive-ai.js]`
 - **Why age 7:** makes the opponent readable and predictable — children can verbalize "what is the red fort doing?" (`variation.md B11`); supports competence via prediction; icon-first, no reading.
 - **Variability value:** high — 5 styles × 40 levels of *perceived* variety with zero stat changes.
 - **Risks:** **fairness** — styles must remain decision-only, same bounds, visibly announced (`variation.md B5`; `adaptive-ai.md §2`); mood icons must not imply stat differences that don't exist (honesty); per-style beatability sims required. **performance** — pooled icon sprites. **localization** — names externalized (`child-ux.md §8`).
@@ -219,7 +219,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P11 · Tap-to-focus camera — Impact M · Effort M · Phase 2
 
 - **Player fantasy:** "I can tap a fort to zoom in on it, and tap the island to see everything."
-- **Exact mechanic:** on small screens, a **tap** (below the drag movement threshold, `child-ux.md §2`) on a fort smoothly centers/zooms the camera on it (≤300 ms transform lerp; instant cut under reduced motion); a persistent "whole island" button zooms back out. Drag-from-fort still opens streams; mouse click = focus, drag = stream. `[Repo: src/game/BoardScene.js fitCamera — as audited in character-glowup.md §1.9]`
+- **Exact mechanic:** on small screens, a **tap** (below the drag movement threshold, `child-ux.md §2`) on a fort smoothly centers/zooms the camera on it (≤300 ms transform lerp; instant cut under reduced motion); a persistent "whole island" button zooms back out. Drag-from-fort still opens streams; mouse click = focus, drag = stream. `[Repo: src/render/board/BoardScene.js fitCamera — as audited in character-glowup.md §1.9]`
 - **Why age 7:** large-target tapping beats precise dragging [E6; `fun.md S10`]; the board renders small on phone portrait (`character-glowup.md §1.9`) — focus mode lets children read huge numbers up close; one-finger only (`child-ux.md §2`).
 - **Variability value:** low; accessibility value high.
 - **Risks:** **fairness/readability** — camera must never hide decision-relevant state: zoom-out always one tap away, and off-screen marches need edge indicators (flag as design risk); **motion** — honor `prefers-reduced-motion` (`child-ux.md §7`); **gesture conflict** — tap-vs-drag disambiguation must be tested on real devices. **performance** — camera lerp trivial.
@@ -229,7 +229,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P12 · Co-located co-op team mode — Impact M · Effort M · Phase 3
 
 - **Player fantasy:** "Me and my brother play together on one device — we're a team!"
-- **Exact mechanic:** a "Team" toggle: any touch controls the player side (input already maps to owner `player` `[Repo: src/game/GameInput.js — toggleStream(..., 'player')]`), so two children can open/sever streams on the same side; the engine already supports many concurrent streams. Add a "team high-five" celebration when two different source forts capture within ~3 s of each other (detectable from capture events). Offline, single device, no accounts. **Competitive hot-seat versus is out of MVP scope** (see Part C).
+- **Exact mechanic:** a "Team" toggle: any touch controls the player side (input already maps to owner `player` `[Repo: src/input/GameInput.js — toggleStream(..., 'player')]`), so two children can open/sever streams on the same side; the engine already supports many concurrent streams. Add a "team high-five" celebration when two different source forts capture within ~3 s of each other (detectable from capture events). Offline, single device, no accounts. **Competitive hot-seat versus is out of MVP scope** (see Part C).
 - **Why age 7:** relatedness (`fun.md S1/S2`); co-located shared-display collaboration with children is an established HCI area [E8]; cooperative/prosocial play associated with prosocial outcomes [E9 — older children, flagged]; sibling co-play already recommended for testing (`fun.md B8`).
 - **Variability value:** medium — social variability without new content.
 - **Risks:** **fairness** — rules unchanged; competitive play can frustrate 7-year-olds → co-op default, versus only as a later separately-approved scope change (`fun.md B7`). **input** — two simultaneous drags need multi-touch handling; MVP uses tap-tap for the second player (one-finger design, `child-ux.md §2`) — flag as risk. **privacy** — no network, no identifiers. **performance** — none.
@@ -249,7 +249,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P14 · Slow-march accessibility setting — Impact M · Effort M–L · Phase 3
 
 - **Player fantasy:** "Grown-ups can make the little soldiers march slower so I can watch them."
-- **Exact mechanic:** a grown-up-gated setting `marchSpeed: normal | slow` scaling `GROUP_SPEED` (0.4 → 0.25) per session, announced on the intro card. **Engine change:** the constant becomes session-scoped (default = current value). `[Repo: src/game/engine.js — GROUP_SPEED]`
+- **Exact mechanic:** a grown-up-gated setting `marchSpeed: normal | slow` scaling `GROUP_SPEED` (0.4 → 0.25) per session, announced on the intro card. **Engine change:** the constant becomes session-scoped (default = current value). `[Repo: src/core/simulation.js — GROUP_SPEED]`
 - **Why age 7:** accessibility as a first-class feature (`difficulty-scaling.md §B10`); young children's tracking/precision differs [E6]; some children need more time to read marching groups.
 - **Variability value:** low.
 - **Risks:** **fairness** — slower marches change combat math (arrival order vs. regrowth), so winnability must be re-verified per setting with the oracle (needs the `--mutate-engine` hook proposed in `verification-oracle.md §8`); apply to everyone equally within a session; default stays normal. **performance/privacy** — none.
@@ -259,10 +259,10 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 ### P15 · Board weather (visible, symmetric rule modifiers) — Impact H · Effort L · Phase 3
 
 - **Player fantasy:** "Today the battle happens in the wind — the whole board plays differently!"
-- **Exact mechanic:** level data gains an optional `weather` field announcing **one visible modifier applied symmetrically to all owners** (fairness by construction, `adaptive-ai.md §2`): `breezy` (march speed 0.4 → 0.28, visible wind streaks, intro card: "Windy! Marches are slower"), `rainy` (regrowth 2 s → 1.5 s for everyone, visible rain). Shown with icon + Pip line **before** play. **Engine change:** constants become per-level with defaults = current values. `[Repo: src/game/engine.js — constants block]`
+- **Exact mechanic:** level data gains an optional `weather` field announcing **one visible modifier applied symmetrically to all owners** (fairness by construction, `adaptive-ai.md §2`): `breezy` (march speed 0.4 → 0.28, visible wind streaks, intro card: "Windy! Marches are slower"), `rainy` (regrowth 2 s → 1.5 s for everyone, visible rain). Shown with icon + Pip line **before** play. **Engine change:** constants become per-level with defaults = current values. `[Repo: src/core/simulation.js — constants block]`
 - **Why age 7:** one new idea at a time (`fun.md B6`); visible, countable, pre-announced changes (transparency principle, `adaptive-ai.md §2`); weather is iconic and readable without reading.
 - **Variability value:** **very high** — mechanics-level variety that multiplies all 40 levels, the anti-stat-inflation lever (`variation.md B6`).
-- **Risks:** **fairness** — symmetric + pre-announced + oracle sim matrix per (level × weather × profile) before shipping (`verification-oracle.md §4`); perceived difficulty may shift even when mechanics are symmetric — playtest (`difficulty-scaling.md §B7` residual risk). **performance** — weather particles pooled and tier-gated. **compat** — Safari-13-safe allowlist (`goal-and-requirements.md`).
+- **Risks:** **fairness** — symmetric + pre-announced + oracle sim matrix per (level × weather × profile) before shipping (`verification-oracle.md §4`); perceived difficulty may shift even when mechanics are symmetric — playtest (`difficulty-scaling.md §B7` residual risk). **performance** — weather particles pooled and tier-gated. **compat** — Safari-13-safe allowlist (`docs/goal-and-requirements.md`).
 - **MVP slice:** one modifier (`breezy`) on 3 existing levels; oracle sweep level × weather × profiles; intro card with icon.
 - **Playtest metric:** sim win-rate per weather vs. base (must stay inside the level's band); "was the windy level fair?" interviews; % who notice the weather before playing.
 
@@ -270,7 +270,7 @@ Everything in Part A is attributed. It contains **no** feature decisions.
 
 ## Part C — Explicit rejections [Rec]
 
-These ideas are **rejected** for this product; several are also excluded by project non-goals (`goal-and-requirements.md`).
+These ideas are **rejected** for this product; several are also excluded by project non-goals (`docs/goal-and-requirements.md`).
 
 | # | Rejected idea | Why (evidence) |
 |---|---------------|----------------|
@@ -405,7 +405,7 @@ All URLs accessed **2026-12-20 (UTC)**. Access notes state what was actually ret
 - **E17** — GameAnalytics. [*2025 Mobile Gaming Benchmarks*](https://www.gameanalytics.com/reports/2025-mobile-gaming-benchmarks) (**failed to load** via automated access on 2026-12-20). Session-length figures appear in search synthesis only — **unverified [Hyp]**, not cited as fact anywhere in this doc.
 - **E18** — Chan (2023). "Keep DRAGging ON: Is solving more problems in DragonBox 12+ associated with higher mathematical performance during the COVID-19 pandemic?" *British Journal of Educational Technology, 54*, 943–966. [Wiley](https://bera-journals.onlinelibrary.wiley.com/doi/full/10.1111/bjet.13304) (blocked). **Type:** primary study; title level only — no findings attributed. (Context: reference-game evidence that mechanic-embedded learning games for children are an active research area.)
 
-**Cross-referenced local docs:** `fun.md` (S1–S13 registry; recommendations B1–B8) · `variation.md` (S17–S28; plan evaluation B1–B11) · `difficulty-scaling.md` (bands, §B7 variant contract) · `child-ux.md` (§1–§8) · `adaptive-ai.md` (§1–§3) · `character-glowup.md` (readability audit) · `verification-oracle.md` (oracle contract, §1.4 fragility, §5 tapes, §8 mutation hook) · `research.md` (hard offline constraint) · `goal-and-requirements.md` (non-goals, 2–4-min hypothesis).
+**Cross-referenced local docs:** `fun.md` (S1–S13 registry; recommendations B1–B8) · `variation.md` (S17–S28; plan evaluation B1–B11) · `difficulty-scaling.md` (bands, §B7 variant contract) · `child-ux.md` (§1–§8) · `adaptive-ai.md` (§1–§3) · `character-glowup.md` (readability audit) · `verification-oracle.md` (oracle contract, §1.4 fragility, §5 tapes, §8 mutation hook) · `research.md` (hard offline constraint) · `docs/goal-and-requirements.md` (non-goals, 2–4-min hypothesis).
 
 ---
 

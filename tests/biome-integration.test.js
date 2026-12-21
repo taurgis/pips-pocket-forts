@@ -23,11 +23,11 @@ function installDomStub() {
 
 installDomStub();
 
-const { BoardScene } = await import('../src/game/BoardScene.js');
-const { QUALITY_PRESETS, ParticleBudget } = await import('../src/engine/QualityManager.js');
-const { BIOME_VARIANTS, WEATHER_BUDGETS } = await import('../src/game/biome-variants.js');
-const { createGame, toggleStream, step } = await import('../src/game/engine.js');
-const { variantIndexFor, ANIMAL_VARIANTS } = await import('../src/game/animal-variants.js');
+const { BoardScene } = await import('../src/render/board/BoardScene.js');
+const { QUALITY_PRESETS, ParticleBudget } = await import('../src/render/QualityManager.js');
+const { BIOME_VARIANTS, WEATHER_BUDGETS } = await import('../src/render/biomes/biome-variants.js');
+const { createGame, toggleStream, step } = await import('../src/core/simulation.js');
+const { variantIndexFor, ANIMAL_VARIANTS } = await import('../src/render/animals/animal-variants.js');
 
 function mockEngine() {
   const scene = new THREE.Scene();

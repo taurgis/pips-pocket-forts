@@ -8,7 +8,7 @@
 
 De bestaande screenshots `docs/reference/label-leader-l7-390-after.png` en `label-leader-l7-desktop-after.png` tonen donkere cijfers met alleen een lichte contour op wisselende, vaak donkere achtergronden. Dat geeft een hol contour-effect en onvoldoende rust om snel te lezen.
 
-In `src/game/LabelBatch.js` is de uitgangspositie:
+In `src/render/board/LabelBatch.js` is de uitgangspositie:
 
 - `targetDigitPx = 16`;
 - `INK = '#173f45'` en `HALO = '#fffaf0'`;

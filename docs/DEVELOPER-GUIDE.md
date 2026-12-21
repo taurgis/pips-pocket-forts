@@ -6,21 +6,21 @@ Welcome to **Pip’s Pocket Forts**! This guide is written so a new or junior de
 
 The most important design rule in this repository is **strict separation between game rules and 3D/DOM presentation**:
 
-- The **simulation** (`src/game/engine.js` and `src/game/adaptive-ai.js`) is pure JavaScript with **zero DOM, canvas, or Three.js imports**. It runs identically in the browser and inside Node.js tests/CLI tools.
-- The **presentation** (`src/game/BoardScene.js`, `*Batch.js`, `src/ui.js`) reads simulation state and renders it smoothly using instanced Three.js meshes and minimal DOM updates.
+- The **simulation** (`src/core/simulation.js` and `src/core/adaptive-ai.js`) is pure JavaScript with **zero DOM, canvas, or Three.js imports**. It runs identically in the browser and inside Node.js tests/CLI tools.
+- The **presentation** (`src/render/board/BoardScene.js`, `*Batch.js`, `src/ui/ui.js`) reads simulation state and renders it smoothly using instanced Three.js meshes and minimal DOM updates.
 
 ```mermaid
 flowchart LR
   HTML["index.html"] --> Main["src/main.js (boot & 1/60s loop)"]
-  Main --> Engine["src/game/engine.js (pure rules)"]
-  Main --> AI["src/game/adaptive-ai.js (fair opponent)"]
-  Main --> Interp["src/game/render-interpolation.js"]
-  Interp --> Board["src/game/BoardScene.js (Three.js scene)"]
+  Main --> Engine["src/core/simulation.js (pure rules)"]
+  Main --> AI["src/core/adaptive-ai.js (fair opponent)"]
+  Main --> Interp["src/render/render-interpolation.js"]
+  Interp --> Board["src/render/board/BoardScene.js (Three.js scene)"]
   Board --> Batches["FortBatch · PathBatch · ArticulatedCadetBatch · LabelBatch"]
-  Main --> UI["src/ui.js (HUD, map, modals)"]
-  Main --> Input["src/game/GameInput.js (touch, mouse, keys)"]
+  Main --> UI["src/ui/ui.js (HUD, map, modals)"]
+  Main --> Input["src/input/GameInput.js (touch, mouse, keys)"]
   Input --> Engine
-  CLI["tools/verify-levels.mjs & level-cli.mjs"] --> Runner["src/game/level-runner.js"]
+  CLI["tools/verify-levels.mjs & level-cli.mjs"] --> Runner["src/core/level-runner.js"]
   Runner --> Engine
   Runner --> AI
 ```
@@ -28,8 +28,8 @@ flowchart LR
 ## Key Concepts
 
 ### 1. Fixed Timestep + Render Interpolation
-- Both the live game (`src/main.js`) and the headless oracle (`src/game/level-runner.js`) advance the simulation in exact **`1/60 s`** steps.
-- Screens run at 30 Hz, 60 Hz, 120 Hz, or 144 Hz, so `src/game/render-interpolation.js` blends marching troop positions between the previous and current simulation tick. This gives silky motion without ever altering gameplay physics.
+- Both the live game (`src/main.js`) and the headless oracle (`src/core/level-runner.js`) advance the simulation in exact **`1/60 s`** steps.
+- Screens run at 30 Hz, 60 Hz, 120 Hz, or 144 Hz, so `src/render/render-interpolation.js` blends marching troop positions between the previous and current simulation tick. This gives silky motion without ever altering gameplay physics.
 
 ### 2. Instanced Rendering (`*Batch.js`)
 To keep performance smooth on phones and tablets, the game avoids creating hundreds of separate draw calls:
@@ -39,18 +39,18 @@ To keep performance smooth on phones and tablets, the game avoids creating hundr
 - `LabelBatch.js` — places crisp numeric troop badges tightly beside each fort while avoiding overlaps.
 
 ### 3. Deterministic AI & Comeback Balance
-- `src/game/player-model.js` tracks a gentle skill estimate (`0..100`) stored locally in `localStorage`.
-- `src/game/adaptive-ai.js` plays by the **exact same rules** as the player — it can only call `engine.toggleStream()`. It uses a seeded PRNG (Xorshift32), so identical seeds always replay identically.
+- `src/core/player-model.js` tracks a gentle skill estimate (`0..100`) stored locally in `localStorage`.
+- `src/core/adaptive-ai.js` plays by the **exact same rules** as the player — it can only call `engine.toggleStream()`. It uses a seeded PRNG (Xorshift32), so identical seeds always replay identically.
 - `computeDirectorState()` prevents unfair opening rushes and gives heavily outnumbered players breathing room for a comeback.
 
 ### 4. Local-Only Storage & Offline PWA
-- `src/store.js` stores progress, settings, stars, and language under `localStorage` key `pip-pocket-forts.v2`.
+- `src/platform/store.js` stores progress, settings, stars, and language under `localStorage` key `pip-pocket-forts.v2`.
 - `vite.config.js` uses `vite-plugin-pwa` (Workbox) to precache code, fonts, audio, icons, and images into `dist/` for full offline play. The root `sw.js` is only a dev shim.
 
 ## Common Tasks Cookbook
 
 ### Add or Edit a Level
-1. Campaign levels 1–20 live in `src/levels.js`; levels 21–120 are generated/configured in `src/levels-extra.js`.
+1. Campaign levels 1–20 live in `src/levels/index.js`; levels 21–120 are generated/configured in `src/levels/generated-levels.js`.
 2. Each level defines `id`, `name`, `biome`, `aiCadence`, `towers` (`{ id, x, y, owner, troops }` with normalized `0..1` coordinates), and `links` (`[[fromId, toId], ...]`).
 3. Verify playability across all difficulty profiles:
    ```bash
@@ -59,12 +59,12 @@ To keep performance smooth on phones and tablets, the game avoids creating hundr
    ```
 
 ### Add a Translation Key
-1. Add the key to **all four** locale files: `src/locales/nl.js` (default), `src/locales/fr.js`, `src/locales/de.js`, and `src/locales/en.js`.
+1. Add the key to **all four** locale files: `src/ui/locales/nl.js` (default), `src/ui/locales/fr.js`, `src/ui/locales/de.js`, and `src/ui/locales/en.js`.
 2. `tests/i18n.test.js` fails automatically if any locale is missing a key or contains an extra mismatched key.
 3. Reference the key via `t('section.key')` in JS or `data-i18n="section.key"` in `index.html`.
 
 ### Tweak Gameplay Balance Constants
-1. Core tuning constants live at the top of `src/game/engine.js` (`REGROWTH_INTERVAL`, `NEUTRAL_REGROWTH_INTERVAL`, `TOWER_TIER_2`, `TOWER_TIER_3`, `COMEBACK_REGROWTH_MUL`).
+1. Core tuning constants live at the top of `src/core/simulation.js` (`REGROWTH_INTERVAL`, `NEUTRAL_REGROWTH_INTERVAL`, `TOWER_TIER_2`, `TOWER_TIER_3`, `COMEBACK_REGROWTH_MUL`).
 2. After changing any constant, run `npm run verify` — the oracle will check all 120 levels across 6 player/difficulty profiles (`720` cells).
 
 ### Inspect the Game Headlessly
@@ -91,7 +91,7 @@ Three small tools keep the code tidy. You do not need to configure anything: `np
 
 **Project rules** live in `tools/lint-rules/pip-rules.mjs` (an oxlint JS plugin, about 60 lines):
 - `pip/no-modern-apis` - blocks `structuredClone`, `findLast`, `toSorted`, `Object.hasOwn` and similar. Safari/iOS 15 does not have them.
-- `pip/storage-only-in-store` - `localStorage` may only be used in `src/store.js`, so saves always go through the validated, recoverable save layer.
+- `pip/storage-only-in-store` - `localStorage` may only be used in `src/platform/store.js`, so saves always go through the validated, recoverable save layer.
 
 Tests and tools run under Node, so they are allowed `console.log` and are not checked for these browser rules.
 
@@ -115,7 +115,7 @@ This runs these checks in order:
 4. **`node tools/verify-levels.mjs`** — Full 120-level campaign oracle check at live parity.
 
 Also keep these repository conventions in mind:
-- Keep **`styles.css` strictly 1 CSS rule per line** (enforced by `tests/ui-targets.test.js`).
+- Keep **`src/styles.css` strictly 1 CSS rule per line** (enforced by `tests/ui-targets.test.js`).
 - Keep interactive touch targets **`>= 44px`** (WCAG 2.5.5 floor).
 - Never use `Math.random()` inside animation or simulation modules — keep runs deterministic.
 - Commit clean descriptive variable names; avoid generic secret-like identifiers (such as `KEY` or `cacheKey` paired with string literals) so secret scanners stay happy.

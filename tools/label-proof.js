@@ -15,12 +15,12 @@
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
 import * as THREE from 'three';
-import { BoardScene } from '../src/game/BoardScene.js';
-import { QualityManager, QUALITY_PRESETS } from '../src/engine/QualityManager.js';
-import { LEVELS } from '../src/levels.js';
-import { createGame, step, toggleStream } from '../src/game/engine.js';
-import { FLAG_TOP_Y } from '../src/game/FortBatch.js';
-import { LabelBatch, CHIP_W, TILE_H, DIGIT_W } from '../src/game/LabelBatch.js';
+import { BoardScene } from '../src/render/board/BoardScene.js';
+import { QualityManager, QUALITY_PRESETS } from '../src/render/QualityManager.js';
+import { LEVELS } from '../src/levels/index.js';
+import { createGame, step, toggleStream } from '../src/core/simulation.js';
+import { FLAG_TOP_Y } from '../src/render/board/FortBatch.js';
+import { LabelBatch, CHIP_W, TILE_H, DIGIT_W } from '../src/render/board/LabelBatch.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 
 const canvas = document.getElementById('c');
@@ -79,7 +79,7 @@ function environment() {
 
 async function ensurePostFX() {
   if (postFX) return postFX;
-  const { PostFX } = await import('../src/engine/PostFX.js');
+  const { PostFX } = await import('../src/render/PostFX.js');
   postFX = new PostFX({ renderer, scene, camera, canvas });
   return postFX;
 }
@@ -1201,7 +1201,7 @@ async function measureAtlasChipHashes() {
 // real atlas under each locale and hash the actual pixels; identical hashes prove
 // NL/FR/DE/EN labels do not differ (cap 'MAX' is language-independent).
 async function runLocaleAtlasHashes() {
-  const { setLocale, getLocale } = await import('../src/i18n.js');
+  const { setLocale, getLocale } = await import('../src/ui/i18n.js');
   const parent = new THREE.Group();
   const results = {};
   for (const locale of ['nl', 'fr', 'de', 'en']) {

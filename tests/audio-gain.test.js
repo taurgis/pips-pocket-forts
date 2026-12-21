@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   AudioManager, musicGainFor, visibilityAction, analyzeSamples, encodeWav, MOODS,
   MUSIC_LEVELS, DUCK_RATIO, PAUSE_RATIO, SFX_BUS_GAIN, MASTER_GAIN, VOICE_GAIN,
-} from '../src/engine/AudioManager.js';
+} from '../src/audio/AudioManager.js';
 
 test('musicGainFor: tuned mood levels, ratio-based duck/pause, mute on master', () => {
   assert.deepEqual(musicGainFor({ mood: 'menu' }), { musicGain: MUSIC_LEVELS.menu, filterHz: 1800, masterGain: MASTER_GAIN });

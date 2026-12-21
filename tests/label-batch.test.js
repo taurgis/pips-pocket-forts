@@ -26,7 +26,7 @@ const {
   DIGIT_FONT_PX, CAP_FONT_PX, PLATE_PAD_X, PLATE_H, PLATE_RADIUS, PLATE_BORDER, PLATE_CELLS,
   REFERENCE_PX_PER_WORLD, INK, HALO, OFFSCREEN_INDICATOR_SLOT_PX,
   FORT_TOP_Y, LABEL_ANCHOR_Y, LABEL_HALF_W, LABEL_VIEW_H, LABEL_CAMERA_CONTRACT,
-} = await import('../src/game/LabelBatch.js');
+} = await import('../src/render/board/LabelBatch.js');
 
 function makeBatch(options = {}) {
   const parent = new THREE.Group();

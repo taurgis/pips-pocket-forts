@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { PathBatch } from '../src/game/PathBatch.js';
-import { LEVELS } from '../src/levels.js';
-import { ANIMAL_VARIANTS, createCadetGeometries } from '../src/game/animal-variants.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { PathBatch } from '../src/render/board/PathBatch.js';
+import { LEVELS } from '../src/levels/index.js';
+import { ANIMAL_VARIANTS, createCadetGeometries } from '../src/render/animals/animal-variants.js';
 import { runClearanceSweep } from '../tools/cadet-clearance-sweep.mjs';
 import {
   CADET_ORIGIN_Y,
@@ -18,7 +18,7 @@ import {
   ROAD_ENDPOINT_TUCK,
   ARROW_ZONE_INNER,
   cadetLowestYUnderTilt,
-} from '../src/game/cadet-spatial.js';
+} from '../src/render/animals/cadet-spatial.js';
 
 /**
  * Geometry sweeps over ALL 120 campaign levels x both BoardScene aspects

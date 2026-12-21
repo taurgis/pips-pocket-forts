@@ -28,7 +28,7 @@
 //     Bewust toegestaan op deze floor (ingetrokken regels): Array.fromAsync,
 //     Atomics.waitAsync, toSorted/toReversed/toSpliced/with (allemaal 16.4),
 //     optional chaining, logical assignment, class fields, static blocks.
-//  3. Post-floor CSS in styles.css, inline <style>-blokken en gebouwde CSS:
+//  3. Post-floor CSS in src/styles.css, inline <style>-blokken en gebouwde CSS:
 //     nesting (16.5), text-wrap (17.5), light-dark() (17.5), @starting-style
 //     (17.5), field-sizing (26.2), backdrop-filter zonder -webkit- (18).
 //     Bewust toegestaan: inset, flex/grid gap, dvh/svh/lvh, :has(), @property,
@@ -162,7 +162,7 @@ function checkNesting(css, label) {
   // Een '{' binnen een niet-at-rule block is CSS nesting (Safari 16.5+ — boven
   // de floor). Rules binnen @media/@keyframes zijn legaal. Beperking: net als
   // de oude lint parseert dit op karakterniveau; braces in strings kunnen de
-  // telling verstoren (komt in styles.css niet voor).
+  // telling verstoren (komt in src/styles.css niet voor).
   const stack = []; // true = at-rule block
   let decl = '';
   const lineAt = (pos) => css.slice(0, pos).split('\n').length;
@@ -350,7 +350,7 @@ const srcJs = walk('src');
 for (const f of srcJs) checkJsFloor(f, read(f));
 for (const f of ['sw.js', 'vite.config.js']) checkJsFloor(f, read(f));
 checkEs5('public/unsupported.js', read('public/unsupported.js'));
-checkCss('styles.css', read('styles.css'));
+checkCss('src/styles.css', read('src/styles.css'));
 checkHtmlAndConfig();
 checkBundle();
 
@@ -364,6 +364,6 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`COMPAT LINT OK — floor Safari/iOS 15 / Chrome-Edge 111 / Firefox 114; ` +
-  `${srcJs.length + 2} src/js-bestanden recursief, styles.css + inline styles, index.html-structuur, ` +
+  `${srcJs.length + 2} src/js-bestanden recursief, src/styles.css + inline styles, index.html-structuur, ` +
   `bootstrap ES5${acorn ? ' (acorn ecmaVersion 5)' : ' (regex-denylist, acorn ontbreekt)'}` +
   `${existsSync(distDir) ? `, bundle-checks op ${distDir}${acorn ? ' (acorn ecmaVersion 2021)' : ''}` : ''}`);

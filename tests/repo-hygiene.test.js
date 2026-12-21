@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import * as palette from '../src/game/palette.js';
+import * as palette from '../src/render/palette.js';
 import {
   parseWorkboxManifest,
   findDuplicateWorkboxEntries,
@@ -21,8 +21,8 @@ const LEGACY_FILES = [
   'src/game/input.js', 'src/game/board.js', 'src/game/motion.js',
 ];
 const ACTIVE_FILES = [
-  'src/game/animal-motion.js', 'src/game/GameInput.js', 'src/game/BoardScene.js',
-  'src/engine/AudioManager.js', 'src/game/adaptive-ai.js', 'src/game/palette.js',
+  'src/render/animals/animal-motion.js', 'src/input/GameInput.js', 'src/render/board/BoardScene.js',
+  'src/audio/AudioManager.js', 'src/core/adaptive-ai.js', 'src/render/palette.js',
 ];
 
 test('palette hygiene preserves the complete owner contract and removes only unused biome exports', () => {
@@ -39,7 +39,7 @@ test('root sw.js delegates to the generated dev worker and carries no legacy pre
   const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(source, /importScripts\('\.\/dev-sw\.js\?dev-sw'\);/);
   assert.doesNotMatch(source, /const SHELL|pocket-forts-v13|src\/game\/(?:render|ai|audio|input|board|motion)\.js/);
-  const pwa = readFileSync(new URL('../src/pwa.js', import.meta.url), 'utf8');
+  const pwa = readFileSync(new URL('../src/platform/pwa.js', import.meta.url), 'utf8');
   assert.match(pwa, /virtual:pwa-register/);
   const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
   assert.match(vite, /VitePWA\(/);

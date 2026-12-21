@@ -1,5 +1,5 @@
 // A/B PROOF FIXTURE — do not edit by hand.
-// Verbatim pre-fix src/game/FortBatch.js recovered from the immutable
+// Verbatim pre-fix src/render/board/FortBatch.js recovered from the immutable
 // /tmp/pip-path-ab/dist-after source map, except for this provenance header
 // and relative import specifiers (fixture lives in tools/proof/fixtures/).
 // Original source sha256: c6c752bef26c3583c447bbbb357e5a4ca5d56c49aa008b85520d9ff2cea9e9d5.
@@ -7,16 +7,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Group, Sprite, SpriteMaterial } from 'three';
-import { ownerInfo } from '../../../src/game/palette.js';
-import { createTroopLabel, updateTroopLabel } from '../../../src/engine/procedural.js';
-import { LabelBatch } from '../../../src/game/LabelBatch.js';
+import { ownerInfo } from '../../../src/render/palette.js';
+import { createTroopLabel, updateTroopLabel } from '../../../src/render/canvas-textures.js';
+import { LabelBatch } from '../../../src/render/board/LabelBatch.js';
 import {
   ANIMAL_VARIANTS,
   createHabitatGeometries,
   createHabitatMaterials,
   resolveVariantIndex,
   variantIndexFor,
-} from '../../../src/game/animal-variants.js';
+} from '../../../src/render/animals/animal-variants.js';
 
 const CREAM = '#fff3d6';
 const INK = '#173f45';

@@ -1,6 +1,6 @@
 /**
- * Generates src/game/animal-envelope-data.js (static, deterministic) by running
- * the vertex sweep in src/game/animal-envelope.js over every species, and prints
+ * Generates src/render/animals/animal-envelope-data.js (static, deterministic) by running
+ * the vertex sweep in src/render/animals/animal-envelope.js over every species, and prints
  * a comparison against the ORIGINAL registration (rest rig scaled 1.5x
  * horizontally through cadetBands, incl. its march-rock tilt allowance).
  *
@@ -11,18 +11,18 @@
 
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SPECIES_IDS, VARIANT_TO_SPECIES } from '../src/game/animal-rig-data.js';
-import { ANIMAL_VARIANTS } from '../src/game/animal-variants.js';
-import { buildSpeciesRig } from '../src/game/animal-rig.js';
-import { sweepSpecies, bandsFromAccumulator } from '../src/game/animal-envelope.js';
-import { cadetBands, bandsMaxRadius } from '../src/game/cadet-spatial.js';
+import { SPECIES_IDS, VARIANT_TO_SPECIES } from '../src/render/animals/animal-rig-data.js';
+import { ANIMAL_VARIANTS } from '../src/render/animals/animal-variants.js';
+import { buildSpeciesRig } from '../src/render/animals/animal-rig.js';
+import { sweepSpecies, bandsFromAccumulator } from '../src/render/animals/animal-envelope.js';
+import { cadetBands, bandsMaxRadius } from '../src/render/animals/cadet-spatial.js';
 
 const COLORS_BY_SPECIES = {};
 for (const v of ANIMAL_VARIANTS) COLORS_BY_SPECIES[VARIANT_TO_SPECIES[v.id]] = v.colors;
 
 const outPath = process.argv.includes('--out')
   ? process.argv[process.argv.indexOf('--out') + 1]
-  : fileURLToPath(new URL('../src/game/animal-envelope-data.js', import.meta.url));
+  : fileURLToPath(new URL('../src/render/animals/animal-envelope-data.js', import.meta.url));
 
 const data = {};
 console.log('species   samples  minY     maxY     maxR(swept)  maxR(1.5x)  lift(swept)  lift(1.5x)');
@@ -59,7 +59,7 @@ for (const species of SPECIES_IDS) {
 
 const header = `// GENERATED FILE — do not edit by hand.
 // Regenerate with: node tools/animation-envelope-sweep.mjs
-// Vertex-swept motion envelopes per species (see src/game/animal-envelope.js).
+// Vertex-swept motion envelopes per species (see src/render/animals/animal-envelope.js).
 // bands are registration-ready for registerCadetBands(variantId, bands):
 // margins included, every h1 extended by lift (clearance-model top conservativeness
 // under the footOffsetY root lift). lift === the footOffsetY CadetBatch derives.

@@ -17,9 +17,9 @@
  */
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { ArticulatedCadetBatch } from '../src/game/ArticulatedCadetBatch.js';
-import { ANIMAL_VARIANTS } from '../src/game/animal-variants.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { ArticulatedCadetBatch } from '../src/render/animals/ArticulatedCadetBatch.js';
+import { ANIMAL_VARIANTS } from '../src/render/animals/animal-variants.js';
 
 const DT = 1 / 60;
 const GROUP_SPEED = 0.4;

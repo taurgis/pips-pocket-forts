@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { ArticulatedCadetBatch } from '../src/game/ArticulatedCadetBatch.js';
-import { resetClearanceRegistry } from '../src/game/cadet-spatial.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { ArticulatedCadetBatch } from '../src/render/animals/ArticulatedCadetBatch.js';
+import { resetClearanceRegistry } from '../src/render/animals/cadet-spatial.js';
 import {
   createRenderView,
   snapshotRenderView,
   collectArrivals,
   finishRenderFrame,
-} from '../src/game/render-interpolation.js';
+} from '../src/render/render-interpolation.js';
 
 const DT = 1 / 60;
 

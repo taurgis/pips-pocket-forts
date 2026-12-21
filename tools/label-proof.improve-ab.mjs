@@ -35,10 +35,10 @@ function installDomStub() {
 }
 installDomStub();
 
-const { BoardScene } = await import('../src/game/BoardScene.js');
-const { LabelBatch } = await import('../src/game/LabelBatch.js');
-const { QUALITY_PRESETS } = await import('../src/engine/QualityManager.js');
-const { LEVELS } = await import('../src/levels.js');
+const { BoardScene } = await import('../src/render/board/BoardScene.js');
+const { LabelBatch } = await import('../src/render/board/LabelBatch.js');
+const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+const { LEVELS } = await import('../src/levels/index.js');
 
 function mockEngine() {
   const scene = new THREE.Scene();

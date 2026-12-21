@@ -1,5 +1,5 @@
 // Browser audio proof for Pip's Pocket Forts — runs inside the production page
-// (opened with ?audio-proof=1&pip-proof=1 so src/engine/AudioManager.js exposes
+// (opened with ?audio-proof=1&pip-proof=1 so src/audio/AudioManager.js exposes
 // window.__PIP_AUDIO__ / window.__PIP_AUDIO_LIB__ and src/main.js exposes the
 // full mutable window.__PIP__ proof API; default production exposes read-only
 // diagnostics only). Injected with: cat tools/audio-proof/proof.js | agent-browser eval --stdin

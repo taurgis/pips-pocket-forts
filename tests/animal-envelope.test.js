@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { ENVELOPE_DATA } from '../src/game/animal-envelope-data.js';
+import { ENVELOPE_DATA } from '../src/render/animals/animal-envelope-data.js';
 import {
   sweepSpecies,
   bandsFromAccumulator,
@@ -10,14 +10,14 @@ import {
   registerProductionEnvelope,
   envelopeDataHash,
   hashString,
-} from '../src/game/animal-envelope.js';
-import { buildSpeciesRig } from '../src/game/animal-rig.js';
-import { ANIMAL_VARIANTS } from '../src/game/animal-variants.js';
-import { VARIANT_TO_SPECIES, SPECIES_IDS, RIG_SPECS, CADET_SCALE } from '../src/game/animal-rig-data.js';
-import { cadetBands, bandsMaxRadius, resetClearanceRegistry } from '../src/game/cadet-spatial.js';
-import { GAITS } from '../src/game/animal-motion.js';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { ArticulatedCadetBatch } from '../src/game/ArticulatedCadetBatch.js';
+} from '../src/render/animals/animal-envelope.js';
+import { buildSpeciesRig } from '../src/render/animals/animal-rig.js';
+import { ANIMAL_VARIANTS } from '../src/render/animals/animal-variants.js';
+import { VARIANT_TO_SPECIES, SPECIES_IDS, RIG_SPECS, CADET_SCALE } from '../src/render/animals/animal-rig-data.js';
+import { cadetBands, bandsMaxRadius, resetClearanceRegistry } from '../src/render/animals/cadet-spatial.js';
+import { GAITS } from '../src/render/animals/animal-motion.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { ArticulatedCadetBatch } from '../src/render/animals/ArticulatedCadetBatch.js';
 
 const COLORS = {};
 for (const v of ANIMAL_VARIANTS) COLORS[VARIANT_TO_SPECIES[v.id]] = v.colors;

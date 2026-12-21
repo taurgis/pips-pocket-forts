@@ -91,7 +91,7 @@ The argument chain, each step sourced:
 
 These are facts about *our* code, not external sources. They determine what the headless metrics in Part C can be computed from.
 
-### B1. Engine rules and constants (`src/game/engine.js`)
+### B1. Engine rules and constants (`src/core/simulation.js`)
 
 - Owners: `PLAYER='player'`, `ENEMY='enemy'`, `NEUTRAL='neutral'`, `ENEMY_OWNERS=['enemy','enemy2','enemy3']`.
 - `STREAM_INTERVAL = 1` s between dispatched troops on an active stream; first troop leaves on the next step.
@@ -99,7 +99,7 @@ These are facts about *our* code, not external sources. They determine what the 
 - `GROUP_SPEED = 0.4` link-fraction per second → a marching group crosses any link in **2.5 s** regardless of drawn length (normalized per link).
 - Drawing a line toggles a stream (`toggleStream` returns `'opened'` / `'severed'` / `false` for illegal input); capturing the last enemy tower wins; losing the last player tower loses.
 
-### B2. Headless runner surface (`src/game/level-runner.js`)
+### B2. Headless runner surface (`src/core/level-runner.js`)
 
 - `PROFILES = ['rush','aggressive','defensive','careful','kid','casual']`. Key settings: `kid` = `{thinkEvery: 4, cap: 420, defend: false, sustain: true, reinforce: true, minTroops: 6, maxLines: 2}`; `casual` = `{thinkEvery: 6, cap: 420, defend: false, sustain: false, reinforce: false, minTroops: 8, maxLines: 1}`. The file's own comment states: *"`casual` is deliberately simpler… The latter catches false positives from a verifier that only proves a perfect player can win."*
 - `simulateLevel(level, options)` options: `profile, seed, skill, aiMode, dt, cap, thinkEvery, trace, traceEvery, script`. Defaults: `dt = 1/60` clamped to `[1/240, 0.25]`; `seed = level.id * 1009`; `skill = 30` clamped `[0,100]`; `aiMode = 'auto'`; `traceEvery = 5` s.
@@ -115,16 +115,16 @@ These are facts about *our* code, not external sources. They determine what the 
 - Rule checks (stream open/sever, illegal inputs, regrowth, capture, win/lose) — all mechanical.
 - Campaign check: every level must be **won by at least one** of `['rush','aggressive','defensive','careful','kid']` (first winner breaks the loop); sim uses `DT = 1/30`, `thinkEvery` = 4 (kid) / 0.25 (rush) / 0.5 (others), `cap` = 420 (kid) / 360 (others), `seed = level.id * 1009`, `skill = 30`, `aiMode = 'auto'`.
 - **Kid guard:** for `level.id <= 5` only, the `kid` profile must win **and** `lostTowers === 0` ("foolproof for kids").
-- **Gaps (facts):** (1) `tools/verify-levels.mjs` **does not import** `src/game/level-runner.js` — it carries an **inline duplicate** of `policy()` and `simulate()`, a drift risk; (2) the **`casual` profile is not wired into the verifier** despite its stated false-positive purpose; (3) **no frustration/friction metrics** are computed — no time-to-first-action, invalid-input rate, time-to-first-capture (only `lastCaptureAt` exists), stall detection, failed-attempt rate, recovery latency, or abandonment proxy; (4) `scriptResults` invalid tracking exists but no check consumes it.
+- **Gaps (facts):** (1) `tools/verify-levels.mjs` **does not import** `src/core/level-runner.js` — it carries an **inline duplicate** of `policy()` and `simulate()`, a drift risk; (2) the **`casual` profile is not wired into the verifier** despite its stated false-positive purpose; (3) **no frustration/friction metrics** are computed — no time-to-first-action, invalid-input rate, time-to-first-capture (only `lastCaptureAt` exists), stall detection, failed-attempt rate, recovery latency, or abandonment proxy; (4) `scriptResults` invalid tracking exists but no check consumes it.
 
-### B4. Player model and AI (`src/game/player-model.js`, `src/game/adaptive-ai.js`)
+### B4. Player model and AI (`src/core/player-model.js`, `src/core/adaptive-ai.js`)
 
 - Player model: `skill` bounded `[0,100]`, `DEFAULT_SKILL = 30`; `updatePlayerModel(model, result)` reads `result.won` (required boolean), `duration`, `captures`, `towersLost` with **bounded** adjustments (`lossPressure = min(0.5, towersLost * 0.05)`; wins move skill up faster than losses move it down, per the file comment). `getDifficulty(model, aiMode)` feeds the AI.
 - Adaptive AI: "Utility-based, stream-legal opponent. **The only game-state writer is `engine.toggleStream`.**" `BASE_RESERVE = 2` is "same for every difficulty: difficulty never changes troop rules." Seeding is deterministic: numeric seeds via `Math.floor(v) >>> 0`, string seeds via an **FNV-1a** hash (`2166136261` / `16777619` with `Math.imul`); seed `0` maps to `0x9e3779b9`; `DEFAULT_SEED = 0x51f15e`, `DEFAULT_CADENCE = 3`.
 
 ### B5. Campaign and tests
 
-- **40 data-driven levels** in `src/levels.js` (per-level `aiCadence`); `tests/levels.test.js` asserts "campaign contains 40 unique, playable graph definitions." Test files: `adaptive-ai`, `audio`, `engine`, `i18n`, `levels`, `quality` (`node --test tests/*.test.js`).
+- **40 data-driven levels** in `src/levels/index.js` (per-level `aiCadence`); `tests/levels.test.js` asserts "campaign contains 40 unique, playable graph definitions." Test files: `adaptive-ai`, `audio`, `engine`, `i18n`, `levels`, `quality` (`node --test tests/*.test.js`).
 
 ---
 
@@ -389,7 +389,7 @@ Requirements:
 
 ## Verification checklist (for the CLI work this doc recommends)
 
-- [ ] `casual` profile wired into `tools/verify-levels.mjs`; duplicated `policy`/`simulate` consolidated into `src/game/level-runner.js` (B3, E1.1) — **code change, not made by this doc**
+- [ ] `casual` profile wired into `tools/verify-levels.mjs`; duplicated `policy`/`simulate` consolidated into `src/core/level-runner.js` (B3, E1.1) — **code change, not made by this doc**
 - [ ] Part C metrics computed from `simulateLevel` output (with `trace:true` until R1 lands); report JSON per C3 emitted by the CLI
 - [ ] Scorecard per D4 with gates + weighted soft score; exit codes per D2; all bands labeled [Hypothesis] in output
 - [ ] Noisy-kid script generator (E2) with invalid-input injection; robustness runs in nightly CI

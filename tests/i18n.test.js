@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nl } from '../src/locales/nl.js';
-import { fr } from '../src/locales/fr.js';
-import { de } from '../src/locales/de.js';
-import { en } from '../src/locales/en.js';
-import { LEVELS, CHAPTER_COUNT, FAMILIES, DIFFICULTY_MAX } from '../src/levels.js';
+import { nl } from '../src/ui/locales/nl.js';
+import { fr } from '../src/ui/locales/fr.js';
+import { de } from '../src/ui/locales/de.js';
+import { en } from '../src/ui/locales/en.js';
+import { LEVELS, CHAPTER_COUNT, FAMILIES, DIFFICULTY_MAX } from '../src/levels/index.js';
 
 globalThis.document = { documentElement: { lang: '' }, title: '' };
-const { setLocale, getLocale, t, levelName } = await import('../src/i18n.js');
+const { setLocale, getLocale, t, levelName } = await import('../src/ui/i18n.js');
 
 const DICTIONARIES = { nl, fr, de, en };
 const LOCALE_IDS = ['nl', 'fr', 'de', 'en'];

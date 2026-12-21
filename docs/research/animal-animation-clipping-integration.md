@@ -9,7 +9,7 @@ bug autopsy). All measurements: headless Chrome + SwiftShader unless stated othe
 registered clearance bands (`-min(h0)`). Rigs whose origin is not at their feet
 (ALL five articulated rigs: min local y < 0) must place the root at
 `groundY + footOffsetY * scale + bob`. `AnimalMotion.update()` now does exactly
-that (`src/game/animal-motion.js`); bob remains clamped to `[0, CADET_BOB_MAX]`,
+that (`src/render/animals/animal-motion.js`); bob remains clamped to `[0, CADET_BOB_MAX]`,
 so root y stays inside `[groundY + lift, groundY + lift + CADET_BOB_MAX]`.
 Stance-foot planting is unchanged in root-local space (`footTarget` y = -bob),
 so at scale 1 the world foot height during stance is the constant
@@ -27,13 +27,13 @@ Tests updated so the old no-lift code CANNOT pass them:
 
 ## 2. Vertex-swept motion envelope (replaces the blind 1.5x scale)
 
-`src/game/animal-envelope.js` drives the real `AnimalMotion` through
+`src/render/animals/animal-envelope.js` drives the real `AnimalMotion` through
 deterministic scenarios — every gait blend speed (long enough to cover >= 1.5
 stride cycles at each speed), idle events (tail flick/sniff/tail sway/ear
 twitch/owl scan), land + stop transitions, and a reduced-motion pass — and
 transforms EVERY rig vertex with the exact CPU mirror of the vertex shader.
 `tools/animation-envelope-sweep.mjs` bins the posed vertices into height bands
-and generates the static `src/game/animal-envelope-data.js` (zero runtime cost;
+and generates the static `src/render/animals/animal-envelope-data.js` (zero runtime cost;
 `tests/animal-envelope.test.js` fails on stale data after any GAITS/rig edit).
 
 Two correctness details that a naive shrink would miss:
@@ -113,10 +113,10 @@ and 0.5 through the real root computation.
 
 ### Tooling input for the canonical clearance sweep (clipping-fix owner)
 
-- `src/game/animal-envelope-data.js` — generated production bands (do not edit;
+- `src/render/animals/animal-envelope-data.js` — generated production bands (do not edit;
   regenerate with `node tools/animation-envelope-sweep.mjs` after GAITS/rig
   changes; `tests/animal-envelope.test.js` fails on stale data).
-- `registerProductionEnvelope()` from `src/game/animal-envelope.js` — one call
+- `registerProductionEnvelope()` from `src/render/animals/animal-envelope.js` — one call
   registers exactly what `ArticulatedCadetBatch` registers by default (locked
   together by test); returns `envelopeDataHash()`.
 - `envelopeDataHash()` / `hashString()` — identity hashes to record next to

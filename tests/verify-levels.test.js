@@ -16,7 +16,7 @@ function verify(args = [], env = {}) {
 }
 
 test('legacy inline campaign route is retired (static source guards)', () => {
-  assert.match(SOURCE, /from '\.\.\/src\/game\/level-runner\.js'/, 'must import the shared runner');
+  assert.match(SOURCE, /from '\.\.\/src\/core\/level-runner\.js'/, 'must import the shared runner');
   assert.match(SOURCE, /evaluateLevelGates/, 'gates come from the shared runner');
   assert.doesNotMatch(SOURCE, /function policy\(/, 'inline policy must be gone');
   assert.doesNotMatch(SOURCE, /function simulate\(/, 'inline simulate must be gone');

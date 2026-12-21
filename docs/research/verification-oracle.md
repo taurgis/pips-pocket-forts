@@ -18,18 +18,18 @@
 
 - Fixed timestep `DT = 1/60` **[Repo: src/main.js:19]**. Per fixed step the order is `step(game, DT)` **then** `stepAdaptiveAI(game, ai, DT, difficulty)` **[Repo: src/main.js:370–372]**; `window.__PIP__.stepSimulation` uses the same order **[Repo: src/main.js:455–460]** (proof mode only — requires `?pip-proof=1` since the 2026-12-20 diagnostics lockdown).
 - The frame loop runs at most 6 fixed steps per frame and **drops the accumulator remainder** when it hits 6 (`if (loops === 6) accumulator = 0`) **[Repo: src/main.js:370–376]** — under load, wall-clock time and simulated time diverge, but every simulated step is still exactly `1/60`.
-- Player input is applied **between frames** via `GameInput` → `toggleStream(game, from, to, 'player')` **[Repo: src/game/GameInput.js:110]**, i.e. player actions always land before the next batch of `step`+AI calls — the same relative order the runner uses (action → step → AI).
+- Player input is applied **between frames** via `GameInput` → `toggleStream(game, from, to, 'player')` **[Repo: src/input/GameInput.js:110]**, i.e. player actions always land before the next batch of `step`+AI calls — the same relative order the runner uses (action → step → AI).
 - AI seed per battle: `seed = level.id * 1009 + store.playerModel.battles * 97` **[Repo: src/main.js:95]** — the seed **changes between attempts**, so single-seed verification is not live-representative.
-- Difficulty per battle: `getDifficulty(store.playerModel, store.aiMode)` **[Repo: src/main.js:96]**; store defaults are `aiMode: 'auto'` **[Repo: src/store.js:12]** and player-model `skill` default `30` **[Repo: src/game/player-model.js:5]**.
-- Engine constants: `REGROWTH_INTERVAL = 2`, `MAX_TROOPS = 99`, `GROUP_SPEED = 0.4` (link-fraction/s → every link takes ~2.5 s regardless of pixel length), `STREAM_INTERVAL = 1` **[Repo: src/game/engine.js:17–20]**. Marching groups are re-sorted by `progress` every step **[Repo: src/game/engine.js:110]**, so arrival order — and therefore outcomes — depend on the **dt sequence**, not just total time. Win = no enemy-colored tower remains; lose = no player tower remains **[Repo: src/game/engine.js:134–141]**.
+- Difficulty per battle: `getDifficulty(store.playerModel, store.aiMode)` **[Repo: src/main.js:96]**; store defaults are `aiMode: 'auto'` **[Repo: src/platform/store.js:12]** and player-model `skill` default `30` **[Repo: src/core/player-model.js:5]**.
+- Engine constants: `REGROWTH_INTERVAL = 2`, `MAX_TROOPS = 99`, `GROUP_SPEED = 0.4` (link-fraction/s → every link takes ~2.5 s regardless of pixel length), `STREAM_INTERVAL = 1` **[Repo: src/core/simulation.js:17–20]**. Marching groups are re-sorted by `progress` every step **[Repo: src/core/simulation.js:110]**, so arrival order — and therefore outcomes — depend on the **dt sequence**, not just total time. Win = no enemy-colored tower remains; lose = no player tower remains **[Repo: src/core/simulation.js:134–141]**.
 
 ### 1.2 The shared headless runner (the oracle's natural core)
 
-`src/game/level-runner.js` is DOM-free and already imports only `engine.js`, `adaptive-ai.js`, `player-model.js`:
+`src/core/level-runner.js` is DOM-free and already imports only `engine.js`, `adaptive-ai.js`, `player-model.js`:
 
-- `PROFILES = ['rush','aggressive','defensive','careful','kid','casual']` with per-profile settings (minTroops, maxLines, thinkEvery, cap, defend/sustain/reinforce flags) **[Repo: src/game/level-runner.js:10–21]**. `casual` is deliberately weak (one line, no defense, no sustain) to catch verifiers that only prove a perfect player can win **[Repo: src/game/level-runner.js:12–13]**.
-- `simulateLevel(level, options)` **[Repo: src/game/level-runner.js:181]** defaults: `dt = 1/60` (clamped 1/240…0.25) **[Repo: L184]**, `cap = profile cap` (360 s; 420 s for kid/casual) **[Repo: L185]**, `thinkEvery` per profile **[Repo: L186]**, `seed = level.id * 1009` **[Repo: L187]** — note this equals the live formula with `battles = 0` **[Repo: src/main.js:95]**, `skill = 30`, `aiMode = 'auto'` **[Repo: L188–189]**, optional `script` (timed input tape) **[Repo: L190]**.
-- Loop order per iteration: script actions or policy (when `policyTimer >= thinkEvery`) → `step(game, dt)` → `stepAdaptiveAI(game, ai, dt, difficulty)` **[Repo: src/game/level-runner.js:222–239]** — matches the live order in §1.1.
+- `PROFILES = ['rush','aggressive','defensive','careful','kid','casual']` with per-profile settings (minTroops, maxLines, thinkEvery, cap, defend/sustain/reinforce flags) **[Repo: src/core/level-runner.js:10–21]**. `casual` is deliberately weak (one line, no defense, no sustain) to catch verifiers that only prove a perfect player can win **[Repo: src/core/level-runner.js:12–13]**.
+- `simulateLevel(level, options)` **[Repo: src/core/level-runner.js:181]** defaults: `dt = 1/60` (clamped 1/240…0.25) **[Repo: L184]**, `cap = profile cap` (360 s; 420 s for kid/casual) **[Repo: L185]**, `thinkEvery` per profile **[Repo: L186]**, `seed = level.id * 1009` **[Repo: L187]** — note this equals the live formula with `battles = 0` **[Repo: src/main.js:95]**, `skill = 30`, `aiMode = 'auto'` **[Repo: L188–189]**, optional `script` (timed input tape) **[Repo: L190]**.
+- Loop order per iteration: script actions or policy (when `policyTimer >= thinkEvery`) → `step(game, dt)` → `stepAdaptiveAI(game, ai, dt, difficulty)` **[Repo: src/core/level-runner.js:222–239]** — matches the live order in §1.1.
 - Result is JSON-safe: `outcome` is `'timeout' | 'won' | 'lost'` **[Repo: L261]**, plus `time, steps, lostTowers, captures, idleAfterCapture, aiDecisions, maxGroups, towers, streams, groups` **[Repo: L248–271]**, optional `events`/`samples` when `trace: true`, and `scriptResults` (each scripted action recorded as `'opened' | 'severed' | 'invalid'` with its actual float time) in script mode. `summarizeResult` gives a compact subset **[Repo: L279]**.
 
 ### 1.3 The current verifier diverges from both — verified facts
@@ -38,12 +38,12 @@
 
 | # | Divergence | Evidence |
 |---|------------|----------|
-| D1 | Uses `DT = 1/30`; live game and runner default use `1/60` | **[Repo: tools/verify-levels.mjs:318]** vs **[Repo: src/main.js:19, src/game/level-runner.js:184]** |
-| D2 | Red (`enemy`) incoming threats are **double-counted** in its policy: `incomingByTarget(g, ENEMY)` then a loop re-adds *all* `isEnemy` groups including red | **[Repo: tools/verify-levels.mjs:200–202]**; runner counts once via one predicate **[Repo: src/game/level-runner.js:40–47]** |
-| D3 | `myStreams` lacks the `owner === PLAYER` filter the runner has | **[Repo: tools/verify-levels.mjs:204]** vs **[Repo: src/game/level-runner.js:42]** |
-| D4 | Candidate sort has no tower-id tiebreak (runner has one) | **[Repo: tools/verify-levels.mjs:250]** vs **[Repo: src/game/level-runner.js:108]** |
-| D5 | `careful` thinks every 0.5 s; runner says 0.75 s | **[Repo: tools/verify-levels.mjs:319]** vs **[Repo: src/game/level-runner.js:19]** |
-| D6 | Only 5 profiles — `casual` is missing | **[Repo: tools/verify-levels.mjs:177]** vs **[Repo: src/game/level-runner.js:10]** |
+| D1 | Uses `DT = 1/30`; live game and runner default use `1/60` | **[Repo: tools/verify-levels.mjs:318]** vs **[Repo: src/main.js:19, src/core/level-runner.js:184]** |
+| D2 | Red (`enemy`) incoming threats are **double-counted** in its policy: `incomingByTarget(g, ENEMY)` then a loop re-adds *all* `isEnemy` groups including red | **[Repo: tools/verify-levels.mjs:200–202]**; runner counts once via one predicate **[Repo: src/core/level-runner.js:40–47]** |
+| D3 | `myStreams` lacks the `owner === PLAYER` filter the runner has | **[Repo: tools/verify-levels.mjs:204]** vs **[Repo: src/core/level-runner.js:42]** |
+| D4 | Candidate sort has no tower-id tiebreak (runner has one) | **[Repo: tools/verify-levels.mjs:250]** vs **[Repo: src/core/level-runner.js:108]** |
+| D5 | `careful` thinks every 0.5 s; runner says 0.75 s | **[Repo: tools/verify-levels.mjs:319]** vs **[Repo: src/core/level-runner.js:19]** |
+| D6 | Only 5 profiles — `casual` is missing | **[Repo: tools/verify-levels.mjs:177]** vs **[Repo: src/core/level-runner.js:10]** |
 | D7 | **Any-one-profile-wins**: loops profiles and `break`s at the first win | **[Repo: tools/verify-levels.mjs:349]** |
 | D8 | Kid zero-loss guard applies only to `level.id <= 5` | **[Repo: tools/verify-levels.mjs:358]** |
 
@@ -51,7 +51,7 @@ Measured baseline **[Run: `node tools/verify-levels.mjs` → exit 0, 70 PASS / 0
 
 ### 1.4 Measured behavior of the shared runner at live-parity defaults
 
-Full 40 levels × 6 profiles matrix at `dt=1/60, seed=level.id*1009, skill=30, mode=auto` **[Run: inline probe importing `src/levels.js` + `src/game/level-runner.js`, ~6 s]** — full grid in Appendix B. Headline facts:
+Full 40 levels × 6 profiles matrix at `dt=1/60, seed=level.id*1009, skill=30, mode=auto` **[Run: inline probe importing `src/levels/index.js` + `src/core/level-runner.js`, ~6 s]** — full grid in Appendix B. Headline facts:
 
 - **Level 21 "Zigzag Zoom" has ZERO winning profiles at parity defaults** (5 stalemates + 1 loss), while `verify-levels.mjs` passes it "via aggressive, 61.7 s" — an artifact of D1+D2 (dt=1/30 and the divergent policy). Seed sweep over the live formula (`battles = 0..9`): only 2/10 seeds produce any win (both `rush`); skill sweep: only `skill=0` and `relaxed` mode win; dt sweep: wins at 1/240, 1/120, 1/30, 0.1 but **not at 1/60 or 1/15** **[Run: /tmp/probe2.mjs]**.
 - **One-win levels at defaults: 5 (only `kid`; the other five profiles all LOSE), 32 (only `rush`), 38 (only `kid`)**; two-win levels: 12, 19, 23, 31, 33, 34, 37 **[Run: /tmp/probe.mjs, /tmp/probe4.mjs]**. The current any-profile rule (D7) hides all of this.
@@ -61,7 +61,7 @@ Full 40 levels × 6 profiles matrix at `dt=1/60, seed=level.id*1009, skill=30, m
 - **Sensitivity (why pinning matters):** dt 1/30 vs 1/60 changes 54/240 cell outcomes; seed `+97`/`+485` (live battles term) changes 39/240; skill/mode sweep (base, skill 90, tactician, relaxed) changes 99/240 **[Run: /tmp/probe.mjs]**.
 - **Trace → script replay is exact:** converting a traced policy run's player `stream` events into a tape `[[time, from, to], …]` and replaying via `simulateLevel(..., { script })` reproduces the same final towers/streams/groups/phase/time **and the same event log** (verified on L1/kid, L14/aggressive, L40/defensive) **[Run: /tmp/probe4.mjs]**.
 - **Mutations are detectable but not always by winnability alone** (level 1, in-memory copies): enemy troops 8→80 → 5 of 6 profiles go red; removing link `n2–e1` → all 6 time out (unwinnable); flipping `n1` neutral→enemy → **still 5 wins (mutant survives a winnability-only check)** **[Run: /tmp/probe3.mjs]**.
-- Float drift is real: script `at=9` fires at `9.000000000000027`, a 420 s cap ends at `time 420.02`; the runner already compares with a `+1e-9` epsilon **[Repo: src/game/level-runner.js:224, 231]** **[Run: /tmp/probe3.mjs]**. Reports must round times; comparisons must keep an epsilon.
+- Float drift is real: script `at=9` fires at `9.000000000000027`, a 420 s cap ends at `time 420.02`; the runner already compares with a `+1e-9` epsilon **[Repo: src/core/level-runner.js:224, 231]** **[Run: /tmp/probe3.mjs]**. Reports must round times; comparisons must keep an epsilon.
 
 ---
 
@@ -74,10 +74,10 @@ The oracle must never mix configs silently. Define one named preset and treat ev
 | Axis | Pinned value | Why |
 |------|--------------|-----|
 | dt | `1/60` | live `DT` **[Repo: src/main.js:19]**; outcomes are dt-sensitive (§1.4) |
-| order | player action → `step` → `stepAdaptiveAI`, once per tick | live order **[Repo: src/main.js:370–372]**; runner already matches **[Repo: src/game/level-runner.js:222–239]** |
-| seed | `level.id * 1009 + battles * 97`, default `battles=0` | live formula **[Repo: src/main.js:95]**; runner default equals `battles=0` **[Repo: src/game/level-runner.js:187]** |
-| skill / mode | `30` / `auto` | new-player defaults **[Repo: src/game/player-model.js:5, src/store.js:12]** |
-| cap | profile cap (360/420 s) used as a **stalemate detector**, not a duration target | product target is 2–4 min/level (`goal-and-requirements.md`; `difficulty-scaling.md` §B11) |
+| order | player action → `step` → `stepAdaptiveAI`, once per tick | live order **[Repo: src/main.js:370–372]**; runner already matches **[Repo: src/core/level-runner.js:222–239]** |
+| seed | `level.id * 1009 + battles * 97`, default `battles=0` | live formula **[Repo: src/main.js:95]**; runner default equals `battles=0` **[Repo: src/core/level-runner.js:187]** |
+| skill / mode | `30` / `auto` | new-player defaults **[Repo: src/core/player-model.js:5, src/platform/store.js:12]** |
+| cap | profile cap (360/420 s) used as a **stalemate detector**, not a duration target | product target is 2–4 min/level (`docs/goal-and-requirements.md`; `difficulty-scaling.md` §B11) |
 
 Caveats to document in every report header: (a) live wall-clock ≠ sim time when the 6-loop accumulator cap drops time **[Repo: src/main.js:376]**; (b) live input can batch several toggles between frames, the runner applies policy at `thinkEvery` cadence — equivalent only when `thinkEvery` is a multiple of dt; (c) float drift in timed scripts (§1.4) — keep the `1e-9` epsilon and round reported times.
 
@@ -87,7 +87,7 @@ Caveats to document in every report header: (a) live wall-clock ≠ sim time whe
 
 ## 3. Outcome taxonomy — timeout vs lost vs stalemate [Rec]
 
-`simulateLevel` today returns only `won | lost | timeout` **[Repo: src/game/level-runner.js:261]**. The oracle adds a `classification` field:
+`simulateLevel` today returns only `won | lost | timeout` **[Repo: src/core/level-runner.js:261]**. The oracle adds a `classification` field:
 
 | outcome | classification | meaning |
 |---------|----------------|---------|
@@ -127,14 +127,14 @@ When difficulty bands land (`difficulty-scaling.md` §B1/§D1), map band → req
 
 ## 5. CLI command surface [Rec]
 
-One zero-dependency ESM tool, `tools/oracle.mjs`, built **only** on `src/game/level-runner.js` (`simulateLevel`, `policy`, `PROFILES`, `summarizeResult`) + `src/levels.js` — no engine changes. Invoked as `node tools/oracle.mjs <command> …` (wire `npm run oracle` in `package.json`; owner: tools developer). Global flags: `--json` (machine-readable stdout; human log to stderr), `--levels 1,5,21-40`, `--profiles kid,rush`, `--parity live|custom`, `--dt`, `--seed` / `--battles N`, `--skill`, `--mode auto|relaxed|tactician`, `--cap`, `--out FILE`, `--quiet`.
+One zero-dependency ESM tool, `tools/oracle.mjs`, built **only** on `src/core/level-runner.js` (`simulateLevel`, `policy`, `PROFILES`, `summarizeResult`) + `src/levels/index.js` — no engine changes. Invoked as `node tools/oracle.mjs <command> …` (wire `npm run oracle` in `package.json`; owner: tools developer). Global flags: `--json` (machine-readable stdout; human log to stderr), `--levels 1,5,21-40`, `--profiles kid,rush`, `--parity live|custom`, `--dt`, `--seed` / `--battles N`, `--skill`, `--mode auto|relaxed|tactician`, `--cap`, `--out FILE`, `--quiet`.
 
 | Command | Purpose | Example |
 |---|---|---|
 | `list` | Campaign inventory: id, name, towers/links/cadence, configured criteria per level | `oracle list --json` |
 | `run` | One simulation; prints the full result cell. With `--expect won\|lost\|timeout\|stalemate` it becomes an assertion (exit 1 on mismatch) | `oracle run --level 21 --profile kid --trace --expect won` |
 | `check` | Full matrix + criteria evaluation (§4); the CI gate. Replaces the campaign section of `verify-levels.mjs` | `oracle check --require winnable,diverse,kid-guard,no-stalemate,seed-robust --seeds 10` |
-| `trace` | NDJSON trace of one run: `{"type":"config",…}` header, then `event` lines (stream/capture/win/lose, incl. AI actions — auditable "no stat cheats" since every write is a `toggleStream` **[Repo: src/game/adaptive-ai.js:1]**), then `sample` lines, then a `result` line | `oracle trace --level 14 --profile aggressive --every 2 --out l14.ndjson` |
+| `trace` | NDJSON trace of one run: `{"type":"config",…}` header, then `event` lines (stream/capture/win/lose, incl. AI actions — auditable "no stat cheats" since every write is a `toggleStream` **[Repo: src/core/adaptive-ai.js:1]**), then `sample` lines, then a `result` line | `oracle trace --level 14 --profile aggressive --every 2 --out l14.ndjson` |
 | `script` | Reproducible input tapes. `--record` runs a profile with trace and emits the player-toggle tape (`[[at,from,to],…]`); `--file tape.json` replays it; `--verify` asserts the replay reproduces the recorded final-state hash **and** event log | `oracle script --level 1 --profile kid --record --out l1-kid.tape.json` then `oracle script --level 1 --file l1-kid.tape.json --verify` |
 | `sweep` | Batch/matrix runs: levels × profiles × seeds × skills × modes × dt; compact grid + aggregates (win rate per profile, median time-to-win, stalemate count, fragile list). Feeds `difficulty-scaling.md` §D2 and Daily-Mix invariance §B7/§D3 | `oracle sweep --levels all --profiles all --seeds 10 --skills 0,30,60,90,100 --modes auto,relaxed,tactician --json` |
 | `mutate` | Mutation checks (§8): apply an in-memory level mutation, re-run required criteria, exit 0 only if the mutation is **detected** | `oracle mutate --level 1 --set towers.e1.troops=80 --expect-detected` |
@@ -185,7 +185,7 @@ Every command with `--json` prints exactly one envelope on stdout (valid JSON ev
 }
 ```
 
-Cell fields mirror `simulateLevel`'s JSON-safe result **[Repo: src/game/level-runner.js:248–271]** plus `classification` (§3); times are rounded for display but full precision is kept in `trace` output. `summary` counts above are illustrative shape, not measured values — measured grid is Appendix B.
+Cell fields mirror `simulateLevel`'s JSON-safe result **[Repo: src/core/level-runner.js:248–271]** plus `classification` (§3); times are rounded for display but full precision is kept in `trace` output. `summary` counts above are illustrative shape, not measured values — measured grid is Appendix B.
 
 **Exit codes:** `0` = all required criteria pass (or `run`/`trace`/`script` completed without `--expect`/`--verify`); `1` = any required criterion failed, `--expect` mismatch, `--verify` mismatch, or a mutant survived; `2` = usage/config error (unknown level/profile/flag, unreadable tape, bad `--set` path); `3` = internal error (exception; envelope carries `error`). CI gates on `0` vs non-`0`; agents parse `summary.failedCriteria` and `criteria[].cells` for the fix loop.
 
@@ -215,7 +215,7 @@ Cell detail on demand (`--verbose` or `run`): `L21 kid  stalemate  t=420.0/420  
 A verifier that has never gone red proves nothing. `oracle mutate` applies **in-memory** mutations (no file edits) and asserts the required criteria flip to FAIL:
 
 - `--set towers.<id>.troops=<n>`, `--set towers.<id>.owner=<owner>`, `--set aiCadence=<n>`, `--drop-link <a>:<b>`, `--add-link <a>:<b>`; `--suite standard` runs a fixed mutant set per level and reports a **mutation score** (killed / total).
-- Standard suite [Rec]: enemy troop inflation (+50%), each bridge link removed, one neutral→enemy owner flip, `aiCadence` halved, player starting troops −25%. Engine-constant mutants (`REGROWTH_INTERVAL`, `STREAM_INTERVAL`, `GROUP_SPEED` **[Repo: src/game/engine.js:17–20]**) need an in-memory patch hook in `level-runner.js` (e.g. `--mutate-engine KEY=VALUE`) — that is a code change for the runner's owner; until then, data-level mutants only.
+- Standard suite [Rec]: enemy troop inflation (+50%), each bridge link removed, one neutral→enemy owner flip, `aiCadence` halved, player starting troops −25%. Engine-constant mutants (`REGROWTH_INTERVAL`, `STREAM_INTERVAL`, `GROUP_SPEED` **[Repo: src/core/simulation.js:17–20]**) need an in-memory patch hook in `level-runner.js` (e.g. `--mutate-engine KEY=VALUE`) — that is a code change for the runner's owner; until then, data-level mutants only.
 - Measured precedent (level 1) **[Run: /tmp/probe3.mjs]**: troop inflation killed 5/6 profiles; link removal killed all 6 (unwinnable); owner flip **survived** a winnability-only check — which is exactly why §4 pairs `winnable` with `diverse`/`kid-guard`/`no-stalemate` and why the mutation score, not a single green run, is the CI signal. Target [Rec]: mutation score ≥ 0.9 on the standard suite before trusting `check`.
 
 ---
@@ -226,7 +226,7 @@ Verified anti-patterns in the current setup, each with its fix:
 
 1. **Any-one-profile-wins** (D7) hides single-profile fragility → full matrix always runs; `diverse` + `fragile` flag (§4). Measured: levels 5/32/38 have exactly one winner at parity defaults **[Run]**.
 2. **dt mismatch with live** (D1) can manufacture passes → pin `--parity live` dt=1/60 for all gating; other dt is labeled sensitivity. Measured: level 21 passes at dt=1/30, fails at dt=1/60 **[Run]**.
-3. **Duplicated policy** (D2–D6) drifts from the shared runner → single source of truth: `verify-levels.mjs` should import `simulateLevel`/`PROFILES` from `src/game/level-runner.js` (or be retired into `oracle check`); its inline copy deleted. Code change, owner: tools developer [Rec].
+3. **Duplicated policy** (D2–D6) drifts from the shared runner → single source of truth: `verify-levels.mjs` should import `simulateLevel`/`PROFILES` from `src/core/level-runner.js` (or be retired into `oracle check`); its inline copy deleted. Code change, owner: tools developer [Rec].
 4. **Single seed** while live varies seed per battle **[Repo: src/main.js:95]** → `seed-robust` criterion with live-formula seed sampling (§4); `difficulty-scaling.md` §B7 already calls seed sampling "mandatory".
 5. **Timeout conflated with stalemate** → §3 classification; caps treated as detectors, not targets.
 6. **Unproven verifier** → mutation gate (§8).
@@ -248,7 +248,7 @@ Verified anti-patterns in the current setup, each with its fix:
 
 ## Appendix A — Run log (everything actually executed for this doc)
 
-All on 2026-12-20, Node v26.15.1, repo root. Probes were inline scripts in `/tmp` importing `src/levels.js` and `src/game/level-runner.js` via `file://` URLs — **no project files were created or modified**.
+All on 2026-12-20, Node v26.15.1, repo root. Probes were inline scripts in `/tmp` importing `src/levels/index.js` and `src/core/level-runner.js` via `file://` URLs — **no project files were created or modified**.
 
 | Command | Result |
 |---|---|

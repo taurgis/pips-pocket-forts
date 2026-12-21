@@ -20,8 +20,8 @@ import {
   quatFromEuler,
   quatMultiply,
   quatRotateVec,
-} from '../src/game/animal-motion.js';
-import { RIG_SPECS, SPECIES_IDS, CADET_SCALE } from '../src/game/animal-rig-data.js';
+} from '../src/render/animals/animal-motion.js';
+import { RIG_SPECS, SPECIES_IDS, CADET_SCALE } from '../src/render/animals/animal-rig-data.js';
 
 const DT = 1 / 60;
 
@@ -69,7 +69,7 @@ test('no Math.random anywhere in the animation modules (determinism rule)', () =
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\/\/[^\n]*/g, '');
   for (const f of ['animal-rig-data.js', 'animal-rig.js', 'animal-motion.js', 'ArticulatedCadetBatch.js']) {
-    const src = stripComments(readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8'));
+    const src = stripComments(readFileSync(new URL(`../src/render/animals/${f}`, import.meta.url), 'utf8'));
     assert.ok(!src.includes('Math.random'), `${f} must not use Math.random`);
   }
 });

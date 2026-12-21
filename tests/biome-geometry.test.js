@@ -24,13 +24,13 @@ installDomStub();
 
 const {
   createTerrain, tierRank,
-} = await import('../src/game/biome-geometry.js');
+} = await import('../src/render/biomes/biome-geometry.js');
 const {
   createFeatureSystem, FEATURE_IDS,
-} = await import('../src/game/biome-features.js');
-const { BIOME_VARIANTS, BIOME_IDS } = await import('../src/game/biome-variants.js');
-const { QUALITY_PRESETS } = await import('../src/engine/QualityManager.js');
-const { seededRandom } = await import('../src/engine/procedural.js');
+} = await import('../src/render/biomes/biome-features.js');
+const { BIOME_VARIANTS, BIOME_IDS } = await import('../src/render/biomes/biome-variants.js');
+const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+const { seededRandom } = await import('../src/render/canvas-textures.js');
 
 function makeCtx(biomeId, seed = 42, preset = QUALITY_PRESETS.high) {
   return {
@@ -91,7 +91,7 @@ function disposeGroup(group) {
 }
 
 test('biome geometry sources avoid Math.random and wall-clock APIs', () => {
-  for (const file of ['../src/game/biome-geometry.js', '../src/game/biome-features.js']) {
+  for (const file of ['../src/render/biomes/biome-geometry.js', '../src/render/biomes/biome-features.js']) {
     const source = readFileSync(new URL(file, import.meta.url), 'utf8');
     const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     assert.equal(code.includes('Math.random'), false, `no Math.random in ${file}`);

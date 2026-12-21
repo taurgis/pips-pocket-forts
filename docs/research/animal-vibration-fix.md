@@ -43,14 +43,14 @@ De regressietest gebruikt twee simultane groups met identieke from/to/owner/vari
 
 ### Exacte wijziging
 
-- `src/game/animal-motion.js`
+- `src/render/animals/animal-motion.js`
   - `_groupStates = new WeakMap()` voor live group-objecten;
   - `_state(key, group)` gebruikt group-objectidentity;
   - de string key seedt `hash01(key)` voor de eerste instance en `hash01(key#n)` voor volgende deterministische instances;
   - event/scan-schedules gebruiken de gesalte key;
   - phase advance gebruikt signed distance delta clamped to `>= 0`, zodat een backward re-trim niet als een grote voorwaartse sprong wordt geïnterpreteerd;
   - WeakMap-entries verdwijnen met de group-objecten na arrival; `pruneStale()` begrenst nog steeds de synthetische fallback-Map.
-- `src/game/ArticulatedCadetBatch.js`
+- `src/render/animals/ArticulatedCadetBatch.js`
   - `pose.group` blijft het echte engine-object en wordt aan `motion.update()` doorgegeven;
   - de string key blijft alleen voor deterministische offsets.
 - `tests/animal-motion.test.js` en `tests/articulated-cadet-batch.test.js`
@@ -96,7 +96,7 @@ De oude comment/metric die 0/2 ticks claimde, is dus feitelijk onjuist. Het wél
 
 ### Exacte wijziging
 
-In `src/game/animal-motion.js`:
+In `src/render/animals/animal-motion.js`:
 
 - `FIXED_SIM_DT = 1/60` en `STOP_DEBOUNCE_SECONDS = 2.5 * FIXED_SIM_DT` toegevoegd;
 - `lastMovingTime` en `stillTime` per instance-state toegevoegd;
@@ -166,7 +166,7 @@ De oude respawnmetric vergeleek verschillende pids/posities (oud eindpunt versus
 
 **Fase 1 is geïmplementeerd**, niet langer een open researchvraag:
 
-- `src/game/render-interpolation.js`
+- `src/render/render-interpolation.js`
 - `tests/render-interpolation.test.js` — **25/25 pass**
 - `docs/reference/render-interpolation-measurements.md`
 

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Effects } from '../src/game/Effects.js';
-import { ParticleBudget, QUALITY_PRESETS } from '../src/engine/QualityManager.js';
-import { BIOME_VARIANTS, weatherForBiome } from '../src/game/biome-variants.js';
+import { Effects } from '../src/render/board/Effects.js';
+import { ParticleBudget, QUALITY_PRESETS } from '../src/render/QualityManager.js';
+import { BIOME_VARIANTS, weatherForBiome } from '../src/render/biomes/biome-variants.js';
 
 function harness(preset, weatherCount) {
   const root = new THREE.Group();

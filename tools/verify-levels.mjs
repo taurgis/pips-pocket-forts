@@ -7,7 +7,7 @@
 // 1. Synthetic rule checks (below): stream mechanic, regrowth, capture, win/lose —
 //    engine-level unit checks that stay independent of the campaign.
 // 2. Campaign oracle: every shipped level x every named profile x sampled live-formula
-//    seeds, simulated EXCLUSIVELY by the shared runner (src/game/level-runner.js) —
+//    seeds, simulated EXCLUSIVELY by the shared runner (src/core/level-runner.js) —
 //    the same core tools/level-cli.mjs uses. The legacy inline policy/simulate route
 //    (divergent threat counting, dt=1/30, any-one-profile-wins early break) is retired:
 //    it manufactured passes the live game cannot reproduce.
@@ -32,11 +32,11 @@
 import {
   createGame, toggleStream, hasStream, step, on,
   MAX_TROOPS, REGROWTH_INTERVAL, STREAM_INTERVAL, PLAYER, ENEMY, NEUTRAL,
-} from '../src/game/engine.js';
-import { LEVELS } from '../src/levels.js';
+} from '../src/core/simulation.js';
+import { LEVELS } from '../src/levels/index.js';
 import {
   simulateLevel, PROFILES, PROFILE_SETTINGS, evaluateLevelGates, DEFAULT_GATE_LEVELS, summarizeFriction,
-} from '../src/game/level-runner.js';
+} from '../src/core/level-runner.js';
 
 // Proxy label for reports: cell friction metrics never measure fun or frustration.
 const PROXY_NOTICE = 'Cell friction metrics (summarizeFriction) are deterministic headless proxies for input friction and stalls only; they do not measure fun or felt frustration — see docs/research/frustration-metrics.md.';
@@ -251,7 +251,7 @@ const lv = (towers, links, { dummy = true } = {}) => ({
 }
 
 // --- campaign oracle: strict live parity on the shared runner ---
-// Simulation comes only from simulateLevel (src/game/level-runner.js). No inline
+// Simulation comes only from simulateLevel (src/core/level-runner.js). No inline
 // policy, no divergent dt, no any-one-profile early break, no cap injection.
 const DT = 1 / 60; // live parity with src/main.js
 const SKILL = 30;
@@ -263,7 +263,7 @@ const campaign = [];
 const totals = { cells: 0, wins: 0, losses: 0, stalemates: 0, slow: 0 };
 
 if (!JSON_OUTPUT) {
-  console.log('\ncampaign oracle — shared runner (src/game/level-runner.js), live parity');
+  console.log('\ncampaign oracle — shared runner (src/core/level-runner.js), live parity');
   console.log(`config: dt=1/60 · seed=level.id*1009+battles*97 (battles=0..${SEED_COUNT - 1}) · skill=${SKILL} · aiMode=${AI_MODE} · caps=profile defaults (${PROFILE_SETTINGS.rush.cap}s/${PROFILE_SETTINGS.kid.cap}s) · stalemateIdle=${STALEMATE_IDLE}s`);
   console.log(`profiles: ${PROFILES.join(' ')}  (W=win L=lost S=stalemate t=slow-timeout)`);
   console.log(`gates: winnable (every sampled seed) · kid-guard + casual-guard on levels ${GATE_LEVELS.join(',')}`);

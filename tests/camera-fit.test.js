@@ -26,8 +26,8 @@ function installDomStub() {
 }
 installDomStub();
 
-const { BoardScene } = await import('../src/game/BoardScene.js');
-const { QUALITY_PRESETS } = await import('../src/engine/QualityManager.js');
+const { BoardScene } = await import('../src/render/board/BoardScene.js');
+const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
 
 function mockEngine() {
   const scene = new THREE.Scene();

@@ -9,9 +9,9 @@
 
 Deze review dekt de 120-level campaign, difficulty-metadata, adaptive AI, headless runner/CLI, verificatie-oracle, winbaarheids- en frustratie-proxies, variation/Daily Mix en consistentie met de browser-game. Spesifieke aandacht gaat naar optimistische oracle-keuzes, `any-one-profile-wins`, rush-only bewijs, ongeteste seeds/profielen, stalemates, level 1 en levels 71/109/116.
 
-De live repository werd tijdens de audit door andere werkstromen gewijzigd. Dat was materieel: `src/levels.js` importeert `src/levels-extra.js`, waardoor een generatorwijziging ook levels 41–120 verandert zelfs wanneer de hash van `src/levels.js` gelijk blijft. Eerdere, gemengde metingen zijn daarom **verworpen**. Alle cijfers hieronder komen uit één onveranderlijke kopie; appendix B bevat het hash-manifest. Latere live-wijzigingen vallen buiten deze snapshot.
+De live repository werd tijdens de audit door andere werkstromen gewijzigd. Dat was materieel: `src/levels/index.js` importeert `src/levels/generated-levels.js`, waardoor een generatorwijziging ook levels 41–120 verandert zelfs wanneer de hash van `src/levels/index.js` gelijk blijft. Eerdere, gemengde metingen zijn daarom **verworpen**. Alle cijfers hieronder komen uit één onveranderlijke kopie; appendix B bevat het hash-manifest. Latere live-wijzigingen vallen buiten deze snapshot.
 
-> **Post-snapshotnoot (09:53 UTC).** Van de gecontroleerde campaign/AI-bestanden was alleen `src/game/biome-variants.js` daarna gewijzigd. De live hash is nu `6dd78869db165788385f119175bb36a965c29413e183d144832e1433e98c9065` en `BIOME_IDS` telt **12** ID’s: de snapshot-10 plus `coast` en `crystal`. Daily Mix-markers waren bij die controle nog steeds afwezig. De campaign-, engine-, AI-, runner- en main-hashes waren nog gelijk aan de snapshot. De 10-biome-telling, testresultaten en browser/renderbevindingen hieronder blijven exclusief aan de gemeten snapshot gebonden; vermeng ze niet met deze latere live-biomeversie.
+> **Post-snapshotnoot (09:53 UTC).** Van de gecontroleerde campaign/AI-bestanden was alleen `src/render/biomes/biome-variants.js` daarna gewijzigd. De live hash is nu `6dd78869db165788385f119175bb36a965c29413e183d144832e1433e98c9065` en `BIOME_IDS` telt **12** ID’s: de snapshot-10 plus `coast` en `crystal`. Daily Mix-markers waren bij die controle nog steeds afwezig. De campaign-, engine-, AI-, runner- en main-hashes waren nog gelijk aan de snapshot. De 10-biome-telling, testresultaten en browser/renderbevindingen hieronder blijven exclusief aan de gemeten snapshot gebonden; vermeng ze niet met deze latere live-biomeversie.
 
 > **Evidence boundary.** Dit rapport doet geen uitspraak over fun, ervaren eerlijkheid, ervaren moeilijkheid of kindvriendelijkheid. `rush`, `kid`, `casual` enz. zijn deterministische scripts, geen gevalideerde spelers of kinderen. “Easy route” is uitsluitend een **scripted proxy**. Voor band 1 gebruiken de bestaande gates `kid` wint zonder torenverlies én `casual` wint; dat is nog geen menselijke validatie.
 
@@ -37,7 +37,7 @@ De live repository werd tijdens de audit door andere werkstromen gewijzigd. Dat 
 | F9 | **Midden** | `stalemate` is een capture-idle-proxy, geen objectieve stagnatie- of frustratiemeting. | Negen traces hebben geen capture/ownership-wijziging in de laatste 60 s, maar L117 doet nog 48 player- en 3 AI-toggles. §8.2; R11 | Combineer ownership, netto group-progress en toggle-loop-detectie; behoud het proxy-label. |
 | F10 | **Midden** | De CLI is niet strikt player-only en cap-afronding kan één stap verschillen. De kernpariteit is daarentegen sterk. | CLI opent een enemy stream met exit 0; live `GameInput` gebruikt altijd `'player'`. Browser/headless state en gemeenschappelijke actielog-velden zijn exact gelijk. §9; R12–R14 | Scheid debug-owner-scripts van player-only bewijs, gebruik integer tick-caps en automatiseer genormaliseerde replay-hashes. |
 | F11 | **Midden** | Variation is gedeeltelijk aanwezig; Daily Mix is niet aangetroffen als implementatie. | 120 levels/6×20, 12 family-labels, 10 biome-ID’s in de snapshot (12 in de latere live-check), vijf style-labels zonder runtime-styleconsumer; geen Daily Mix-markers. §10; R15–R16 | Werk docs/acceptance criteria bij en implementeer Daily Mix pas als een afzonderlijk, testbaar feature. |
-| F12 | **Hoog** | Onbewezen child-friendly claims staan nog in production comments. | `src/levels.js:4`, `src/game/level-runner.js:390`, `src/levels-extra.js:631,655`; geen menselijke evidence in deze audit. | Vervang claims door proxy-beschrijvingen totdat geaggregeerde, ethische gebruikerstests bestaan. |
+| F12 | **Hoog** | Onbewezen child-friendly claims staan nog in production comments. | `src/levels/index.js:4`, `src/core/level-runner.js:390`, `src/levels/generated-levels.js:631,655`; geen menselijke evidence in deze audit. | Vervang claims door proxy-beschrijvingen totdat geaggregeerde, ethische gebruikerstests bestaan. |
 
 ## 2. Release-gates en testconsistentie
 
@@ -170,7 +170,7 @@ De werkelijke subtest-telling is **79 passing level-subtests en 1 falende**. Een
 - mediaan over alleen echte wins: **54,5 s**;
 - slowest echte win: **218,9 s**.
 
-De geprinte mediaan/max gebruiken ook de timeout en zijn daarom geen win-statistieken. De parent-test faalt terecht, maar de diagnostiek is misleidend en comments op `src/levels-extra.js:27-33,40-44` claimen nog volledige winbaarheid met comfortable margin en “slowest win ~160s”.
+De geprinte mediaan/max gebruiken ook de timeout en zijn daarom geen win-statistieken. De parent-test faalt terecht, maar de diagnostiek is misleidend en comments op `src/levels/generated-levels.js:27-33,40-44` claimen nog volledige winbaarheid met comfortable margin en “slowest win ~160s”.
 
 ### 5.2 Custom rush en shared runner zijn niet uitwisselbaar
 
@@ -244,7 +244,7 @@ Over dezelfde 10-seed matrix:
 | D9 | 20 | 899/1200 | 74,92% | 67,98 |
 | D10 | 10 | 397/600 | 66,17% | 87,48 |
 
-D6 is het gemakkelijkst naar winrate, niet D1; D10 is niet het moeilijkst naar winrate. De mediaan wintijd stijgt evenmin monotoon. `level.difficulty` wordt in `src/ui.js:192-230` wél gebruikt om labels/pips te tonen, maar niet in `main.js`, adaptive AI, runner, CLI of verifier om de live moeilijkheid te sturen. De live AI-difficulty komt uit het player-model; `level.aiCadence` stuurt wél de basis-cadence.
+D6 is het gemakkelijkst naar winrate, niet D1; D10 is niet het moeilijkst naar winrate. De mediaan wintijd stijgt evenmin monotoon. `level.difficulty` wordt in `src/ui/ui.js:192-230` wél gebruikt om labels/pips te tonen, maar niet in `main.js`, adaptive AI, runner, CLI of verifier om de live moeilijkheid te sturen. De live AI-difficulty komt uit het player-model; `level.aiCadence` stuurt wél de basis-cadence.
 
 **Herwerkingsoptie:** noem de waarde een progression-index totdat een holdout-kalibratie de moeilijkheid aannemelijk maakt, of herwerk de band-toewijzing op vooraf vastgelegde outcome-criteria.
 
@@ -263,7 +263,7 @@ Dit is geen bewijs van troop-stat-cheating; het is bewijs dat de outcomes geen e
 
 ### 7.3 Generator-contract is intern inconsistent
 
-`src/levels-extra.js:22-25` en `tests/levels-extra.test.js:161-185` beschrijven neutral 3–8, cadence 4–10 en hoofdstukbanden 3:[9,10], 4:[7,8], 5:[6,7], 6:[5,6]. De werkelijke `RANGES` op regels 53–58 zijn anders:
+`src/levels/generated-levels.js:22-25` en `tests/levels-extra.test.js:161-185` beschrijven neutral 3–8, cadence 4–10 en hoofdstukbanden 3:[9,10], 4:[7,8], 5:[6,7], 6:[5,6]. De werkelijke `RANGES` op regels 53–58 zijn anders:
 
 ```text
 neutral: [[2,3], [2,4], [3,4], [3,5]]
@@ -291,8 +291,8 @@ Daarnaast faalt `tests/i18n.test.js:55`: voor level 42 staat de locale/data-name
 ### 7.4 AI-styles en claims
 
 - De vijf `aiStyle`-labels sturen in de generator map-data aan (troepen, kleuren, leaves, links/cadence), maar er is geen runtime-styleconsumer in `main.js`, `adaptive-ai.js`, `level-runner.js`, CLI of verifier. Het zijn dus geen vijf bewezen runtime-AI-persoonlijkheden.
-- De comment op `src/levels-extra.js:812` zegt dat coordination-kleuren elkaar kunnen “reinforce”. De beoordeelde adaptive AI heeft geen expliciete cross-color coalitieregel; behandel die comment niet als implementatiebewijs.
-- `src/levels.js:4` (“zero-loss child tested”), `src/game/level-runner.js:390` (“child-friendly gates”) en `src/levels-extra.js:631,655` (“rushing child”/fair) zijn onbewezen mensclaims in deze audit. Vervang ze door nauwkeurige script-proxy-taal.
+- De comment op `src/levels/generated-levels.js:812` zegt dat coordination-kleuren elkaar kunnen “reinforce”. De beoordeelde adaptive AI heeft geen expliciete cross-color coalitieregel; behandel die comment niet als implementatiebewijs.
+- `src/levels/index.js:4` (“zero-loss child tested”), `src/core/level-runner.js:390` (“child-friendly gates”) en `src/levels/generated-levels.js:631,655` (“rushing child”/fair) zijn onbewezen mensclaims in deze audit. Vervang ze door nauwkeurige script-proxy-taal.
 
 ## 8. dt-gevoeligheid en stalemates
 
@@ -316,7 +316,7 @@ Level 21 is de belangrijkste: de default zero-win conclusie verdwijnt op alle dr
 
 ### 8.2 Stalemate kan actief zijn zonder progressie
 
-`classifyTimeout()` gebruikt capture-idle en een instelbare threshold (`src/game/level-runner.js:37-46`). Negen getraceerde doel-cellen hadden in de laatste 60 s allemaal **0 captures en slechts 1 ownership-map**:
+`classifyTimeout()` gebruikt capture-idle en een instelbare threshold (`src/core/level-runner.js:37-46`). Negen getraceerde doel-cellen hadden in de laatste 60 s allemaal **0 captures en slechts 1 ownership-map**:
 
 | Level/battles/profiel | Player toggles | AI toggles | Finale groups | Finale streams |
 |---|---:|---:|---:|---:|
@@ -372,7 +372,7 @@ Gebruik integer tick-caps voor exacte replay. Bovendien laat de live frame-loop 
 | Campaign | 120 levels, 6 chapters × 20 | Structuur aanwezig |
 | Families | 12 labels; per chapter 1–6 respectievelijk **8/10/12/12/12/12** | Variatie in labels/topologieën; geen fun-claim |
 | AI-styles | 5 labels per chapter | Map-data modifiers; geen aangetoonde runtime styles |
-| Biomes | **10 ID’s in de snapshot**: `meadow, sunrise, rain, winter, night, neon, boss, candy, forest, desert` (`src/game/biome-variants.js:68-79`); latere live-check: **12**, met `coast` en `crystal` erbij | Cosmetische varianten aanwezig; leesbaarheid/fun ongetest |
+| Biomes | **10 ID’s in de snapshot**: `meadow, sunrise, rain, winter, night, neon, boss, candy, forest, desert` (`src/render/biomes/biome-variants.js:68-79`); latere live-check: **12**, met `coast` en `crystal` erbij | Cosmetische varianten aanwezig; leesbaarheid/fun ongetest |
 | Graph/budget-duplicaat | **18 en 31** delen links + owners + troop-aantallen | Coördinaten/metadata kunnen verschillen; variation is niet uniek per level |
 | Daily Mix | Geen markers `Daily Mix`, `dailyMix`, `daily-mix`, `dateSeed`, `dailyChallenge` in `src`, `tests`, `tools`, `index.html` | Niet als bestaand feature presenteren |
 
@@ -430,9 +430,9 @@ Gebruik bij repro in een andere kopie eerst appendix B. Als hashes verschillen, 
 
 ```bash
 pwd
-sha256sum src/levels.js src/levels-extra.js src/game/engine.js \
-  src/game/adaptive-ai.js src/game/player-model.js src/game/level-runner.js \
-  src/main.js src/game/biome-variants.js tools/level-cli.mjs \
+sha256sum src/levels/index.js src/levels/generated-levels.js src/core/simulation.js \
+  src/core/adaptive-ai.js src/core/player-model.js src/core/level-runner.js \
+  src/main.js src/render/biomes/biome-variants.js tools/level-cli.mjs \
   tools/verify-levels.mjs package.json
 ```
 
@@ -501,10 +501,10 @@ root = Path.cwd()
 text = (root / 'tests/levels-extra.test.js').read_text()
 snippet = text[text.index('const DT = 1 / 30;'):text.index("test('simulation: all 80")]
 prefix = f"""import assert from 'node:assert/strict';
-import {{ createGame, step, toggleStream, hasStream, towerById, connected, isEnemy, PLAYER, NEUTRAL, ENEMY_OWNERS }} from '{(root / 'src/game/engine.js').as_uri()}';
-import {{ createAdaptiveAI, stepAdaptiveAI }} from '{(root / 'src/game/adaptive-ai.js').as_uri()}';
-import {{ createPlayerModel, getDifficulty }} from '{(root / 'src/game/player-model.js').as_uri()}';
-import {{ EXTRA_LEVELS }} from '{(root / 'src/levels-extra.js').as_uri()}';
+import {{ createGame, step, toggleStream, hasStream, towerById, connected, isEnemy, PLAYER, NEUTRAL, ENEMY_OWNERS }} from '{(root / 'src/core/simulation.js').as_uri()}';
+import {{ createAdaptiveAI, stepAdaptiveAI }} from '{(root / 'src/core/adaptive-ai.js').as_uri()}';
+import {{ createPlayerModel, getDifficulty }} from '{(root / 'src/core/player-model.js').as_uri()}';
+import {{ EXTRA_LEVELS }} from '{(root / 'src/levels/generated-levels.js').as_uri()}';
 """
 suffix = """
 const rows = EXTRA_LEVELS.map((level) => ({ id: level.id, name: level.name, ...simulateRush(level) }));
@@ -576,7 +576,7 @@ EOF
 ```bash
 node --input-type=module <<'EOF'
 import { readFileSync } from 'node:fs';
-import { LEVELS } from './src/levels.js';
+import { LEVELS } from './src/levels/index.js';
 const report = JSON.parse(readFileSync('/tmp/topnotch-s10.json', 'utf8'));
 const meta = new Map(LEVELS.map((level) => [level.id, level]));
 for (let band = 1; band <= 10; band++) {
@@ -611,8 +611,8 @@ Vergelijk deze met de battles-0 cellen in R3/R4. Alle CLI-runs horen exit 0 te g
 
 ```bash
 node --input-type=module <<'EOF'
-import { generateExtraLevels } from './src/levels-extra.js';
-import { PROFILES, simulateLevel } from './src/game/level-runner.js';
+import { generateExtraLevels } from './src/levels/generated-levels.js';
+import { PROFILES, simulateLevel } from './src/core/level-runner.js';
 const rows = [];
 for (const level of generateExtraLevels(12345)) {
   for (const profile of PROFILES) {
@@ -633,8 +633,8 @@ EOF
 
 ```bash
 node --input-type=module <<'EOF'
-import { LEVELS } from './src/levels.js';
-import { simulateLevel } from './src/game/level-runner.js';
+import { LEVELS } from './src/levels/index.js';
+import { simulateLevel } from './src/core/level-runner.js';
 const selections = [[21,0,'rush'],[21,0,'kid'],[71,0,'careful'],[71,0,'casual'],
   [109,0,'aggressive'],[72,1,'rush'],[82,2,'rush'],[105,9,'aggressive'],[117,1,'defensive']];
 for (const [id, battles, profile] of selections) {
@@ -702,7 +702,7 @@ agent-browser --session "$SESSION" wait --load domcontentloaded
 agent-browser --session "$SESSION" wait --fn "Boolean(window.__PIP__) && window.__PIP__.mode === 'proof'"
 agent-browser --session "$SESSION" eval --json --stdin <<'EOF' > /tmp/topnotch-browser.json
 (async () => {
-  const { toggleStream } = await import('/src/game/engine.js');
+  const { toggleStream } = await import('/src/core/simulation.js');
   window.__PIP__.startLevel(0);
   const game = window.__PIP__.getGame();
   const actions = new Map([[0, ['p1','n1']], [600, ['n1','n2']], [1200, ['n2','e1']]]);
@@ -731,8 +731,8 @@ Headless tegenhanger en genormaliseerde vergelijking:
 
 ```bash
 node --input-type=module <<'EOF' > /tmp/topnotch-headless.json
-import { LEVELS } from './src/levels.js';
-import { simulateLevel } from './src/game/level-runner.js';
+import { LEVELS } from './src/levels/index.js';
+import { simulateLevel } from './src/core/level-runner.js';
 const result = simulateLevel(LEVELS[0], {
   script: [[0,'p1','n1'], [10,'n1','n2'], [20,'n2','e1']],
   cap: 60, dt: 1/60, seed: 1009, skill: 30, aiMode: 'auto' });
@@ -754,10 +754,10 @@ NODE
 
 ```bash
 # Difficulty wordt in de UI getoond:
-grep -n 'level\.difficulty' src/ui.js
+grep -n 'level\.difficulty' src/ui/ui.js
 # Geen level.difficulty/aiStyle-sturing in deze live/oracle-paden:
 grep -RInE 'level\.difficulty|level\.aiStyle|aiStyle' \
-  src/main.js src/game/adaptive-ai.js src/game/level-runner.js \
+  src/main.js src/core/adaptive-ai.js src/core/level-runner.js \
   tools/level-cli.mjs tools/verify-levels.mjs || true
 # Daily Mix-markers:
 grep -RInE 'Daily Mix|dailyMix|daily-mix|dateSeed|dailyChallenge' \
@@ -770,10 +770,10 @@ grep -RInE 'child tested|child-friendly|rushing child|zero-loss child' src tests
 
 ```bash
 node --input-type=module <<'EOF'
-import { LEVELS } from './src/levels.js';
-import { EXTRA_LEVELS } from './src/levels-extra.js';
-import { BIOME_IDS } from './src/game/biome-variants.js';
-import { isEnemy } from './src/game/engine.js';
+import { LEVELS } from './src/levels/index.js';
+import { EXTRA_LEVELS } from './src/levels/generated-levels.js';
+import { BIOME_IDS } from './src/render/biomes/biome-variants.js';
+import { isEnemy } from './src/core/simulation.js';
 for (let chapter = 1; chapter <= 6; chapter++) {
   const levels = LEVELS.filter((level) => level.chapter === chapter);
   console.log({ chapter, levels: levels.length,
@@ -817,18 +817,18 @@ EOF
 # Appendix B — Hash-manifest van de geauditeerde snapshot
 
 ```text
-18b740c6950856237e46babfe8df5c9758c118c027b164b5b225751d5bfbc466  src/levels.js
-e84a024ea4bd4cd978f42a8b3bca88c7dacc5c3d09adf082c90e04affe1a8fd6  src/levels-extra.js
-e7e2cdb01c8e8458e28d2e21effa671842ca9d004cee1a6cc521e3ea52356fbc  src/game/engine.js
-cc98a02b6454fe0bc90e18914e6cd5c8521025b114201db5a04c79d7037ecfb8  src/game/adaptive-ai.js
-ac7b5c0d6f30888c759a6b2a853c8a8fc996d25c6fe9350274d787be39d0b869  src/game/player-model.js
-bc9204d342dc1ce9b2784dc6e4ba9446a45654fc4b459f401411f746271e0aa5  src/game/level-runner.js
+18b740c6950856237e46babfe8df5c9758c118c027b164b5b225751d5bfbc466  src/levels/index.js
+e84a024ea4bd4cd978f42a8b3bca88c7dacc5c3d09adf082c90e04affe1a8fd6  src/levels/generated-levels.js
+e7e2cdb01c8e8458e28d2e21effa671842ca9d004cee1a6cc521e3ea52356fbc  src/core/simulation.js
+cc98a02b6454fe0bc90e18914e6cd5c8521025b114201db5a04c79d7037ecfb8  src/core/adaptive-ai.js
+ac7b5c0d6f30888c759a6b2a853c8a8fc996d25c6fe9350274d787be39d0b869  src/core/player-model.js
+bc9204d342dc1ce9b2784dc6e4ba9446a45654fc4b459f401411f746271e0aa5  src/core/level-runner.js
 91f96468802e000675362919b70908f9974d90089bb5c1359fe857ca786f3ef9  src/game/input.js
 d10061de540e54cbb39c7f25d0f5b911b83a11d8e0c0100b6ade7ae8d8276bb3  src/main.js
-5a7da30b7537e0016193520c684abf6db97ae17078d250a8db3cfeac079c6296  src/ui.js
-efd788cf31b7913c7e14d5c87a7559d5d4650946886c38c45601591249ad5e4c  src/locales/en.js
-4e6309f7d18a17fcdd25ed1d02214136ab5897a940b37f6335feacd8028e609c  src/game/biome-variants.js
-64c12a65983ca58d2aa4bab52c7e36b574ba5abc33d2ddc5f08f9a553f763e51  src/game/FortBatch.js
+5a7da30b7537e0016193520c684abf6db97ae17078d250a8db3cfeac079c6296  src/ui/ui.js
+efd788cf31b7913c7e14d5c87a7559d5d4650946886c38c45601591249ad5e4c  src/ui/locales/en.js
+4e6309f7d18a17fcdd25ed1d02214136ab5897a940b37f6335feacd8028e609c  src/render/biomes/biome-variants.js
+64c12a65983ca58d2aa4bab52c7e36b574ba5abc33d2ddc5f08f9a553f763e51  src/render/board/FortBatch.js
 c99551b84eddb995d621faa3927cdba6b620caed84ba4ea627b0428a9067daae  tools/level-cli.mjs
 b7210ef122d6d1156bbceb75c96a5bb99f15d4a06cb215d0aef30d08134d5d50  tools/verify-levels.mjs
 c15d40d8e850dada12778531e62917ee5e307c3f3800de00fc13189ed900dcfe  tests/level-cli.test.js

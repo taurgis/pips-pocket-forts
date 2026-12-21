@@ -12,7 +12,7 @@ Part of the [research index](../research.md). Compiled **2026-12-20** (all URLs 
 
 **Copyright note:** reference apps were used to extract **broad UX patterns only**. No art, code, names, characters, or assets are copied. Observation screenshots were kept outside the repo (`/tmp`) and are not redistributed. The companion board [`../reference/interaction-patterns.svg`](../reference/interaction-patterns.svg) is an original diagram set drawn for this project.
 
-**In-repo baseline inspected:** `src/game/GameInput.js`, `BoardScene.js`, `FortBatch.js`, `CadetBatch.js`, `PathBatch.js`, `palette.js`, `src/engine/procedural.js` (troop labels), `src/main.js` (event wiring), `styles.css`, `index.html`, `docs/research/child-ux.md`, `visual-3d.md`, `performance.md`, and the latest screenshots in `docs/reference/` (`desktop-glowup-v2.png`, `mobile-glowup.png`, `desktop-game-initial.png`, `desktop-stream.png`).
+**In-repo baseline inspected:** `src/input/GameInput.js`, `BoardScene.js`, `FortBatch.js`, `CadetBatch.js`, `PathBatch.js`, `palette.js`, `src/render/canvas-textures.js` (troop labels), `src/main.js` (event wiring), `src/styles.css`, `index.html`, `docs/research/child-ux.md`, `visual-3d.md`, `performance.md`, and the latest screenshots in `docs/reference/` (`desktop-glowup-v2.png`, `mobile-glowup.png`, `desktop-game-initial.png`, `desktop-stream.png`).
 
 ---
 
@@ -37,7 +37,7 @@ Part of the [research index](../research.md). Compiled **2026-12-20** (all URLs 
 
 **Sourced facts**
 - WCAG 2.2 SC 1.4.11: visual information needed to identify UI components **and their states** must reach **3:1** against adjacent colors. [S27]
-- Our own DOM buttons already implement a tactile state trio: hover lift `translateY(-2px)` + shadow growth, `:active` press `translateY(3–4px)` + shadow collapse, `:focus-visible` 4px yellow outline (`styles.css`). [Calc: code inspection]
+- Our own DOM buttons already implement a tactile state trio: hover lift `translateY(-2px)` + shadow growth, `:active` press `translateY(3–4px)` + shadow collapse, `:focus-visible` 4px yellow outline (`src/styles.css`). [Calc: code inspection]
 
 **Observed**
 - Scratch: draggable blocks **lift with a drop shadow while dragged** — elevation is the pressed/dragging state cue. [Obs][S31]
@@ -297,7 +297,7 @@ Part of the [research index](../research.md). Compiled **2026-12-20** (all URLs 
 
 - **Drag + tap-tap + keyboard all supported** (`GameInput.js`) — satisfies SC 2.5.7 [S26] and MDN input-equivalence [S6]. ✅
 - **Forgiving hit spheres** (r = 1.34) with pointer capture; cancelled drags never commit. ✅
-- **Tactile DOM buttons** with hover/pressed/focus-visible states (`styles.css`). ✅
+- **Tactile DOM buttons** with hover/pressed/focus-visible states (`src/styles.css`). ✅
 - **Reduced-motion coverage** across scene, batches, CSS, and capture flash. [S12] ✅
 - **Owner symbols in troop labels** (● ▲ ■ ★ ◆) and safe-area-aware HUD. ✅
 - **Haptics + procedural audio** for captures; coach card with read-aloud. ✅
@@ -307,9 +307,9 @@ Part of the [research index](../research.md). Compiled **2026-12-20** (all URLs 
 **P0 — readability & contrast blockers (do first)**
 - [ ] Ink-keyline all interaction rings (selected/valid/focus) — `FortBatch.syncSelection` + one shared keyline `InstancedMesh` (§2.7, §2.12). [S27]
 - [ ] Recolor drag guideline by hovered-target validity (teal-dark/coral-dark/ink + keyline) — `BoardScene.setDrag` (§2.5).
-- [ ] Fix troop-label numeral contrast (ink numerals or darker pill) — `src/engine/procedural.js` `updateTroopLabel` (§2.12).
+- [ ] Fix troop-label numeral contrast (ink numerals or darker pill) — `src/render/canvas-textures.js` `updateTroopLabel` (§2.12).
 - [ ] Enlarge fort hit spheres on small screens (r ≈ 1.8–2.0 when px/world-unit < 25) with overlap check — `FortBatch.hitTest` (§2.3). [Calc]
-- [ ] Raise coarse-pointer DOM targets to ≥56–64px via `@media (pointer: coarse)` — `styles.css` (§2.3).
+- [ ] Raise coarse-pointer DOM targets to ≥56–64px via `@media (pointer: coarse)` — `src/styles.css` (§2.3).
 
 **P1 — feedback & direct manipulation**
 - [ ] Board-level hover ring for mouse — `GameInput.js` (`hoverId`) + `FortBatch` (§2.1).

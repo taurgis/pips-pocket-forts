@@ -1,6 +1,6 @@
 /*
  * DISPOSABLE mixed-campaign proof build. Identical to tools/label-proof.build.mjs
- * except a vite resolve.alias swaps src/levels.js for a /tmp shim that overrides
+ * except a vite resolve.alias swaps src/levels/index.js for a /tmp shim that overrides
  * LEVELS with the recomposed campaign (/tmp/cadet-analysis/campaign-mixed-module.js).
  * Production levels are NOT edited; the emitted dist is immutable and hashed like
  * any other proof dist. Run from the repository root:
@@ -30,7 +30,7 @@ await build({
       async resolveId(source, importer, options) {
         if (importer === shim) return null; // never redirect the shim's own imports
         const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-        if (resolved && resolved.id === resolve(root, 'src/levels.js')) return shim;
+        if (resolved && resolved.id === resolve(root, 'src/levels/index.js')) return shim;
         return null;
       },
     },

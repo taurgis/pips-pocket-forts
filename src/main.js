@@ -9,29 +9,29 @@
 import './polyfills.js';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
-import '../styles.css';
-import { LEVELS } from './levels.js';
-import { createGame, step, on, toggleStream, isEnemy } from './game/engine.js';
-import { createAdaptiveAI, stepAdaptiveAI } from './game/adaptive-ai.js';
-import { updatePlayerModel, getDifficulty } from './game/player-model.js';
-import { Engine } from './engine/Engine.js';
-import { QualityManager, detectInitialTier, ParticleBudget } from './engine/QualityManager.js';
-import { AudioManager } from './engine/AudioManager.js';
-import { BoardScene } from './game/BoardScene.js';
-import { GameInput } from './game/GameInput.js';
-import { UI } from './ui.js';
-import { loadStore, saveStore } from './store.js';
-import { setLocale, t } from './i18n.js';
-import { initPWA } from './pwa.js';
-import { SpeechGuide } from './speech.js';
-import { exposeDiagnostics } from './diagnostics.js';
+import './styles.css';
+import { LEVELS } from './levels/index.js';
+import { createGame, step, on, toggleStream, isEnemy } from './core/simulation.js';
+import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
+import { updatePlayerModel, getDifficulty } from './core/player-model.js';
+import { Engine } from './render/Engine.js';
+import { QualityManager, detectInitialTier, ParticleBudget } from './render/QualityManager.js';
+import { AudioManager } from './audio/AudioManager.js';
+import { BoardScene } from './render/board/BoardScene.js';
+import { GameInput } from './input/GameInput.js';
+import { UI } from './ui/ui.js';
+import { loadStore, saveStore } from './platform/store.js';
+import { setLocale, t } from './ui/i18n.js';
+import { initPWA } from './platform/pwa.js';
+import { SpeechGuide } from './audio/speech.js';
+import { exposeDiagnostics } from './platform/diagnostics.js';
 import {
   createRenderView,
   resetRenderView,
   snapshotRenderView,
   collectArrivals,
   finishRenderFrame,
-} from './game/render-interpolation.js';
+} from './render/render-interpolation.js';
 
 const DT = 1 / 60;
 const canvas = document.getElementById('game-canvas');
@@ -364,7 +364,7 @@ function syncPostFX(preset) {
     postFXPromise = Promise.resolve(null);
   }
   if (!postFXPromise) {
-    postFXPromise = import('./engine/PostFX.js').then(({ PostFX }) => {
+    postFXPromise = import('./render/PostFX.js').then(({ PostFX }) => {
       const effects = new PostFX(engine);
       engine.postFX = effects;
       return effects;
@@ -580,7 +580,7 @@ async function boot() {
   // exposes only a frozen, read-only snapshot API (getState/getRenderInfo/
   // getQuality/getAudioStats) — no live game/board objects, no mutators. The
   // full mutable proof API below requires the explicit ?pip-proof=1 opt-in;
-  // mode selection and snapshot enforcement live in src/diagnostics.js.
+  // mode selection and snapshot enforcement live in src/platform/diagnostics.js.
   exposeDiagnostics(window, window.location.search, {
     getState: () => state,
     getRenderInfo: () => {

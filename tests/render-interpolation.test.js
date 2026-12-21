@@ -1,7 +1,7 @@
-// DOM-vrije tests voor src/game/render-interpolation.js (fase 1).
+// DOM-vrije tests voor src/render/render-interpolation.js (fase 1).
 //
 // De harness below is een trouwe replica van de LIVE frame-loop:
-//   - src/engine/Engine.js frame(): dt = Math.min(0.1, Math.max(0, rawdt))
+//   - src/render/Engine.js frame(): dt = Math.min(0.1, Math.max(0, rawdt))
 //   - src/main.js frame() game-tak: accumulator += dt; while (accumulator >= DT
 //     && loops < 6 && game.phase === 'playing') { step(game, DT); stepAdaptiveAI(...);
 //     accumulator -= DT; loops++; } if (loops === 6) accumulator = 0;
@@ -17,13 +17,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createGame, toggleStream, step, on, GROUP_SPEED, PLAYER, ENEMY, NEUTRAL,
-} from '../src/game/engine.js';
-import { createAdaptiveAI, stepAdaptiveAI } from '../src/game/adaptive-ai.js';
-import { getDifficulty, DEFAULT_PLAYER_MODEL } from '../src/game/player-model.js';
+} from '../src/core/simulation.js';
+import { createAdaptiveAI, stepAdaptiveAI } from '../src/core/adaptive-ai.js';
+import { getDifficulty, DEFAULT_PLAYER_MODEL } from '../src/core/player-model.js';
 import {
   createRenderView, resetRenderView, snapshotRenderView, collectArrivals,
   finishRenderFrame, resolveRenderProgress, collectRenderGroups,
-} from '../src/game/render-interpolation.js';
+} from '../src/render/render-interpolation.js';
 
 const DT = 1 / 60;
 const PPT = DT * GROUP_SPEED; // progress per tick = 0.006666...
@@ -33,7 +33,7 @@ const RATES = [30, 60, 120, 144];
 // Deterministic timestamp series (seconds per frame, like Engine.frame receives)
 // ---------------------------------------------------------------------------
 
-// FAITHFUL model — what src/engine/Engine.js frame() actually computes:
+// FAITHFUL model — what src/render/Engine.js frame() actually computes:
 //   dt = (now - last) / 1000 from ABSOLUTE rAF timestamps (ms since time origin).
 // now_k = k * 1000 / refresh ms (unquantized doubles); dt from subtraction.
 // A real browser never delivers a constant dt; it delivers absolute timestamps.

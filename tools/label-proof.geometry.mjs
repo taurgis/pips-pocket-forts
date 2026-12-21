@@ -40,8 +40,8 @@ function installDomStub() {
 }
 installDomStub();
 
-const { LabelBatch } = await import('../src/game/LabelBatch.js');
-let { LEVELS } = await import('../src/levels.js');
+const { LabelBatch } = await import('../src/render/board/LabelBatch.js');
+let { LEVELS } = await import('../src/levels/index.js');
 let levelsModulePath = null;
 let levelsModuleMeta = null;
 const levelsModuleArg = process.argv.find((a) => a.startsWith('--levels-module='));
@@ -54,8 +54,8 @@ if (levelsModuleArg) {
 let BoardScene = null;
 let QUALITY_PRESETS = null;
 if (!process.argv.includes('--fortbatch-only')) {
-  ({ BoardScene } = await import('../src/game/BoardScene.js'));
-  ({ QUALITY_PRESETS } = await import('../src/engine/QualityManager.js'));
+  ({ BoardScene } = await import('../src/render/board/BoardScene.js'));
+  ({ QUALITY_PRESETS } = await import('../src/render/QualityManager.js'));
 }
 
 function mockEngine() {
@@ -281,7 +281,7 @@ const FB_CAMERAS = {
 };
 
 async function runFortbatchOnly(viewport, level, actionName, classify) {
-  const { FortBatch } = await import('../src/game/FortBatch.js');
+  const { FortBatch } = await import('../src/render/board/FortBatch.js');
   const cfg = FB_CAMERAS[viewport.name];
   const camera = new THREE.OrthographicCamera(cfg.left, cfg.right, cfg.top, cfg.bottom, 0.1, 120);
   camera.position.set(...cfg.pos);

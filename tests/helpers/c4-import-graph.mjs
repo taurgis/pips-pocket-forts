@@ -12,7 +12,7 @@ const output = process.argv[3] || '/tmp/c4-graph';
 const candidates = [
   'src/game/render.js', 'src/game/ai.js', 'src/game/audio.js',
   'src/game/input.js', 'src/game/board.js', 'src/game/motion.js',
-  'src/game/animal-motion.js', 'src/game/palette.js',
+  'src/render/animals/animal-motion.js', 'src/render/palette.js',
 ];
 const abs = (file) => resolve(root, file);
 const rel = (file) => relative(root, file).split('\\').join('/');

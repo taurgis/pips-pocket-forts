@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { ANIMAL_VARIANTS, CADET_SCALE as VARIANT_SCALE, createCadetGeometries } from '../src/game/animal-variants.js';
-import { CADET_GROUND_Y } from '../src/game/cadet-spatial.js';
-import { RIG_SPECS, SPECIES_IDS, CADET_SCALE, GROUND_Y, VARIANT_TO_SPECIES } from '../src/game/animal-rig-data.js';
+import { ANIMAL_VARIANTS, CADET_SCALE as VARIANT_SCALE, createCadetGeometries } from '../src/render/animals/animal-variants.js';
+import { CADET_GROUND_Y } from '../src/render/animals/cadet-spatial.js';
+import { RIG_SPECS, SPECIES_IDS, CADET_SCALE, GROUND_Y, VARIANT_TO_SPECIES } from '../src/render/animals/animal-rig-data.js';
 import {
   buildSpeciesRig,
   buildAllRigs,
@@ -14,7 +14,7 @@ import {
   injectArticulatedVertexShader,
   patchArticulatedMaterial,
   createArticulatedMaterials,
-} from '../src/game/animal-rig.js';
+} from '../src/render/animals/animal-rig.js';
 
 const colorsOf = (species) => {
   const variant = ANIMAL_VARIANTS.find((v) => VARIANT_TO_SPECIES[v.id] === species);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { RIG_SPECS } from '/src/game/animal-rig-data.js';
-import { quatRotateVec } from '/src/game/animal-motion.js';
-import { forEachPosedVertex } from '/src/game/animal-envelope.js';
+import { RIG_SPECS } from '/src/render/animals/animal-rig-data.js';
+import { quatRotateVec } from '/src/render/animals/animal-motion.js';
+import { forEachPosedVertex } from '/src/render/animals/animal-envelope.js';
 
 /**
  * Shared geometric anatomy evidence for the standalone exact-camera probe and

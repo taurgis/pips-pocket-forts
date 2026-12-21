@@ -8,7 +8,7 @@ import {
   MUSIC_SCORE, PHRASES, LOOP_SEQUENCE, MOODS,
   barForStep, phraseIdForStep, loopIndexForStep, scoreEventForStep, midiToFrequency,
   STEPS_PER_LOOP,
-} from '../src/engine/AudioManager.js';
+} from '../src/audio/AudioManager.js';
 
 const pc = (note) => ((note % 12) + 12) % 12;
 const PENTATONIC = new Set([0, 2, 4, 7, 9]); // C D E G A
@@ -36,7 +36,7 @@ test('phrase cycling is deterministic and periodic with an 80 s cycle', () => {
 });
 
 test('the audio module contains no randomness', () => {
-  const source = readFileSync(new URL('../src/engine/AudioManager.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../src/audio/AudioManager.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /Math\.random/);
   assert.doesNotMatch(source, /crypto\.getRandomValues/);
 });

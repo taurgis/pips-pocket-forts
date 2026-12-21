@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { ANIMAL_VARIANTS } from '../src/game/animal-variants.js';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { CADET_BOB_MAX, CADET_GROUND_Y, resetClearanceRegistry } from '../src/game/cadet-spatial.js';
-import { ownerInfo } from '../src/game/palette.js';
-import { ArticulatedCadetBatch } from '../src/game/ArticulatedCadetBatch.js';
+import { ANIMAL_VARIANTS } from '../src/render/animals/animal-variants.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { CADET_BOB_MAX, CADET_GROUND_Y, resetClearanceRegistry } from '../src/render/animals/cadet-spatial.js';
+import { ownerInfo } from '../src/render/palette.js';
+import { ArticulatedCadetBatch } from '../src/render/animals/ArticulatedCadetBatch.js';
 
 const DT = 1 / 60;
 

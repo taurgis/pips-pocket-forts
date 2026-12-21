@@ -7,10 +7,10 @@
 //   node tools/level-cli.mjs script 1 --script '0:p1>n1,12:n1>n2,24:n2>e1'
 //   node tools/level-cli.mjs sweep 1 --path towers.e1.troops --values 4,6,8 --profiles kid,casual
 import { writeFileSync } from 'node:fs';
-import { LEVELS } from '../src/levels.js';
+import { LEVELS } from '../src/levels/index.js';
 import {
   PROFILES, simulateLevel, summarizeResult,
-} from '../src/game/level-runner.js';
+} from '../src/core/level-runner.js';
 
 const BOOLEAN = new Set(['json', 'trace', 'any', 'fail-fast', 'verbose', 'help', 'allow-script-owners']);
 const ALIASES = { j: 'json', p: 'profile', l: 'levels', o: 'output' };
@@ -183,7 +183,7 @@ function scriptValue(value, allowOwners = false) {
   if (!actions.length) throw usageError('script tape has no actions, for example 0:p1>n1,12:n1>n2');
   if (!allowOwners) {
     // Default script replay is player-only, exactly like real touch input
-    // (src/game/GameInput.js hardcodes 'player'). Foreign owners are debug-only
+    // (src/input/GameInput.js hardcodes 'player'). Foreign owners are debug-only
     // and must be explicitly labeled via --allow-script-owners.
     const foreign = actions.find((action) => action.owner !== 'player');
     if (foreign) {

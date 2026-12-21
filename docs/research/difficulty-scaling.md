@@ -10,21 +10,21 @@
 - `[Repo]` — verifiable repository fact (file + symbol/line).
 - `[Rec]` — our recommendation, not a source claim.
 - Local docs are cited by name: `fun.md`, `adaptive-ai.md`, `child-ux.md`, `research.md`.
-- **Missing input:** `docs/research/variation.md` did not exist at snapshot time. Closest material used instead: `.thinkrail/context/TASK-levels-variety.md`, `src/levels.js`, `src/game/palette.js` (§F). If `variation.md` is added later, reconcile §B7 with it.
+- **Missing input:** `docs/research/variation.md` did not exist at snapshot time. Closest material used instead: `.thinkrail/context/TASK-levels-variety.md`, `src/levels/index.js`, `src/render/palette.js` (§F). If `variation.md` is added later, reconcile §B7 with it.
 
 ---
 
 ## 0. Current state (repository facts)
 
-- **40 data-driven levels** `{id, name, aiCadence, towers[], links[]}` with normalized (0..1) coordinates; owners `player / neutral / enemy / enemy2 / enemy3`. `[Repo: src/levels.js; tests/levels.test.js` asserts 40 unique graphs, `aiCadence > 0`, valid non-duplicate links`]`
+- **40 data-driven levels** `{id, name, aiCadence, towers[], links[]}` with normalized (0..1) coordinates; owners `player / neutral / enemy / enemy2 / enemy3`. `[Repo: src/levels/index.js; tests/levels.test.js` asserts 40 unique graphs, `aiCadence > 0`, valid non-duplicate links`]`
 - **Verification harness:** `tools/verify-levels.mjs` simulates every level against the live adaptive AI with **five scripted profiles — `rush`, `aggressive`, `defensive`, `careful`, `kid`**; a level passes if **any** profile wins (sim cap 360 s; `kid` thinks every 4 s, cap 420 s). **Levels 1–5 must additionally be won by `kid` with zero towers lost.** `[Repo: tools/verify-levels.mjs` — `PROFILES`, `simulate()`, `level.id <= 5` guards`]`
-- **Rules:** regrowth +1 troop / 2 s (cap 99); an active stream dispatches 1 troop / s; **`GROUP_SPEED = 0.4` link-fraction per second**, so **every link takes ~2.5 s to traverse regardless of its pixel length**; arrival combat is 1:1; win = no enemy-colored tower remains. `[Repo: src/game/engine.js:17–19, 109–121]`
-- **Adaptive difficulty changes decision quality only:** `cadenceScale 0.65–1.35`, `noise 0.03–0.35`, `coordination 0–1`, `prediction 0.1–1`; `BASE_RESERVE = 2` is identical for every difficulty; the AI's only state write is `engine.toggleStream`. `[Repo: src/game/player-model.js` `getDifficulty`; `src/game/adaptive-ai.js:8, 63–71, 405–415]`
-- **Player model is local, serializable, between-battle only:** `{skill 0–100, default 30, battles, wins, losses}`; per-battle delta is bounded (win **+1.5..+3.5**, loss **−1.5..−0.75**). `[Repo: src/game/player-model.js:2–5, 40–78]`
-- **Manual modes already exist:** `store.aiMode ∈ auto | relaxed | tactician` (relaxed/tactician are fixed presets at skill 20/90), exposed as settings buttons and re-applied per battle; `skillDelta` is surfaced in result data. `[Repo: src/store.js:29; src/ui.js:272; src/main.js:36, 96, 156, 180, 328]`
+- **Rules:** regrowth +1 troop / 2 s (cap 99); an active stream dispatches 1 troop / s; **`GROUP_SPEED = 0.4` link-fraction per second**, so **every link takes ~2.5 s to traverse regardless of its pixel length**; arrival combat is 1:1; win = no enemy-colored tower remains. `[Repo: src/core/simulation.js:17–19, 109–121]`
+- **Adaptive difficulty changes decision quality only:** `cadenceScale 0.65–1.35`, `noise 0.03–0.35`, `coordination 0–1`, `prediction 0.1–1`; `BASE_RESERVE = 2` is identical for every difficulty; the AI's only state write is `engine.toggleStream`. `[Repo: src/core/player-model.js` `getDifficulty`; `src/core/adaptive-ai.js:8, 63–71, 405–415]`
+- **Player model is local, serializable, between-battle only:** `{skill 0–100, default 30, battles, wins, losses}`; per-battle delta is bounded (win **+1.5..+3.5**, loss **−1.5..−0.75**). `[Repo: src/core/player-model.js:2–5, 40–78]`
+- **Manual modes already exist:** `store.aiMode ∈ auto | relaxed | tactician` (relaxed/tactician are fixed presets at skill 20/90), exposed as settings buttons and re-applied per battle; `skillDelta` is surfaced in result data. `[Repo: src/platform/store.js:29; src/ui/ui.js:272; src/main.js:36, 96, 156, 180, 328]`
 - **The AI seed already varies between attempts:** `seed = level.id * 1009 + playerModel.battles * 97`. `[Repo: src/main.js:95]`
-- **Biomes:** 4 palettes (Meadow, Bubblegum, Sunset, Moonlight) via `biomeForLevel(levelId)`; every owner carries **color + symbol** (`● ▲ ■ ★ ◆`). `[Repo: src/game/palette.js:1–22]`
-- **Documented geometry rules:** towers ≥ ~0.24 normalized apart; no link may pass through a third tower. `[Repo: architecture.md` §Levels`]`
+- **Biomes:** 4 palettes (Meadow, Bubblegum, Sunset, Moonlight) via `biomeForLevel(levelId)`; every owner carries **color + symbol** (`● ▲ ■ ★ ◆`). `[Repo: src/render/palette.js:1–22]`
+- **Documented geometry rules:** towers ≥ ~0.24 normalized apart; no link may pass through a third tower. `[Repo: docs/architecture.md` §Levels`]`
 
 **Current 40-level baseline** (regenerate with the node command in §F). Raw parameters are **not monotonic** — e.g. level 7 has `aiCadence 5` vs level 8 `aiCadence 10`; level 37 has `aiCadence 9` with only 8 enemy troops — yet the harness passes. **Difficulty is emergent from map + AI + troops, not readable from any single statistic.**
 
@@ -79,7 +79,7 @@
 
 - Fine motor skill and coordination are still limited at ages 6–8; **large targets**, swiping, and simple dragging work better than precise drags; NN/g's heuristic is **≥ 2 cm × 2 cm** and allowing **either drag or tap-a-destination**. `[fun.md S10]`
 - Visual **plus audio** instructions helped 6-year-olds; 7-year-olds were confused when a game showed controls but **not how to win**. Across three rounds (**125 children, 3–12**), children **skipped lengthy instructions**; design for **narrow age bands**. `[fun.md S11][fun.md S12]`
-- **WCAG 2.2 SC 2.5.8** Target Size (Minimum) = 24×24 CSS px (AA); **SC 2.5.5** (Enhanced) = 44×44. `[research.md S9; child-ux.md §1]` **SC 2.3.3** Animation from Interactions is addressed via `prefers-reduced-motion`. `[research.md S12; child-ux.md §7]` **WCAG 1.4.1 Use of Color** is flagged in `child-ux.md` §4 as *pending verification*; the project already encodes owners by **color + shape + icon**. `[Repo: src/game/palette.js]`
+- **WCAG 2.2 SC 2.5.8** Target Size (Minimum) = 24×24 CSS px (AA); **SC 2.5.5** (Enhanced) = 44×44. `[research.md S9; child-ux.md §1]` **SC 2.3.3** Animation from Interactions is addressed via `prefers-reduced-motion`. `[research.md S12; child-ux.md §7]` **WCAG 1.4.1 Use of Color** is flagged in `child-ux.md` §4 as *pending verification*; the project already encodes owners by **color + shape + icon**. `[Repo: src/render/palette.js]`
 - **Evidence gap:** no reviewed source establishes an optimal session length, level duration, attention span, or success rate for 7-year-olds. `[fun.md A8]` Any numeric target (e.g. "70–80% success") is therefore a **product hypothesis [Rec]**, not a finding.
 
 ---
@@ -116,14 +116,14 @@
 
 ### B5. Bounded, between-battle adaptation only `[Rec]`
 
-- **Keep the existing bounds** `[Repo: src/game/player-model.js]`: skill clamped 0–100 (default 30); win Δ +1.5..+3.5; loss Δ −1.5..−0.75; model updated **only between battles** and reads no match state.
+- **Keep the existing bounds** `[Repo: src/core/player-model.js]`: skill clamped 0–100 (default 30); win Δ +1.5..+3.5; loss Δ −1.5..−0.75; model updated **only between battles** and reads no match state.
 - **Cap adaptive deviation per band.** The current global `cadenceScale` range **0.65–1.35** can move effective cadence ±35% `[Repo: getDifficulty]`; recommend clamping it to a narrow per-band window (e.g. 0.9–1.1) or mapping skill to a **within-band sub-range**, so a band-3 level cannot play like band 2 or 4.
 - **Announce every change** with visible pieces + a Pip narration line; log `skillDelta` (already produced `[Repo: src/main.js:180]`) to a local replay log; the grown-up explainer must match actual behavior (`adaptive-ai.md` §2–§3).
 - **Never adapt mid-battle** and never change troop/regrowth/combat rules (§B8).
 
 ### B6. Manual difficulty overrides `[Rec]`
 
-- Keep and document the existing **`auto / relaxed / tactician`** modes `[Repo: src/store.js:29; src/ui.js:272; src/main.js:328]`; `relaxed`/`tactician` are fixed presets (skill 20/90) `[Repo: getDifficulty]`.
+- Keep and document the existing **`auto / relaxed / tactician`** modes `[Repo: src/platform/store.js:29; src/ui/ui.js:272; src/main.js:328]`; `relaxed`/`tactician` are fixed presets (skill 20/90) `[Repo: getDifficulty]`.
 - Put the switch **behind the grown-up gate**, persist it locally, and make **Daily Mix honor the selected mode**.
 - In a **fixed mode the model still logs but changes nothing** — verify this with an automated check (`adaptive-ai.md` §2–§3).
 - Treat difficulty selection itself as an **accessibility feature** (§B10), and verify **every mode** in the evidence table (§D1–D2).
@@ -132,15 +132,15 @@
 
 **Contract:** a Daily Mix variant **inherits** base level id, band, all troop counts, owners, links (graph isomorphism), base `aiCadence`, and win/lose/star rules. It **may vary only**: (a) coordinates via a rigid transform (translation / rotation / reflection / uniform scale) inside safe margins, (b) biome palette, (c) AI seed.
 
-**Why coordinate changes are mechanically neutral today:** movement uses **link-fraction progress** (`GROUP_SPEED = 0.4`/s, arrival at `progress ≥ 1`) `[Repo: src/game/engine.js:19, 109–111]`, so travel time per link is constant (~2.5 s) independent of on-screen length. **Invariant to protect:** do not switch to distance-based speed without re-verifying every variant.
+**Why coordinate changes are mechanically neutral today:** movement uses **link-fraction progress** (`GROUP_SPEED = 0.4`/s, arrival at `progress ≥ 1`) `[Repo: src/core/simulation.js:19, 109–111]`, so travel time per link is constant (~2.5 s) independent of on-screen length. **Invariant to protect:** do not switch to distance-based speed without re-verifying every variant.
 
 **Per-variant invariance checks (template §D3):**
 
 1. Graph isomorphic — same nodes, edges, owners, troops; links and base cadence identical.
-2. Coordinate transform stays inside safe-area margins; **geometry audit passes** (towers ≥ ~0.24 apart, no link through a third tower, hit targets ≥ 72 px on the smallest supported screen) `[Repo: architecture.md §Levels]`.
+2. Coordinate transform stays inside safe-area margins; **geometry audit passes** (towers ≥ ~0.24 apart, no link through a third tower, hit targets ≥ 72 px on the smallest supported screen) `[Repo: docs/architecture.md §Levels]`.
 3. Per-link travel time unchanged (engine invariant above).
-4. **Biome swap preserves readability:** owner colors keep sufficient contrast against each biome background, and **color + symbol** encoding (`●▲■★◆`) stays legible `[Repo: src/game/palette.js]`; verify with a colorblind simulator per biome (`child-ux.md` §4).
-5. **AI seed variance is bounded and sampled:** `noise` (0.03–0.35) reorders plans and adds hesitation `[Repo: src/game/adaptive-ai.js:329–338]`; the live game already varies seed per battle `[Repo: src/main.js:95]`. Sample **≥ 20 seeds per variant per mode** `[Rec]`, or cap `noise` for daily variants, and record the seed.
+4. **Biome swap preserves readability:** owner colors keep sufficient contrast against each biome background, and **color + symbol** encoding (`●▲■★◆`) stays legible `[Repo: src/render/palette.js]`; verify with a colorblind simulator per biome (`child-ux.md` §4).
+5. **AI seed variance is bounded and sampled:** `noise` (0.03–0.35) reorders plans and adds hesitation `[Repo: src/core/adaptive-ai.js:329–338]`; the live game already varies seed per battle `[Repo: src/main.js:95]`. Sample **≥ 20 seeds per variant per mode** `[Rec]`, or cap `noise` for daily variants, and record the seed.
 6. Selected **difficulty mode is honored** (§B6); adaptive multiplier stays inside the band cap (§B5).
 7. Generation is **deterministic and offline** from `(date, baseLevelId, salt)` — zero runtime network `[Repo: research.md` hard constraint`]`; the replay log stores `baseLevelId, transform params, biome, seed, mode, skill` locally.
 8. **Pool restriction:** generate dailies only from **unlocked levels / bands ≤ the child's current chapter**, so a daily can never spike above the campaign curve without an explicit choice.
@@ -149,20 +149,20 @@
 
 ### B8. No stat cheats, no punishment `[Rec]`
 
-- AI and player use the **identical `toggleStream` path and rules** `[Repo: architecture.md` invariants`]`; `BASE_RESERVE` is constant across difficulties `[Repo: src/game/adaptive-ai.js:8]`. Difficulty comes only from **map data + decision quality** (cadence, noise, coordination, prediction).
+- AI and player use the **identical `toggleStream` path and rules** `[Repo: docs/architecture.md` invariants`]`; `BASE_RESERVE` is constant across difficulties `[Repo: src/core/adaptive-ai.js:8]`. Difficulty comes only from **map data + decision quality** (cadence, noise, coordination, prediction).
 - **No** hidden troop/health/regrowth bonuses, mid-battle nerfs, covert rubber-banding, or future information unavailable to the player. Keep **replayable local logs** that audit resources and rule inputs so "no stat cheat" is demonstrable (`fun.md` B4).
 - **Low-threat failure:** immediate retry, encouraging specific copy, and after repeated losses an offered **hint or easier visible level** chosen by the child/adult. **No** "You failed", shame, harsh buzzer, lost lives, removed stars, forced waits, streaks, or pay-to-retry (`fun.md` B5; evidence in §A6).
 
 ### B9. Offline, local player modeling `[Rec]`
 
 - Store the model and logs **only locally** (`localStorage`/`IndexedDB`); performance-based signals only (win/loss, duration, captures, towers lost, hints requested, drag accuracy). **No** camera, microphone, emotion recognition, or physiological sensing (`adaptive-ai.md` §2; `research.md` hard offline constraint).
-- **Data minimization:** bounded fields (the current model already clamps every field `[Repo: src/game/player-model.js]`), plus a **grown-up reset/export** control. No accounts, no analytics, no remote config.
+- **Data minimization:** bounded fields (the current model already clamps every field `[Repo: src/core/player-model.js]`), plus a **grown-up reset/export** control. No accounts, no analytics, no remote config.
 
 ### B10. Accessibility `[Rec]`
 
 - Difficulty modes, hints, and replay are **accessibility features**, not just challenge tuning (§B6).
-- Keep project targets **above** WCAG minimums: towers ≥ ~72 px and buttons ≥ 64–72 px vs WCAG 24/44 CSS px `[research.md S9; goal-and-requirements.md]`; **one-finger drag + tap alternative** (`child-ux.md` §2); **minimal reading** with optional **on-device read-aloud that is never the sole channel** (`child-ux.md` §3; `[fun.md S11]`).
-- **Owner encoding beyond color** (color + shape + symbol), verified with a colorblind simulator **on every biome** (`child-ux.md` §4; `[Repo: src/game/palette.js]`).
+- Keep project targets **above** WCAG minimums: towers ≥ ~72 px and buttons ≥ 64–72 px vs WCAG 24/44 CSS px `[research.md S9; docs/goal-and-requirements.md]`; **one-finger drag + tap alternative** (`child-ux.md` §2); **minimal reading** with optional **on-device read-aloud that is never the sole channel** (`child-ux.md` §3; `[fun.md S11]`).
+- **Owner encoding beyond color** (color + shape + symbol), verified with a colorblind simulator **on every biome** (`child-ux.md` §4; `[Repo: src/render/palette.js]`).
 - Honor **`prefers-reduced-motion`** and the in-game motion toggle (`child-ux.md` §7; `[research.md S12]`); **no countdown/timed stars** (`fun.md` B3); respect safe areas (`child-ux.md` §6); test **muted, airplane-mode, and forced-colors** play; keep copy short and locale-tested (NL/FR/DE/EN) (`child-ux.md` §8; `[fun.md S12]`).
 
 ### B11. Verification: multiple strategy profiles **plus** real playtests `[Rec]`
@@ -174,7 +174,7 @@
 - **Bands 4–6:** `kid` wins with hint/relaxed mode available; ≥ 2 distinct competent profiles win.
 - **Bands 7–10:** ≥ 2 distinct profiles win in `auto`; `kid` can win in `relaxed` with a hint; no stalemate at the sim cap.
 
-Note: the current sim caps (360 s / 420 s) **exceed** the 2–4-minute product target `[Repo: tools/verify-levels.mjs; goal-and-requirements.md]` — treat caps as **stalemate detectors**, and measure real duration in playtests.
+Note: the current sim caps (360 s / 420 s) **exceed** the 2–4-minute product target `[Repo: tools/verify-levels.mjs; docs/goal-and-requirements.md]` — treat caps as **stalemate detectors**, and measure real duration in playtests.
 
 **Real playtests (with adult consent):** observe 7-year-olds with varied reading/motor confidence; check they can state the goal, make a first valid action, recover from a miss, explain why they won/lost, and choose to retry. Record help requests and frustration signs, and ask **separately** about fun, competence, choice, **perceived difficulty** ("too easy / just right / too hard"), and **fairness** ("was the game fair?") (`fun.md` B8). Include sibling pairs; **never covertly manipulate** children's stats or difficulty (`[D2]`, `fun.md` B8).
 
@@ -205,7 +205,7 @@ Note: the current sim caps (360 s / 420 s) **exceed** the 2–4-minute product t
 3. **Ordinal bands need a published mapping** to the budget vector; record planned *and* actual bands in §D1–D2.
 4. **Content + verification cost** for 120 levels is the real scaling risk — automate the profile × mode × seed matrix and the nondecreasing CI check.
 
-**Daily Mix evaluation:** inheriting difficulty/troops/links/cadence and varying only coordinates, biome, and AI seed is **sound provided the §B7 contract holds**. Coordinate changes are mechanically time-neutral today (per-link travel time `[Repo: src/game/engine.js:19, 109–111]`), but geometry, hit targets, biome contrast/symbols, and **seed variance** still require per-variant verification — and because the live game already changes seed per battle `[Repo: src/main.js:95]`, seed sampling is **mandatory, not optional**. Restrict the daily pool to unlocked bands (§B7) so dailies cannot spike above the campaign curve.
+**Daily Mix evaluation:** inheriting difficulty/troops/links/cadence and varying only coordinates, biome, and AI seed is **sound provided the §B7 contract holds**. Coordinate changes are mechanically time-neutral today (per-link travel time `[Repo: src/core/simulation.js:19, 109–111]`), but geometry, hit targets, biome contrast/symbols, and **seed variance** still require per-variant verification — and because the live game already changes seed per battle `[Repo: src/main.js:95]`, seed sampling is **mandatory, not optional**. Restrict the daily pool to unlocked bands (§B7) so dailies cannot spike above the campaign curve.
 
 ---
 
@@ -242,7 +242,7 @@ Note: the current sim caps (360 s / 420 s) **exceed** the 2–4-minute product t
 ## Part E — Verification checklist
 
 - [ ] CI asserts chapter min/max bands are nondecreasing and every level's actual band is inside its planned range.
-- [ ] Budget-score weights and band thresholds are published next to §D1 and reproducible from `src/levels.js`.
+- [ ] Budget-score weights and band thresholds are published next to §D1 and reproducible from `src/levels/index.js`.
 - [ ] Profile × mode × seed matrix runs for all 120 levels; results land in §D2 (win/loss, time, towers lost, stalemate).
 - [ ] Band-1 kid zero-loss guard extended from levels 1–5 to the full band-1 set.
 - [ ] Fixed difficulty mode provably changes nothing (automated check); explainer matches model behavior (`adaptive-ai.md` §3).
@@ -274,19 +274,19 @@ Note: the current sim caps (360 s / 420 s) **exceed** the 2–4-minute product t
 - `docs/research/adaptive-ai.md` — fair/transparent DDA, local player model, bounded adaptation, grown-up controls, verification. Used for §A4, §B5, §B6, §B9.
 - `docs/research/child-ux.md` — §1 targets, §2 drag+tap, §3 minimal reading/read-aloud, §4 owner encoding beyond color, §6 safe areas, §7 reduced motion, §8 localization. Used for §A7, §B10.
 - `docs/research.md` — index, hard offline constraint, WCAG registry (S9 target size, S12 animation). Used for §A7, §B7, §B9.
-- `architecture.md` — engine/AI invariants (identical `toggleStream` path), geometry rules, level format. Used for §0, §B7, §B8.
-- `goal-and-requirements.md` — 2–4-minute level target, success metrics, touch-target minimums. Used for §B11.
-- **Missing:** `docs/research/variation.md` — not present at snapshot time. Related material consulted instead: `.thinkrail/context/TASK-levels-variety.md` (map-archetype variety task), `src/levels.js` (archetypes), `src/game/palette.js` (biomes).
+- `docs/architecture.md` — engine/AI invariants (identical `toggleStream` path), geometry rules, level format. Used for §0, §B7, §B8.
+- `docs/goal-and-requirements.md` — 2–4-minute level target, success metrics, touch-target minimums. Used for §B11.
+- **Missing:** `docs/research/variation.md` — not present at snapshot time. Related material consulted instead: `.thinkrail/context/TASK-levels-variety.md` (map-archetype variety task), `src/levels/index.js` (archetypes), `src/render/palette.js` (biomes).
 
 ### Repository files cited
 
-`src/levels.js` · `src/game/engine.js` · `src/game/player-model.js` · `src/game/adaptive-ai.js` · `src/game/palette.js` · `src/main.js` · `src/store.js` · `src/ui.js` · `tools/verify-levels.mjs` · `tests/levels.test.js`
+`src/levels/index.js` · `src/core/simulation.js` · `src/core/player-model.js` · `src/core/adaptive-ai.js` · `src/render/palette.js` · `src/main.js` · `src/platform/store.js` · `src/ui/ui.js` · `tools/verify-levels.mjs` · `tests/levels.test.js`
 
 **Baseline regeneration command (§0 table):**
 
 ```sh
 node --input-type=module -e "
-import {LEVELS} from './src/levels.js';
+import {LEVELS} from './src/levels/index.js';
 const EN=['enemy','enemy2','enemy3'];
 for (const l of LEVELS) {
   const p=l.towers.filter(t=>t.owner==='player').reduce((s,t)=>s+t.troops,0);

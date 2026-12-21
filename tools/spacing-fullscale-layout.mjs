@@ -16,14 +16,14 @@
  */
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { LEVELS } from '../src/levels.js';
-import { ANIMAL_VARIANTS, variantIndexFor } from '../src/game/animal-variants.js';
-import { registerProductionEnvelope, hashString, envelopeDataHash } from '../src/game/animal-envelope.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { LEVELS } from '../src/levels/index.js';
+import { ANIMAL_VARIANTS, variantIndexFor } from '../src/render/animals/animal-variants.js';
+import { registerProductionEnvelope, hashString, envelopeDataHash } from '../src/render/animals/animal-envelope.js';
 import {
   CLEARANCE_MARGIN, CADET_ORIGIN_Y, CADET_BOB_MAX, VISIBILITY_FLOOR,
-} from '../src/game/cadet-spatial.js';
-import { GAITS } from '../src/game/animal-motion.js';
+} from '../src/render/animals/cadet-spatial.js';
+import { GAITS } from '../src/render/animals/animal-motion.js';
 
 const GROUP_SPEED = 0.4;
 const STREAM_INTERVAL = 1;

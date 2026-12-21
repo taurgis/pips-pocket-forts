@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /*
  * Build the immutable production arms for the FortBatch flicker proof:
- *   <out>/dist-after   current src/game/FortBatch.js (root vite config)
+ *   <out>/dist-after   current src/render/board/FortBatch.js (root vite config)
  *   <out>/dist-before  verbatim pre-fix FortBatch fixture (proof vite config)
- * Both arms use the CURRENT src/game/PathBatch.js. Dist directories are chmod
+ * Both arms use the CURRENT src/render/board/PathBatch.js. Dist directories are chmod
  * a-w and sha256-pinned; the proof runner refuses writable snapshots.
  *
  * Usage: node tools/fort-flicker-build.mjs [--out /tmp/pip-fort-flicker]
@@ -116,8 +116,8 @@ const hashes = {
   sourceSnapshot: snapshotBefore,
   sources: {
     'tools/proof/fixtures/FortBatch.before.js': sha(await readFile(path.join(root, 'tools/proof/fixtures/FortBatch.before.js'))),
-    'src/game/FortBatch.js': sha(await readFile(path.join(root, 'src/game/FortBatch.js'))),
-    'src/game/PathBatch.js': sha(await readFile(path.join(root, 'src/game/PathBatch.js'))),
+    'src/render/board/FortBatch.js': sha(await readFile(path.join(root, 'src/render/board/FortBatch.js'))),
+    'src/render/board/PathBatch.js': sha(await readFile(path.join(root, 'src/render/board/PathBatch.js'))),
   },
 };
 await writeFile(path.join(out, 'dist-hashes.json'), `${JSON.stringify(hashes, null, 2)}\n`);

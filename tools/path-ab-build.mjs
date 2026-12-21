@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Builds the two immutable production dists for the path A/B proof:
- *   <out>/dist-after   current src/game/PathBatch.js (root vite config)
+ *   <out>/dist-after   current src/render/board/PathBatch.js (root vite config)
  *   <out>/dist-before  verbatim pre-fix PathBatch fixture (tools/proof/vite.path-before.config.js)
  * Both are chmod -R a-w (read-only) and sha256-pinned in <out>/dist-hashes.json.
  * The proof runner (tools/path-ab-proof.mjs) refuses to measure writable dists.
@@ -99,7 +99,7 @@ await makeReadonly(path.join(out, 'dist-before'));
 const after = await hashDist(path.join(out, 'dist-after'));
 const before = await hashDist(path.join(out, 'dist-before'));
 const fixtureHash = createHash('sha256').update(await readFile(path.join(root, 'tools/proof/fixtures/PathBatch.before.js'))).digest('hex');
-const currentHash = createHash('sha256').update(await readFile(path.join(root, 'src/game/PathBatch.js'))).digest('hex');
+const currentHash = createHash('sha256').update(await readFile(path.join(root, 'src/render/board/PathBatch.js'))).digest('hex');
 
 const hashes = {
   schema: 'path-ab-dist-hashes-v1',
@@ -108,7 +108,7 @@ const hashes = {
   after: { dir: path.join(out, 'dist-after'), ...after },
   sources: {
     'tools/proof/fixtures/PathBatch.before.js': fixtureHash,
-    'src/game/PathBatch.js': currentHash,
+    'src/render/board/PathBatch.js': currentHash,
   },
 };
 await writeFile(path.join(out, 'dist-hashes.json'), `${JSON.stringify(hashes, null, 2)}\n`);

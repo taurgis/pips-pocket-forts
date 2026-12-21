@@ -15,8 +15,8 @@ wired through the LabelBatch camera/viewport hook (§10). Screenshot proof in
 [`manifest.json`](../reference/biome-worlds/manifest.json) logging biome/sky/
 renderer/level per shot. Research/implementation date: 2026-12-20.
 
-Owned files: `src/game/BoardScene.js`, `src/game/biome-variants.js`,
-`src/game/biome-geometry.js` (terrain + helpers), `src/game/biome-features.js`
+Owned files: `src/render/board/BoardScene.js`, `src/render/biomes/biome-variants.js`,
+`src/render/biomes/biome-geometry.js` (terrain + helpers), `src/render/biomes/biome-features.js`
 (feature builders + registry), `tests/biome-variants.test.js`,
 `tests/biome-geometry.test.js`, `tests/biome-integration.test.js`.
 Not touched: FortBatch/animal-variants, CadetBatch/PathBatch, ArticulatedCadetBatch
@@ -441,7 +441,7 @@ header). No LabelBatch/FortBatch files were modified for this contract.
 ## 11. Caller-owned ParticleBudget (performance-postfx §7)
 
 BoardScene-side integration of the shared `ParticleBudget` from
-`src/engine/QualityManager.js` (owned by the performance-postfx agent;
+`src/render/QualityManager.js` (owned by the performance-postfx agent;
 `Effects.js` and `QualityManager.js` were **not** modified here — the legacy
 `findLegacyWeatherMesh` renderOrder/toneMapped detection remains in Effects for
 legacy callers but is never exercised on the live route).

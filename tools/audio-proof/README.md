@@ -30,8 +30,8 @@ ffmpeg -hide_banner -nostats -i <file> -filter_complex ebur128=peak=true -f null
 
 ## Hooks used
 
-- `?audio-proof=1` URL param activates `window.__PIP_AUDIO__` / `window.__PIP_AUDIO_LIB__` in `src/engine/AudioManager.js` (inert otherwise, absent in Node).
-- `?pip-proof=1` URL param opts in to the full mutable `window.__PIP__` proof API from `src/main.js` (via `src/diagnostics.js`): `getAudioStats()` and `recordAudio(seconds)` among others. **Default production (no flag) exposes only frozen read-only diagnostics** — `getState()`, `getRenderInfo()`, `getQuality()`, `getAudioStats()` as detached snapshots; no live objects, no mutators. Both flags are required for this proof.
+- `?audio-proof=1` URL param activates `window.__PIP_AUDIO__` / `window.__PIP_AUDIO_LIB__` in `src/audio/AudioManager.js` (inert otherwise, absent in Node).
+- `?pip-proof=1` URL param opts in to the full mutable `window.__PIP__` proof API from `src/main.js` (via `src/platform/diagnostics.js`): `getAudioStats()` and `recordAudio(seconds)` among others. **Default production (no flag) exposes only frozen read-only diagnostics** — `getState()`, `getRenderInfo()`, `getQuality()`, `getAudioStats()` as detached snapshots; no live objects, no mutators. Both flags are required for this proof.
 
 Regenerate the read-aloud guides (now loudness-normalized to −16 LUFS ±1 LU, TP ≤ −1 dBTP):
 

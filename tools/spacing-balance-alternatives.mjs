@@ -12,11 +12,11 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { LEVELS } from '../src/levels.js';
-import { ANIMAL_VARIANTS, variantIndexFor } from '../src/game/animal-variants.js';
-import { registerProductionEnvelope, hashString } from '../src/game/animal-envelope.js';
-import { VISIBILITY_FLOOR } from '../src/game/cadet-spatial.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { LEVELS } from '../src/levels/index.js';
+import { ANIMAL_VARIANTS, variantIndexFor } from '../src/render/animals/animal-variants.js';
+import { registerProductionEnvelope, hashString } from '../src/render/animals/animal-envelope.js';
+import { VISIBILITY_FLOOR } from '../src/render/animals/cadet-spatial.js';
 
 const DT = 1 / 60;
 const GROUP_SPEED = 0.4;

@@ -8,7 +8,7 @@ Part of the [research index](../research.md) (proposed addition — this audit w
 
 > **Honesty note.** No browser session, no `renderer.info` measurement, no playtest and no perceptual measurement **[M]** was run for this audit. Every runtime figure is **code-derived** **[Code]**; every amplitude/frequency in §4 is a **design proposal** **[Rec]** to be tuned in playtest; perceptual claims ("reads as a hop") are **[Hyp]** until verified. Web sources were fetched on **2026-12-20**; access limits per source are listed in §8–§9.
 
-**Files inspected:** `src/game/CadetBatch.js` (231 lines), `src/game/cadet-spatial.js`, `src/game/animal-variants.js` (470 lines), `src/game/BoardScene.js` (1253 lines), `docs/research/character-glowup.md`, `docs/research/performance.md`, `docs/research.md` (source registry), `docs/reference/animal-variants.svg` (style conventions).
+**Files inspected:** `src/render/animals/CadetBatch.js` (231 lines), `src/render/animals/cadet-spatial.js`, `src/render/animals/animal-variants.js` (470 lines), `src/render/board/BoardScene.js` (1253 lines), `docs/research/character-glowup.md`, `docs/research/performance.md`, `docs/research.md` (source registry), `docs/reference/animal-variants.svg` (style conventions).
 
 ---
 

@@ -2,12 +2,12 @@
 
 ## Scope en status
 
-Dit rapport hoort bij de LabelBatch/atlas-route in `src/game/LabelBatch.js` en `src/game/FortBatch.js`. De opdracht was om de echte camera en viewport per frame te gebruiken, zodat het cijferdoel van 16 CSS px ook na resize, orbit en zoom klopt, zonder BoardScene zelf te wijzigen.
+Dit rapport hoort bij de LabelBatch/atlas-route in `src/render/board/LabelBatch.js` en `src/render/board/FortBatch.js`. De opdracht was om de echte camera en viewport per frame te gebruiken, zodat het cijferdoel van 16 CSS px ook na resize, orbit en zoom klopt, zonder BoardScene zelf te wijzigen.
 
 **Gewijzigd in deze beurt:**
 
-- `src/game/LabelBatch.js`
-- `src/game/FortBatch.js`
+- `src/render/board/LabelBatch.js`
+- `src/render/board/FortBatch.js`
 - `tests/label-batch.test.js`
 - `tests/fort-habitats.test.js`
 - `tools/label-proof.js`
@@ -20,7 +20,7 @@ Dit rapport hoort bij de LabelBatch/atlas-route in `src/game/LabelBatch.js` en `
 - `docs/reference/label-camera-after-desktop.png`
 - `docs/reference/label-camera-zoomout-390.png`
 
-**Niet door mij gewijzigd:** `src/game/BoardScene.js`, `src/main.js`, `styles.css` en `src/engine/procedural.js`. Habitatgeometry, owner kit, hit testing, clearance-metadata en disposal zijn in FortBatch niet veranderd. Bij de laatste lezing had de biome-integrator al een camera-hook en een live `labelFitExtents()` in BoardScene gezet; die regels zijn hieronder als integratiecontract beschreven, niet als mijn eigen BoardScene-wijziging weergegeven.
+**Niet door mij gewijzigd:** `src/render/board/BoardScene.js`, `src/main.js`, `src/styles.css` en `src/render/canvas-textures.js`. Habitatgeometry, owner kit, hit testing, clearance-metadata en disposal zijn in FortBatch niet veranderd. Bij de laatste lezing had de biome-integrator al een camera-hook en een live `labelFitExtents()` in BoardScene gezet; die regels zijn hieronder als integratiecontract beschreven, niet als mijn eigen BoardScene-wijziging weergegeven.
 
 ## 1. Geverifieerde feiten
 
@@ -36,7 +36,7 @@ Dit rapport hoort bij de LabelBatch/atlas-route in `src/game/LabelBatch.js` en `
 
 ### Nieuwe geëxporteerde contractwaarden
 
-Deze waarden staan nu in `src/game/LabelBatch.js` en in `LABEL_CAMERA_CONTRACT`:
+Deze waarden staan nu in `src/render/board/LabelBatch.js` en in `LABEL_CAMERA_CONTRACT`:
 
 | Constante | Oud | Nieuw | Aanleiding |
 |---|---:|---:|---|

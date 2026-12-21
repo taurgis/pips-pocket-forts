@@ -8,7 +8,7 @@ Part of the [research index](../research.md). Reference board: [biome-variants.s
 
 | File | Purpose |
 | --- | --- |
-| `src/game/biome-variants.js` | Zero-import data module: 8 frozen biome variants, deterministic selection, tier-bounded weather descriptors, allocation-free particle sampling. |
+| `src/render/biomes/biome-variants.js` | Zero-import data module: 8 frozen biome variants, deterministic selection, tier-bounded weather descriptors, allocation-free particle sampling. |
 | `tests/biome-variants.test.js` | 10 focused Node tests (`node --test`). |
 | `docs/reference/biome-variants.svg` | Original vector reference board showing all 8 themes (1440×1148). |
 | `docs/research/biome-variants.md` | This document. |

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { CadetBatch } from '../src/game/CadetBatch.js';
-import { PathBatch } from '../src/game/PathBatch.js';
+import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { PathBatch } from '../src/render/board/PathBatch.js';
 import {
   FORT_BASE_RADIUS,
   FORT_CLEARANCE_RADIUS,
@@ -46,7 +46,7 @@ import {
   fortCirclesForVariant,
   linkCurveParams,
   evalLinkCurveDerivative,
-} from '../src/game/cadet-spatial.js';
+} from '../src/render/animals/cadet-spatial.js';
 import {
   ANIMAL_VARIANTS,
   HABITAT_MAX_SCALE,
@@ -55,9 +55,9 @@ import {
   createHabitatGeometries,
   variantIndexFor,
   resolveVariantIndex,
-} from '../src/game/animal-variants.js';
-import { PLATFORM_Y } from '../src/game/FortBatch.js';
-import { ownerInfo } from '../src/game/palette.js';
+} from '../src/render/animals/animal-variants.js';
+import { PLATFORM_Y } from '../src/render/board/FortBatch.js';
+import { ownerInfo } from '../src/render/palette.js';
 
 // ---------------------------------------------------------------------------
 // helpers

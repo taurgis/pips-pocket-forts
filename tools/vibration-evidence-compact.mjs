@@ -318,7 +318,7 @@ const metrics = {
     },
   ],
   filesChanged: [
-    'src/game/animal-motion.js', 'src/game/ArticulatedCadetBatch.js (identity comment/full texture upload comment)',
+    'src/render/animals/animal-motion.js', 'src/render/animals/ArticulatedCadetBatch.js (identity comment/full texture upload comment)',
     'tests/animal-motion.test.js', 'tests/articulated-cadet-batch.test.js', 'tests/animal-anatomy.test.js',
     'tools/vibration-probe.html', 'tools/animation-open-points.mjs', 'tools/vibration-evidence-compact.mjs',
   ],
@@ -377,7 +377,7 @@ const metrics = {
     mobile390x844: productionSmoke(productionMobile, productionMobileAgent, 'immutable production dist menu/demo with visible animals; NOT live BoardScene integration evidence'),
   },
   renderInterpolation: {
-    phase1: 'implemented in src/game/render-interpolation.js; 25/25 tests pass',
+    phase1: 'implemented in src/render/render-interpolation.js; 25/25 tests pass',
     phase2: 'live main.js/BoardScene/CadetBatch/ArticulatedCadetBatch integration pending and owned separately',
     evidence: 'docs/reference/render-interpolation-measurements.md',
     currentLimitation: 'The speed-sample oscillation is fixed, but fixed-tick presentation quantization remains until phase 2 is integrated and measured live.',

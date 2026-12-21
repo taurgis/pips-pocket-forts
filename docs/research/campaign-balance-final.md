@@ -2,7 +2,7 @@
 
 **Datum:** 2026-12-20 (UTC) · **Rol:** finale campaign-balance-eigenaar · **Status:** toegepast in de echte repository; strikte oracle groen op default/3/10/20/30; battles 0–29 = 21.600/21.600.
 
-> **Evidence-boundary.** Alle gameplay-claims komen EXCLUSIEF uit de gedeelde deterministische runner (`src/game/level-runner.js` → `simulateLevel`) op live parity (`dt=1/60`, `skill=30`, `aiMode='auto'`, seed `= level.id*1009 + battles*97`, profile-default caps/think-intervallen, `stalemateIdle=60`), alle zes profielen (`rush, aggressive, defensive, careful, kid, casual`), volledige matrix zonder early-break. Er zijn **geen** gates, caps, timeout-classificatie, profielen of asserties verzwakt. Dit zijn bot-proxy-metingen: ze bewijzen winbaarheid en stall-vrijheid, **niet** menselijke fun of kindvriendelijkheid — daarvoor is een echte playtest nodig.
+> **Evidence-boundary.** Alle gameplay-claims komen EXCLUSIEF uit de gedeelde deterministische runner (`src/core/level-runner.js` → `simulateLevel`) op live parity (`dt=1/60`, `skill=30`, `aiMode='auto'`, seed `= level.id*1009 + battles*97`, profile-default caps/think-intervallen, `stalemateIdle=60`), alle zes profielen (`rush, aggressive, defensive, careful, kid, casual`), volledige matrix zonder early-break. Er zijn **geen** gates, caps, timeout-classificatie, profielen of asserties verzwakt. Dit zijn bot-proxy-metingen: ze bewijzen winbaarheid en stall-vrijheid, **niet** menselijke fun of kindvriendelijkheid — daarvoor is een echte playtest nodig.
 
 ---
 
@@ -36,20 +36,20 @@
 Drie gerichte fixes, elk met een getraceerde root cause. Alle validatie hieronder is na deze wijzigingen gedraaid.
 
 ### 2.1 Generator-fix — neutrale staart (lost L102/L115/L120 op)
-- **Bestand:** `src/levels-extra.js`, functie `troopsFor`.
+- **Bestand:** `src/levels/generated-levels.js`, functie `troopsFor`.
 - **Wijziging:** neutrale *tail*-troepen van `3` naar **`5` (aiStyle `expansion`) / `6` (overige styles)**.
 - **Root cause (getraceerd):** de adaptieve AI verovert de neutrale staart (n1..n4 achter de laatste vijand) en snowballt die tot 99-troop vijandforten, waardoor er méér vijandtorens komen dan bij start en single-stream profielen (casual/careful/kid) stallen. Sterkere neutrale buffers kunnen niet gesnowballd worden.
 - **Bewijs:** shipped seed + holdout generator-seeds 12345/99 → **14.400/14.400** op battles 0–29, 0 stalls. `tests/levels-extra.test.js` 11/11 (contracten incl. holdouts groen).
 
 ### 2.2 L31 "Four Color Fiesta" — config B (lost casual@b25 op)
-- **Bestand:** `src/levels.js` (L31).
+- **Bestand:** `src/levels/index.js` (L31).
 - **Wijziging:** `aiCadence 14→12`, `p1 97→77`, `n1/n2 4→6`, vijanden `e1/e2/e3` **blijven 6**, en **chain-links `e1–e2` en `e2–e3` verwijderd** (3 kleuren behouden; graph blijft connected via n1/n2).
 - **Root cause (getraceerd, ánders dan de generator):** in de 3-vijand free-for-all consolideert één vijand (enemy3) via de enemy-chain (e1–e2–e3) plus neutrale captures, absorbeert de andere vijandtorens en **overrunt vervolgens de single-stream speler's home tower p1** (`casual@b25=LOST`, `lostTowers=18`, eindstand `p1 owner=enemy3`).
 - **Bewijs (A/B):** zelfde parameters, enig verschil is de chain → **chain-verwijderd 600/600 vs chain-behouden 580/600** over 100 seeds. Chain-removal is daarmee noodzakelijk, niet arbitrair. Robuuste regio: `cad12 / p77–82 / e5–6 / n6 / chain-rm` (4 naburige configs 600/600).
 - **Resultaat:** all-cell-win op 0–29; **zero-loss verbeterd** van kid 3/30, cas 5/29 naar **kid 7/30, cas 7/30**.
 
 ### 2.3 L29 "Marmalade Maze" — realistische-route cel (lost casual@b30 op)
-- **Bestand:** `src/levels.js` (L29).
+- **Bestand:** `src/levels/index.js` (L29).
 - **Wijziging:** `p1 67→80`, `e1 4→3` (`aiCadence` blijft 8).
 - **Root cause:** single-seed stalemate voor het single-stream casual-profiel op b30 (timeout op de 420s-cap, `lostTowers=0` — de speler verliest niet maar kan niet afronden); b28/b29/b31 wonnen wel in 101s.
 - **Bewijs:** kandidaten getest op battles 0–99; **`cad8/p80/e3` = 600/600 op 0–99** en 36/36 op de realistische route (b28–33). (Ter contrast: `p1=99` faalde op b79 — maxing verplaatst het probleem alleen.) Na deze fix is de realistic-align matrix **4.320/4.320** en heeft L29 **volledige zero-loss (30/30)** op 0–29.
@@ -68,7 +68,7 @@ Pass 1 hertunede alle originale levels 1–40 (39 gewijzigd; L2 ongemoeid) via e
 ## 4. Seed-model (belangrijke bevinding voor robuustheids-interpretatie)
 
 - Het spel gebruikt **`seed = level.id*1009 + store.playerModel.battles*97`** (`src/main.js:106`).
-- `store.playerModel.battles` is een **globale lifetime-teller**, verhoogd na elke battle (`src/game/player-model.js` → `updatePlayerModel`), begrensd 0..1.000.000 (`MAX_COUNT`). Het is **niet** per-level.
+- `store.playerModel.battles` is een **globale lifetime-teller**, verhoogd na elke battle (`src/core/player-model.js` → `updatePlayerModel`), begrensd 0..1.000.000 (`MAX_COUNT`). Het is **niet** per-level.
 - **Implicatie:** de oracle/target-matrix (battles 0–29) sampled globale battle-counts 0–29 voor elk level. Een speler die level N voor het eerst speelt, doet dat op globale battles ≈ N−1 — dus **hoge levels worden realistisch éérst gespeeld bóven battle 29**. Daarom is de **realistic-align matrix** (level N op battles N−1..N+4 = eerste beurt + tot 5 retries) de meest speler-relevante robuustheidsmaat — en die is **volledig groen (4.320/4.320)**.
 
 ---

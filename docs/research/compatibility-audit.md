@@ -2,13 +2,13 @@
 
 - **Datum:** 2026-12-20 (alle webbronnen geraadpleegd op deze datum)
 - **Type:** §1–§10 zijn de oorspronkelijke read-only audit van applicatiecode (destijds is geen applicatiecode gewijzigd; bewijsbestanden staan onder `/tmp`). **§11 is de latere toevoeging** waarin de gebruikersbeslissing, de gerealiseerde implementatie en de verificatie daarvan (unit-tests, lint, immutable productiesnapshot, echte-Chromium-tests) worden vastgelegd — inclusief de grenzen van dat bewijs.
-- **Aanleiding:** `goal-and-requirements.md` claimde destijds "latest Chrome/Edge/Safari/Firefox **plus Safari 13–15** (iOS 13–15) voor 2015/2016 iPads", afgedwongen door `tools/compat-lint.mjs`. De huidige stack is echter Three.js 0.187 + Vite 8.4.4 (`build.target: es2022`) + WebGLRenderer. De oude lint was rood op o.a. `styles.css` (`inset:`, flex-`gap`) en `src/i18n.js` (`replaceAll`). Die claim is inmiddels vervallen; zie §11.
+- **Aanleiding:** `docs/goal-and-requirements.md` claimde destijds "latest Chrome/Edge/Safari/Firefox **plus Safari 13–15** (iOS 13–15) voor 2015/2016 iPads", afgedwongen door `tools/compat-lint.mjs`. De huidige stack is echter Three.js 0.187 + Vite 8.4.4 (`build.target: es2022`) + WebGLRenderer. De oude lint was rood op o.a. `src/styles.css` (`inset:`, flex-`gap`) en `src/ui/i18n.js` (`replaceAll`). Die claim is inmiddels vervallen; zie §11.
 
 ---
 
 ## 1. Conclusies in het kort
 
-1. **De huidige productie-bundle vereist Safari 16.4+ om überhaupt te parsen** — niet Safari 13–15. Oorzaak: ES2022-syntax die door `build.target: es2022` behouden blijft: 6× class *static initialization blocks* uit Three.js r187 zelf en 1× static class field uit `src/game/BoardScene.js:315` (`static articulatedCadets = true;`). Static blocks/fields zijn pas Safari 16.4+.
+1. **De huidige productie-bundle vereist Safari 16.4+ om überhaupt te parsen** — niet Safari 13–15. Oorzaak: ES2022-syntax die door `build.target: es2022` behouden blijft: 6× class *static initialization blocks* uit Three.js r187 zelf en 1× static class field uit `src/render/board/BoardScene.js:315` (`static articulatedCadets = true;`). Static blocks/fields zijn pas Safari 16.4+.
 2. **De parse-floor (16.4) ligt hoger dan de WebGL2-floor (Safari 15+).** Daardoor is `ui.showUnsupported()` op Safari voor oude versies **onbereikbaar**: de bundle faalt eerder, bij het parsen, voordat enige app-code draait. Oude browsers blijven hangen op het laadscherm (`#loading` is in `index.html` standaard zichtbaar; `#unsupported` heeft `is-hidden`).
 3. **Safari 13/14 kan met deze 3D-stack nooit werken**: Three.js is sinds r163 WebGL2-only en WebGL2 bestaat pas vanaf Safari 15. De requirement "Safari 13–15" is voor de 3D-PWA onhaalbaar; het realistisch maximum is **Safari 15** (met een build-target-wijziging), of **16.4** (huidige bundle, nul wijzigingen).
 4. **De lint is geen "enforced invariant":** `npm run lint:compat` bestaat niet (`Missing script`), er is geen CI, en de lint dekt `src/engine/`, `src/locales/`, `vite.config.js`, de inhoud van `index.html`, inline styles in JS en — crucial — **de gebouwde bundle en Three.js zelf niet**. De MediaQueryList-check is gekoppeld aan de variabelenaam `mq.` en mist daardoor de echte overtreding in `main.js:457`.
@@ -34,13 +34,13 @@
 
 ## 3. Feature-inventarisatie met Safari-minimum per feature
 
-Alle `src/**`-bestanden zijn onderzocht (inclusief `src/engine/` en `src/locales/`, die de lint mist), plus `index.html`, `styles.css`, `sw.js`, `vite.config.js` en de gebouwde bundle. Volledige grep-output: `/tmp/inventory-output.txt`.
+Alle `src/**`-bestanden zijn onderzocht (inclusief `src/engine/` en `src/locales/`, die de lint mist), plus `index.html`, `src/styles.css`, `sw.js`, `vite.config.js` en de gebouwde bundle. Volledige grep-output: `/tmp/inventory-output.txt`.
 
 ### 3.1 JS-syntax (parse-niveau — faalt de héle module-graph)
 
 | Feature | Waar | Safari-minimum | Status t.o.v. claim "13–15" |
 | --- | --- | --- | --- |
-| Optional chaining `?.` / nullish `??` | overal (o.a. `main.js`, `Engine.js`, `i18n.js`, `BoardScene.js`) | **13.1** (iOS 13.4) | faalt op iOS 13.0–13.3; architecture.md claimt ten onrechte "iOS 13+" |
+| Optional chaining `?.` / nullish `??` | overal (o.a. `main.js`, `Engine.js`, `i18n.js`, `BoardScene.js`) | **13.1** (iOS 13.4) | faalt op iOS 13.0–13.3; docs/architecture.md claimt ten onrechte "iOS 13+" |
 | Logical assignment `\|\|=` `&&=` `??=` | niet in src (alleen commentaar in `game/engine.js:36`), **wel 9× in de bundle** (minifier) | **14.0** | bundle faalt op 13.x |
 | Public/private class fields | Three r187 (70+103 plekken); bundle bevat instance fields (`_listeners=`, `isVector2=!0`, …) | **14.1** | bundle faalt op ≤14.0 |
 | **Static class fields / static blocks** | `BoardScene.js:315`; Three r187 (6 static blocks) | **16.4** | **bepaalt de huidige parse-floor** |
@@ -51,29 +51,29 @@ Alle `src/**`-bestanden zijn onderzocht (inclusief `src/engine/` en `src/locales
 
 | API | Waar | Safari-minimum | Gedrag op oudere Safari |
 | --- | --- | --- | --- |
-| `String.prototype.replaceAll` | `src/i18n.js:28` | **13.1** | TypeError bij aanroep met variabelen (bij boot niet aangeroepen) |
-| `Element.replaceChildren` | `src/ui.js:76,124` | **14.0** | TypeError in `updateMenu`/`renderLevelGrid` |
+| `String.prototype.replaceAll` | `src/ui/i18n.js:28` | **13.1** | TypeError bij aanroep met variabelen (bij boot niet aangeroepen) |
+| `Element.replaceChildren` | `src/ui/ui.js:76,124` | **14.0** | TypeError in `updateMenu`/`renderLevelGrid` |
 | `MediaQueryList.addEventListener` | `src/main.js:457` (`motionQuery.addEventListener('change', …)`) | **14.0** | TypeError in `boot()`, **niet** in try/catch → boot faalt vóór `showMenu()`; nergens een `addListener`-fallback in de codebase |
-| `ResizeObserver` | `src/engine/Engine.js:31` | **13.1** | ReferenceError in Engine-constructor (wél in try/catch → `showUnsupported`) |
-| Pointer Events + `setPointerCapture` | `src/game/GameInput.js:47–52,82` | 13.0 deels, **13.2 volledig** | vereiste van de requirement; iOS 13.0/13.1 deels |
+| `ResizeObserver` | `src/render/Engine.js:31` | **13.1** | ReferenceError in Engine-constructor (wél in try/catch → `showUnsupported`) |
+| Pointer Events + `setPointerCapture` | `src/input/GameInput.js:47–52,82` | 13.0 deels, **13.2 volledig** | vereiste van de requirement; iOS 13.0/13.1 deels |
 | `matchMedia('(pointer: coarse)')` / `(prefers-reduced-motion)` | `main.js:25,421` | pointer-media: 9+; reduced-motion: 10.1+ | OK |
 | `navigator.vibrate?.()` | `main.js:140,146` | niet op iOS (optional call vangt af) | OK |
 | `navigator.deviceMemory` | `main.js:420` | niet op Safari → default 8 in `detectInitialTier` | gracieus |
 | `globalThis` | `QualityManager.js:75` | 12.1+ | OK |
-| WebAudio (gain/oscillator/biquad/compressor/`createMediaElementSource`, `webkitAudioContext`-fallback) | `src/engine/AudioManager.js` | 6+ / unprefixed 14.1 | OK; context pas bij user gesture |
+| WebAudio (gain/oscillator/biquad/compressor/`createMediaElementSource`, `webkitAudioContext`-fallback) | `src/audio/AudioManager.js` | 6+ / unprefixed 14.1 | OK; context pas bij user gesture |
 | `document.fonts.ready`, dynamic `import()`, `localStorage`, `canvas.getContext('2d')`, `Element.append`, `Object.entries`, `padStart` | diverse | ≤13 | OK |
-| Service Worker (`virtual:pwa-register`), `beforeinstallprompt` | `src/pwa.js` | SW: 11.1+; **`beforeinstallprompt` bestaat niet op Safari/iOS** (dec 2026) | install-knop verschijnt nooit op iOS — by design, maar de requirement noemt `beforeinstallprompt` als success metric |
+| Service Worker (`virtual:pwa-register`), `beforeinstallprompt` | `src/platform/pwa.js` | SW: 11.1+; **`beforeinstallprompt` bestaat niet op Safari/iOS** (dec 2026) | install-knop verschijnt nooit op iOS — by design, maar de requirement noemt `beforeinstallprompt` als success metric |
 
-### 3.3 CSS (in `styles.css` + inline `style.cssText` in `src/ui.js`)
+### 3.3 CSS (in `src/styles.css` + inline `style.cssText` in `src/ui/ui.js`)
 
 | Feature | Waar | Safari-minimum | Gedrag op oudere Safari |
 | --- | --- | --- | --- |
-| `inset:` shorthand | `styles.css:28,30,33,146,156,157,202` | **14.1** | declaratie genegeerd → layout breekt (fixed elements zonder top/left/right/bottom) |
-| flex-`gap` | ~37 regels in `styles.css` **én ~8 inline `cssText`-blokken in `ui.js`** (niet gelint) | **14.1** | gaps vallen weg (visuele degradatie, geen crash) |
-| `clamp()`/`min()`/`max()` | o.a. `styles.css` font-sizes, `min(610px, 46vw)`, `max(20px, env(…))` | **13.1** | declaratie genegeerd op 13.0 |
+| `inset:` shorthand | `src/styles.css:28,30,33,146,156,157,202` | **14.1** | declaratie genegeerd → layout breekt (fixed elements zonder top/left/right/bottom) |
+| flex-`gap` | ~37 regels in `src/styles.css` **én ~8 inline `cssText`-blokken in `ui.js`** (niet gelint) | **14.1** | gaps vallen weg (visuele degradatie, geen crash) |
+| `clamp()`/`min()`/`max()` | o.a. `src/styles.css` font-sizes, `min(610px, 46vw)`, `max(20px, env(…))` | **13.1** | declaratie genegeerd op 13.0 |
 | `100dvh` | `.modal-card` (2×) | 15.4 | **netjes**: `100vh`-fallback staat ervóór in dezelfde block — lint keurt dit terecht goed |
-| `:focus-visible` | `styles.css:19` | 15.4 | hele regel vervalt (gracieus; UA-focusring blijft) |
-| `overscroll-behavior` | `styles.css:16` | 16.0 | genegeerd (gracieus; `overflow:hidden` dekt) |
+| `:focus-visible` | `src/styles.css:19` | 15.4 | hele regel vervalt (gracieus; UA-focusring blijft) |
+| `overscroll-behavior` | `src/styles.css:16` | 16.0 | genegeerd (gracieus; `overflow:hidden` dekt) |
 | `env(safe-area-inset-*)`, `touch-action`, CSS grid + grid-`gap`, custom properties, `place-items` (11+), `fit-content` (11+), variable fonts/woff2 | diverse | ≤13 | OK |
 | `:has()`, `@property`, `oklch()`, `color-mix()`, `aspect-ratio`, `text-wrap`, CSS nesting, `backdrop-filter` | **niet gebruikt** | — | schoon (lint-regels hiervoor blijven zinvol) |
 
@@ -122,7 +122,7 @@ Huidige lint-resultaat: **45 failures** (7× `inset:`, 37× flex-`gap`, 1× `rep
 
 **Regel-dekking**
 8. Geen syntax-checks voor `?.`/`??` (13.1+), class fields (14.1+), private fields (14.1+), **static fields/blocks (16.4+)**, top-level await (15+) — precies de Features die de huidige floor bepalen.
-9. De MediaQueryList-check `/mq\.addEventListener/` is gekoppeld aan de **variabelenaam** `mq`; `main.js:457` (`motionQuery.addEventListener`) wordt gemist. Er is nergens een `addListener`-fallback — de invariant uit architecture.md is dus geschonden én onzichtbaar voor de lint.
+9. De MediaQueryList-check `/mq\.addEventListener/` is gekoppeld aan de **variabelenaam** `mq`; `main.js:457` (`motionQuery.addEventListener`) wordt gemist. Er is nergens een `addListener`-fallback — de invariant uit docs/architecture.md is dus geschonden én onzichtbaar voor de lint.
 10. Runtime-API's ontbreekt: `replaceChildren` (14+), `ResizeObserver` (13.1+), `Object.hasOwn`, `findLast`, `Promise.allSettled`, `queueMicrotask`, `OffscreenCanvas`, `createImageBitmap`, `crypto.randomUUID` e.d.
 11. CSS ontbreekt: `clamp()`/`min()`/`max()` (13.1+), `:focus-visible` (15.4+), `overscroll-behavior` (16+), `place-items`, `fit-content`, `touch-action`; `-webkit-`-prefix-check bestaat alleen voor `backdrop-filter`.
 12. False-positive-risico's: de nesting-check markeert `@media` in `@media` (depth ≥2) ten onrechte als nesting; de `.at(`-regex zou Three's eigen `Ray.at()` flaggen als Three gelint werd; `stripComments` verwijdert geen string-literals.
@@ -157,7 +157,7 @@ Huidige lint-resultaat: **45 failures** (7× `inset:`, 37× flex-`gap`, 1× `rep
 
 ### Optie B — Expliciete moderne browserfloor
 
-- **B (aanbevolen): Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 114+** — exact Vite 8's default `baseline-widely-available` (per 1 jan 2026) en exact de **gemeten** parse-floor van de huidige bundle. **Nul code-/config-wijzigingen**; alleen `goal-and-requirements.md`, `architecture.md` en de lint herschrijven naar deze floor. Vervallen: alle apparaten op iOS/iPadOS ≤16.3 — inclusief iPad Air 2, iPad mini 4, iPhone 6s/7/SE1 en iPad Pro 9.7" op <16.4 (die laatste is naar 16.7 te updaten).
+- **B (aanbevolen): Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 114+** — exact Vite 8's default `baseline-widely-available` (per 1 jan 2026) en exact de **gemeten** parse-floor van de huidige bundle. **Nul code-/config-wijzigingen**; alleen `docs/goal-and-requirements.md`, `docs/architecture.md` en de lint herschrijven naar deze floor. Vervallen: alle apparaten op iOS/iPadOS ≤16.3 — inclusief iPad Air 2, iPad mini 4, iPhone 6s/7/SE1 en iPad Pro 9.7" op <16.4 (die laatste is naar 16.7 te updaten).
 - **B′ (variant): floor Safari 15** = optie A.2; meer apparaten behouden, maar doorlopende last: target-wijziging, verificatie-build, en de lint moet de lagere floor bewaken.
 
 ### Optie C — Progressive enhancement met eerlijke fallback
@@ -169,21 +169,21 @@ Huidige lint-resultaat: **45 failures** (7× `inset:`, 37× flex-`gap`, 1× `rep
 
 ## 8. Aanbeveling
 
-**B + C**: stel de floor expliciet vast op **Safari/iOS 16.4+ / Chrome/Edge 111+ / Firefox 114+** (Vite 8-default én gemeten bundle-floor — geen transpilatie-risico, geen verborgen achterstand), en implementeer **C** zodat oudere browsers een eerlijke, onmiddellijke "update je browser"-pagina zien in plaats van een oneindig laadscherm. Werk daarna `goal-and-requirements.md` en `architecture.md` bij en vervang de lint door de check uit §9.
+**B + C**: stel de floor expliciet vast op **Safari/iOS 16.4+ / Chrome/Edge 111+ / Firefox 114+** (Vite 8-default én gemeten bundle-floor — geen transpilatie-risico, geen verborgen achterstand), en implementeer **C** zodat oudere browsers een eerlijke, onmiddellijke "update je browser"-pagina zien in plaats van een oneindig laadscherm. Werk daarna `docs/goal-and-requirements.md` en `docs/architecture.md` bij en vervang de lint door de check uit §9.
 
 Als de gebruiker de 2015/2016-iPads **express** wil behouden, is **B′/A.2 (floor 15)** het maximale haalbare met de 3D-stack; **Safari 13/14 kan in geen enkel scenario met Three r187** en moet dan expliciet uit de requirement worden geschrapt. De requirement zelf wijzigen is een gebruikersbeslissing — deze audit wijzigt hem niet.
 
 **Beslissing die expliciet van de gebruiker nodig is:**
 1. Mogen apparaten op iOS/iPadOS 13 en 14 vervallen? (technisch onvermijdelijk met de 3D-stack)
 2. Floor **16.4** (nul wijzigingen, meeste apparaten vallen af) of **15** (build-target-wijziging + verificatie, Air 2/mini 4/iPhone 6s/7 blijven werken)?
-3. Mag de compat-claim in `goal-and-requirements.md`/`architecture.md` worden geamendeerd naar de gekozen floor?
+3. Mag de compat-claim in `docs/goal-and-requirements.md`/`docs/architecture.md` worden geamendeerd naar de gekozen floor?
 
 ---
 
 ## 9. Voorstel voor een eerlijkere compat-check (zonder bestaande failures te verbergen)
 
 1. **Eén floor-definitie** (bijv. `tools/compat-floor.json`: `{ "safari": 16.4, "chrome": 111, "firefox": 114 }`) waar zowel `vite.config.js` (`build.target`) als de lint-regels uit worden afgeleid — één source of truth, geen doc/lint-drift meer.
-2. **Volledige bestandsdekking**: recursief `src/**`, `sw.js`, `vite.config.js`, `styles.css`, `index.html` **inclusief inline `<style>`/`<script>`**, en de `style.cssText`-strings in JS-bestanden.
+2. **Volledige bestandsdekking**: recursief `src/**`, `sw.js`, `vite.config.js`, `src/styles.css`, `index.html` **inclusief inline `<style>`/`<script>`**, en de `style.cssText`-strings in JS-bestanden.
 3. **Lint het bouwartefact**: parse elke `dist/assets/*.js` + `dist/sw.js` met een echte parser (acorn/Oxc) op de syntax-versie van de floor en faal bij parse-errors; grep daarnaast op runtime-API's boven de floor. Dit is de enige plek die de echte parse-floor bepaalt — bewezen noodzakelijk omdat de minifier zelf nieuwere syntax emit (`||=`) en Three r187 zelf 16.4-only syntax meelevert.
 4. **Bestaande failures niet stilletjes verwijderen**: de huidige 45 failures blijven rood tot code of floor bewust wordt gewijzigd; leg per regel vast welke floor-versie hij bewaakt, zodat het schrappen van een regel een expliciete, gedocumenteerde floor-wijziging is.
 5. **Repareer en breid de regels uit**: MQL-check API-gebaseerd (detecteer `matchMedia(...).addEventListener` en vereis `addListener`-fallback); voeg toe `replaceChildren` (14), `ResizeObserver` (13.1), `clamp/min/max` (13.1), class fields/static blocks (14.1/16.4), `?.`/`??` (13.1), top-level await (15), inline flex-gap. Markeer gracieus-degraderende items (`:focus-visible`, `overscroll-behavior`) als **warning**, niet als error.
@@ -217,15 +217,15 @@ De gebruiker heeft **optie B + C** uit §8 gekozen (expliciete beslissing 2026-1
 | `public/unsupported.js` | Classic **ES5**-bootstrap (parse bewezen met acorn `ecmaVersion 5`), in `index.html` geladen vóór de module script. Probes: ES-modules (`noModule`), syntax via `new Function` (optional chaining, nullish coalescing, logical assignment, class fields, private fields, **static fields/blocks — de 16.4-floor**), WebGL2, PointerEvent, ResizeObserver, `replaceChildren`, `matchMedia(...).addEventListener`, Promise. Bij falen: zet **eerst** `window.__PIP_UNSUPPORTED__ = true`, verbergt `#loading`, toont `#unsupported` met gelokaliseerde melding (**NL default + FR/DE/EN**, keuze via `navigator.languages`) plus een detailregel met de gefaalde probes. |
 | `src/main.js` | Boot-guard onderaan: `if (!window.__PIP_UNSUPPORTED__) boot();` — de 3D-app start nooit op een unsupported browser. |
 | `index.html` | Bootstrap-tag vóór de module-tag in bron; `#loading`/`#unsupported` aanwezig; `<noscript>`-fallback voor het geen-JS-geval. |
-| `styles.css` | Fallback-stijlen: `.unsupported`, `.unsupported-detail`, `.noscript-note`. |
+| `src/styles.css` | Fallback-stijlen: `.unsupported`, `.unsupported-detail`, `.noscript-note`. |
 | `tools/compat-lint.mjs` + `npm run lint:compat` | Handhaaft de floor: recursief `src/**` (incl. `engine/` en `locales/`), `sw.js`, `vite.config.js` (`build.target` ≤ es2022), inline scripts/styles in `index.html`, ES5-parse van de bootstrap, post-floor JS-API's/syntax en CSS (nesting 16.5+, text-wrap/light-dark()/@starting-style 17.5+, Object.groupBy/Promise.withResolvers 17.4+, Iterator.from/RegExp.escape/using 18.2+, unprefixed backdrop-filter 18+), en **bundle-checks** op de gebouwde output: elke emitted `.js` parset met acorn op `ecmaVersion 2022`, geen top-level await, post-floor regexes, CSS-regels, dist-integriteit (unsupported.js ES5-clean aanwezig, manifest geldige JSON) en de **uitvoeringsvolgorde-invariant** (zie 11.4). |
 | `tests/compat-bootstrap.test.js` | 12 focused Node-tests: ES5-parse, NL+FR/DE/EN-aanwezigheid, probe-welgevormdheid, supported/unsupported-DOM-effecten met stubs, boot-flag, taalkeuze, HTML-volgorde + uitvoeringsvolgorde-attributen, boot-guard, CSS-regels, lint source-only. |
-| Documentatie | Compat-secties in `goal-and-requirements.md` en `architecture.md` herschreven naar de nieuwe floor (oude Safari 13–15-claim vervallen). |
+| Documentatie | Compat-secties in `docs/goal-and-requirements.md` en `docs/architecture.md` herschreven naar de nieuwe floor (oude Safari 13–15-claim vervallen). |
 
 ### 11.3 Testresultaten (allemaal op 2026-12-20 gedraaid)
 
 - **Unit:** `node --test tests/compat-bootstrap.test.js` → **12/12 pass**.
-- **Lint source-only:** `npm run lint:compat` → **OK** (43 src/js-bestanden recursief, styles.css + inline styles, HTML-structuur, bootstrap ES5 via acorn).
+- **Lint source-only:** `npm run lint:compat` → **OK** (43 src/js-bestanden recursief, src/styles.css + inline styles, HTML-structuur, bootstrap ES5 via acorn).
 - **Build + bundle-lint:** `vite build` naar een **immutable snapshot** (`/tmp/pip-compat-final-20261220-211917`, na build read-only gemaakt; de gedeelde `dist/` is een moving target en is bewust niet gebruikt). `node tools/compat-lint.mjs <snapshot>` → **OK**, inclusief acorn-`ecmaVersion 2022`-parse van elke emitted bundle en dist-integriteit. PWA-output aanwezig: `sw.js` + `workbox-d8ed3718.js`, 26 precache-entries.
 - **Negatieve lint-test:** een gemanipuleerde bundle met `defer` op de bootstrap-tag en `async` op de module-tag laat de lint **failen met exit 1** en benoemt beide overtredingen — de uitvoeringsvolgorde-checks bijten dus echt.
 - **Echte Chromium** (HeadlessChrome/159.0.0.0 op macOS, GPU: ANGLE Metal Renderer Apple M4 Pro, viewport 1280×800), geserveerd vanaf de immutable snapshot via `python3 -m http.server` op een eigen poort (127.0.0.1:8931/8932):

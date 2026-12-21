@@ -1,6 +1,6 @@
 // Proof-only Vite config for the "before" arm of the path A/B (tools/path-ab-build.mjs).
 // It is the root vite.config.js plus one resolveId redirect that swaps
-// src/game/PathBatch.js for the verbatim pre-fix fixture in
+// src/render/board/PathBatch.js for the verbatim pre-fix fixture in
 // tools/proof/fixtures/PathBatch.before.js. The root config file itself is
 // never modified; every other module builds identically in both arms.
 import { mergeConfig } from 'vite';
@@ -17,7 +17,7 @@ const pathBatchBefore = {
   resolveId(source) {
     // Match the module specifier as written ('./PathBatch.js') and the
     // resolved absolute path; never match the fixture itself.
-    if (source === './PathBatch.js' || source.endsWith('/src/game/PathBatch.js')) return fixture;
+    if (source === './PathBatch.js' || source.endsWith('/src/render/board/PathBatch.js')) return fixture;
     return null;
   },
 };

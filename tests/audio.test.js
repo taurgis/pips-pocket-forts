@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   AudioManager, MUSIC_SCORE, PHRASES, LOOP_SEQUENCE, midiToFrequency,
   STEPS_PER_LOOP, STEP_DURATION,
-} from '../src/engine/AudioManager.js';
+} from '../src/audio/AudioManager.js';
 
 test('the score is a deterministic 4-phrase cycle: 4 x 20 s loops = 80 s', () => {
   assert.equal(MUSIC_SCORE.bpm, 96);

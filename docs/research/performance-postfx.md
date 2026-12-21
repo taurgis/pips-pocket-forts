@@ -1,6 +1,6 @@
 # Performance — PostFX en gedeelde particle-budgetten
 
-Opdracht: **H6/M2** uit [topnotch-visual-technical-audit.md](topnotch-visual-technical-audit.md), plus de follow-up voor de low particle-allocatie. Oorspronkelijke scope: `src/engine/Engine.js`, `PostFX.js`, `QualityManager.js` en `src/game/Effects.js`, plus gerichte tests/tools en dit rapport met referentiebeelden. In de follow-up zijn alleen `QualityManager.js`, gerichte tests/tools en referentie/docs gewijzigd; `Effects.js`, `main.js` en `BoardScene.js` zijn daarbij bewust ongemoeid gebleven.
+Opdracht: **H6/M2** uit [topnotch-visual-technical-audit.md](topnotch-visual-technical-audit.md), plus de follow-up voor de low particle-allocatie. Oorspronkelijke scope: `src/render/Engine.js`, `PostFX.js`, `QualityManager.js` en `src/render/board/Effects.js`, plus gerichte tests/tools en dit rapport met referentiebeelden. In de follow-up zijn alleen `QualityManager.js`, gerichte tests/tools en referentie/docs gewijzigd; `Effects.js`, `main.js` en `BoardScene.js` zijn daarbij bewust ongemoeid gebleven.
 
 Markering: **[Run]** = hier uitgevoerd · **[Code]** = uit de gewijzigde bron · **[Rec]** = aanbeveling voor vervolg. De oorspronkelijke PostFX-metingen zijn van **2026-12-20 10:42–10:47 UTC**; de definitieve particle-A/B-runs hebben JSON-timestamps **11:13:52–11:15:02 UTC** (zie §5).
 
@@ -31,10 +31,10 @@ Beide mappen zijn met `chmod -R a-w` read-only gemaakt; de tool weigert een writ
 
 Andere agents wijzigden tijdens de opdracht onder meer `palette.js`, `FortBatch.js`, `LabelBatch.js` en `levels-extra.js`. Een eerste after-vergelijking bevatte daarom ook hun labelwijzigingen. Voor de gerapporteerde attributie is de controlled after-build daarom uit de **baseline-sourcemaps** reconstructed en daarna uitsluitend overschreven met:
 
-1. `src/engine/Engine.js`
-2. `src/engine/PostFX.js`
-3. `src/engine/QualityManager.js`
-4. `src/game/Effects.js`
+1. `src/render/Engine.js`
+2. `src/render/PostFX.js`
+3. `src/render/QualityManager.js`
+4. `src/render/board/Effects.js`
 
 Een geautomatiseerde vergelijking bevestigde dat dit de **enige vier live-sourceverschillen** met baseline zijn (`/tmp/pip-postfx-controlled.0iC7Fl/controlled-source-diff.json`). De gewone gedeelde `npm run build` is daarnaast afzonderlijk geslaagd. [Run]
 
@@ -150,7 +150,7 @@ Deze voor/na vergelijkt de **reeds gedeelde budgetintegratie** vóór en na uits
 | Controlled after — alleen low 24+12 | `/tmp/pip-particle-controlled-after.10VzWB/dist` | `1db5d21f7aeef567b5e8b96cf23ca5d229d3e4594e7732d75a7f5ab6957f1b75` |
 | Actuele gedeelde after-build — aparte integratiecheck | `/tmp/pip-particle-after.ZraHh3/dist` | `10b01df71c05cdc5671c2a39f3a70edc4f514d1a43ec3ed78fc774404de83d78` |
 
-Alle drie dists zijn read-only; de runner weigert een writable snapshot. De controlled after is uit de baseline gereconstrueerd met **alleen** `src/engine/QualityManager.js` als live-sourceverschil (`controlled-source-diff.json`). Die bron is hash-identiek aan de huidige `QualityManager.js`: `70779b3f0338d41850b76b85b632fc7fe5d9a2404791f37af178cf328acc3f7a`. De actuele gedeelde build slaagt eveneens voor alle browservalidaties, maar is niet gebruikt voor de zuivere visuele attributie: andere agents wijzigden tegelijk `AudioManager.js`, `LabelBatch.js` en `levels.js`. De shared capture heeft bovendien overal 8 driehoeken meer dan de controlled after; die cijfers zijn daarom niet vermengd. [Run]
+Alle drie dists zijn read-only; de runner weigert een writable snapshot. De controlled after is uit de baseline gereconstrueerd met **alleen** `src/render/QualityManager.js` als live-sourceverschil (`controlled-source-diff.json`). Die bron is hash-identiek aan de huidige `QualityManager.js`: `70779b3f0338d41850b76b85b632fc7fe5d9a2404791f37af178cf328acc3f7a`. De actuele gedeelde build slaagt eveneens voor alle browservalidaties, maar is niet gebruikt voor de zuivere visuele attributie: andere agents wijzigden tegelijk `AudioManager.js`, `LabelBatch.js` en `levels.js`. De shared capture heeft bovendien overal 8 driehoeken meer dan de controlled after; die cijfers zijn daarom niet vermengd. [Run]
 
 Browser, OS, WebGL-vendor/renderer en viewport zijn exact zoals in §2.2: **HeadlessChrome 159.0.0.0**, macOS 27.2.1, Apple M4 Pro, WebGL 2 via ANGLE Metal, **390×844 CSS px @1**. Low/medium renderen op **390×844**, high op DPR 1.25 en **487×1055**. Het scenario is level **3 / rain**. De probe voert de echte acties `board.capture(tower, 'player', true)` en `board.celebrate()` uit: **44 + 160 + 160 = 364 effectrequests**. Onder reduced motion zijn dat **44 requests**. [Run]
 
@@ -264,8 +264,8 @@ De eerder openstaande integratiehooks zijn door de biome-integrator **afgerond e
 ## 9. Tests en build
 
 - **Focused [Run]:** `node --test tests/particle-budget.test.js tests/quality.test.js tests/biome-integration.test.js tests/biome-variants.test.js` → **43/43 pass**, 0 fail. Dit omvat alle 12 biomes × 3 tiers, exacte low 24+12-caps, echte capture/celebrate (364 requests, 36 spawned, 328 dropped), reduced motion/herstel, tierwissels, ring-shrink en idle buffer-uploads.
-- **Volledige suite [Run]:** `npm test` → **309/317 pass, 8 fail**. Alle acht failures zitten in de out-of-scope level-gates/CLI: vier in `tests/level-cli.test.js`, één in `tests/level-runner.test.js` en drie in `tests/verify-levels.test.js`. Er zijn geen particle-, quality- of biome-failures. `src/levels.js` werd tijdens deze werkessie tegelijk door een andere agent gewijzigd; die levels en tests zijn bewust niet door mij aangepast. Een volledig groene integratiesuite is daarom nog een open punt voor die eigenaar en wordt hier niet als groen gerapporteerd.
+- **Volledige suite [Run]:** `npm test` → **309/317 pass, 8 fail**. Alle acht failures zitten in de out-of-scope level-gates/CLI: vier in `tests/level-cli.test.js`, één in `tests/level-runner.test.js` en drie in `tests/verify-levels.test.js`. Er zijn geen particle-, quality- of biome-failures. `src/levels/index.js` werd tijdens deze werkessie tegelijk door een andere agent gewijzigd; die levels en tests zijn bewust niet door mij aangepast. Een volledig groene integratiesuite is daarom nog een open punt voor die eigenaar en wordt hier niet als groen gerapporteerd.
 - **Build [Run]:** `npm run build` → **geslaagd** met Vite 8.4.4 en **60 modules**. De bestaande waarschuwing voor de >500 kB main-chunk blijft. De PostFX-chunk is in deze build **17,26 kB raw / 4,50 kB gzip**; dit is geen claim over de totale bundle of runtime-FPS.
 - **Browser [Run]:** de before-, controlled after- en actuele shared-runs hebben allemaal `validation.passed: true` en lege browser-console-errorlijsten. Ze dekken low/medium/high rain, echte capture+celebrate, reduced motion/herstel en low→balanced→high→battery.
 
-**Buiten scope gebleven:** `main.js`, `BoardScene.js`, `Effects.js` (alleen in de follow-up), `LabelBatch.js`, `FortBatch.js`, `CadetBatch.js`, `PathBatch.js`, `AudioManager.js`, levels/biome-bestanden, `styles.css`, Vite-config en service worker zijn door deze follow-up niet gewijzigd. Hun gelijktijdige wijzigingen van andere agents zijn niet teruggedraaid. Er is geen commit gemaakt.
+**Buiten scope gebleven:** `main.js`, `BoardScene.js`, `Effects.js` (alleen in de follow-up), `LabelBatch.js`, `FortBatch.js`, `CadetBatch.js`, `PathBatch.js`, `AudioManager.js`, levels/biome-bestanden, `src/styles.css`, Vite-config en service worker zijn door deze follow-up niet gewijzigd. Hun gelijktijdige wijzigingen van andere agents zijn niet teruggedraaid. Er is geen commit gemaakt.

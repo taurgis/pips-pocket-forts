@@ -13,13 +13,13 @@
 import { writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { ANIMAL_VARIANTS, variantIndexFor } from '../src/game/animal-variants.js';
-import { ArticulatedCadetBatch } from '../src/game/ArticulatedCadetBatch.js';
-import { buildSpeciesRig } from '../src/game/animal-rig.js';
-import * as rigData from '../src/game/animal-rig-data.js';
-import { GAITS } from '../src/game/animal-motion.js';
-import { envelopeDataHash } from '../src/game/animal-envelope.js';
-import { LEVELS } from '../src/levels.js';
+import { ANIMAL_VARIANTS, variantIndexFor } from '../src/render/animals/animal-variants.js';
+import { ArticulatedCadetBatch } from '../src/render/animals/ArticulatedCadetBatch.js';
+import { buildSpeciesRig } from '../src/render/animals/animal-rig.js';
+import * as rigData from '../src/render/animals/animal-rig-data.js';
+import { GAITS } from '../src/render/animals/animal-motion.js';
+import { envelopeDataHash } from '../src/render/animals/animal-envelope.js';
+import { LEVELS } from '../src/levels/index.js';
 
 const { RIG_SPECS, SPECIES_IDS, CADET_SCALE, VARIANT_TO_SPECIES } = rigData;
 const args = process.argv.slice(2);
@@ -34,9 +34,9 @@ if (!out) throw new Error('--out is required');
 const measuredAt = new Date().toISOString();
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const sourcePaths = [
-  'src/game/animal-rig.js', 'src/game/animal-rig-data.js', 'src/game/animal-motion.js',
-  'src/game/ArticulatedCadetBatch.js', 'src/game/CadetBatch.js', 'src/game/cadet-spatial.js',
-  'src/game/animal-envelope.js', 'src/game/animal-envelope-data.js', 'src/levels.js',
+  'src/render/animals/animal-rig.js', 'src/render/animals/animal-rig-data.js', 'src/render/animals/animal-motion.js',
+  'src/render/animals/ArticulatedCadetBatch.js', 'src/render/animals/CadetBatch.js', 'src/render/animals/cadet-spatial.js',
+  'src/render/animals/animal-envelope.js', 'src/render/animals/animal-envelope-data.js', 'src/levels/index.js',
 ];
 const sourceHashes = {};
 for (const path of sourcePaths) {

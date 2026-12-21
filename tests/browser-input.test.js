@@ -6,8 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OrthographicCamera } from 'three';
-import { GameInput } from '../src/game/GameInput.js';
-import { createGame, PLAYER, NEUTRAL, ENEMY } from '../src/game/engine.js';
+import { GameInput } from '../src/input/GameInput.js';
+import { createGame, PLAYER, NEUTRAL, ENEMY } from '../src/core/simulation.js';
 
 const YAW_PER_PX = 0.005;
 const PITCH_PER_PX = 0.0035;

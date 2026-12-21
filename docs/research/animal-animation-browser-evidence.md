@@ -39,11 +39,11 @@ A/B measurement (minimal fox lane, exact `gl.readPixels` counts; full data in
 | 4 | **1282 / 0** | 0 / 138 437 |
 
 CPU-side data (scratch, texture array) was correct in every run — only the GPU
-upload failed. **Fix** (`src/game/ArticulatedCadetBatch.js`): full
+upload failed. **Fix** (`src/render/animals/ArticulatedCadetBatch.js`): full
 `texture.needsUpdate = true` upload every frame (1 `texSubImage2D` per active
 variant, ~92 KB at maxCadets=160), no updateRanges. Regression test added in
 `tests/articulated-cadet-batch.test.js` (47/47 tests pass). A warning is also
-recorded in `createPartTexture` (`src/game/animal-rig.js`).
+recorded in `createPartTexture` (`src/render/animals/animal-rig.js`).
 
 **The main agent's minimal probe** (one fox, endpoints x=-3/+3, progress 0.5,
 owner player) rendered correctly *with the bug present* because count = 1: a

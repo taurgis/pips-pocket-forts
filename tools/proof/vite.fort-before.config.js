@@ -1,6 +1,6 @@
 // Proof-only Vite config for the before arm of the FortBatch flicker A/B.
 // It is the root vite.config.js plus one resolveId redirect that swaps
-// src/game/FortBatch.js for the immutable pre-fix fixture. The root config and
+// src/render/board/FortBatch.js for the immutable pre-fix fixture. The root config and
 // PathBatch are not modified; both arms therefore use the same current PathBatch.
 import { mergeConfig } from 'vite';
 import path from 'node:path';
@@ -14,7 +14,7 @@ const fortBatchBefore = {
   name: 'fort-flicker-before-fixture',
   enforce: 'pre',
   resolveId(source) {
-    if (source === './FortBatch.js' || source.endsWith('/src/game/FortBatch.js')) return fixture;
+    if (source === './FortBatch.js' || source.endsWith('/src/render/board/FortBatch.js')) return fixture;
     return null;
   },
 };

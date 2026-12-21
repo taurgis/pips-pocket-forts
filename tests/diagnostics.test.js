@@ -1,7 +1,7 @@
 // Focused tests for the production diagnostics lockdown (audit finding M5):
 // default production exposes only frozen read-only snapshot diagnostics on
 // window.__PIP__; the full mutable proof API requires the explicit
-// ?pip-proof=1 opt-in. See src/diagnostics.js and src/main.js.
+// ?pip-proof=1 opt-in. See src/platform/diagnostics.js and src/main.js.
 //
 // The API factories are pure and tested here in Node with mock deps. The
 // wiring tests read the real sources to guard the integration points that
@@ -21,7 +21,7 @@ import {
   exposeDiagnostics,
   DIAGNOSTIC_KEYS,
   PROOF_KEYS,
-} from '../src/diagnostics.js';
+} from '../src/platform/diagnostics.js';
 
 const rootUrl = new URL('..', import.meta.url);
 const read = (p) => readFileSync(new URL(p, rootUrl), 'utf8');
@@ -187,8 +187,8 @@ test('exposeDiagnostics installs the mode-appropriate API on the target', () => 
 
 test('src/main.js delegates to exposeDiagnostics and keeps the boot guard', () => {
   const main = read('src/main.js');
-  assert.ok(main.includes("import { exposeDiagnostics } from './diagnostics.js';"),
-    'main.js must import exposeDiagnostics from src/diagnostics.js');
+  assert.ok(main.includes("import { exposeDiagnostics } from './platform/diagnostics.js';"),
+    'main.js must import exposeDiagnostics from src/platform/diagnostics.js');
   assert.ok(main.includes('exposeDiagnostics(window, window.location.search,'),
     'main.js must select the API mode from window.location.search');
   assert.ok(!/window\.__PIP__\s*=/.test(main),
