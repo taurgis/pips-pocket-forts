@@ -14,6 +14,10 @@
   --neutral: #a7b8b4;
   --display: 'Bricolage Grotesque Variable', 'Arial Rounded MT Bold', sans-serif;
   --body: 'Manrope Variable', system-ui, sans-serif;
+  --focus-ring: var(--ink);
+  --focus-halo: var(--yellow);
+  --focus-width: 4px;
+  --focus-offset: 2px;
 }
 
 * { box-sizing: border-box; }
@@ -22,7 +26,10 @@ body { background: var(--cream); color: var(--ink); font-family: var(--body); fo
 button, input, select { font: inherit; }
 button { color: inherit; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 button:disabled { cursor: default; }
-button:focus-visible, canvas:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
+:where(button, a, input, select, textarea, canvas, [tabindex]):focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); box-shadow: 0 0 0 7px var(--focus-halo) !important; }
+@media (forced-colors: active) {
+  :where(button, a, input, select, textarea, canvas, [tabindex]):focus-visible { outline: 3px solid Highlight; outline-offset: var(--focus-offset); box-shadow: none !important; }
+}
 .is-hidden { display: none !important; }
 .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .icon { width: 24px; height: 24px; display: inline-block; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
@@ -582,7 +589,6 @@ body.layout-left .pip-paw { right: auto; left: max(14px, env(safe-area-inset-lef
 body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 
 /* Settings glow-up: child cards (icon tiles) + grown-ups corner (sidebar + pane / tab grid) */
-.modal-card button:focus-visible, .modal-card a:focus-visible, .modal-card textarea:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 7px var(--yellow); }
 .settings-cards { display: grid; gap: 12px; margin-top: 14px; }
 .set-card { padding: 12px 14px 14px; border: 2.5px solid var(--ink); border-radius: 20px; background: var(--paper); }
 .set-card h3, .corner-pane-title { margin: 0 0 10px; display: flex; align-items: center; gap: 7px; color: var(--teal-dark); font-size: 11px; font-weight: 900; letter-spacing: 1.6px; text-transform: uppercase; }
@@ -781,7 +787,6 @@ body.calm-motion .result-card .result-stars .earned, body.calm-motion .modal-car
 .lang-tile-check { position: absolute; top: 8px; inset-inline-end: 8px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 99px; background: var(--yellow); color: var(--ink); }
 .lang-tile-check .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .lang-tile.is-current .lang-tile-name { padding-inline-end: 26px; }
-.lang-tile:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 7px var(--yellow); }
 @media (max-width: 700px) {
   .lang-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
   .lang-tile { min-height: 64px; padding: 8px 10px; }

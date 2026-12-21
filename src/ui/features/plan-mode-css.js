@@ -8,7 +8,6 @@ export const PLAN_CSS = `
 .pip-think.is-planning .t-glass { display: none; }
 .pip-think.is-planning .t-play { display: block; }
 .pip-think:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-.pip-think:focus-visible { outline: 3px solid var(--teal-dark); outline-offset: 3px; }
 .pip-think-count { position: absolute; right: -6px; top: -6px; min-width: 22px; height: 22px; padding: 0 5px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--coral-badge); color: #fff; font: 900 12px/17px var(--display); text-align: center; display: none; }
 .pip-think.is-planning .pip-think-count.has-items { display: block; }
 .pip-think-banner { position: absolute; left: 50%; top: calc(134px + env(safe-area-inset-top)); max-width: calc(100% - 32px); padding: 7px 16px; transform: translateX(-50%); border: 2.5px solid var(--lavender); border-radius: 99px; background: var(--paper); box-shadow: 0 3px 0 var(--lavender); color: var(--ink); font-size: 14px; font-weight: 850; text-align: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s ease, visibility 0s linear .3s; }
