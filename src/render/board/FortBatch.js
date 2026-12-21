@@ -49,6 +49,20 @@ function transformed(geometry, x, y, z, rx = 0, ry = 0, rz = 0) {
   return geometry;
 }
 
+function mergeOutlineGeometry(geometries) {
+  const parts = geometries.map((source) => {
+    const g = source.index ? source.toNonIndexed() : source.clone();
+    if (!g.attributes.normal) g.computeVertexNormals();
+    for (const name of Object.keys(g.attributes)) {
+      if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    }
+    return g;
+  });
+  const merged = mergeGeometries(parts, false);
+  for (const part of parts) part.dispose();
+  return merged;
+}
+
 function makeFlagGeometry() {
   const shape = new THREE.Shape();
   // x starts at 0.04 (pole radius is 0.025) so the flag plane never cuts through the pole.
@@ -211,6 +225,8 @@ export class FortBatch {
     this.glow = this.instance(new THREE.RingGeometry(1.0, 1.75, 40, 1).rotateX(-Math.PI / 2), this.materials.glow, maxForts, false, true);
     this.glow.renderOrder = 2;
     this.base = this.instance(new THREE.CylinderGeometry(0.91, 1.02, 0.26, 32).translate(0, 0.13, 0), this.materials.cream, maxForts, true);
+    this.baseOutline = createOutlineHull(this.base, this.materials.outline);
+    this.group.add(this.baseOutline);
     // Owner ring is a cone band parallel to the base cone (same slope, offset +0.012 radially,
     // y 0.15-0.25): the old torus sat half-buried in the base cone and below the grass, which
     // z-fought into a dashed ring. The parallel band never intersects the base at any scale.
@@ -236,6 +252,7 @@ export class FortBatch {
       const accentMesh = this.instance(accent, this.materials.habitatAccent, maxForts, false, true);
       structureMesh.visible = accentMesh.visible = false;
       const hull = createOutlineHull(structureMesh, this.materials.outline);
+      hull.geometry = mergeOutlineGeometry([structure, accent]);
       this.group.add(hull);
       return { id: variant.id, structure: structureMesh, accent: accentMesh, hull, topY: structure.boundingBox.max.y };
     });
@@ -854,7 +871,9 @@ export class FortBatch {
     }
     this.glow.visible = preset.tier === 'high';
     // Ink outlines (inverted hull): forts from the medium tier up.
-    for (const habitat of this.habitats) habitat.hull.visible = preset.outlines !== 'none';
+    const outlines = preset.outlines !== 'none';
+    this.baseOutline.visible = outlines;
+    for (const habitat of this.habitats) habitat.hull.visible = outlines;
     for (const material of Object.values(this.materials)) material.needsUpdate = true;
   }
 

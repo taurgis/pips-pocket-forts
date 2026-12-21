@@ -297,7 +297,7 @@ export function createTerrain(style, ctx) {
     }
     const flare = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.3, 1.0, 6),
-      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
+      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 }),
       16,
     );
     for (let i = 0; i < 16; i++) {
@@ -344,10 +344,10 @@ export function createTerrain(style, ctx) {
     }
     // Two asymmetric dune ridges framing the board (long windward, short lee slope).
     if (!island) {
-    const duneA = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 7), new THREE.MeshStandardMaterial({ color: '#e8c07a', roughness: 1, metalness: 0, flatShading: true }));
+    const duneA = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 7), new THREE.MeshStandardMaterial({ color: '#e8c07a', roughness: 1, metalness: 0 }));
     duneA.position.set(-worldWidth * 0.46, -0.2, worldDepth * 0.12);
     duneA.scale.set(2.8, 0.9, 1.6);
-    const duneB = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 7), new THREE.MeshStandardMaterial({ color: '#f0d09a', roughness: 1, metalness: 0, flatShading: true }));
+    const duneB = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 7), new THREE.MeshStandardMaterial({ color: '#f0d09a', roughness: 1, metalness: 0 }));
     duneB.position.set(worldWidth * 0.47, -0.25, -worldDepth * 0.18);
     duneB.scale.set(2.3, 0.75, 1.4);
     group.add(duneA, duneB);
@@ -467,7 +467,7 @@ export function createTerrain(style, ctx) {
         [new THREE.CylinderGeometry(0.12, 0.26, 2.0, 6).translate(0, 1.0, 0), '#c8d6ef'],
         [new THREE.TorusGeometry(0.24, 0.045, 6, 12).rotateX(Math.PI / 2).translate(0, 1.55, 0), '#38e8d8'],
         [new THREE.OctahedronGeometry(0.17, 0).translate(0, 2.15, 0), '#f6c94c'],
-      ], { flatShading: true });
+      ]);
       const pylonSpot = island ? island.anchor('back', 1.5) : { x: 0, z: -depth / 2 + 0.55 };
       // Audit 2026-12: a fixed ±2.6 offset could plant a pylon on a fort (levels 174/198).
       const off = clearOffset(island, pylonSpot.x, pylonSpot.z, side, 0, [2.6, 3.2, 2.0, 1.5], 0.3);

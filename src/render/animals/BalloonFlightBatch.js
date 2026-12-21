@@ -175,8 +175,8 @@ export class BalloonFlightBatch {
     this.trailCount = 0;
 
     const cap = BALLOON_CAPACITY.high;
-    this.envelopeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
-    this.cargoMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+    this.envelopeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
+    this.cargoMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
     this.envelope = new THREE.InstancedMesh(buildEnvelopeGeometry(tier), this.envelopeMaterial, cap);
     this.cargo = new THREE.InstancedMesh(buildCargoGeometry(tier), this.cargoMaterial, cap);
     this.envelope.name = 'Balloon envelopes';

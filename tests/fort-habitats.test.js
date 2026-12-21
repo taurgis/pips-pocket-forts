@@ -150,8 +150,8 @@ test('habitats are instanced per variant: bounded draws, independent of fort cou
     }
   }
   assert.equal(countInstanced(small.batch), countInstanced(large.batch), 'mesh count is independent of fort count');
-  // 6 shared kit meshes + selection + 5 variants x (structure + accent + ink-outline hull).
-  assert.ok(countInstanced(large.batch) <= 6 + 1 + ANIMAL_VARIANTS.length * 3);
+  // 6 shared kit meshes + selection + baseOutline + 5 variants x (structure + accent + merged ink-outline hull).
+  assert.ok(countInstanced(large.batch) <= 6 + 1 + 1 + ANIMAL_VARIANTS.length * 3);
   small.batch.dispose();
   large.batch.dispose();
 });
@@ -485,6 +485,11 @@ test('setQuality keeps habitats visible on every tier with bounded shadow draws'
       assert.equal(habitat.accent.castShadow, false, `tier ${preset.tier}: accents never cast`);
     }
     assert.equal(batch.glow.visible, preset.tier === 'high', `tier ${preset.tier}: glow only on high`);
+    const outlines = preset.outlines !== 'none';
+    assert.equal(batch.baseOutline.visible, outlines, `tier ${preset.tier}: base outline follows preset.outlines`);
+    for (const habitat of batch.habitats) {
+      assert.equal(habitat.hull.visible, outlines, `tier ${preset.tier}: habitat hull outline follows preset.outlines`);
+    }
     for (const mesh of [batch.flag, batch.selection]) {
       assert.equal(mesh.castShadow, false, `tier ${preset.tier}: decoration never casts shadows`);
       assert.equal(mesh.receiveShadow, false, `tier ${preset.tier}: decoration never receives shadows`);
@@ -533,7 +538,9 @@ test('dispose releases habitat geometries, materials, labels and detaches the gr
   for (const habitat of batch.habitats) {
     watch(habitat.structure.geometry);
     watch(habitat.accent.geometry);
+    watch(habitat.hull.geometry);
   }
+  watch(batch.base.geometry);
   watch(batch.materials.habitatStructure);
   watch(batch.materials.habitatAccent);
   if (batch.labelBatch) watch(batch.labelBatch.texture);
@@ -541,6 +548,26 @@ test('dispose releases habitat geometries, materials, labels and detaches the gr
   batch.dispose();
   for (const state of states) assert.ok(state.disposed, 'every habitat geometry/material/label disposed');
   assert.equal(parent.children.length, 0, 'group detaches from parent');
+});
+
+test('fort outlines cover base, habitat structure and owner accent with shared instance matrices', () => {
+  const towers = makeTowers(['p1', 'n1', 'e1']);
+  const { batch } = makeBatch(towers);
+  assert.ok(batch.baseOutline.isInstancedMesh, 'baseOutline is an InstancedMesh');
+  assert.equal(batch.baseOutline.geometry, batch.base.geometry, 'baseOutline shares base geometry');
+  assert.equal(batch.baseOutline.instanceMatrix, batch.base.instanceMatrix, 'baseOutline shares base instanceMatrix');
+  assert.equal(batch.baseOutline.visible, false, 'outlines start hidden until setQuality');
+  for (const habitat of batch.habitats) {
+    assert.equal(habitat.hull.instanceMatrix, habitat.structure.instanceMatrix, `${habitat.id}: hull shares structure instanceMatrix`);
+    assert.notEqual(habitat.hull.geometry, habitat.structure.geometry, `${habitat.id}: hull uses merged geometry`);
+    assert.notEqual(habitat.hull.geometry, habitat.accent.geometry, `${habitat.id}: hull uses merged geometry`);
+    assert.ok(habitat.hull.geometry.attributes.position, `${habitat.id}: hull has position attribute`);
+    assert.ok(habitat.hull.geometry.attributes.normal, `${habitat.id}: hull has normal attribute`);
+    const expectedVerts = (habitat.structure.geometry.index ? habitat.structure.geometry.index.count : habitat.structure.geometry.attributes.position.count)
+      + (habitat.accent.geometry.index ? habitat.accent.geometry.index.count : habitat.accent.geometry.attributes.position.count);
+    assert.equal(habitat.hull.geometry.attributes.position.count, expectedVerts, `${habitat.id}: hull merges structure and accent vertices`);
+  }
+  batch.dispose();
 });
 
 test('camera and viewport providers survive sprite/atlas mode switches', () => {

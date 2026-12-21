@@ -59,13 +59,13 @@ function buildRootstack(ctx) {
   const trunk = coloredMesh([
     [new THREE.CylinderGeometry(0.32, 0.5, 3.0, 8).translate(x, 1.6, z), '#5a4632'],
     [new THREE.CylinderGeometry(0.2, 0.32, 1.0, 8).translate(x, 3.4, z), '#6b5440'],
-  ], { flatShading: true });
+  ]);
   trunk.castShadow = true;
   group.add(trunk);
   // Three large overlapping canopy blobs with deliberate sky gaps (1 instanced call).
   const crown = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 9, 7),
-    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 }),
     3,
   );
   const dummy = new THREE.Object3D();
@@ -88,7 +88,7 @@ function buildRootstack(ctx) {
   // Chunky buttress arcs half-embedded around the trunk base (1 instanced call).
   const buttress = new THREE.InstancedMesh(
     new THREE.TorusGeometry(0.75, 0.16, 6, 10, Math.PI / 2.4),
-    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 }),
     5,
   );
   for (let i = 0; i < 5; i++) {
@@ -121,7 +121,7 @@ function buildRootBridges(ctx) {
       [new THREE.BoxGeometry(worldWidth * 0.7, 0.12, 0.5).translate(0, 0.1, z), '#3a2e22'],
       [new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI).rotateX(Math.PI / 2).translate(-1.6, 0.28, z), '#6b5440'],
       [new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI).rotateX(Math.PI / 2).translate(1.6, 0.28, z), '#5a4632'],
-    ], { flatShading: true });
+    ]);
     mesh.receiveShadow = true;
     group.add(mesh);
     return { group, minTier: 'medium' };
@@ -150,7 +150,7 @@ function buildRootBridges(ctx) {
     }
   }
   if (parts.length) {
-    const mesh = coloredMesh(parts, { flatShading: true });
+    const mesh = coloredMesh(parts);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -196,7 +196,7 @@ function buildFerns(ctx) {
     ));
   }
   const fernGeometry = mergeColored(parts);
-  const ferns = new THREE.InstancedMesh(fernGeometry, vertexMaterial({ flatShading: true }), 20);
+  const ferns = new THREE.InstancedMesh(fernGeometry, vertexMaterial(), 20);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   for (let i = 0; i < 20; i++) {
@@ -266,7 +266,7 @@ function buildTumbleweed(ctx) {
     paint(transformed(new THREE.TorusGeometry(0.3, 0.02, 4, 10), 0, 0, 0, Math.PI / 2), '#8a6a3f'),
     paint(transformed(new THREE.TorusGeometry(0.3, 0.02, 4, 10), 0, 0, 0, 0, Math.PI / 3), '#8a6a3f'),
   ]);
-  const mesh = new THREE.Mesh(geometry, vertexMaterial({ flatShading: true }));
+  const mesh = new THREE.Mesh(geometry, vertexMaterial());
   mesh.castShadow = true;
   group.add(mesh);
   let x0 = -worldWidth / 2 - 2;
@@ -331,7 +331,7 @@ function buildCircuitStack(ctx) {
     [new THREE.SphereGeometry(0.16, 8, 6).translate(1.9, 2.3, z + 0.4), '#f6c94c'],
     [new THREE.BoxGeometry(0.5, 0.1, 0.5).translate(0, 0.42, z + 1.5), '#1c2b4a'],
     [new THREE.BoxGeometry(0.5, 0.1, 0.5).translate(0, 0.97, z - 1.1), '#1c2b4a'],
-  ], { flatShading: true });
+  ]);
   mesh.castShadow = true;
   group.add(mesh);
   return { group, minTier: 'low' };
@@ -394,7 +394,7 @@ function buildHologramCard(ctx) {
     [new THREE.CylinderGeometry(0.3, 0.38, 0.35, 8).translate(x, 0.3, z), '#3a2f6e'],
     [new THREE.CylinderGeometry(0.12, 0.2, 0.5, 8).translate(x, 0.7, z), '#1c2b4a'],
     [new THREE.BoxGeometry(1.15, 0.85, 0.08).translate(x, 1.65, z), '#1c2b4a'],
-  ], { flatShading: true });
+  ]);
   projector.castShadow = true;
   group.add(projector);
   let faceMaterial = basicMaterial('#f6c94c', { side: THREE.DoubleSide });
@@ -446,7 +446,7 @@ function buildSkylineTowers(ctx) {
     parts.push([new THREE.CylinderGeometry(1.0, 0.85, 0.22, 8).translate(p.x, -0.91, p.z), '#c8d6ef']);
     parts.push([new THREE.ConeGeometry(0.85, 1.3, 8).rotateX(Math.PI).translate(p.x, -1.67, p.z), tint]);
   }
-  group.add(coloredMesh(parts, { flatShading: true }));
+  group.add(coloredMesh(parts));
   return { group, minTier: 'medium' };
 }
 
@@ -467,7 +467,7 @@ function buildLighthouse(ctx) {
     [new THREE.CylinderGeometry(0.34, 0.34, 0.1, 10).translate(x, 1.95, z), '#1c2b4a'],
     [new THREE.CylinderGeometry(0.2, 0.2, 0.28, 8).translate(x, 2.14, z), '#f6c94c'],
     [new THREE.ConeGeometry(0.28, 0.25, 8).translate(x, 2.4, z), '#ff6f61'],
-  ], { flatShading: true });
+  ]);
   mesh.castShadow = true;
   group.add(mesh);
   return { group, minTier: 'low' };
@@ -501,7 +501,7 @@ function buildWaveRibbons(ctx) {
   const { worldWidth, worldDepth } = ctx;
   const group = new THREE.Group();
   group.name = 'Wave ribbons';
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true });
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 });
   const seeds = [
     { grow: 0.45, y: -0.35, tint: '#fffbf1', phase: 0 },
     { grow: 1.15, y: -0.55, tint: '#8fd8e8', phase: 1.7 },
@@ -565,7 +565,7 @@ function buildDock(ctx) {
     parts.push([new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6).translate(px, 0.0, z + 0.35), '#8a6a3f']);
     parts.push([new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6).translate(px, 0.0, z - 0.35), '#8a6a3f']);
   }
-  const mesh = coloredMesh(parts, { flatShading: true });
+  const mesh = coloredMesh(parts);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   group.add(mesh);
@@ -616,7 +616,7 @@ function buildEchoArch(ctx) {
     [new THREE.CylinderGeometry(0.2, 0.28, 1.9, 7).translate(-1.1, 1.05, z), '#8a7fa8'],
     [new THREE.CylinderGeometry(0.2, 0.28, 1.9, 7).translate(1.1, 1.05, z), '#8a7fa8'],
     [new THREE.TorusGeometry(1.1, 0.2, 7, 16, Math.PI).translate(0, 1.95, z), '#d7c5ff'],
-  ], { flatShading: true });
+  ]);
   arch.castShadow = true;
   group.add(arch);
   const coreMaterial = basicMaterial('#8fd8ff', { transparent: true, opacity: 0.95 });
@@ -642,7 +642,7 @@ function buildTunnels(ctx) {
     parts.push([new THREE.TorusGeometry(0.55, 0.14, 6, 14, Math.PI).rotateY(Math.PI / 2).translate(x, 0.55, z), '#fff0c7']);
     parts.push([new THREE.BoxGeometry(0.5, 0.7, 0.9).translate(x, 0.45, z), '#1c2b4a']);
   }
-  group.add(coloredMesh(parts, { flatShading: true }));
+  group.add(coloredMesh(parts));
   return { group, minTier: 'medium' };
 }
 
@@ -950,7 +950,7 @@ function buildFrozenPond(ctx) {
   const y = groundAt(ctx, p.x, p.z) + 0.02;
   const pond = new THREE.Mesh(
     new THREE.CircleGeometry(0.9, 20).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: '#b8dcf0', roughness: 0.6, metalness: 0, transparent: true, opacity: 0.92 }),
+    new THREE.MeshStandardMaterial({ color: '#b8dcf0', roughness: 0.85, metalness: 0, transparent: true, opacity: 0.92 }),
   );
   pond.position.set(p.x, y, p.z);
   pond.scale.set(1.3, 1, 0.9);
@@ -978,7 +978,7 @@ function buildSnowman(ctx) {
     paint(transformed(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 10), 0, 1.19, 0), '#173f45'),
     paint(transformed(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 10), 0, 1.28, 0), '#173f45'),
   ]);
-  const mesh = new THREE.Mesh(geometry, vertexMaterial({ flatShading: true }));
+  const mesh = new THREE.Mesh(geometry, vertexMaterial());
   const p = rimPointFor(ctx, 0.5);
   mesh.position.set(p.x, 0.13, p.z);
   mesh.rotation.y = random() * Math.PI * 2;
@@ -1118,7 +1118,7 @@ function buildCandyRocks(ctx) {
     paint(transformed(new THREE.ConeGeometry(0.12, 0.18, 6), 0.26, 0, 0, 0, 0, -Math.PI / 2), '#ffffff'),
     paint(transformed(new THREE.ConeGeometry(0.12, 0.18, 6), -0.26, 0, 0, 0, 0, Math.PI / 2), '#ffffff'),
   ]);
-  const mesh = new THREE.InstancedMesh(geometry, vertexMaterial({ flatShading: true }), 10);
+  const mesh = new THREE.InstancedMesh(geometry, vertexMaterial(), 10);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   const tints = ['#ffd9ec', '#d7c5ff', '#b8f3ef', '#fff3a6', '#ff8f80'];

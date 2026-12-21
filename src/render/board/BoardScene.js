@@ -1081,7 +1081,7 @@ export class BoardScene {
         return; // night: bare ground
       case 'puddles':
         geometry = new THREE.CircleGeometry(0.3, 12).rotateX(-Math.PI / 2);
-        material = new THREE.MeshStandardMaterial({ color: '#9db8d9', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.85 });
+        material = new THREE.MeshStandardMaterial({ color: '#9db8d9', roughness: 0.85, metalness: 0, transparent: true, opacity: 0.85 });
         for (const item of candidates.slice(0, 14)) {
           const s = 0.7 + random() * 0.6;
           data.push({ x: item.x, y: 0.155, z: item.z, rotation: random() * Math.PI, sx: s * 1.4, sy: 1, sz: s });
@@ -1139,7 +1139,7 @@ export class BoardScene {
         break;
       case 'gumdrops': {
         geometry = new THREE.SphereGeometry(0.11, 7, 5);
-        material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35 });
+        material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, metalness: 0 });
         const tints = ['#ffd9ec', '#d7c5ff', '#b8f3ef', '#fff3a6'];
         for (const item of candidates.slice(0, 16)) {
           const s = 0.8 + random() * 0.6;
@@ -1155,7 +1155,7 @@ export class BoardScene {
         ];
         geometry = mergeGeometries(parts, false);
         parts.forEach((part) => part.dispose());
-        material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, flatShading: true });
+        material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0 });
         for (const item of candidates.slice(0, 14)) {
           const s = 0.7 + random() * 0.7;
           data.push({ x: item.x, y: 0.13, z: item.z, rotation: random() * Math.PI, sx: s, sy: s, sz: s, tint: random() < 0.6 ? '#ff6f61' : '#f6c94c' });
@@ -1168,7 +1168,7 @@ export class BoardScene {
           .rotateZ((i - 1) * 0.5).translate((i - 1) * 0.05, 0.11, 0));
         geometry = mergeGeometries(parts, false);
         parts.forEach((part) => part.dispose());
-        material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true });
+        material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 });
         for (const item of candidates.slice(0, 16)) {
           const s = 0.7 + random() * 0.8;
           data.push({ x: item.x, y: 0.13, z: item.z, rotation: random() * Math.PI, sx: s, sy: s, sz: s, tint: random() < 0.5 ? '#d9b98a' : '#c8a97e' });
@@ -1229,7 +1229,7 @@ export class BoardScene {
       }
     } else if (kind === 'skyline') {
       geometry = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-      material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, metalness: 0.2, emissive: '#19e6d2', emissiveIntensity: 0.18, flatShading: true });
+      material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0, emissive: '#19e6d2', emissiveIntensity: 0.18 });
       for (let i = 0; i < count; i++) {
         const angle = Math.PI * (0.55 + 0.9 * (i / (count - 1)));
         data.push({ x: Math.sin(angle) * radius, y: -1.0, z: Math.cos(angle) * radius, rotation: Math.round(random() * 2) * Math.PI / 2, sx: 0.5 + random() * 0.5, sy: 1.6 + random() * 2.6, sz: 0.5 + random() * 0.5, tint: ['#1f2c4d', '#241d4d', '#2e3f6e'][i % 3] });
@@ -1251,7 +1251,7 @@ export class BoardScene {
       ];
       geometry = mergeGeometries(parts, false);
       parts.forEach((part) => part.dispose());
-      material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, flatShading: true });
+      material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0 });
       for (let i = 0; i < count; i++) {
         const angle = Math.PI * (0.55 + 0.9 * (i / (count - 1)));
         const s = 0.7 + random() * 0.6;
@@ -1395,7 +1395,7 @@ export class BoardScene {
           [new THREE.CylinderGeometry(0.34, 0.42, 0.5, 9).translate(0, 0.25, 0), '#5a4632'],
           [new THREE.CylinderGeometry(0.3, 0.3, 0.04, 9).translate(0, 0.51, 0), '#c8a97e'],
           [new THREE.ConeGeometry(0.1, 0.3, 5).translate(0.12, 0.66, 0.05), '#5f9f5f'],
-        ], { flatShading: true, roughness: 1 });
+        ], { roughness: 1 });
         stump.castShadow = true;
         group.add(stump);
         break;
@@ -1416,7 +1416,7 @@ export class BoardScene {
         // two merged meshes = 2 draw calls. Holo-rings orbit it.
         const mast = coloredMesh([
           [new THREE.CylinderGeometry(0.1, 0.22, 1.7, 8).translate(0, 0.85, 0), '#241d4d'],
-        ], { metalness: 0.6, roughness: 0.35 });
+        ], { metalness: 0, roughness: 0.9 });
         mast.castShadow = true;
         const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), basic('#f6c94c'));
         tip.position.y = 1.85;
@@ -1434,7 +1434,7 @@ export class BoardScene {
           [new THREE.BoxGeometry(0.5, 0.35, 0.4).translate(0, 0.18, 0), '#3a2f6e'],
           [new THREE.BoxGeometry(0.56, 0.08, 0.46).translate(0, 0.39, 0), '#1c2b4a'],
           [new THREE.CylinderGeometry(0.05, 0.05, 0.3, 6).translate(0.18, 0.55, 0), '#9b7ede'],
-        ], { flatShading: true });
+        ]);
         body.castShadow = true;
         const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.24), basic('#19e6d2', { side: THREE.DoubleSide }));
         screen.position.set(0, 0.62, 0.02);
@@ -1447,7 +1447,7 @@ export class BoardScene {
         const body = coloredMesh([
           [new THREE.CylinderGeometry(0.16, 0.22, 0.5, 7).translate(0, 0.25, 0), '#3a2a2e'],
           [new THREE.CylinderGeometry(0.24, 0.24, 0.08, 7).translate(0, 0.52, 0), '#2e1a1f'],
-        ], { flatShading: true });
+        ]);
         body.castShadow = true;
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 7), basic('#ff6f61'));
         cap.position.y = 0.58;
@@ -1460,7 +1460,7 @@ export class BoardScene {
           [new THREE.SphereGeometry(0.2, 9, 7).scale(1, 0.8, 1).translate(0, 0.16, 0), '#ff6f61'],
           [new THREE.CylinderGeometry(0.03, 0.03, 0.4, 5).translate(0, 0.42, 0), '#1c2b4a'],
           [new THREE.SphereGeometry(0.05, 6, 4).translate(0, 0.64, 0), '#f6c94c'],
-        ], { flatShading: true });
+        ]);
         buoy.position.set(this.worldWidth * 0.42, -0.25, this.worldDepth * 0.42);
         group.add(buoy);
         group.position.set(0, 0, 0); // buoy keeps its own off-island anchor
@@ -1622,7 +1622,7 @@ export class BoardScene {
     this.balloon.name = 'Procedural storybook balloon';
     const envelope = new THREE.Mesh(
       new THREE.SphereGeometry(0.72, 20, 14),
-      new THREE.MeshStandardMaterial({ map: texture, color: texture ? '#ffffff' : '#ff6f61', roughness: 0.78 }),
+      new THREE.MeshStandardMaterial({ map: texture, color: texture ? '#ffffff' : '#ff6f61', roughness: 0.88, metalness: 0 }),
     );
     envelope.scale.y = 1.18;
     envelope.castShadow = true;

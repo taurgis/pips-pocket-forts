@@ -420,7 +420,7 @@ export function buildAccentMesh(island, spots) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, vertexMaterial({ flatShading: true }));
+  const mesh = new THREE.Mesh(g, vertexMaterial());
   mesh.name = 'Island accents';
   mesh.castShadow = true;
   mesh.receiveShadow = true;
