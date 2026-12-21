@@ -351,3 +351,29 @@ test('BoardScene defers low-hidden assets, caps pools to active tier, and upgrad
   assert.doesNotThrow(() => lowBoard.clearLevel());
   assert.doesNotThrow(() => lowBoard.dispose());
 });
+
+test('every tier targets 60 fps: no 30 fps cap that would bounce Auto between tiers', () => {
+  for (const tier of ['low', 'medium', 'high']) assert.equal(QUALITY_PRESETS[tier].targetFps, 60, tier);
+});
+
+test('quality sampling is skipped while the render loop is suspended', () => {
+  const monitor = new QualityManager(renderer(), { mode: 'auto', initialTier: 'high', devicePixelRatio: 2 });
+  monitor.time = 10;
+  monitor.cooldown = 0;
+  monitor.sample(1 / 60);
+  assert.equal(monitor.windowFrames, 1);
+
+  monitor.setSuspended(true);
+  assert.equal(monitor.windowFrames, 0);
+  assert.equal(monitor.windowTime, 0);
+
+  sampleAt(monitor, 15, 6);
+  assert.equal(monitor.windowFrames, 0);
+  assert.equal(monitor.badWindows, 0);
+  assert.equal(monitor.tier, 'high');
+
+  monitor.setSuspended(false);
+  sampleAt(monitor, 30);
+  sampleAt(monitor, 30);
+  assert.equal(monitor.tier, 'medium');
+});
