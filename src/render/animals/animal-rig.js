@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ANIMAL_VARIANTS, CADET_SCALE as VARIANT_CADET_SCALE, INK, CREAM } from './animal-variants.js';
+import { ANIMAL_VARIANTS, INK, CREAM } from './animal-variants.js';
 import { buildSpeciesModel } from './animal-models.js';
 import { RIG_SPECS, CADET_SCALE, VARIANT_TO_SPECIES } from './animal-rig-data.js';
 
@@ -124,13 +124,6 @@ export function speciesForVariant(variantId) {
   const species = VARIANT_TO_SPECIES[variantId];
   if (!species) throw new Error(`animal-rig: unknown variant id "${variantId}"`);
   return species;
-}
-
-/** Sanity guard: rig-data CADET_SCALE must match animal-variants.js. */
-export function assertScaleConsistency() {
-  if (CADET_SCALE !== VARIANT_CADET_SCALE) {
-    throw new Error(`animal-rig: CADET_SCALE mismatch (rig-data ${CADET_SCALE} vs animal-variants ${VARIANT_CADET_SCALE})`);
-  }
 }
 
 // ---------------------------------------------------------------------------
