@@ -213,6 +213,17 @@ export default {
     title: '이 브라우저는 업데이트가 필요해요',
     text: 'Pocket Forts를 하려면 WebGL 2가 필요합니다. 더 새로운 브라우저를 쓰거나 하드웨어 가속을 켜 주세요.',
   },
+  recovery: {
+    title: "섬을 복구하는 중…",
+    text: "잠시만요! 진행 상황은 안전하게 보관되어 있어요.",
+    stalled: "예상보다 시간이 오래 걸리고 있어요. 페이지를 새로고침해서 계속하세요.",
+    reload: "새로고침",
+  },
+  bootError: {
+    title: "게임을 시작할 수 없어요",
+    text: "Pocket Forts를 불러오는 중 문제가 발생했어요. 페이지를 새로고침해 다시 시도해 주세요.",
+    reload: "새로고침",
+  },
   loading: '섬을 만들고 있어요…',
   common: { close: '닫기', back: '뒤로', on: '켬', off: '끔' },
   features: {

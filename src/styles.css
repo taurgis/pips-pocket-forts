@@ -290,6 +290,16 @@ body.calm-motion .how-arrow { display: block; }
 .unsupported { z-index: 90; padding: 30px; background: var(--cream); text-align: center; }
 .unsupported h1 { max-width: 600px; margin: 10px 0 0; font-family: var(--display); font-size: 38px; line-height: 1.1; }
 .unsupported p { max-width: 520px; color: var(--ink-soft); line-height: 1.6; }
+.recovery-overlay, .boot-error { position: fixed; z-index: 110; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); text-align: center; }
+.recovery-overlay { background: rgba(23,63,69,.74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.boot-error { background: var(--cream); }
+.recovery-card { width: min(460px, 100%); padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; border: 3px solid var(--ink); border-radius: 26px; background: var(--cream); color: var(--ink); box-shadow: 0 12px 0 var(--ink); }
+.recovery-hero { width: 88px; height: 88px; }
+.recovery-card h1 { max-width: 420px; margin: 0; font-family: var(--display); font-size: 30px; line-height: 1.15; }
+.recovery-card p { max-width: 390px; margin: 0; color: var(--ink-soft); font-size: 14px; font-weight: 700; line-height: 1.5; }
+.recovery-track { border-color: var(--ink); background: rgba(23,63,69,.12); }
+.recovery-actions { margin-top: 6px; width: 100%; display: flex; justify-content: center; }
+.recovery-actions .primary-button { min-width: 210px; justify-content: center; gap: 10px; }
 
 @keyframes loading-hop { from { transform: translateY(0); } to { transform: translateY(-9px); } }
 @keyframes loading-slide { from { transform: translateX(-100%); } to { transform: translateX(320%); } }

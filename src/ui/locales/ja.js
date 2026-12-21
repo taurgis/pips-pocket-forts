@@ -207,6 +207,17 @@ export default {
     title: 'このブラウザはアップデートが必要です',
     text: 'Pocket Forts には WebGL 2 が必要です。新しいブラウザを使うか、ハードウェアアクセラレーションをオンにしてください。',
   },
+  recovery: {
+    title: "島を復元しています…",
+    text: "少し待ってね！進行状況は安全に保存されています。",
+    stalled: "予想より時間がかかっています。ページを再読み込みして再開してください。",
+    reload: "再読み込み",
+  },
+  bootError: {
+    title: "ゲームを開始できませんでした",
+    text: "Pocket Forts の読み込み中に問題が発生しました。ページを再読み込みしてもう一度お試しください。",
+    reload: "再読み込み",
+  },
   loading: 'しまをつくっているよ…',
   common: { close: 'とじる', back: 'もどる', on: 'オン', off: 'オフ' },
   features: {

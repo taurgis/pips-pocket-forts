@@ -70,6 +70,7 @@ let dailyLevel = null;
 const activeLevel = () => dailyLevel || getLevel(currentLevelIndex + 1);
 let state = 'menu';
 let paused = false;
+let contextLostPaused = false;
 /** "Think time" (features/plan-mode.js): sim + AI frozen, board still interactive. */
 let planFrozen = false;
 let planIntercept = null;
@@ -690,6 +691,66 @@ function frame(dt, elapsed) {
   }
 }
 
+function handleContextLost() {
+  save();
+  stopGuide();
+  audio.setPaused(true);
+  contextLostPaused = !paused;
+  paused = true;
+  input?.reset();
+  if (input) input.enabled = false;
+  ui?.showContextRecovery();
+}
+
+function handleContextRestored() {
+  if (!engine) return;
+  if (!engine.postFX) {
+    postFXPromise = null;
+    if (quality?.tier === 'high') syncPostFX(quality.preset);
+  }
+  const activeSim = state === 'game' ? game : demo;
+  const activeInteraction = state === 'game' && input ? input.interaction : {};
+  const activeView = state === 'game' ? gameView : demoView;
+  board?.refreshAfterContextRestore(activeSim, activeInteraction, activeView, engine.elapsed);
+  ui?.hideContextRecovery(false);
+  engine.start();
+  if (contextLostPaused) {
+    contextLostPaused = false;
+    paused = false;
+    if (state === 'game' && game?.phase === 'playing') {
+      if (input) input.enabled = true;
+      audio.setMood('battle');
+      audio.setPaused(false);
+      canvas.focus({ preventScroll: true });
+    } else if (state === 'menu') {
+      audio.setMood('menu');
+      audio.setPaused(false);
+    }
+  }
+}
+
+function handleBootFailure(error) {
+  console.error('Application boot failed', error);
+  try { engine?.stop(); } catch { /* ignore */ }
+  if (ui) {
+    ui.showBootError();
+    return;
+  }
+  const loading = document.getElementById('loading');
+  if (loading) loading.classList.add('done', 'is-hidden');
+  const bootError = document.getElementById('boot-error');
+  if (bootError) {
+    bootError.classList.remove('is-hidden');
+    const reloadBtn = document.getElementById('boot-error-reload');
+    if (reloadBtn) {
+      reloadBtn.onclick = () => window.location.reload();
+      reloadBtn.focus?.({ preventScroll: true });
+    } else {
+      bootError.focus?.({ preventScroll: true });
+    }
+  }
+}
+
 async function boot() {
   applyMotion();
   // The active language must be in memory before the first UI render.
@@ -710,7 +771,12 @@ async function boot() {
     canApplyUpdate: () => state !== 'game' && resultDelay < 0 && !(state === 'map' && mapOrigin === 'game'),
   });
   try {
-    engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });
+    engine = new Engine(canvas, {
+      onFrame: frame,
+      onResize: (width, height) => board?.resize(width, height),
+      onContextLost: handleContextLost,
+      onContextRestored: handleContextRestored,
+    });
   } catch (error) {
     console.error('WebGL initialization failed', error);
     ui.showUnsupported();
@@ -838,4 +904,4 @@ async function boot() {
 // probes (ES2022 syntax, WebGL 2, pointer/observer APIs). The bootstrap already
 // showed the localized unsupported screen and hid #loading; never boot the 3D
 // app in that case. Supported browsers: flag is unset and boot() runs normally.
-if (!window.__PIP_UNSUPPORTED__) boot();
+if (!window.__PIP_UNSUPPORTED__) boot().catch(handleBootFailure);

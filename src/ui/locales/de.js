@@ -173,5 +173,7 @@ export const de = {
   quality: { high: 'Hoch', medium: 'Ausgewogen', low: 'Energiesparen' },
   installGuide: { title: 'Zum Home-Bildschirm', subtitle: 'Spiele Pocket Forts wie eine echte App, auch offline.', step1Title: 'Teilen antippen', step1Text: 'Drücke in Safari auf die Teilen-Taste.', step2Title: 'Zum Home-Bildschirm', step2Text: 'Scrolle kurz und wähle „Zum Home-Bildschirm“.', gotIt: 'Alles klar!' },
   unsupported: { title: 'Dieser Browser braucht ein Update', text: 'Pocket Forts braucht WebGL 2. Nutze einen neueren Browser oder aktiviere die Hardwarebeschleunigung.' },
+  recovery: { title: 'Deine Insel wird wiederhergestellt…', text: 'Einen kleinen Moment! Dein Fortschritt ist sicher.', stalled: 'Das dauert länger als erwartet. Lade die Seite neu, um weiterzuspielen.', reload: 'Neu laden' },
+  bootError: { title: 'Spiel konnte nicht gestartet werden', text: 'Beim Laden von Pocket Forts ist etwas schiefgelaufen. Lade die Seite neu, um es noch einmal zu versuchen.', reload: 'Neu laden' },
   loading: 'Deine Insel wird gebaut…', common: { close: 'Schließen', back: 'Zurück', on: 'An', off: 'Aus' },
 };

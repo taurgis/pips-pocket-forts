@@ -206,6 +206,17 @@ export default {
     title: 'Bu tarayıcının kısa bir güncellemeye ihtiyacı var',
     text: 'Pocket Forts için WebGL 2 gerekir. Daha yeni bir tarayıcı deneyin ya da donanım hızlandırmayı açın.',
   },
+  recovery: {
+    title: "Adan geri yükleniyor…",
+    text: "Bir saniye! İlerlemen güvende.",
+    stalled: "Beklenenden uzun sürdü. Devam etmek için sayfayı yenile.",
+    reload: "Yenile",
+  },
+  bootError: {
+    title: "Oyun başlatılamadı",
+    text: "Pocket Forts yüklenirken bir sorun oluştu. Tekrar denemek için sayfayı yenile.",
+    reload: "Yenile",
+  },
   loading: 'Adan hazırlanıyor…',
   common: { close: 'Kapat', back: 'Geri', on: 'Açık', off: 'Kapalı' },
   features: {

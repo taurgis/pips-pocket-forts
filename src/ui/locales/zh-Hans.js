@@ -324,6 +324,17 @@ export default {
     title: '这个浏览器需要更新一下',
     text: 'Pocket Forts 需要 WebGL 2。请换用较新的浏览器，或打开硬件加速。',
   },
+  recovery: {
+    title: "正在恢复你的岛屿…",
+    text: "请稍等！你的进度已安全保存。",
+    stalled: "恢复时间比预期更长。重新加载页面即可继续游玩。",
+    reload: "重新加载",
+  },
+  bootError: {
+    title: "无法启动游戏",
+    text: "加载 Pocket Forts 时出错了。请重新加载页面再试一次。",
+    reload: "重新加载",
+  },
   loading: '正在建造你的小岛…',
   common: {
     close: '关闭',

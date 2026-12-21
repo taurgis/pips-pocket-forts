@@ -48,6 +48,8 @@ export class UI {
     this.inviteEl = null;
     this.inviteTimer = null;
     this.renderedType = null;
+    this.recoveryTimer = null;
+    this.recoveryLastFocus = null;
     const elementIds = [
       'menu', 'level-select', 'game-hud', 'game-bottom',
       'modal', 'modal-card', 'level-grid', 'level-dots',
@@ -55,6 +57,8 @@ export class UI {
       'hud-level-number', 'hud-level-name', 'coach-text',
       'forts-left', 'toast', 'capture-vignette', 'install-button',
       'map-progress', 'loading', 'unsupported', 'update-banner', 'update-button',
+      'context-recovery', 'recovery-title', 'recovery-text', 'recovery-progress',
+      'recovery-actions', 'recovery-reload', 'boot-error', 'boot-error-reload',
     ];
     for (const id of elementIds) {
       this.elements[id] = document.getElementById(id);
@@ -119,6 +123,22 @@ export class UI {
   }
 
   keyDown(event) {
+    const blockingOverlay = [this.elements['boot-error'], this.elements['context-recovery']]
+      .find((el) => el && !el.classList.contains('is-hidden'));
+    if (blockingOverlay) {
+      if (event.key === 'Escape') { event.preventDefault(); return; }
+      if (event.key === 'Tab') {
+        const focusable = [...blockingOverlay.querySelectorAll('button:not(:disabled)')]
+          .filter((el) => !el.closest('.is-hidden'));
+        if (!focusable.length) { blockingOverlay.focus({ preventScroll: true }); event.preventDefault(); return; }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) { last.focus(); event.preventDefault(); }
+        else if (!event.shiftKey && document.activeElement === last) { first.focus(); event.preventDefault(); }
+        else if (!blockingOverlay.contains(document.activeElement)) { first.focus(); event.preventDefault(); }
+      }
+      return;
+    }
     if (!this.modalType) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -945,5 +965,66 @@ export class UI {
     this.elements.loading.classList.add('is-hidden');
     this.elements.unsupported.classList.remove('is-hidden');
     applyTranslations(document);
+  }
+
+  showContextRecovery({ timeoutMs = 5000, onReload = () => window.location.reload() } = {}) {
+    clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = null;
+    const overlay = this.elements['context-recovery'];
+    if (!overlay) return;
+    this.recoveryLastFocus = document.activeElement;
+    const title = this.elements['recovery-title'];
+    const text = this.elements['recovery-text'];
+    const progress = this.elements['recovery-progress'];
+    const actions = this.elements['recovery-actions'];
+    const reloadBtn = this.elements['recovery-reload'];
+    if (title) title.textContent = t('recovery.title');
+    if (text) {
+      text.dataset.i18n = 'recovery.text';
+      text.textContent = t('recovery.text');
+    }
+    if (reloadBtn) {
+      const label = reloadBtn.querySelector('span');
+      if (label) label.textContent = t('recovery.reload');
+      else reloadBtn.textContent = t('recovery.reload');
+      reloadBtn.onclick = () => onReload();
+    }
+    progress?.classList.remove('is-hidden');
+    actions?.classList.add('is-hidden');
+    overlay.classList.remove('is-hidden');
+    overlay.focus?.({ preventScroll: true });
+    this.recoveryTimer = setTimeout(() => {
+      this.recoveryTimer = null;
+      if (text) {
+        text.dataset.i18n = 'recovery.stalled';
+        text.textContent = t('recovery.stalled');
+      }
+      progress?.classList.add('is-hidden');
+      actions?.classList.remove('is-hidden');
+      reloadBtn?.focus?.({ preventScroll: true });
+    }, timeoutMs);
+  }
+
+  hideContextRecovery(restoreFocus = true) {
+    clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = null;
+    this.elements['context-recovery']?.classList.add('is-hidden');
+    if (restoreFocus && this.recoveryLastFocus?.isConnected) {
+      this.recoveryLastFocus.focus?.({ preventScroll: true });
+    }
+    this.recoveryLastFocus = null;
+  }
+
+  showBootError(onReload = () => window.location.reload()) {
+    clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = null;
+    this.elements.loading?.classList.add('done', 'is-hidden');
+    this.elements['context-recovery']?.classList.add('is-hidden');
+    applyTranslations(document);
+    const overlay = this.elements['boot-error'];
+    const reloadBtn = this.elements['boot-error-reload'];
+    if (reloadBtn) reloadBtn.onclick = () => onReload();
+    overlay?.classList.remove('is-hidden');
+    (reloadBtn || overlay)?.focus?.({ preventScroll: true });
   }
 }

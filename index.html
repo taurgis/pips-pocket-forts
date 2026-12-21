@@ -170,6 +170,27 @@
     </div>
 
     <section id="unsupported" class="screen unsupported is-hidden"><svg class="brand-mark large"><use href="#fort-mark"/></svg><h1 data-i18n="unsupported.title">Je browser heeft een update nodig</h1><p data-i18n="unsupported.text">Pocket Forts heeft WebGL 2 nodig.</p></section>
+    <section id="context-recovery" class="screen recovery-overlay is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="recovery-title" aria-describedby="recovery-text" tabindex="-1">
+      <div class="recovery-card">
+        <svg class="pip-avatar recovery-hero" aria-hidden="true"><use href="#pip-fox"/></svg>
+        <h1 id="recovery-title" data-i18n="recovery.title">Je eiland wordt hersteld…</h1>
+        <p id="recovery-text" data-i18n="recovery.text">Een klein momentje! Je voortgang is veilig bewaard.</p>
+        <div id="recovery-progress" class="loading-track recovery-track" aria-hidden="true"><i></i></div>
+        <div id="recovery-actions" class="recovery-actions is-hidden">
+          <button id="recovery-reload" class="primary-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-restart"/></svg><span data-i18n="recovery.reload">Opnieuw laden</span></button>
+        </div>
+      </div>
+    </section>
+    <section id="boot-error" class="screen boot-error is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="boot-error-title" aria-describedby="boot-error-text" tabindex="-1">
+      <div class="recovery-card">
+        <svg class="brand-mark large" aria-hidden="true"><use href="#fort-mark"/></svg>
+        <h1 id="boot-error-title" data-i18n="bootError.title">Het starten is niet gelukt</h1>
+        <p id="boot-error-text" data-i18n="bootError.text">Er ging iets mis bij het laden van Pocket Forts. Probeer de pagina opnieuw te laden.</p>
+        <div class="recovery-actions">
+          <button id="boot-error-reload" class="primary-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-restart"/></svg><span data-i18n="bootError.reload">Opnieuw laden</span></button>
+        </div>
+      </div>
+    </section>
     <section id="loading" class="loading"><div class="loading-hero" aria-hidden="true"><svg class="loading-fort"><use href="#fort-mark"/></svg><svg class="loading-pip"><use href="#pip-fox"/></svg></div><strong>POCKET FORTS</strong><div class="loading-track"><i></i></div><p data-i18n="loading">Je eiland wordt gebouwd…</p></section>
   </div>
   <!-- Classic ES5 compat bootstrap (public/unsupported.js): runs before the
