@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFeatureHub, EVENTS } from '../src/ui/features/index.js';
-import { registerFeatureMessages, setLocale, t } from '../src/ui/i18n.js';
+import { register } from 'node:module';
+
+// Feature modules import their own .css (bundled by Vite); stub it for node.
+register('data:text/javascript,' + encodeURIComponent(`
+export async function load(url, context, next) {
+  if (url.endsWith('.css')) return { format: 'module', source: 'export default "";', shortCircuit: true };
+  return next(url, context);
+}`));
+const { createFeatureHub, EVENTS } = await import('../src/ui/features/index.js');
+const { registerFeatureMessages, setLocale, t } = await import('../src/ui/i18n.js');
 
 globalThis.document ??= { documentElement: { lang: '' }, title: '' };
 
