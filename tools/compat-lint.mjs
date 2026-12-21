@@ -60,10 +60,15 @@
 // tools/*.mjs en tests/** draaien in Node, niet in browsers, en vallen buiten
 // scope. Versie-bronnen: zie docs/research/compatibility-audit.md §6.
 
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, dirname, isAbsolute, relative } from 'node:path';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { join, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import {
+  parseWorkboxManifest,
+  findDuplicateWorkboxEntries,
+  uniqueWorkboxEntries,
+} from '../tests/helpers/pwa-offline-smoke.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -334,13 +339,80 @@ function checkBundle() {
       fail(`bundle index.html: module-tag "${distMod[0]}" heeft async — kan vóór de bootstrap draaien`);
     }
   }
+  const resolvedDist = resolve(distDir);
+  const checkDistAsset = (label, rawPath) => {
+    let cleanPath = String(rawPath || '').split(/[?#]/)[0];
+    try { cleanPath = decodeURIComponent(cleanPath); } catch { /* keep raw path if not URI-encoded */ }
+    cleanPath = cleanPath.replace(/^(?:\.\/|\/)+/, '');
+    if (!cleanPath) {
+      fail(`${label}: ongeldig leeg asset-pad (${rawPath})`);
+      return;
+    }
+    const assetPath = resolve(resolvedDist, cleanPath);
+    const rel = relative(resolvedDist, assetPath);
+    if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+      fail(`${label}: pad buiten dist-directory (${rawPath})`);
+      return;
+    }
+    if (!existsSync(assetPath)) {
+      fail(`${label}: bestand ontbreekt in dist (${rawPath})`);
+      return;
+    }
+    const stat = statSync(assetPath);
+    if (!stat.isFile() || stat.size <= 0) {
+      fail(`${label}: bestand in dist is leeg of geen regulier bestand (${rawPath})`);
+    }
+  };
+
   const boot = join(distDir, 'unsupported.js');
   if (!existsSync(boot)) fail('bundle: unsupported.js ontbreekt in de build-output (wordt public/ gekopieerd?)');
   else checkEs5('bundle unsupported.js', readFileSync(boot, 'utf8'));
+
+  const swPath = join(distDir, 'sw.js');
+  if (!existsSync(swPath)) {
+    fail('bundle: sw.js ontbreekt in de build-output');
+  } else {
+    const swSource = readFileSync(swPath, 'utf8');
+    if (!swSource.includes('precacheAndRoute')) {
+      fail('bundle sw.js: precacheAndRoute ontbreekt (geen geldige Workbox service worker)');
+    }
+    if (swSource.includes('src/game/')) {
+      fail('bundle sw.js: bevat legacy src/game/-paden');
+    }
+    const rawEntries = parseWorkboxManifest(swSource, 'https://pips.local/');
+    if (rawEntries.length === 0) {
+      fail('bundle sw.js: Workbox precache-manifest is leeg');
+    } else {
+      const duplicates = findDuplicateWorkboxEntries(rawEntries);
+      if (duplicates.length > 0) {
+        const summary = duplicates.map((d) => `${d.path} (rev=${d.revision}, ${d.count}x)`).join(', ');
+        fail(`bundle sw.js: dubbele Workbox precache-entries: ${summary}`);
+      }
+      for (const entry of uniqueWorkboxEntries(rawEntries)) {
+        checkDistAsset('bundle sw.js precache', entry.path);
+      }
+    }
+  }
+
   const manifest = join(distDir, 'manifest.webmanifest');
   if (!existsSync(manifest)) fail('bundle: manifest.webmanifest ontbreekt');
   else {
-    try { JSON.parse(readFileSync(manifest, 'utf8')); } catch (e) { fail(`bundle manifest.webmanifest: ongeldige JSON: ${e.message}`); }
+    try {
+      const parsed = JSON.parse(readFileSync(manifest, 'utf8'));
+      if (!Array.isArray(parsed.icons) || parsed.icons.length === 0) {
+        fail('bundle manifest.webmanifest: bevat geen icons');
+      } else {
+        for (const icon of parsed.icons) {
+          if (!icon || typeof icon.src !== 'string' || !icon.src.trim()) {
+            fail('bundle manifest.webmanifest: icon mist een geldige src');
+          } else {
+            checkDistAsset('bundle manifest.webmanifest icon', icon.src);
+          }
+        }
+      }
+    } catch (e) {
+      fail(`bundle manifest.webmanifest: ongeldige JSON: ${e.message}`);
+    }
   }
 }
 
