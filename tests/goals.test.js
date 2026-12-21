@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { LEVELS } from '../src/levels/index.js';
 import {
   assignGoal, createGoalTracker, awardMedal, eligibleTypes, FIRST_GOAL_LEVEL, GOAL_SALT, GOAL_TYPES, USE_KINDS,
-  timerSeconds, homeMinimum, homeFortId,
+  starParSeconds, timerSeconds, homeMinimum, homeFortId,
 } from '../src/core/goals.js';
 import { goalOracle } from '../tools/verify-goals.mjs';
 
@@ -31,11 +31,54 @@ test('goals: assignment gives variety across the campaign', () => {
   for (const [id, salt] of Object.entries(GOAL_SALT)) assert.ok(Number(id) >= FIRST_GOAL_LEVEL && salt > 0);
 });
 
-test('goals: numbers stay generous and sane', () => {
-  for (const level of LEVELS.filter((l) => l.id >= FIRST_GOAL_LEVEL)) {
-    assert.ok(timerSeconds(level) >= 90 && timerSeconds(level) <= 240);
+test('goals: numbers stay calibrated and sane', () => {
+  for (const level of LEVELS) {
+    const par = starParSeconds(level);
+    assert.ok(par >= 45 && par <= 180, `level ${level.id} par ${par} in [45, 180]`);
+    if (level.id < FIRST_GOAL_LEVEL) continue;
+    const target = timerSeconds(level);
+    assert.ok(target >= 30 && target <= 150, `level ${level.id} timer ${target} in [30, 150]`);
+    assert.equal(target % 5, 0, `level ${level.id} timer ${target} is a 5 s step`);
+    assert.ok(target <= par, `level ${level.id} timer ${target} <= par ${par}`);
     assert.ok(homeMinimum(level) >= 2 && homeMinimum(level) <= 5);
   }
+});
+
+test('starParSeconds: tracks level complexity rather than level.id, supports overrides and safe defaults', () => {
+  const simple = {
+    id: 5,
+    aiCadence: 8,
+    towers: [
+      { id: 'p1', owner: 'player', troops: 40 },
+      { id: 'n1', owner: 'neutral', troops: 4 },
+      { id: 'e1', owner: 'enemy', troops: 6 },
+    ],
+  };
+  const sameAtHighId = { ...simple, id: 200 };
+  assert.equal(starParSeconds(simple), starParSeconds(sameAtHighId), 'level.id alone does not inflate par');
+
+  const complex = {
+    id: 5,
+    aiCadence: 8,
+    towers: [
+      { id: 'p1', owner: 'player', troops: 20 },
+      { id: 'n1', owner: 'neutral', troops: 6 },
+      { id: 'n2', owner: 'neutral', troops: 6 },
+      { id: 'n3', owner: 'neutral', troops: 6 },
+      { id: 'n4', owner: 'neutral', troops: 6 },
+      { id: 'e1', owner: 'enemy', troops: 14 },
+      { id: 'e2', owner: 'enemy', troops: 15 },
+      { id: 'e3', owner: 'enemy', troops: 16 },
+    ],
+  };
+  assert.ok(starParSeconds(complex) > starParSeconds(simple), 'more forts and tougher enemy balance increase par');
+  assert.ok(timerSeconds(complex) > timerSeconds(simple), 'timerSeconds scales with calibrated par');
+
+  assert.equal(starParSeconds({ ...simple, parSeconds: 110 }), 110, 'explicit parSeconds override is honored');
+  assert.equal(starParSeconds({ ...simple, parSeconds: 10 }), 45, 'parSeconds override respects lower bound');
+  assert.equal(starParSeconds({ ...simple, parSeconds: 999 }), 180, 'parSeconds override respects upper bound');
+  assert.equal(starParSeconds({ id: 99 }), 90, 'missing towers falls back to safe default');
+  assert.equal(starParSeconds({ id: 99, towers: [] }), 90, 'empty towers falls back to safe default');
 });
 
 test('tracker: rescue needs the named grey fort as the FIRST capture', () => {

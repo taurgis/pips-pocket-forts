@@ -13,6 +13,7 @@ import '@fontsource-variable/manrope';
 import './styles.css';
 import { LEVELS } from './levels/index.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
+import { starParSeconds } from './core/goals.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
 import { policy as runPlayerBot } from './core/level-runner.js';
 import { updatePlayerModel, getDifficulty } from './core/player-model.js';
@@ -287,11 +288,11 @@ function attachBattleEvents(battle) {
 
 function calculateStars(won) {
   if (!won) return 0;
-  const levelId = activeLevel().id;
-  const par = 120 + levelId * 4;
+  const level = activeLevel();
+  const par = starParSeconds(level);
   if (battleStats.towersLost === 0 && game.time <= par) return 3;
   // Forgiving onboarding floor: never give a discouraging 1-star win on islands 1–5.
-  if (levelId <= 5 || battleStats.towersLost <= 2 || game.time <= par * 1.5) return 2;
+  if (level.id <= 5 || battleStats.towersLost <= 2 || game.time <= par * 1.5) return 2;
   return 1;
 }
 

@@ -27,7 +27,7 @@ export const USE_KINDS = Object.freeze(['bridge', 'tunnel', 'air']);
  * @type {Record<number, number>}
  */
 export const GOAL_SALT = Object.freeze({
-  122: 1, 124: 1, 138: 1, 165: 2, 167: 1, 169: 1, 173: 1, 178: 2, 179: 2, 186: 4, 192: 1, 197: 2,
+  28: 1, 29: 1, 122: 1, 124: 1, 138: 1, 165: 2, 167: 1, 169: 1, 173: 1, 178: 2, 179: 2, 186: 4, 192: 1, 197: 2,
 });
 
 function mix(id, salt) {
@@ -81,10 +81,51 @@ function useKinds(level) {
   return USE_KINDS.filter((kind) => kinds.has(kind));
 }
 
-/** Generous target time: 60% of the star par, in whole 15 s steps, between 90 s and 4 min. */
+const PAR_MIN_SECONDS = 45;
+const PAR_MAX_SECONDS = 180;
+const PAR_DEFAULT_SECONDS = 90;
+
+/**
+ * Complexity-based 3-star par time in seconds, bounded to realistic battle durations.
+ * Uses fort counts, starting troop balance, and slow-cadence allowance instead of `level.id`.
+ * Supports an optional `level.parSeconds` override for hand-tuned outliers.
+ * @param {object} level
+ * @returns {number}
+ */
+export function starParSeconds(level) {
+  if (Number.isFinite(level?.parSeconds) && level.parSeconds > 0) {
+    return Math.min(PAR_MAX_SECONDS, Math.max(PAR_MIN_SECONDS, Math.round(level.parSeconds)));
+  }
+  const towers = Array.isArray(level?.towers) ? level.towers : [];
+  if (!towers.length) return PAR_DEFAULT_SECONDS;
+  let nonPlayer = 0;
+  let enemies = 0;
+  let playerTroops = 0;
+  let neutralTroops = 0;
+  let enemyTroops = 0;
+  for (const tower of towers) {
+    const troops = Number.isFinite(tower.troops) ? tower.troops : 0;
+    if (tower.owner === PLAYER) {
+      playerTroops += troops;
+    } else if (tower.owner === NEUTRAL) {
+      nonPlayer += 1;
+      neutralTroops += troops;
+    } else {
+      nonPlayer += 1;
+      enemies += 1;
+      enemyTroops += troops;
+    }
+  }
+  const troopBalance = (enemyTroops + neutralTroops * 0.5) / Math.max(1, playerTroops);
+  const cadenceBonus = Math.max(0, (Number(level.aiCadence) || 0) - 8) * 5;
+  const raw = 15 + nonPlayer * 6 + enemies * 8 + troopBalance * 8 + cadenceBonus;
+  return Math.min(PAR_MAX_SECONDS, Math.max(PAR_MIN_SECONDS, Math.round(raw)));
+}
+
+/** Target time for a timer challenge: 75% of star par, in clean 5 s steps, between 30 s and 150 s. */
 export function timerSeconds(level) {
-  const par = 120 + level.id * 4;
-  return Math.min(240, Math.max(90, Math.ceil((par * 0.6) / 15) * 15));
+  const par = starParSeconds(level);
+  return Math.min(150, Math.max(30, Math.ceil((par * 0.75) / 5) * 5));
 }
 
 /** Smallest home garrison to defend: a quarter of the start, 2..5. */
