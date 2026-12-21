@@ -1991,7 +1991,7 @@ export class BoardScene {
       this.levelRoot.rotation.y = 0;
     }
     this.fortBatch.setInteraction(interaction);
-    this.fortBatch.sync(game.towers, dt, elapsed);
+    this.fortBatch.sync(game.towers, dt, elapsed, game.rules);
     this.pathBatch.sync(this.linkObjects, game.streams, this.positions, elapsed, this.reducedMotion);
     this.cadetBatch.sync(game.groups, this.positions, elapsed, view);
     this.balloonFlights?.sync(game.groups, this.positions, elapsed, view, game.streams);
@@ -2460,12 +2460,32 @@ export class BoardScene {
     this.applyCamera();
   }
 
-  rotateBy(yawDelta, pitchDelta) {
+  /**
+   * Orbit the camera. With a screen anchor (canvas css px) the ground point
+   * under the anchor stays put, so a two-finger twist turns the map around the
+   * fingers instead of sliding it out from under them.
+   */
+  rotateBy(yawDelta, pitchDelta, anchorX, anchorY) {
     if (!this.rig) return;
     this.camTween = null;
+    const camera = this.engine?.camera;
+    const anchored = Number.isFinite(anchorX) && Number.isFinite(anchorY) && camera && this.width && this.height;
+    let hit = null;
+    if (anchored) {
+      const scratch = this._rotateScratch || (this._rotateScratch = {
+        ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), point: new THREE.Vector3(),
+      });
+      scratch.ndc.set((anchorX / this.width) * 2 - 1, -(anchorY / this.height) * 2 + 1);
+      scratch.ray.setFromCamera(scratch.ndc, camera);
+      hit = scratch.ray.ray.intersectPlane(this.groundPlane, scratch.point);
+    }
     this.rig.yaw += yawDelta;
     this.rig.pitch += pitchDelta;
     this.applyCamera();
+    if (!hit) return;
+    camera.updateMatrixWorld();
+    hit.project(camera);
+    this.panByScreen(anchorX - (hit.x * 0.5 + 0.5) * this.width, anchorY - (-hit.y * 0.5 + 0.5) * this.height);
   }
 
   zoomBy(factor, anchorX, anchorY) {

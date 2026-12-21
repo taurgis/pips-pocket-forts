@@ -39,6 +39,7 @@ import { createBackNavigation } from './platform/back-navigation.js';
 import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
 import { initLaunchRouting } from './platform/launch-routing.js';
+import { crashReportsAvailable, setCrashReports, watchForCrashes } from './platform/crash-reports.js';
 import {
   createRenderView,
   resetRenderView,
@@ -50,6 +51,9 @@ import {
 const DT = 1 / 60;
 const canvas = document.getElementById('game-canvas');
 const store = loadStore();
+// Opt-in crash reports: nothing loads or is sent unless a grown-up turned it on.
+setCrashReports(store.crashReports);
+if (typeof window !== 'undefined') window.addEventListener('online', () => setCrashReports(store.crashReports));
 const initialLoadInfo = getLastLoadInfo();
 let storageHealth = getStorageHealth();
 let saveWarningShown = false;
@@ -622,13 +626,15 @@ const callbacks = {
     ui.refresh();
   },
   onToggleDemoPause: () => setMenuDemoPaused(!menuDemo.paused),
+  crashReportsAvailable,
   onSetting: (key, value) => {
     if (key === 'limitMin' || key === 'breakEvery') store.parental = { ...store.parental, [key]: value };
-    else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded') store[key] = Boolean(value);
+    else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded' || key === 'crashReports') store[key] = Boolean(value);
     else return;
     save();
     ui.refresh();
     if (key === 'leftHanded' && board.mode === 'game') board.fitCamera();
+    if (key === 'crashReports') setCrashReports(store.crashReports);
   },
   onSave: save,
   getStorageHealth: () => {
@@ -876,6 +882,17 @@ async function boot() {
     setLocale('en');
   }
   ui = new UI(store, callbacks, backNav);
+  // A crash while reports are off: invite a grown-up once (unless they said
+  // "no thanks" before). The error itself is only sent if they opt in.
+  watchForCrashes({
+    onCrashWhileOff: () => {
+      if (store.crashReports || store.crashPromptDismissed) return;
+      ui.showCrashPrompt({
+        onOpen: () => ui.openCrashSettings(),
+        onDismiss: () => { store.crashPromptDismissed = true; save(); },
+      });
+    },
+  });
   ui.setDemoPaused(menuDemo.paused);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
@@ -968,6 +985,14 @@ async function boot() {
   }
   engine.resize();
   window.addEventListener('pointerdown', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  // On touch, only pointerup/touchend count as user activation (HTML spec),
+  // so unlock audio there too or iOS may keep the context suspended.
+  window.addEventListener('pointerup', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  // iOS 15 Safari: a pinch that starts off the canvas (HUD, toasts) would zoom
+  // the page during a match; block page zoom only while playing.
+  for (const name of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(name, (event) => { if (state === 'game') event.preventDefault(); }, { passive: false });
+  }
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
   motionQuery.addEventListener('change', applyMotion);

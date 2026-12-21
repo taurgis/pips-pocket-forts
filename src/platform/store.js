@@ -33,6 +33,8 @@ const ENVELOPE_VERSION = 2;
  * @property {boolean} coachSeen - Whether the introductory coach tooltip was dismissed.
  * @property {boolean} soundInvited - True once the one-time "hear Pip?" invitation was shown.
  * @property {boolean} readAloud - Whether the read-aloud (voice) buttons are shown.
+ * @property {boolean} crashReports - A grown-up opted in to anonymous crash reports (off by default).
+ * @property {boolean} crashPromptDismissed - The grown-up said "no thanks" to the crash-report invitation.
  * @property {boolean} leftHanded - Mirror the in-game buttons to the other side (body class `layout-left`).
  * @property {{ limitMin: number, breakEvery: number }} parental - Grown-ups corner: daily limit in minutes (0 = off) and break reminder every N islands (0 = off).
  * @property {{ day: string, seconds: number, bonus: number, islands: number, sinceBreak: number }} playToday - Play time on one local day (resets itself on a new day).
@@ -58,6 +60,9 @@ const DEFAULTS = {
   soundInvited: false,
   readAloud: true,
   leftHanded: false,
+  // Opt-in crash reports (grown-ups corner): never on unless a grown-up chose it.
+  crashReports: false,
+  crashPromptDismissed: false,
   // parental and playToday are built fresh in `sanitize()` (no shared objects).
   // playerModel is created fresh in `sanitize()` so no shared object leaks out.
 };
@@ -196,6 +201,8 @@ function sanitize(input) {
     soundInvited: Boolean(saved.soundInvited),
     readAloud: saved.readAloud !== false,
     leftHanded: saved.leftHanded === true,
+    crashReports: saved.crashReports === true,
+    crashPromptDismissed: saved.crashPromptDismissed === true,
     parental: sanitizeParental(saved.parental),
     playToday: sanitizePlayToday(saved.playToday),
     playerModel,

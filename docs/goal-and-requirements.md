@@ -25,7 +25,7 @@ hoofdstukken, **vier talen** (NL standaard, FR/DE/EN volledig), een **eerlijke a
 AI**, gearticuleerde dierencadetten met vijf habitats, **12 biomes**, procedurele
 WebAudio-score plus voorleesgidsen per taal, adaptieve grafische kwaliteit, en een lokale
 v2-store. Techniek: **Three.js (WebGL2) + Vite/VitePWA** — geen backend, geen
-runtime-netwerk, geen ads, accounts of tracking.
+runtime-netwerk, geen ads, accounts of tracking (enige uitzondering: optionele crashrapporten, standaard uit, alleen aan te zetten door een volwassene).
 
 ## Probleem
 
@@ -146,7 +146,9 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
   Open werk.
 - **Offline en privacy**: na de eerste load zero runtime-netwerk; de enige persistentie
   is `localStorage`; geen analytics, advertentienetwerken, accounts of externe runtime-
-  CDN's.
+  CDN's. Enige uitzondering: **crashrapporten (Sentry), standaard uit**, alleen aan te
+  zetten in de ouderhoek; alleen foutmelding + stack trace, geen PII, apparaat- of
+  spelgegevens (zie `docs/research/crash-reports.md`).
 - **Installability**: manifest + service worker via VitePWA (`vite.config.js`); de
   root-`sw.js` is alleen een development-shim.
 - **Compatibiliteit**: floor Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 114+

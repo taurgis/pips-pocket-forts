@@ -41,6 +41,10 @@ jobs:
 
       - name: Build production PWA
         run: npm run build
+        env:
+          # Public client key; crash reports stay off until a grown-up opts in.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_RELEASE: ${{ github.sha }}
 
       - name: Run compatibility lint
         run: npm run lint:compat
