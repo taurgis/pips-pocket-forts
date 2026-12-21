@@ -120,7 +120,7 @@ export default {
     restart: 'Yeniden başla', map: 'Ada haritası', menu: 'Ana menü',
   },
   settings: {
-    on: 'Açık', off: 'Kapalı', soundGroup: 'Ses ve konuşma', comfortGroup: 'Rahat oyna',
+    on: 'Açık', off: 'Kapalı', soundGroup: 'Ses ve konuşma', volume: 'Ses düzeyi', volumeTitle: 'Ne kadar yüksek?', vol_master: 'Hepsi', vol_music: 'Müzik', vol_sfx: 'Efektler', volMuted: 'Ses şu an kapalı.', volTurnOn: 'Sesi aç', comfortGroup: 'Rahat oyna',
     leftHand: 'Solak düzeni', leftHandHelp: 'Düğmeleri ekranın öbür tarafına taşır.',
     title: 'Ayarlar', grownups: 'Büyükler köşesi', grownupsHelp: 'Ebeveynler için: süre sınırı, zorluk, kayıtlar.',
     language: 'Dil', ai: 'Bilgisayar rakip', auto: 'Otomatik', relaxed: 'Nazik', tactician: 'Kurnaz',

@@ -120,7 +120,7 @@ export default {
     restart: 'Ulangi', map: 'Peta pulau', menu: 'Menu utama',
   },
   settings: {
-    on: 'Nyala', off: 'Mati', soundGroup: 'Bunyi & suara', comfortGroup: 'Main dengan nyaman',
+    on: 'Nyala', off: 'Mati', soundGroup: 'Bunyi & suara', volume: 'Volume', volumeTitle: 'Seberapa keras?', vol_master: 'Semua', vol_music: 'Musik', vol_sfx: 'Efek', volMuted: 'Suara sedang mati.', volTurnOn: 'Nyalakan suara', comfortGroup: 'Main dengan nyaman',
     leftHand: 'Tata letak kidal', leftHandHelp: 'Memindahkan tombol ke sisi lain layar.',
     title: 'Pengaturan', grownups: 'Pojok Orang Tua', grownupsHelp: 'Untuk orang tua: batas waktu, kesulitan, simpanan.',
     language: 'Bahasa', ai: 'Lawan komputer', auto: 'Otomatis', relaxed: 'Santai', tactician: 'Cerdik',

@@ -124,7 +124,7 @@ export default {
     restart: 'Начать заново', map: 'Карта островов', menu: 'Главное меню',
   },
   settings: {
-    on: 'Вкл.', off: 'Выкл.', soundGroup: 'Звук и голос', comfortGroup: 'Удобная игра',
+    on: 'Вкл.', off: 'Выкл.', soundGroup: 'Звук и голос', volume: 'Громкость', volumeTitle: 'Насколько громко?', vol_master: 'Всё', vol_music: 'Музыка', vol_sfx: 'Эффекты', volMuted: 'Звук сейчас выключен.', volTurnOn: 'Включить звук', comfortGroup: 'Удобная игра',
     leftHand: 'Для левшей', leftHandHelp: 'Переносит кнопки на другую сторону экрана.',
     title: 'Настройки', grownups: 'Уголок для взрослых', grownupsHelp: 'Для родителей: время игры, сложность, сохранения.',
     language: 'Язык', ai: 'Компьютер-соперник', auto: 'Авто', relaxed: 'Добрый', tactician: 'Хитрый',

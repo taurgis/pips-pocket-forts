@@ -137,7 +137,7 @@ export default {
     restart: 'البدء من جديد', map: 'خريطة الجزر', menu: 'القائمة الرئيسية',
   },
   settings: {
-    on: 'تشغيل', off: 'إيقاف', soundGroup: 'الصوت والقراءة', comfortGroup: 'لعب مريح',
+    on: 'تشغيل', off: 'إيقاف', soundGroup: 'الصوت والقراءة', volume: 'مستوى الصوت', volumeTitle: 'ما مدى الارتفاع؟', vol_master: 'الكل', vol_music: 'الموسيقى', vol_sfx: 'المؤثرات', volMuted: 'الصوت مغلق الآن.', volTurnOn: 'تشغيل الصوت', comfortGroup: 'لعب مريح',
     leftHand: 'وضع اليد اليسرى', leftHandHelp: 'ينقل الأزرار إلى الجهة الأخرى من الشاشة.',
     title: 'الإعدادات', grownups: 'ركن الكبار', grownupsHelp: 'للأهل: وقت اللعب، الصعوبة، الحفظ.',
     language: 'اللغة', ai: 'خصم الكمبيوتر', auto: 'تلقائي', relaxed: 'لطيف', tactician: 'ماكر',

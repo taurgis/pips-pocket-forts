@@ -121,7 +121,7 @@ export default {
     restart: 'さいしょから', map: 'しまのちず', menu: 'メインメニュー',
   },
   settings: {
-    on: 'オン', off: 'オフ', soundGroup: '音と声', comfortGroup: 'あそびやすく',
+    on: 'オン', off: 'オフ', soundGroup: '音と声', volume: '音量', volumeTitle: 'どのくらいの大きさ？', vol_master: 'ぜんぶ', vol_music: '音楽', vol_sfx: '効果音', volMuted: 'いまは音がオフです。', volTurnOn: '音をオンにする', comfortGroup: 'あそびやすく',
     leftHand: '左ききモード', leftHandHelp: 'ボタンをがめんのはんたいがわにうごかすよ。',
     title: 'せってい', grownups: 'おとなのコーナー', grownupsHelp: 'おうちの方へ：あそぶ時間、むずかしさ、セーブ。',
     language: 'ことば', ai: 'コンピューターのあいて', auto: 'おまかせ', relaxed: 'やさしい', tactician: 'てごわい',

@@ -161,7 +161,7 @@ export default {
   settings: {
     on: '开',
     off: '关',
-    soundGroup: '声音和朗读',
+    soundGroup: '声音和朗读', volume: '音量', volumeTitle: '多大声？', vol_master: '全部', vol_music: '音乐', vol_sfx: '音效', volMuted: '现在声音是关着的。', volTurnOn: '打开声音',
     comfortGroup: '玩得舒服',
     leftHand: '左手模式',
     leftHandHelp: '把按钮移到屏幕另一边。',

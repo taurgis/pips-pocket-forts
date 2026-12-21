@@ -130,7 +130,7 @@ export default {
     restart: 'Ricomincia', map: 'Mappa delle isole', menu: 'Menu principale',
   },
   settings: {
-    on: 'Sì', off: 'No', soundGroup: 'Audio e voce', comfortGroup: 'Gioca in comodità',
+    on: 'Sì', off: 'No', soundGroup: 'Audio e voce', volume: 'Volume', volumeTitle: 'Quanto forte?', vol_master: 'Tutto', vol_music: 'Musica', vol_sfx: 'Effetti', volMuted: 'L’audio ora è spento.', volTurnOn: 'Accendi l’audio', comfortGroup: 'Gioca in comodità',
     leftHand: 'Comandi per mancini', leftHandHelp: 'Sposta i pulsanti dall’altro lato dello schermo.',
     title: 'Impostazioni', grownups: 'Angolo dei grandi', grownupsHelp: 'Per i genitori: tempo di gioco, difficoltà, salvataggi.',
     language: 'Lingua', ai: 'Avversario computer', auto: 'Auto', relaxed: 'Tranquillo', tactician: 'Furbo',

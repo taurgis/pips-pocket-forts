@@ -61,6 +61,7 @@ let saveLocked = false;
 // The player's own choice wins; otherwise follow the device language.
 setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
+audio.setVolumes(store.volumes);
 const reader = new LineReader();
 let localeRequest = 0;
 /** Read-aloud is offered only when the device has a voice for the current language. */
@@ -615,6 +616,13 @@ const callbacks = {
   onEscape: (type) => {
     if (type === 'result') openMap('result');
     else ui.closeModal();
+  },
+  onVolume: (key, level) => {
+    if (!['master', 'music', 'sfx'].includes(key)) return;
+    store.volumes = { ...store.volumes, [key]: Math.min(10, Math.max(0, Math.round(level))) };
+    audio.setVolumes(store.volumes);
+    if (key !== 'music' && !store.muted) { audio.ensure(); audio.click(); } // hear the new level; the bed already plays music
+    save();
   },
   onToggleSound: () => {
     store.muted = !store.muted;

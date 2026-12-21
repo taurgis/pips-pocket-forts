@@ -574,7 +574,7 @@ export class UI {
     button.classList.toggle('is-hidden', !handler);
     this.placeSoundInvite();
     button.onclick = this.installHandler;
-    if (this.modalType === 'settings' || this.modalType === 'grownups') this.renderModal(false);
+    if (this.modalType === 'settings' || this.modalType === 'grownups' || this.modalType === 'volume') this.renderModal(false);
   }
 
   showToast(text, duration = 1800, tone = 'info') {
@@ -829,6 +829,29 @@ export class UI {
     document.body.classList.toggle('no-voice', !this.readAvailable);
   }
 
+  /** Three big sliders (all sound, music, effects); icons first so non-readers find them. */
+  renderVolume(card, close) {
+    const back = this.modalData?.back;
+    const vol = this.store.volumes || { master: 10, music: 10, sfx: 8 };
+    const row = (key, iconName) => `<div class="vol-row"><label class="vol-label" for="vol-${key}">${icon(iconName, 'vol-icon')}<span>${t(`settings.vol_${key}`)}</span></label><input id="vol-${key}" class="vol-slider" type="range" min="0" max="10" step="1" value="${vol[key]}" data-vol="${key}" aria-valuetext="${vol[key] * 10}%"><output class="vol-value" for="vol-${key}">${vol[key] * 10}%</output></div>`;
+    card.innerHTML = `${close}<span class="modal-kicker">${icon('sound', 'small')}${t('settings.soundGroup')}</span><h2 id="modal-title">${t('settings.volumeTitle')}</h2>
+      ${this.store.muted ? `<div class="vol-muted"><p>${t('settings.volMuted')}</p><button id="vol-unmute" class="secondary-button" type="button">${icon('sound')}${t('settings.volTurnOn')}</button></div>` : ''}
+      <div class="vol-list">${row('master', 'sound')}${row('music', 'music')}${row('sfx', 'spark')}</div>
+      <div class="modal-actions"><button id="volume-back" class="${back ? 'secondary-button' : 'primary-button'}" type="button">${back ? `${icon('back')}${t('common.back')}` : t('settings.close')}</button></div>`;
+    card.querySelectorAll('.vol-slider').forEach((input) => {
+      input.addEventListener('input', () => {
+        const step = Number(input.value);
+        input.setAttribute('aria-valuetext', `${step * 10}%`);
+        input.nextElementSibling.textContent = `${step * 10}%`;
+        input.style.setProperty('--fill', `${step * 10}%`);
+        this.callbacks.onVolume?.(input.dataset.vol, step);
+      });
+      input.style.setProperty('--fill', `${Number(input.value) * 10}%`);
+    });
+    card.querySelector('#vol-unmute')?.addEventListener('click', () => this.callbacks.onToggleSound());
+    card.querySelector('#volume-back').onclick = () => (back ? this.stepBackModal(back.type, back.data) : this.closeModal());
+  }
+
   renderLanguage(card, close) {
     const back = this.modalData?.back;
     card.innerHTML = `${close}<span class="modal-kicker lang-kicker">${icon('globe', 'small')}${t('menu.language')}</span><h2 id="modal-title">${t('language.title')}</h2>
@@ -903,6 +926,8 @@ export class UI {
       this.renderRest(card);
     } else if (this.modalType === 'language') {
       this.renderLanguage(card, close);
+    } else if (this.modalType === 'volume') {
+      this.renderVolume(card, close);
     } else if (this.modalType === 'install-guide') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('installGuide.kicker')}</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
@@ -932,9 +957,10 @@ export class UI {
     const noVoice = !this.readAvailable;
     const tile = (id, iconName, label, on) => `<button id="${id}" class="tile-switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon(iconName, 'tile-icon')}<span class="tile-label">${label}</span><span class="tile-state" aria-hidden="true">${t(on ? 'settings.on' : 'settings.off')}</span></button>`;
     card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-cards">
-      <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row">
+      <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row tile-row--3">
         ${tile('sound-switch', this.store.muted ? 'mute' : 'sound', t('settings.sound'), !this.store.muted)}
         ${tile('read-switch', 'book', t('grownups.readAloud'), this.store.readAloud && !noVoice)}
+        <button id="settings-volume" class="tile-switch tile-switch--nav" type="button" aria-haspopup="dialog">${icon('sliders', 'tile-icon')}<span class="tile-label">${t('settings.volume')}</span><span class="tile-state" aria-hidden="true">${icon('chevron', 'small')}</span></button>
       </div>${noVoice ? `<p class="set-note" id="read-note">${t('settings.noVoice')}</p>` : ''}</section>
       <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row">
         ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion)}
@@ -944,6 +970,7 @@ export class UI {
       </div><button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
       <div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelector('#settings-language').onclick = () => this.showLanguage();
+    card.querySelector('#settings-volume').onclick = () => this.goto('volume', { back: { type: 'settings', data: {} } });
     if (noVoice) {
       const read = card.querySelector('#read-switch');
       read.disabled = true;

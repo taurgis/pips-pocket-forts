@@ -119,7 +119,7 @@ export default {
     restart: '다시 시작', map: '섬 지도', menu: '처음 화면',
   },
   settings: {
-    on: '켬', off: '끔', soundGroup: '소리와 목소리', comfortGroup: '편하게 놀기',
+    on: '켬', off: '끔', soundGroup: '소리와 목소리', volume: '음량', volumeTitle: '얼마나 크게?', vol_master: '전체', vol_music: '음악', vol_sfx: '효과음', volMuted: '지금은 소리가 꺼져 있어요.', volTurnOn: '소리 켜기', comfortGroup: '편하게 놀기',
     leftHand: '왼손잡이 배치', leftHandHelp: '버튼을 화면 반대쪽으로 옮겨요.',
     title: '설정', grownups: '어른 코너', grownupsHelp: '부모님용: 시간 제한, 난이도, 저장.',
     language: '언어', ai: '컴퓨터 상대', auto: '자동', relaxed: '순하게', tactician: '까다롭게',

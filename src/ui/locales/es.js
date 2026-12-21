@@ -167,7 +167,7 @@ export default {
   settings: {
     on: 'Sí',
     off: 'No',
-    soundGroup: 'Sonido y voz',
+    soundGroup: 'Sonido y voz', volume: 'Volumen', volumeTitle: '¿Qué tan fuerte?', vol_master: 'Todo', vol_music: 'Música', vol_sfx: 'Efectos', volMuted: 'El sonido está apagado.', volTurnOn: 'Activar sonido',
     comfortGroup: 'Jugar a gusto',
     leftHand: 'Modo zurdo',
     leftHandHelp: 'Pone los botones al otro lado de la pantalla.',

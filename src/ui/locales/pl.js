@@ -133,7 +133,7 @@ export default {
     restart: 'Zacznij od nowa', map: 'Mapa wysp', menu: 'Menu główne',
   },
   settings: {
-    on: 'Wł.', off: 'Wył.', soundGroup: 'Dźwięk i głos', comfortGroup: 'Wygodna gra',
+    on: 'Wł.', off: 'Wył.', soundGroup: 'Dźwięk i głos', volume: 'Głośność', volumeTitle: 'Jak głośno?', vol_master: 'Wszystko', vol_music: 'Muzyka', vol_sfx: 'Efekty', volMuted: 'Dźwięk jest teraz wyłączony.', volTurnOn: 'Włącz dźwięk', comfortGroup: 'Wygodna gra',
     leftHand: 'Układ dla leworęcznych', leftHandHelp: 'Przenosi przyciski na drugą stronę ekranu.',
     title: 'Ustawienia', grownups: 'Kącik dorosłych', grownupsHelp: 'Dla rodziców: limity czasu, trudność, zapisy.',
     language: 'Język', ai: 'Komputer', auto: 'Auto', relaxed: 'Łagodny', tactician: 'Chytry',

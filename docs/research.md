@@ -72,6 +72,7 @@ Every statement is marked as either:
 | [fort-upgrade-looks.md](research/fort-upgrade-looks.md) | Tier-2/3-uiterlijk per hut: gedeelde regel (gouden ring = niveau 2, gouden ster = niveau 3), add-on-kits per hut, upgrade-/downgrademoment, kleurenblind-veilig, budget |
 | [touch-gesture-audit.md](research/touch-gesture-audit.md) | Audit touch/pinch/trackpad: draaien rond de vingers, trackpad-pinch (ctrl+wheel + Safari gesture-events), 12px-slop voor wiebeltikken, iOS-paginazoom tijdens het spel geblokkeerd, audio-unlock op pointerup |
 | [crash-reports.md](research/crash-reports.md) | Crashrapporten (Sentry) voor een kinderspel: standaard uit, alleen via de ouderhoek, alleen fouten + stack trace (geen PII/apparaat/replay/tracing), uitnodiging pas na een echte crash |
+| [sound-settings.md](research/sound-settings.md) | Geluidsinstellingen: aparte schuiven voor alles/muziek/effecten, kubische volumecurve, effecten standaard ~6 dB onder de muziek, kindvriendelijke bediening |
 | [island-design-directions.md](research/island-design-directions.md) | Eilandwerelden en visuele variatie |
 | [biome-variants.md](research/biome-variants.md) | Biome- en weather-varianten |
 | [biome-worlds.md](research/biome-worlds.md) | Geïntegreerde werelden en browserbewijs |

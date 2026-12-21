@@ -115,7 +115,7 @@ export default {
     restart: 'फिर से शुरू', map: 'टापू का नक्शा', menu: 'मुख्य मेन्यू',
   },
   settings: {
-    on: 'चालू', off: 'बंद', soundGroup: 'आवाज़ और बोली', comfortGroup: 'आराम से खेलो',
+    on: 'चालू', off: 'बंद', soundGroup: 'आवाज़ और बोली', volume: 'आवाज़ का स्तर', volumeTitle: 'कितनी तेज़?', vol_master: 'सब कुछ', vol_music: 'संगीत', vol_sfx: 'इफ़ेक्ट', volMuted: 'अभी आवाज़ बंद है।', volTurnOn: 'आवाज़ चालू करें', comfortGroup: 'आराम से खेलो',
     leftHand: 'बाएँ हाथ वाला लेआउट', leftHandHelp: 'बटन स्क्रीन की दूसरी तरफ़ चले जाते हैं।', title: 'सेटिंग्स',
     grownups: 'बड़ों का कोना', grownupsHelp: 'माता-पिता के लिए: खेल का समय, मुश्किल, सेव।', language: 'भाषा',
     ai: 'कंप्यूटर खिलाड़ी', auto: 'ऑटो', relaxed: 'नरम', tactician: 'चालाक',

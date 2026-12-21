@@ -126,7 +126,7 @@ export default {
     restart: 'Recomeçar', map: 'Mapa das ilhas', menu: 'Menu principal',
   },
   settings: {
-    on: 'Ligado', off: 'Desligado', soundGroup: 'Som e voz', comfortGroup: 'Jogar com conforto',
+    on: 'Ligado', off: 'Desligado', soundGroup: 'Som e voz', volume: 'Volume', volumeTitle: 'Que volume?', vol_master: 'Tudo', vol_music: 'Música', vol_sfx: 'Efeitos', volMuted: 'O som está desligado.', volTurnOn: 'Ligar o som', comfortGroup: 'Jogar com conforto',
     leftHand: 'Modo canhoto', leftHandHelp: 'Muda os botões para o outro lado da tela.',
     title: 'Configurações', grownups: 'Cantinho dos adultos', grownupsHelp: 'Para os pais: tempo de jogo, dificuldade, backups.',
     language: 'Idioma', ai: 'Computador adversário', auto: 'Automático', relaxed: 'Bonzinho', tactician: 'Esperto',
