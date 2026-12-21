@@ -10,6 +10,7 @@
  */
 import './ghost-hand.css';
 import { registerFeatureMessages } from '../i18n.js';
+import { CHAPTER_COUNT, levelsOfChapter } from '../../levels/catalog.js';
 import {
   findMechanicIntros, tutorialKind, pickSuggestion, createGhostMachine,
 } from './ghost-hand-logic.js';
@@ -36,14 +37,31 @@ function el(className, html = '') {
   return node;
 }
 
+const EMPTY_INTROS = Object.freeze({ bridge: null, tunnel: null, balloon: null });
+
 export function createFeature(ctx) {
   const { layer } = ctx;
   if (!layer) return {};
-  const intros = findMechanicIntros(ctx.levels || []);
+  let intros = null;
+  function introsFor(level) {
+    if (intros) return intros;
+    if (ctx.levels) {
+      intros = findMechanicIntros(ctx.levels);
+      return intros;
+    }
+    // Chapters 1..6 and daily islands have no bridges/tunnels/balloons; defer
+    // master chapter lookup until a player enters chapters 7..10 (ids > 120).
+    if (!level || level.daily || level.id <= 120) return EMPTY_INTROS;
+    const masterLevels = [];
+    for (let chapter = 7; chapter <= CHAPTER_COUNT; chapter++) {
+      masterLevels.push(...levelsOfChapter(chapter));
+    }
+    intros = findMechanicIntros(masterLevels);
+    return intros;
+  }
   const machine = createGhostMachine();
 
   const root = el('gh-root');
-  root.setAttribute('aria-hidden', 'true');
   const ringFrom = el('gh-ring gh-ring-from');
   const ringTo = el('gh-ring gh-ring-to');
   const arrow = el('gh-arrow');
@@ -51,6 +69,8 @@ export function createFeature(ctx) {
   const hand = el('gh-hand', PAW);
   const caption = el('gh-caption', `${PAW}<span></span>`);
   const captionText = caption.querySelector('span');
+  for (const decorative of [arrow, ringFrom, ringTo, handPos]) decorative.setAttribute('aria-hidden', 'true');
+  caption.hidden = true;
   handPos.appendChild(hand);
   root.append(arrow, ringFrom, ringTo, handPos, caption);
   layer.appendChild(root);
@@ -63,13 +83,26 @@ export function createFeature(ctx) {
   // Last written geometry: DOM is touched only when something moved.
   let fx = -1; let fy = -1; let tx = -1; let ty = -1;
 
+  function setCaptionVisible(visible) {
+    const hadFocus = !visible && Boolean(document.activeElement && caption.contains(document.activeElement));
+    caption.hidden = !visible;
+    if (hadFocus) document.getElementById?.('game-canvas')?.focus?.();
+  }
+
+  function updateCaption() {
+    if (!kind) return;
+    captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+  }
+
   function setShown(next) {
     if (next === shown) return;
     shown = next;
     root.classList.toggle('gh-on', next);
+    if (!next) root.classList.remove('gh-off');
     document.body.classList.toggle('gh-active', next); // the coach box would repeat the caption
+    setCaptionVisible(next);
     if (next) {
-      captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+      updateCaption();
       fx = -1;
     }
   }
@@ -85,9 +118,15 @@ export function createFeature(ctx) {
     const a = ctx.fortScreen(move.from);
     const ax = a.x; const ay = a.y; const avis = a.visible;
     const b = ctx.fortScreen(move.to);
-    if (!avis || !b.visible) { root.classList.add('gh-off'); document.body.classList.remove('gh-active'); return; }
+    if (!avis || !b.visible) {
+      root.classList.add('gh-off');
+      document.body.classList.remove('gh-active');
+      setCaptionVisible(false);
+      return;
+    }
     root.classList.remove('gh-off');
     document.body.classList.add('gh-active');
+    setCaptionVisible(true);
     const bx = b.x; const by = b.y;
     if (Math.abs(ax - fx) < 0.5 && Math.abs(ay - fy) < 0.5 && Math.abs(bx - tx) < 0.5 && Math.abs(by - ty) < 0.5) return;
     fx = ax; fy = ay; tx = bx; ty = by;
@@ -105,7 +144,7 @@ export function createFeature(ctx) {
     onEvent(name, payload) {
       switch (name) {
         case 'levelStart':
-          kind = tutorialKind(payload.level, intros);
+          kind = tutorialKind(payload.level, introsFor(payload.level));
           machine.start(kind);
           machine.begin();
           machine.paused = false;
@@ -130,7 +169,7 @@ export function createFeature(ctx) {
           // Tap-tap variant: after the child taps the suggested source, the paw taps the target.
           tapMode = Boolean(move && payload.towerId === move.from);
           fx = -1;
-          if (shown) captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+          if (shown) updateCaption();
           root.classList.toggle('gh-tap', tapMode);
           break;
         case 'capture':
@@ -139,10 +178,14 @@ export function createFeature(ctx) {
         case 'idle':
           machine.idle(payload.seconds);
           break;
+        case 'locale':
+          if (shown) updateCaption();
+          break;
         default:
       }
     },
     update(dt) {
+      if (machine.paused) { if (shown) setShown(false); return; }
       const visible = machine.tick(dt);
       if (!visible) { if (shown) setShown(false); return; }
       if (!shown) {
@@ -154,6 +197,6 @@ export function createFeature(ctx) {
       if (nextCalm !== calm) { calm = nextCalm; root.classList.toggle('gh-calm', calm); }
       layout();
     },
-    dispose() { root.remove(); document.body.classList.remove('gh-active'); },
+    dispose() { setCaptionVisible(false); root.remove(); document.body.classList.remove('gh-active'); },
   };
 }

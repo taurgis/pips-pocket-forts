@@ -82,12 +82,16 @@ function precedes(a, b) {
  * Create a dialog controller bound to `doc` (defaults to global `document`).
  * @param {Document} [doc]
  */
-export function createDialogController(doc = typeof document !== 'undefined' ? document : null) {
+export function createDialogController(explicitDoc = null) {
   let active = null;
   let isolated = [];
   let closing = false;
+  let listenerDoc = null;
+
+  const getDoc = () => explicitDoc || (typeof document !== 'undefined' ? document : null);
 
   function isolateBackground(dialogRoot) {
+    const doc = getDoc();
     if (!doc || isolated.length > 0) return;
     for (const id of BACKGROUND_IDS) {
       const el = doc.getElementById?.(id);
@@ -117,6 +121,7 @@ export function createDialogController(doc = typeof document !== 'undefined' ? d
   }
 
   function handleTab(event) {
+    const doc = getDoc();
     if (!active || !doc) return;
     const container = active.element;
     const focusable = getFocusableElements(container);
@@ -164,11 +169,18 @@ export function createDialogController(doc = typeof document !== 'undefined' ? d
   }
 
   function attachKeyListener() {
-    doc?.addEventListener?.('keydown', onKeyDown, true);
+    const doc = getDoc();
+    if (!doc) return;
+    if (listenerDoc && listenerDoc !== doc) {
+      listenerDoc.removeEventListener?.('keydown', onKeyDown, true);
+    }
+    listenerDoc = doc;
+    doc.addEventListener?.('keydown', onKeyDown, true);
   }
 
   function detachKeyListener() {
-    doc?.removeEventListener?.('keydown', onKeyDown, true);
+    listenerDoc?.removeEventListener?.('keydown', onKeyDown, true);
+    listenerDoc = null;
   }
 
   function cleanupActive(restoreFocus) {
@@ -197,6 +209,7 @@ export function createDialogController(doc = typeof document !== 'undefined' ? d
   function open(config) {
     const { element, root = element, onClose, onEscape = null, onKeyDown: extraKeyDown = null } = config;
     if (!element) return;
+    const doc = getDoc();
 
     if (active && active.element === element) {
       active.root = root;

@@ -3,15 +3,25 @@
  * feature's `registerFeatureMessages` copy) and small key/placeholder utilities
  * used by the locale-parity tests and `tools/i18n-check.mjs`.
  */
-import { registerHooks } from 'node:module';
+import * as nodeModule from 'node:module';
 
 // Feature modules import their CSS; Node cannot load .css, so stub it out.
-registerHooks({
-  load(url, context, nextLoad) {
-    if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
-    return nextLoad(url, context);
-  },
-});
+// registerHooks (Node 22.15+) runs in-thread; CI runs Node 20, which only has
+// the off-thread module.register (fine here: features are imported dynamically).
+const CSS_STUB = `export async function load(url, context, nextLoad) {
+  if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
+  return nextLoad(url, context);
+}`;
+if (typeof nodeModule.registerHooks === 'function') {
+  nodeModule.registerHooks({
+    load(url, context, nextLoad) {
+      if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
+      return nextLoad(url, context);
+    },
+  });
+} else {
+  nodeModule.register(`data:text/javascript,${encodeURIComponent(CSS_STUB)}`);
+}
 
 globalThis.document ??= { documentElement: { lang: '', dir: '' }, title: '' };
 
@@ -47,8 +57,9 @@ export function placeholders(leaf) {
 
 /** English tree with `features` filled in by importing every feature module. */
 export async function loadEnglishTree() {
-  await import('../../src/ui/i18n.js');
+  const { ensureLocale } = await import('../../src/ui/i18n.js');
   for (const name of FEATURE_MODULES) await import(`../../src/ui/features/${name}.js`);
+  await ensureLocale('en');
   const { en } = await import('../../src/ui/locales/en.js');
   return en;
 }

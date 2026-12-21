@@ -13,6 +13,7 @@ import { MEDAL_CSS, medalMiniSVG, medalReveal, medalSVG, medalTier } from './med
 import { registerFeatureMessages } from '../i18n.js';
 import { assignGoal, createGoalTracker, awardMedal } from '../../core/goals.js';
 import { GOALS_CSS } from './goals-css.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('goals', {
   nl: {
@@ -71,14 +72,6 @@ function clock(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
-
 export function createFeature(ctx) {
   injectStyle('pip-goals-style', GOALS_CSS);
   injectStyle('pip-medal-style', MEDAL_CSS);
@@ -114,7 +107,8 @@ export function createFeature(ctx) {
   ring.className = 'pip-goal-ring';
   ring.hidden = true;
 
-  ctx.layer.append(badge, card, ring);
+  ctx.layer.append(badge, ring);
+  (ctx.bannerStack || ctx.layer).append(card);
 
   let goal = null;
   let tracker = null;
@@ -166,6 +160,23 @@ export function createFeature(ctx) {
     }
   }
 
+  function syncLocale() {
+    if (goal) {
+      const text = caption(goal);
+      badge.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
+      card.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
+      cardKicker.textContent = `${ctx.t('features.goals.title')} · ${ctx.t('features.goals.optional')}`;
+      cardLine.textContent = text;
+    }
+    const levelGrid = document.getElementById('level-grid');
+    if (levelGrid) {
+      const medalLabel = ctx.t('features.goals.medal');
+      for (const medal of levelGrid.querySelectorAll('.level-medal')) {
+        medal.setAttribute('aria-label', medalLabel);
+      }
+    }
+  }
+
   function startLevel(level, game) {
     goal = assignGoal(level);
     tracker = createGoalTracker(goal);
@@ -173,14 +184,10 @@ export function createFeature(ctx) {
     badgeMark.innerHTML = ''; badgeNum.textContent = '';
     ring.hidden = true; ringShown = false;
     if (!goal) { goal = null; badge.hidden = true; hideCard(); return; }
-    const text = caption(goal);
     const key = iconKey(goal);
     badgeIcon.innerHTML = ICONS[key];
     cardIcon.innerHTML = ICONS[key];
-    badge.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
-    card.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
-    cardKicker.textContent = `${ctx.t('features.goals.title')} · ${ctx.t('features.goals.optional')}`;
-    cardLine.textContent = text;
+    syncLocale();
     badge.hidden = false;
     showCard();
     refresh(game);
@@ -258,6 +265,7 @@ export function createFeature(ctx) {
         if (payload.result) addResultBadge(payload.result);
         badge.hidden = true; hideCard(); ring.hidden = true; ringShown = false;
       } else if (name === 'menu') { goal = null; badge.hidden = true; hideCard(); ring.hidden = true; ringShown = false; }
+      else if (name === 'locale') syncLocale();
     },
     update(dt) {
       if (!goal) return;

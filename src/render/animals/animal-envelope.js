@@ -37,7 +37,7 @@
  */
 
 import { ANIMAL_VARIANTS } from './animal-variants.js';
-import { VARIANT_TO_SPECIES, SPECIES_IDS } from './animal-rig-data.js';
+import { VARIANT_TO_SPECIES } from './animal-rig-data.js';
 import { buildSpeciesRig } from './animal-rig.js';
 import { AnimalMotion, GAITS, quatRotateVec } from './animal-motion.js';
 import { CADET_BOB_MAX, registerCadetBands } from './cadet-spatial.js';
@@ -262,11 +262,6 @@ export function bandsFromAccumulator(acc, options = {}) {
   };
 }
 
-/** Convenience: full sweep + bands for one species. */
-export function sweepSpeciesEnvelope(species, options = {}) {
-  return bandsFromAccumulator(sweepSpecies(species, options), options);
-}
-
 // ---------------------------------------------------------------------------
 // Production registration + dataset identity (for the canonical clearance sweep)
 // ---------------------------------------------------------------------------
@@ -306,5 +301,3 @@ export function registerProductionEnvelope() {
   }
   return envelopeDataHash();
 }
-
-export { SPECIES_IDS };
