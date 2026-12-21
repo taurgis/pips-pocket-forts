@@ -52,7 +52,7 @@ export const en = {
   },
   select: { title: 'Choose an island', subtitle: 'Every island is a new puzzle.', back: 'Back', locked: 'Finish island {number} first', completed: 'Completed', current: 'Next up', stars: { one: '{count} star', other: '{count} stars' },
     chapterRange: 'Islands {first}–{last}', chapterTab: 'Chapter {number}: {name}', difficulty: 'Difficulty {level} of {max}' },
-  hud: { island: 'ISLAND {number}', pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings', restart: 'Restart (hold)', fortsLeft: { one: '{count} enemy fort to go', other: '{count} enemy forts to go' }, ownership: 'Fort ownership' },
+  hud: { island: 'ISLAND {number}', pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings', restart: 'Restart (hold)', fortsLeft: { one: '{count} enemy fort to go', other: '{count} enemy forts to go' }, ownership: 'Fort ownership', ownershipSummary: 'Fort ownership: Pip {player}, enemy {enemy}, neutral {neutral}', teamPlayer: 'Pip', teamEnemy: 'Enemy', controls: 'Game status and tips' },
   camera: { toggle: 'Camera buttons', label: 'Camera', rotateLeft: 'Rotate view left', rotateRight: 'Rotate view right', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset camera' },
   coach: {
     drag: 'Drag from a blue fort to another fort.', tap: 'Or tap one fort, then tap its neighbor.',

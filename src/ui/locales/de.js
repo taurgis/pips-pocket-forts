@@ -52,7 +52,7 @@ export const de = {
   },
   select: { title: 'Wähle eine Insel', subtitle: 'Jede Insel ist ein neues Puzzle.', back: 'Zurück', locked: 'Schaffe zuerst Insel {number}', completed: 'Geschafft', current: 'Als Nächstes', stars: { one: '{count} Stern', other: '{count} Sterne' },
     chapterRange: 'Inseln {first}–{last}', chapterTab: 'Kapitel {number}: {name}', difficulty: 'Schwierigkeit {level} von {max}' },
-  hud: { island: 'INSEL {number}', pause: 'Pause', soundOn: 'Ton an', soundOff: 'Ton aus', settings: 'Einstellungen', restart: 'Neu starten (halten)', fortsLeft: { one: 'Noch {count} gegnerisches Fort', other: 'Noch {count} gegnerische Forts' }, ownership: 'Besitz der Forts' },
+  hud: { island: 'INSEL {number}', pause: 'Pause', soundOn: 'Ton an', soundOff: 'Ton aus', settings: 'Einstellungen', restart: 'Neu starten (halten)', fortsLeft: { one: 'Noch {count} gegnerisches Fort', other: 'Noch {count} gegnerische Forts' }, ownership: 'Besitz der Forts', ownershipSummary: 'Besitz der Forts: Pip {player}, Gegner {enemy}, neutral {neutral}', teamPlayer: 'Pip', teamEnemy: 'Gegner', controls: 'Spielstatus und Tipps' },
   camera: { toggle: 'Kamera-Tasten', label: 'Kamera', rotateLeft: 'Ansicht nach links drehen', rotateRight: 'Ansicht nach rechts drehen', zoomIn: 'Vergrößern', zoomOut: 'Verkleinern', reset: 'Kamera zurücksetzen' },
   coach: {
     drag: 'Ziehe von einem blauen Fort zu einem anderen Fort.', tap: 'Oder tippe ein Fort und dann seinen Nachbarn an.',

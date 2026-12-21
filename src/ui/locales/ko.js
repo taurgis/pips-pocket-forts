@@ -75,6 +75,8 @@ export default {
   hud: {
     island: '{number}번 섬', pause: '일시 정지', soundOn: '소리 켜짐', soundOff: '소리 꺼짐',
     settings: '설정', restart: '다시 시작 (꾹 누르기)', fortsLeft: '남은 적 요새: {count}개', ownership: '요새 주인',
+    ownershipSummary: '요새 주인: 핍 {player}, 적 {enemy}, 중립 {neutral}',
+    teamPlayer: '핍', teamEnemy: '적', controls: '게임 상태 및 힌트',
   },
   camera: {
     toggle: '카메라 버튼', label: '카메라', rotateLeft: '왼쪽으로 돌리기', rotateRight: '오른쪽으로 돌리기',

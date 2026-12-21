@@ -82,6 +82,8 @@ export default {
     restart: 'Ricomincia (tieni premuto)',
     fortsLeft: { one: 'Manca {count} fortino nemico', many: 'Mancano {count} fortini nemici', other: 'Mancano {count} fortini nemici' },
     ownership: 'Di chi sono i fortini',
+    ownershipSummary: 'Di chi sono i fortini: Pip {player}, nemico {enemy}, neutrale {neutral}',
+    teamPlayer: 'Pip', teamEnemy: 'Nemico', controls: 'Stato del gioco e consigli',
   },
   camera: {
     toggle: 'Pulsanti della telecamera', label: 'Telecamera', rotateLeft: 'Gira la vista a sinistra',

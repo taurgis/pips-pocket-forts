@@ -77,6 +77,8 @@ export default {
     restart: 'फिर से शुरू (दबाए रखो)',
     fortsLeft: { one: 'दुश्मन का {count} किला बाकी', other: 'दुश्मन के {count} किले बाकी' },
     ownership: 'किसके कितने किले',
+    ownershipSummary: 'किसके कितने किले: पिप {player}, दुश्मन {enemy}, खाली {neutral}',
+    teamPlayer: 'पिप', teamEnemy: 'दुश्मन', controls: 'खेल की स्थिति और सुझाव',
   },
   camera: {
     toggle: 'कैमरा बटन', label: 'कैमरा', rotateLeft: 'नज़ारा बाएँ घुमाओ', rotateRight: 'नज़ारा दाएँ घुमाओ',

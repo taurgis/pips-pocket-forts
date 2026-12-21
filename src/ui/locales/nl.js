@@ -52,7 +52,7 @@ export const nl = {
   },
   select: { title: 'Kies een eiland', subtitle: 'Elk eiland is een nieuwe puzzel.', back: 'Terug', locked: 'Maak eerst eiland {number} af', completed: 'Afgerond', current: 'Hierna', stars: { one: '{count} ster', other: '{count} sterren' },
     chapterRange: 'Eilanden {first}–{last}', chapterTab: 'Hoofdstuk {number}: {name}', difficulty: 'Moeilijkheid {level} van {max}' },
-  hud: { island: 'EILAND {number}', pause: 'Pauze', soundOn: 'Geluid aan', soundOff: 'Geluid uit', settings: 'Instellingen', restart: 'Opnieuw (ingedrukt houden)', fortsLeft: { one: 'Nog {count} vijandig fortje', other: 'Nog {count} vijandige fortjes' }, ownership: 'Bezit van fortjes' },
+  hud: { island: 'EILAND {number}', pause: 'Pauze', soundOn: 'Geluid aan', soundOff: 'Geluid uit', settings: 'Instellingen', restart: 'Opnieuw (ingedrukt houden)', fortsLeft: { one: 'Nog {count} vijandig fortje', other: 'Nog {count} vijandige fortjes' }, ownership: 'Bezit van fortjes', ownershipSummary: 'Bezit van fortjes: Pip {player}, vijand {enemy}, neutraal {neutral}', teamPlayer: 'Pip', teamEnemy: 'Vijand', controls: 'Spelstatus en tips' },
   camera: { toggle: 'Cameraknoppen', label: 'Camera', rotateLeft: 'Draai beeld linksom', rotateRight: 'Draai beeld rechtsom', zoomIn: 'Zoom in', zoomOut: 'Zoom uit', reset: 'Reset camera' },
   coach: {
     drag: 'Sleep van een blauw fortje naar een ander fortje.', tap: 'Of tik op een fortje en daarna op zijn buur.',

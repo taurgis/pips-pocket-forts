@@ -72,6 +72,8 @@ export default {
     restart: 'Ulangi (tahan)',
     fortsLeft: 'Tinggal {count} benteng musuh',
     ownership: 'Pemilik benteng',
+    ownershipSummary: 'Pemilik benteng: Pip {player}, musuh {enemy}, netral {neutral}',
+    teamPlayer: 'Pip', teamEnemy: 'Musuh', controls: 'Status permainan dan petunjuk',
   },
   camera: {
     toggle: 'Tombol kamera', label: 'Kamera', rotateLeft: 'Putar ke kiri', rotateRight: 'Putar ke kanan',

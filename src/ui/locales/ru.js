@@ -82,6 +82,8 @@ export default {
       other: 'Осталось {count} вражеского форта',
     },
     ownership: 'Чьи форты',
+    ownershipSummary: 'Чьи форты: Пип {player}, враг {enemy}, нейтральные {neutral}',
+    teamPlayer: 'Пип', teamEnemy: 'Враг', controls: 'Статус игры и подсказки',
   },
   camera: {
     toggle: 'Кнопки камеры', label: 'Камера', rotateLeft: 'Повернуть влево', rotateRight: 'Повернуть вправо',

@@ -96,6 +96,10 @@ export default {
     restart: '重来（长按）',
     fortsLeft: '还剩{count}座敌人城堡',
     ownership: '城堡归属',
+    ownershipSummary: '城堡归属：皮普 {player}，敌人 {enemy}，中立 {neutral}',
+    teamPlayer: '皮普',
+    teamEnemy: '敌人',
+    controls: '游戏状态与提示',
   },
   camera: {
     toggle: '镜头按钮',
