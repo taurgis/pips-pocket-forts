@@ -279,21 +279,37 @@ export function createTerrain(style, ctx) {
     if (sideMap) p.map = sideMap;
     return new THREE.MeshStandardMaterial(p);
   };
+  const addFallbackSlab = ({
+    shape,
+    height,
+    bevel,
+    baseColor,
+    materialExtra,
+    castShadow = true,
+    tops,
+  }) => {
+    const base = new THREE.Mesh(
+      extrudedSlab(shape, height, bevel),
+      sideMatParams(baseColor, materialExtra),
+    );
+    base.position.y = -0.12;
+    base.castShadow = castShadow;
+    base.receiveShadow = true;
+    group.add(base, ...tops);
+  };
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
   if (style === 'forest') {
     // Rootstack Reach floor: soil base, moss top, chunky root-flare skirt on the rim.
     if (!island) {
-      const base = new THREE.Mesh(
-        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.5),
-        sideMatParams(terrain.base || biome.earth),
-      );
-      base.position.y = -0.12;
-      base.castShadow = true;
-      base.receiveShadow = true;
-      group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      addFallbackSlab({
+        shape: roundedRectShape(width, depth, 1.75),
+        height: 1.5,
+        baseColor: terrain.base || biome.earth,
+        castShadow: true,
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+      });
     }
     const flare = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.3, 1.0, 6),
@@ -482,15 +498,15 @@ export function createTerrain(style, ctx) {
   if (style === 'volcano') {
     // Basalt Kettle: flat front terrace + broad rounded cinder cone with bowl crater at back.
     if (!island) {
-      const base = new THREE.Mesh(
-        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.4, 0.2),
-        sideMatParams(terrain.base || biome.earth, { flatShading: true }),
-      );
-      base.position.y = -0.12;
-      base.castShadow = true;
-      base.receiveShadow = true;
-      group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      addFallbackSlab({
+        shape: roundedRectShape(width, depth, 1.75),
+        height: 1.4,
+        bevel: 0.2,
+        baseColor: terrain.base || biome.earth,
+        materialExtra: { flatShading: true },
+        castShadow: true,
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+      });
     }
     const volcanoSpot = island ? island.anchor('back', 1.6) : { x: 0, z: -depth / 2 + 1.1 };
     const cone = coloredMesh([
@@ -528,16 +544,13 @@ export function createTerrain(style, ctx) {
     // Firefly Constellation: crescent-moon island (concave front bite) + two low
     // meadow terraces on the rim sides. Play rectangle stays fully covered.
     if (island) return group; // the procedural coast already carries the crescent cove + islets
-    const shape = crescentShape(width, depth, 1.75, 0.95);
-    const base = new THREE.Mesh(
-      extrudedSlab(shape, 1.4),
-      sideMatParams(terrain.base || biome.earth),
-    );
-    base.position.y = -0.12;
-    base.castShadow = true;
-    base.receiveShadow = true;
-    group.add(base);
-    group.add(flatTopShape(crescentShape(width - 0.34, depth - 0.34, 1.62, 0.9), 0.13, terrain.top || biome.grass, 1, topMap));
+    addFallbackSlab({
+      shape: crescentShape(width, depth, 1.75, 0.95),
+      height: 1.4,
+      baseColor: terrain.base || biome.earth,
+      castShadow: true,
+      tops: [flatTopShape(crescentShape(width - 0.34, depth - 0.34, 1.62, 0.9), 0.13, terrain.top || biome.grass, 1, topMap)],
+    });
     const terraces = coloredMesh([
       [new THREE.CylinderGeometry(1.5, 1.7, 0.25, 14).translate(-width / 2 - 0.4, 0.02, depth * 0.1), '#55708c'],
       [new THREE.CylinderGeometry(1.3, 1.5, 0.22, 14).translate(width / 2 + 0.4, 0.0, -depth * 0.1), '#4a5f7a'],
@@ -551,31 +564,30 @@ export function createTerrain(style, ctx) {
     // Crescent Tide: crescent sand base with a central green play disc; the exposed
     // sand ring around the disc reads as the beach rim.
     if (island) return group; // sand ring, bay and islets come from the procedural coast
-    const shape = crescentShape(width, depth, 1.75, 1.0);
-    const base = new THREE.Mesh(
-      extrudedSlab(shape, 1.3),
-      sideMatParams(terrain.base || '#f0d9a8'),
-    );
-    base.position.y = -0.12;
-    base.castShadow = true;
-    base.receiveShadow = true;
-    group.add(base);
-    group.add(flatTopShape(crescentShape(width - 0.2, depth - 0.2, 1.7, 0.95), 0.135, '#f0d9a8', 1, topMap));
-    group.add(flatTop(worldWidth + 0.5, worldDepth + 0.5, 1.5, 0.14, terrain.top || '#7fc8a0', 1, topMap));
+    addFallbackSlab({
+      shape: crescentShape(width, depth, 1.75, 1.0),
+      height: 1.3,
+      baseColor: terrain.base || '#f0d9a8',
+      castShadow: true,
+      tops: [
+        flatTopShape(crescentShape(width - 0.2, depth - 0.2, 1.7, 0.95), 0.135, '#f0d9a8', 1, topMap),
+        flatTop(worldWidth + 0.5, worldDepth + 0.5, 1.5, 0.14, terrain.top || '#7fc8a0', 1, topMap),
+      ],
+    });
     return group;
   }
 
   if (style === 'geode') {
     // Echo Geode: open bowl — raised rocky rim wall ringing the flat play disc.
     if (!island) {
-      const base = new THREE.Mesh(
-        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.4),
-        sideMatParams(terrain.base || biome.earth, { flatShading: true }),
-      );
-      base.position.y = -0.12;
-      base.receiveShadow = true;
-      group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      addFallbackSlab({
+        shape: roundedRectShape(width, depth, 1.75),
+        height: 1.4,
+        baseColor: terrain.base || biome.earth,
+        materialExtra: { flatShading: true },
+        castShadow: false,
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+      });
     }
     const rim = new THREE.InstancedMesh(
       new THREE.DodecahedronGeometry(0.5, 0),
