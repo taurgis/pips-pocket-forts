@@ -44,6 +44,8 @@ const EMPTY = Object.freeze([]);
 const MAX_SIEGE_STEPS = 24;
 const OVERFLOW_TROOPS = 70;
 const NEUTRAL_HORIZON_BONUS = 12;
+const DEFEND_THREAT_MARGIN = 6;
+const ATTACK_SAFE_MARGIN = 8;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -233,10 +235,27 @@ function reservedByIntent(ai, owner) {
   return ids;
 }
 
-/** A fort is "under fire" when hostile troops are close enough to flip it soon. */
-function underFire(context, tower) {
-  const incoming = hostileIncoming(context, tower.id);
-  return incoming > 0 && finiteOr(tower.troops, 0) - incoming < 4;
+/**
+ * Forecast 6-second defensive margin for `tower` if hostile traffic is aimed at it,
+ * or `Infinity` when calm. Shared by defend, maintain, attack, and redistribute stages.
+ */
+function threatMargin(context, tower, owner) {
+  if (hostileIncoming(context, tower.id) <= 0 && hostileStreamsAt(context, tower.id) === 0) return Infinity;
+  const forecast = project(context, tower.id, 6);
+  return forecast.owner === owner ? forecast.troops : -forecast.troops;
+}
+
+/** True when `tower` faces hostile traffic and its 6 s forecast margin is below `minMargin`. */
+function isThreatened(context, tower, owner, minMargin = DEFEND_THREAT_MARGIN) {
+  return threatMargin(context, tower, owner) < minMargin;
+}
+
+function isClashExempt(kind) {
+  return kind === 'tunnel' || kind === 'air';
+}
+
+function streamPairKey(from, to) {
+  return `${from}|${to}`;
 }
 
 /** Troops a source can spend on one more line: garrison minus a personality/exposure reserve. */
@@ -298,11 +317,9 @@ function findThreatened(context, owner) {
   const threatened = [];
   for (const tower of context.game.towers) {
     if (tower.owner !== owner) continue;
-    if (hostileIncoming(context, tower.id) <= 0 && hostileStreamsAt(context, tower.id) === 0) continue;
-    const forecast = project(context, tower.id, 6);
-    const margin = forecast.owner === owner ? forecast.troops : -forecast.troops;
-    if (margin >= 6) continue;
-    threatened.push({ tower, need: 6 - margin });
+    const margin = threatMargin(context, tower, owner);
+    if (margin >= DEFEND_THREAT_MARGIN) continue;
+    threatened.push({ tower, need: DEFEND_THREAT_MARGIN - margin });
   }
   threatened.sort((a, b) => b.need - a.need || (a.tower.id < b.tower.id ? -1 : 1));
   return threatened;
@@ -370,6 +387,36 @@ function defendOwner(game, ai, owner, diff, persona, budget, actions) {
 // ---------------------------------------------------------------------------
 // Maintain: recall lines that waste troops.
 // ---------------------------------------------------------------------------
+function effectiveAttackFlow(context, target, owner, targetRegrowth) {
+  const game = context.game;
+  const clashEnabled = Boolean(game.rules && game.rules.clash);
+  const targetLines = Math.max(1, ownLines(context, target, target.owner));
+  const targetTroops = finiteOr(target.troops, 0);
+  let flow = 0;
+  for (const line of context.inStreams.get(target.id)) {
+    const feeder = context.towers.get(line.from);
+    if (line.owner !== owner || !feeder || feeder.owner !== owner) continue;
+    const feederLines = Math.max(1, ownLines(context, feeder, owner));
+    const feederRate = streamRate(game, feeder);
+    let lineFlow = feederRate / feederLines;
+    if (clashEnabled && !isClashExempt(line.kind)) {
+      const opposing = context.outStreams.get(target.id).some((out) => (
+        out.to === feeder.id && out.owner === target.owner && !isClashExempt(out.kind)
+      ));
+      if (opposing) {
+        const oppRate = streamRate(game, target) / targetLines;
+        const feederDrain = Math.max(0.1, feederRate * feederLines - regrowthPerSecond(game, feeder));
+        const targetDrain = Math.max(0.1, streamRate(game, target) * targetLines - targetRegrowth);
+        if (finiteOr(feeder.troops, 0) / feederDrain <= targetTroops / targetDrain) {
+          lineFlow = Math.max(0, lineFlow - oppRate);
+        }
+      }
+    }
+    flow += lineFlow;
+  }
+  return flow;
+}
+
 function maintainOwner(game, owner, budget, actions) {
   const context = buildContext(game, owner);
   const maintained = game.streams.filter((stream) => stream.owner === owner).sort((a, b) => (
@@ -386,21 +433,18 @@ function maintainOwner(game, owner, budget, actions) {
     if (!sever && target.owner === owner) {
       // Stale reinforcement, or a helper that is itself in danger.
       const targetHot = hostileIncoming(context, target.id) > 0 || hostileStreamsAt(context, target.id) > 0;
-      sever = (!targetHot && finiteOr(target.troops, 0) >= sourceTroops - 2) || underFire(context, source);
+      sever = (!targetHot && finiteOr(target.troops, 0) >= sourceTroops - 2)
+        || isThreatened(context, source, owner, DEFEND_THREAT_MARGIN);
     } else if (!sever) {
       // Overkill: what is already marching is enough to take the fort. Futile: the
-      // combined flow cannot outpace the fort's own regrowth, so the troops would only trickle away.
+      // combined net flow cannot outpace the fort's own regrowth, so troops trickle away.
       let marching = 0;
       for (const group of context.incoming.get(target.id)) if (group.owner === owner) marching += group.count;
-      let flow = 0;
-      for (const line of context.inStreams.get(target.id)) {
-        const feeder = context.towers.get(line.from);
-        if (line.owner === owner && feeder) flow += streamRate(game, feeder);
-      }
-      const regrowth = target.owner === NEUTRAL ? 1 / (game.rules.neutralRegrowth || 2.6) : 1 / (game.rules.enemyRegrowth || 2);
+      const regrowth = regrowthPerSecond(game, target);
+      const flow = effectiveAttackFlow(context, target, owner, regrowth);
       const garrison = finiteOr(target.troops, 0);
       const overkill = marching >= garrison + 2 + regrowth * 3;
-      const futile = garrison >= 3 && flow <= regrowth + 0.2 && target.owner !== PLAYER;
+      const futile = garrison >= 3 && flow <= regrowth + 0.2;
       sever = overkill || futile;
     }
     if (sever && severStream(game, actions, stream.from, stream.to, owner)) used++;
@@ -411,13 +455,14 @@ function maintainOwner(game, owner, budget, actions) {
 // ---------------------------------------------------------------------------
 // Attack: utility of taking each fort, with siege-time forecasting.
 // ---------------------------------------------------------------------------
-function candidateSources(context, ai, owner, target, persona, lineLimit, reserved) {
+function candidateSources(context, owner, target, persona, lineLimit, reserved, severed) {
   const sources = [];
   const seen = new Set();
   const consider = (source) => {
     if (!source || source.owner !== owner || source.id === target.id || seen.has(source.id)) return;
     seen.add(source.id);
-    if (reserved.has(source.id) || underFire(context, source)) return;
+    if (reserved.has(source.id) || isThreatened(context, source, owner, ATTACK_SAFE_MARGIN)) return;
+    if (severed && severed.has(streamPairKey(source.id, target.id))) return;
     if (hasOwnedStream(context, source.id, target.id, owner)) return;
     if (ownLines(context, source, owner) >= lineLimit) return;
     const spare = spareTroops(context, source, owner, persona, target.id, target.owner);
@@ -519,7 +564,7 @@ function planUtility(context, ai, target, picks, result, persona, diff, chokepoi
   };
 }
 
-function planAttacks(game, ai, owner, diff, persona, budget, actions) {
+function planAttacks(game, ai, owner, diff, persona, budget, actions, severed) {
   if (budget <= 0) return 0;
   const context = buildContext(game, owner);
   const chokepoints = chokepointScores(context);
@@ -533,7 +578,7 @@ function planAttacks(game, ai, owner, diff, persona, budget, actions) {
   for (const target of game.towers) {
     if (target.owner === owner || pendingTargets.has(target.id)) continue;
     if (diff.yieldContested && target.owner === NEUTRAL && hostileStreamsAt(context, target.id) > 0) continue;
-    const sources = candidateSources(context, ai, owner, target, persona, lineLimit, reserved);
+    const sources = candidateSources(context, owner, target, persona, lineLimit, reserved, severed);
     if (!sources.length) continue;
     let best = null;
     const limit = Math.min(sourceLimit, sources.length);
@@ -634,7 +679,7 @@ function launchPending(game, ai, actions) {
 // ---------------------------------------------------------------------------
 // Redistribute: feed the front line from calm forts.
 // ---------------------------------------------------------------------------
-function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
+function redistributeOwner(game, ai, owner, diff, persona, budget, actions, severed) {
   if (budget <= 0) return 0;
   const context = buildContext(game, owner);
   const chokepoints = chokepointScores(context);
@@ -642,12 +687,13 @@ function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
   const lineLimit = maxLinesPerSource(diff.coordination);
   let best = null;
   for (const source of game.towers) {
-    if (source.owner !== owner || reserved.has(source.id) || underFire(context, source)) continue;
+    if (source.owner !== owner || reserved.has(source.id) || isThreatened(context, source, owner, ATTACK_SAFE_MARGIN)) continue;
     if (ownLines(context, source, owner) >= lineLimit) continue;
     if (attackLines(context, source, owner, null) > 0) continue;
     for (const id of neighborsOf(context, source.id)) {
       const target = context.towers.get(id);
       if (!target || target.owner !== owner || hasOwnedStream(context, source.id, target.id, owner)) continue;
+      if (severed && severed.has(streamPairKey(source.id, target.id))) continue;
       if (finiteOr(source.troops, 0) <= finiteOr(target.troops, 0) + 4) continue;
       // Never pour troops into a fort that is already lost: keep them for the counter-strike.
       if (hostileIncoming(context, target.id) > 0 && project(context, target.id, 6).owner !== owner) continue;
@@ -667,10 +713,19 @@ function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
 function thinkOwner(game, ai, owner, diff, actions) {
   const persona = personaFor(ai, game, owner);
   const budget = clamp(2 + Math.floor(diff.coordination * 3), 2, 5);
+  const actionStart = actions.length;
   let used = defendOwner(game, ai, owner, diff, persona, budget, actions);
   if (used < budget) used += maintainOwner(game, owner, budget - used, actions);
-  if (used < budget) used += planAttacks(game, ai, owner, diff, persona, budget - used, actions);
-  if (used < budget) used += redistributeOwner(game, ai, owner, diff, persona, budget - used, actions);
+  let severed = null;
+  for (let i = actionStart; i < actions.length; i++) {
+    const act = actions[i];
+    if (act.owner === owner && act.action === 'severed') {
+      if (!severed) severed = new Set();
+      severed.add(streamPairKey(act.from, act.to));
+    }
+  }
+  if (used < budget) used += planAttacks(game, ai, owner, diff, persona, budget - used, actions, severed);
+  if (used < budget) used += redistributeOwner(game, ai, owner, diff, persona, budget - used, actions, severed);
   return used;
 }
 

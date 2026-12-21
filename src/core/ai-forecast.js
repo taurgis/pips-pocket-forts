@@ -7,8 +7,8 @@
  * rules, so the AI never knows more than a careful human reading the board.
  */
 import {
-  NEUTRAL, PLAYER, towerCap, regrowthPerSecond, streamRate, travelSeconds,
-  linkKind, NEUTRAL_REGROWTH_INTERVAL, REGROWTH_INTERVAL, MAX_TROOPS, GROUP_SPEED,
+  NEUTRAL, towerCap, towerTier, regrowthPerSecond, streamRate, travelSeconds,
+  linkKind, MAX_TROOPS, GROUP_SPEED,
 } from './simulation.js';
 
 const EMPTY = Object.freeze([]);
@@ -19,6 +19,10 @@ const MAX_EVENTS = 64;
 const evT = new Float64Array(MAX_EVENTS);
 const evN = new Float64Array(MAX_EVENTS);
 const evO = new Array(MAX_EVENTS).fill('');
+const evFrom = new Array(MAX_EVENTS).fill('');
+const evClash = new Uint8Array(MAX_EVENTS);
+const outRem = new Float64Array(MAX_EVENTS);
+const scratchTower = { owner: NEUTRAL, troops: 0, tier: 1, initialTroops: 0 };
 
 /** Result of the latest `project` call. Read the fields immediately; the object is reused. */
 export const projection = { owner: NEUTRAL, troops: 0 };
@@ -29,6 +33,10 @@ function finite(value, fallback) {
 
 const KIND_SPEED = { road: 1, bridge: 1.22, tunnel: 1.45, air: 0.88 };
 
+function isClashExempt(kind) {
+  return kind === 'tunnel' || kind === 'air';
+}
+
 /** Seconds until a marching group arrives (0 when already there). */
 export function arrivalSeconds(group) {
   const speed = GROUP_SPEED * (KIND_SPEED[group.kind || 'road'] || 1);
@@ -37,7 +45,7 @@ export function arrivalSeconds(group) {
 
 /**
  * Build the per-think context for one AI colour: adjacency, streams by source and
- * target, incoming marches and hostile pressure ("influence") per fort.
+ * target, incoming/outgoing marches and hostile pressure ("influence") per fort.
  *
  * @param {import('./simulation.js').GameState} game - Active simulation state.
  * @param {string} owner - AI colour the context is built for.
@@ -48,12 +56,14 @@ export function buildContext(game, owner) {
   const outStreams = new Map();
   const inStreams = new Map();
   const incoming = new Map();
+  const outgoing = new Map();
   for (const tower of game.towers) {
     towers.set(tower.id, tower);
     adjacency.set(tower.id, []);
     outStreams.set(tower.id, []);
     inStreams.set(tower.id, []);
     incoming.set(tower.id, []);
+    outgoing.set(tower.id, []);
   }
   for (const link of game.links) {
     if (link.a === link.b || !towers.has(link.a) || !towers.has(link.b)) continue;
@@ -66,9 +76,13 @@ export function buildContext(game, owner) {
     if (inStreams.has(stream.to)) inStreams.get(stream.to).push(stream);
   }
   for (const group of game.groups) {
-    if (incoming.has(group.to) && finite(group.count, 0) > 0) incoming.get(group.to).push(group);
+    if (finite(group.count, 0) <= 0) continue;
+    if (incoming.has(group.to)) incoming.get(group.to).push(group);
+    if (outgoing.has(group.from)) outgoing.get(group.from).push(group);
   }
-  const context = { game, owner, towers, adjacency, outStreams, inStreams, incoming, pressure: new Map() };
+  const context = {
+    game, owner, towers, adjacency, outStreams, inStreams, incoming, outgoing, pressure: new Map(),
+  };
   computePressure(context);
   return context;
 }
@@ -112,12 +126,19 @@ export function pressureAt(context, id) {
   return context.pressure.get(id) || 0;
 }
 
-function growthFor(context, tower, owner) {
-  if (owner === tower.owner) return regrowthPerSecond(context.game, tower);
-  const rules = context.game.rules;
-  if (owner === NEUTRAL) return 1 / (rules.neutralRegrowth || NEUTRAL_REGROWTH_INTERVAL);
-  if (owner === PLAYER) return 1 / REGROWTH_INTERVAL;
-  return 1 / (rules.enemyRegrowth || REGROWTH_INTERVAL);
+function growthFor(context, owner, troops) {
+  scratchTower.owner = owner;
+  scratchTower.troops = troops;
+  scratchTower.tier = context.game.rules.tiers ? towerTier(scratchTower) : 1;
+  return regrowthPerSecond(context.game, scratchTower);
+}
+
+function activeOutStreamCount(context, towerId, owner) {
+  let count = 0;
+  for (const stream of context.outStreams.get(towerId)) {
+    if (stream.owner === owner) count++;
+  }
+  return count;
 }
 
 function drainFor(context, tower, owner) {
@@ -128,19 +149,59 @@ function drainFor(context, tower, owner) {
   return drain;
 }
 
-function push(count, time, owner, amount) {
+function push(count, time, owner, amount, fromId, canClash) {
   if (count >= MAX_EVENTS || amount <= 0) return count;
   evT[count] = time;
   evO[count] = owner;
   evN[count] = amount;
+  evFrom[count] = fromId;
+  evClash[count] = canClash ? 1 : 0;
   return count + 1;
+}
+
+function sortEvents(count) {
+  // Insertion sort: at most a handful of events.
+  for (let i = 1; i < count; i++) {
+    const t = evT[i];
+    const n = evN[i];
+    const o = evO[i];
+    const f = evFrom[i];
+    const c = evClash[i];
+    let j = i - 1;
+    while (j >= 0 && evT[j] > t) {
+      evT[j + 1] = evT[j];
+      evN[j + 1] = evN[j];
+      evO[j + 1] = evO[j];
+      evFrom[j + 1] = evFrom[j];
+      evClash[j + 1] = evClash[j];
+      j--;
+    }
+    evT[j + 1] = t;
+    evN[j + 1] = n;
+    evO[j + 1] = o;
+    evFrom[j + 1] = f;
+    evClash[j + 1] = c;
+  }
+}
+
+function opposingStreamFlow(context, tower, fromId, incomingOwner, window) {
+  let opp = 0;
+  for (const outStream of context.outStreams.get(tower.id)) {
+    if (outStream.to !== fromId || outStream.owner === incomingOwner || isClashExempt(outStream.kind)) continue;
+    if (tower.owner !== outStream.owner) continue;
+    const outCount = Math.max(1, activeOutStreamCount(context, tower.id, outStream.owner));
+    const supply = (finite(tower.troops, 0) + regrowthPerSecond(context.game, tower) * window) / outCount;
+    opp += Math.min(supply, streamRate(context.game, tower) * window + 1);
+  }
+  return opp;
 }
 
 /**
  * Forecast a fort `horizon` seconds ahead, assuming every open stream and
- * marching group continues untouched: regrowth, drain by its own open streams,
- * marching groups arriving in time order, and the expected flow of open streams
- * that will still be travelling. Writes into the shared `projection` object.
+ * marching group continues untouched: regrowth (with Tier and Comeback rules),
+ * drain by its own open streams, mid-road 1:1 clashes, marching groups arriving
+ * in time order, and the expected flow of open streams (split across a source's
+ * active outgoing lines). Writes into the shared `projection` object.
  *
  * troops-at-arrival = current + production x time - incoming (and + friendly arrivals).
  *
@@ -150,32 +211,56 @@ function push(count, time, owner, amount) {
  */
 export function project(context, id, horizon) {
   const tower = context.towers.get(id);
+  const clashEnabled = Boolean(context.game.rules && context.game.rules.clash);
   let count = 0;
   for (const group of context.incoming.get(id)) {
     const time = arrivalSeconds(group);
-    if (time <= horizon) count = push(count, time, group.owner, group.count);
+    if (time <= horizon) {
+      count = push(count, time, group.owner, group.count, group.from, clashEnabled && !isClashExempt(group.kind));
+    }
   }
+  sortEvents(count);
+
+  const outGroups = context.outgoing.get(id);
+  const outLen = clashEnabled && outGroups ? Math.min(outGroups.length, MAX_EVENTS) : 0;
+  if (outLen > 0) {
+    for (let k = 0; k < outLen; k++) {
+      const out = outGroups[k];
+      let rem = isClashExempt(out.kind) ? 0 : finite(out.count, 0);
+      if (rem > 0) {
+        for (let i = 0; i < count; i++) {
+          if (!evClash[i] || evN[i] <= 0 || evFrom[i] !== out.to || evO[i] === out.owner) continue;
+          const cancel = Math.min(evN[i], rem);
+          evN[i] -= cancel;
+          rem -= cancel;
+          if (rem <= 0) break;
+        }
+      }
+      outRem[k] = rem;
+    }
+  }
+
   for (const stream of context.inStreams.get(id)) {
+    const travel = travelSeconds(stream.kind);
+    if (horizon < travel) continue;
     const source = context.towers.get(stream.from);
     if (!source || source.owner !== stream.owner) continue;
-    const sent = Math.min(source.troops, streamRate(context.game, source) * (horizon - travelSeconds(stream.kind)) + 1);
-    if (sent >= 1) count = push(count, horizon, stream.owner, Math.floor(sent));
-  }
-  // Insertion sort: at most a handful of events.
-  for (let i = 1; i < count; i++) {
-    const t = evT[i];
-    const n = evN[i];
-    const o = evO[i];
-    let j = i - 1;
-    while (j >= 0 && evT[j] > t) {
-      evT[j + 1] = evT[j];
-      evN[j + 1] = evN[j];
-      evO[j + 1] = evO[j];
-      j--;
+    const window = horizon - travel;
+    const srcOut = Math.max(1, activeOutStreamCount(context, source.id, stream.owner));
+    const supply = (finite(source.troops, 0) + regrowthPerSecond(context.game, source) * window) / srcOut;
+    let sent = Math.min(supply, streamRate(context.game, source) * window + 1);
+    if (clashEnabled && !isClashExempt(stream.kind)) {
+      for (let k = 0; k < outLen && sent > 0; k++) {
+        if (outRem[k] <= 0) continue;
+        const out = outGroups[k];
+        if (out.to !== stream.from || out.owner === stream.owner) continue;
+        const cancel = Math.min(sent, outRem[k]);
+        sent -= cancel;
+        outRem[k] -= cancel;
+      }
+      if (sent > 0) sent -= opposingStreamFlow(context, tower, stream.from, stream.owner, window);
     }
-    evT[j + 1] = t;
-    evN[j + 1] = n;
-    evO[j + 1] = o;
+    if (sent >= 1) count = push(count, horizon, stream.owner, Math.floor(sent), stream.from, false);
   }
 
   let owner = tower.owner;
@@ -184,12 +269,15 @@ export function project(context, id, horizon) {
   const advance = (until) => {
     const dt = until - now;
     if (dt <= 0) return;
-    const cap = towerCap({ owner, initialTroops: tower.initialTroops });
-    const net = growthFor(context, tower, owner) - drainFor(context, tower, owner);
+    scratchTower.owner = owner;
+    scratchTower.initialTroops = tower.initialTroops;
+    const cap = towerCap(scratchTower);
+    const net = growthFor(context, owner, troops) - drainFor(context, tower, owner);
     troops = Math.min(cap, Math.max(0, troops + net * dt));
     now = until;
   };
   for (let i = 0; i < count; i++) {
+    if (evN[i] <= 0) continue;
     advance(evT[i]);
     if (evO[i] === owner) {
       troops = Math.min(MAX_TROOPS, troops + evN[i]);

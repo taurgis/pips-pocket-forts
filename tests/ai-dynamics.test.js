@@ -437,3 +437,132 @@ test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 isl
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// Regression tests: clash forecasting, stream splitting, post-flip regrowth,
+// threat hysteresis, same-think reopen blocking, and futile player attacks.
+// ---------------------------------------------------------------------------
+test('forecast: cancels opposing non-tunnel/non-air marching groups and mutual streams 1:1', () => {
+  // Marching group 1:1 cancellation on roads
+  const roadGame = createGame(level([tower('a', PLAYER, 20), tower('b', ENEMY, 10)], [['a', 'b']]));
+  roadGame.groups.push({ from: 'a', to: 'b', owner: PLAYER, count: 8, progress: 0.4, kind: 'road' });
+  roadGame.groups.push({ from: 'b', to: 'a', owner: ENEMY, count: 6, progress: 0.2, kind: 'road' });
+  const rate = regrowthPerSecond(roadGame, towerById(roadGame, 'b'));
+  const roadForecast = project(buildContext(roadGame, ENEMY), 'b', 5);
+  assert.equal(roadForecast.owner, ENEMY);
+  assert.ok(Math.abs(roadForecast.troops - (10 + rate * 5 - 2)) < 1e-6, `expected ~${10 + rate * 5 - 2}, got ${roadForecast.troops}`);
+
+  // Mutual streams on a shared road cancel each other instead of double-draining
+  const streamGame = createGame(level([tower('a', PLAYER, 20), tower('b', ENEMY, 20)], [['a', 'b']]));
+  toggleStream(streamGame, 'a', 'b', PLAYER);
+  toggleStream(streamGame, 'b', 'a', ENEMY);
+  const mutual = project(buildContext(streamGame, ENEMY), 'b', 6);
+  assert.equal(mutual.owner, ENEMY);
+  // Only own drain minus regrowth (20 + 0.5*6 - 1.0*6 = 17); no uncancelled incoming stream
+  assert.ok(Math.abs(mutual.troops - 17) < 0.5, `expected ~17, got ${mutual.troops}`);
+
+  // Tunnel and air routes remain exempt from mid-road clash cancellation
+  for (const kind of ['tunnel', 'air']) {
+    const exemptGame = createGame(level(
+      [tower('a', PLAYER, 20), tower('b', ENEMY, 10)],
+      [['a', 'b']],
+      { linkKinds: { 'a|b': kind } },
+    ));
+    exemptGame.groups.push({ from: 'a', to: 'b', owner: PLAYER, count: 8, progress: 0.4, kind });
+    exemptGame.groups.push({ from: 'b', to: 'a', owner: ENEMY, count: 8, progress: 0.2, kind });
+    const f = project(buildContext(exemptGame, ENEMY), 'b', 5);
+    assert.ok(Math.abs(f.troops - (10 + rate * 5 - 8)) < 1e-6, `${kind} should not clash: got ${f.troops}`);
+  }
+
+  // rules.clash === false disables clash cancellation
+  const noClashGame = createGame(level([tower('a', PLAYER, 20), tower('b', ENEMY, 10)], [['a', 'b']]), { enableClash: false });
+  noClashGame.groups.push({ from: 'a', to: 'b', owner: PLAYER, count: 8, progress: 0.4, kind: 'road' });
+  noClashGame.groups.push({ from: 'b', to: 'a', owner: ENEMY, count: 8, progress: 0.2, kind: 'road' });
+  const noClash = project(buildContext(noClashGame, ENEMY), 'b', 5);
+  assert.ok(Math.abs(noClash.troops - (10 + rate * 5 - 8)) < 1e-6, `clash disabled: got ${noClash.troops}`);
+});
+
+test('forecast: splits multi-stream source supply and guards horizon < travelSeconds', () => {
+  const game = createGame(level([
+    tower('src', PLAYER, 8), tower('t1', ENEMY, 20), tower('t2', ENEMY, 20),
+  ], [['src', 't1'], ['src', 't2']]));
+  toggleStream(game, 'src', 't1', PLAYER);
+  // Before road travel time (2.5 s), stream delivers 0 troops
+  const early = project(buildContext(game, ENEMY), 't1', 2);
+  const rate = regrowthPerSecond(game, towerById(game, 't1'));
+  assert.ok(Math.abs(early.troops - (20 + rate * 2)) < 1e-6, `stream arrived before travel time: ${early.troops}`);
+
+  const singleStream = project(buildContext(game, ENEMY), 't1', 12).troops;
+  toggleStream(game, 'src', 't2', PLAYER);
+  const splitStream = project(buildContext(game, ENEMY), 't1', 12).troops;
+  assert.ok(splitStream > singleStream + 2, `split stream should deliver fewer troops to t1: single=${singleStream}, split=${splitStream}`);
+});
+
+test('forecast: models post-flip Tier and Comeback Rally regrowth via regrowthPerSecond', () => {
+  const game = createGame(level([
+    tower('p', PLAYER, 40), tower('e1', ENEMY, 5), tower('e2', ENEMY, 10),
+  ], [['p', 'e1'], ['e1', 'e2']], { chapter: 5 }));
+  game.comebackActive = true;
+  // 35 player troops arrive at t=0.5s, flipping e1 to PLAYER with ~30 troops (Tier 3 + Comeback)
+  game.groups.push({ from: 'p', to: 'e1', owner: PLAYER, count: 35, progress: 0.8, kind: 'road' });
+  const f = project(buildContext(game, ENEMY), 'e1', 10.5);
+  assert.equal(f.owner, PLAYER);
+  // Base PLAYER regrowth without Tier 3 (1.35x) or Comeback (1.3x) would add only 5 troops in 10s (30 -> 35).
+  // With Tier 3 + Comeback (0.8775/s), 10s adds ~8.775 troops (30 -> ~38.7).
+  assert.ok(f.troops > 37.5, `expected Tier 3 + Comeback regrowth (>37.5), got ${f.troops}`);
+});
+
+test('hysteresis: no same-think sever-and-reopen pairs and threatened forts wait for safe margin', () => {
+  // Fort e is threatened by an incoming player stream (margin < 6) while attacking neutral n.
+  // defendOwner severs e->n; planAttacks must NOT reopen e->n in the same think.
+  const game = createGame(level([
+    tower('p', PLAYER, 20), tower('e', ENEMY, 8), tower('n', NEUTRAL, 2),
+  ], [['p', 'e'], ['e', 'n']]));
+  toggleStream(game, 'p', 'e', PLAYER);
+  toggleStream(game, 'e', 'n', ENEMY);
+  const ai = createAdaptiveAI({ seed: 7 });
+  const actions = stepAdaptiveAI(game, ai, 3, SMART);
+  const severed = actions.filter((a) => a.action === 'severed' && a.from === 'e' && a.to === 'n');
+  const reopened = actions.filter((a) => a.action === 'opened' && a.from === 'e' && a.to === 'n');
+  assert.equal(severed.length, 1, 'defendOwner severs e->n');
+  assert.equal(reopened.length, 0, 'planAttacks must not reopen e->n in the same think');
+
+  // Hysteresis band: fort e has 6s forecast margin between 6 and 8 -> defendOwner does not
+  // trigger, and planAttacks also refuses to open new attack lines until margin >= 8.
+  const bandGame = createGame(level([
+    tower('p', PLAYER, 20), tower('e', ENEMY, 8), tower('n', NEUTRAL, 2),
+  ], [['p', 'e'], ['e', 'n']]));
+  // Incoming 4 troops at t=1.25s: at t=6s, e has 8 + 0.5*6 - 4 = 7 (between 6 and 8)
+  bandGame.groups.push({ from: 'p', to: 'e', owner: PLAYER, count: 4, progress: 0.5, kind: 'road' });
+  const bandActions = stepAdaptiveAI(bandGame, createAdaptiveAI({ seed: 7 }), 3, SMART);
+  assert.equal(bandActions.filter((a) => a.action === 'opened' && a.from === 'e').length, 0,
+    'fort in hysteresis band (margin 7 < 8) should not open new attack lines');
+});
+
+test('maintenance: cancels futile attacks on player forts (Tier+Comeback, split streams, losing clash)', () => {
+  // 1. Solo stream against Tier 3 + Comeback player fort (regrowth 0.8775/s -> 1.0 <= 1.0775)
+  const comebackGame = createGame(level([
+    tower('e', ENEMY, 20), tower('p', PLAYER, 30), tower('e2', ENEMY, 10),
+  ], [['e', 'p'], ['e', 'e2']], { chapter: 5 }));
+  comebackGame.comebackActive = true;
+  toggleStream(comebackGame, 'e', 'p', ENEMY);
+  stepAdaptiveAI(comebackGame, createAdaptiveAI({ seed: 1 }), 3, SMART);
+  assert.equal(hasStream(comebackGame, 'e', 'p'), false, 'severs futile solo stream vs Tier 3 Comeback player fort');
+
+  // 2. Losing head-on clash against a larger player fort
+  const clashGame = createGame(level([
+    tower('e', ENEMY, 10), tower('p', PLAYER, 25),
+  ], [['e', 'p']], { chapter: 5 }));
+  toggleStream(clashGame, 'e', 'p', ENEMY);
+  toggleStream(clashGame, 'p', 'e', PLAYER);
+  stepAdaptiveAI(clashGame, createAdaptiveAI({ seed: 1 }), 3, SMART);
+  assert.equal(hasStream(clashGame, 'e', 'p'), false, 'severs losing head-on clash vs larger player fort');
+
+  // 3. Viable solo stream against a smaller Tier 1 player fort (no counter-stream) stays open
+  const viableGame = createGame(level([
+    tower('e', ENEMY, 25), tower('p', PLAYER, 6),
+  ], [['e', 'p']], { chapter: 5 }));
+  toggleStream(viableGame, 'e', 'p', ENEMY);
+  stepAdaptiveAI(viableGame, createAdaptiveAI({ seed: 1 }), 3, SMART);
+  assert.equal(hasStream(viableGame, 'e', 'p'), true, 'keeps viable attack on Tier 1 player fort open');
+});
