@@ -557,6 +557,7 @@ export class BoardScene {
     this.pathBatch = new PathBatch(this.levelRoot, Math.max(32, level.links.length * 2), this.biome.path);
     this.cadetBatch = createCadetBatch(this.levelRoot, this.preset?.tier);
     this.cadetBatch.attach(this.levelRoot);
+    this.cadetBatch.reducedMotion = this.reducedMotion;
     this.rebuildRoads();
     // Wire the per-level animal-variant salt explicitly (audit R6): BOTH batches get
     // the SAME level id and the SAME explicit tower→variant map, derived with
@@ -565,6 +566,7 @@ export class BoardScene {
     const towerVariants = new Map(
       level.towers.map((tower) => [tower.id, variantIndexFor(String(tower.id), level.id)]),
     );
+    this.towerVariants = towerVariants;
     this.fortBatch.setLevelContext(level.id, towerVariants);
     this.cadetBatch.setLevelContext(level.id, towerVariants);
     // Effects pool capacity is the high-tier total (the largest budget), the
@@ -589,6 +591,8 @@ export class BoardScene {
     this.fortBatch?.dispose();
     this.pathBatch?.dispose();
     this.cadetBatch?.dispose();
+    this.cadetBatch = null;
+    this.towerVariants = null;
     this.balloonFlights?.dispose();
     this.balloonFlights = null;
     this.balloonForts?.dispose();

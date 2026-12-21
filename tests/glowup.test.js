@@ -75,11 +75,11 @@ test('setTextureQuality scales anisotropy across tiers for new and cached textur
 
     // Medium tier: updates existing cached textures (and bumps version via needsUpdate) + new ones.
     const prevVersion = foliage.version;
-    assert.equal(tex.setTextureQuality('medium'), 2);
-    assert.equal(foliage.anisotropy, 2, 'cached texture updates to anisotropy = 2');
+    assert.equal(tex.setTextureQuality('medium'), 4);
+    assert.equal(foliage.anisotropy, 4, 'cached texture updates to anisotropy = 4 (Balanced look unchanged)');
     assert.ok(foliage.version > prevVersion, 'cached texture marks needsUpdate on tier change');
     const medSurface = tex.createTerrainSurfaceTexture({ id: 'desert' });
-    assert.equal(medSurface.anisotropy, 2, 'new medium-tier texture uses anisotropy = 2');
+    assert.equal(medSurface.anisotropy, 4, 'new medium-tier texture uses anisotropy = 4');
 
     // High tier: updates cached and new textures to anisotropy = 4.
     assert.equal(tex.setTextureQuality('high'), 4);
@@ -170,7 +170,7 @@ test('disposeObject skips shared cached textures while BoardScene.dispose releas
     assert.equal(boardFoliageDisposed, 0);
 
     board.setQuality(QUALITY_PRESETS.medium);
-    assert.equal(foliage.anisotropy, 2, 'setQuality updates cached texture anisotropy');
+    assert.equal(foliage.anisotropy, 4, 'setQuality updates cached texture anisotropy');
 
     board.dispose();
     assert.equal(boardFoliageDisposed, 1, 'BoardScene.dispose releases cached textures');

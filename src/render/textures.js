@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { seededRandom } from './canvas-textures.js';
 
 const MAX_CACHE_ENTRIES = 64;
-const TIER_ANISOTROPY = Object.freeze({ low: 1, medium: 2, high: 4 });
+const TIER_ANISOTROPY = Object.freeze({ low: 1, medium: 4, high: 4 });
 const textureCache = new Map();
 let activeAnisotropy = TIER_ANISOTROPY.high;
 
