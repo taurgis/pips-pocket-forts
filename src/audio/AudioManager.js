@@ -232,7 +232,7 @@ export class AudioManager {
 
   ensure() {
     if (!this.context) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const AudioContext = window.AudioContext;
       if (!AudioContext) return;
       this.context = new AudioContext();
       const g = this._buildGraph(this.context);
@@ -494,7 +494,7 @@ export class AudioManager {
     paused = false, ducked = false, muted = false, solo = null, sfx = [], pip = [], voiceUrl = null,
     sampleRate = 22050, tail = 1, lookahead = LOOKAHEAD_S, tick = SCHEDULER_INTERVAL_MS / 1000,
   } = {}) {
-    const OfflineCtx = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
+    const OfflineCtx = typeof window !== 'undefined' && window.OfflineAudioContext;
     if (!OfflineCtx) throw new Error('OfflineAudioContext is unavailable');
     validateRenderOptions({ mood, theme, solo });
     const themeId = theme || themeForMood(mood);
