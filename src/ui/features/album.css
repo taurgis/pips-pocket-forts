@@ -13,7 +13,6 @@
 .pa-close .icon, .pa-nav .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .pa-flip { transform: scaleX(-1); }
 .pa-nav:disabled { opacity: .35; cursor: default; }
-.pa-nav:focus-visible, .pa-close:focus-visible, .pa-slot:focus-visible { outline: 4px solid var(--teal, #19b8d0); outline-offset: 2px; }
 .pa-empty { margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; background: #fff4cf; font-size: 14px; font-weight: 800; text-align: center; }
 .pa-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; }
 .pa-page-head { text-align: center; min-width: 0; }
@@ -49,7 +48,6 @@
 .pa-results small { display: block; color: var(--ink-soft, #527078); font-size: 12px; font-weight: 800; }
 .pa-results-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 2px; }
 .pa-result { width: 60px; height: 60px; padding: 2px; border: 0; border-radius: 16px; background: transparent; cursor: pointer; }
-.pa-result:focus-visible { outline: 4px solid var(--teal, #19b8d0); outline-offset: 2px; }
 .pa-overlay.is-calm .pa-book { animation: none; }
 
 @keyframes pa-pop { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
