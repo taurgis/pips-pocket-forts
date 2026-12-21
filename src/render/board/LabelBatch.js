@@ -425,18 +425,62 @@ function pointInside(p, w, h) {
   return p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h;
 }
 
-/**
- * Stable cache-key component for entry.anchorCandidates. FortBatch supplies
- * precise candidates with an O(1) `cacheKey` identity (hashed camera/viewport/
- * instance matrices), avoiding JSON-serializing hundreds of candidates per
- * frame; plain arrays (proof provider, tests, legacy callers) keep the exact
- * JSON behavior. A colliding key is still caught by the per-frame obstacle
- * validation in _restoreScreenCache, so this never weakens conflict checks.
- */
-function anchorCacheKeyFor(entry) {
+const CACHE_HASH_BUF = new ArrayBuffer(4);
+const CACHE_HASH_F32 = new Float32Array(CACHE_HASH_BUF);
+const CACHE_HASH_U32 = new Uint32Array(CACHE_HASH_BUF);
+
+/** Mix one float's exact bits into a 32-bit hash (no quantization, no alloc). */
+function mixFloat(h, value) {
+  CACHE_HASH_F32[0] = value === 0 ? 0 : value;
+  let x = (CACHE_HASH_U32[0] ^ h) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+function mixInt(h, value) {
+  let x = ((value | 0) ^ h) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+function mixStr(h, str) {
+  const len = str.length;
+  h = mixInt(h, len);
+  for (let i = 0; i < len; i += 1) h = mixInt(h, str.charCodeAt(i));
+  return h;
+}
+
+function mixMatrix(h, elements) {
+  if (!elements) return mixInt(h, 0);
+  const len = elements.length;
+  h = mixInt(h, len);
+  for (let i = 0; i < len; i += 1) h = mixFloat(h, elements[i]);
+  return h;
+}
+
+function mixAnchorCandidates(h, entry) {
   const candidates = entry.anchorCandidates;
-  if (!candidates) return null;
-  return typeof candidates.cacheKey === 'string' ? `cacheKey:${candidates.cacheKey}` : candidates;
+  if (!candidates) return mixInt(h, 0);
+  if (typeof candidates.cacheKey === 'string') {
+    h = mixInt(h, 1);
+    return mixStr(h, candidates.cacheKey);
+  }
+  if (!Array.isArray(candidates)) return mixInt(h, 0);
+  h = mixInt(h, 2);
+  h = mixInt(h, candidates.length);
+  for (let i = 0; i < candidates.length; i += 1) {
+    const candidate = candidates[i];
+    const point = candidate?.point || candidate?.position || candidate;
+    h = mixFloat(h, point?.x ?? NaN);
+    h = mixFloat(h, point?.y ?? NaN);
+    h = mixFloat(h, point?.z ?? NaN);
+    if (candidate?.source) h = mixStr(h, String(candidate.source));
+    else h = mixInt(h, 0);
+    h = mixFloat(h, Number.isFinite(candidate?.confidence) ? candidate.confidence : 0);
+  }
+  return h;
 }
 
 function clamp(value, min, max) {
@@ -1643,23 +1687,70 @@ export class LabelBatch {
   }
 
   _screenCacheKey(layouts, camera, viewport, bounds, insets, ui = []) {
-    return JSON.stringify({
-      ui,
-      camera: Array.from(camera.matrixWorld?.elements || []),
-      projection: Array.from(camera.projectionMatrix?.elements || []),
-      zoom: camera.zoom ?? 1,
-      viewport: [viewport.width, viewport.height], bounds, insets,
-      labels: layouts.map((l) => [
-        l.entry.id, l.entry.x, l.entry.z, l.entry.anchorY, l.entry.troops, l.entry.owner,
-        l.glyphs.join(','), l.quadH, l.width, l.widthPx, l.heightPx, anchorCacheKeyFor(l.entry),
-      ]),
-      options: [
-        this.anchorClearance, this.targetDigitPx, this.digitCapFraction, this.safeMargin,
-        this.labelGap, this.obstaclePadding, this.rasterMargin, this.leaderThreshold, this.maxCandidates, this.repairNodeCap,
-        this.leaderClearance, this.leaderRouting, this.maxLeaderSegments,
-        this.leaderCrossingPenalty, this.maxAnchorCandidates, this.leaderOptimizationPasses, this.leaderRepairPasses,
-      ],
-    });
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+
+    h1 = mixInt(h1, ui.length);
+    for (let i = 0; i < ui.length; i += 1) {
+      const r = ui[i];
+      h1 = mixFloat(h1, r.x);
+      h1 = mixFloat(h1, r.y);
+      h1 = mixFloat(h1, r.w);
+      h1 = mixFloat(h1, r.h);
+    }
+    h2 = mixInt(h2, h1 ^ 0x9e3779b9);
+
+    h1 = mixMatrix(h1, camera.matrixWorld?.elements);
+    h1 = mixMatrix(h1, camera.projectionMatrix?.elements);
+    h1 = mixFloat(h1, camera.zoom ?? 1);
+    h1 = mixFloat(h1, viewport.width);
+    h1 = mixFloat(h1, viewport.height);
+    h1 = mixFloat(h1, bounds?.minX ?? 0);
+    h1 = mixFloat(h1, bounds?.minY ?? 0);
+    h1 = mixFloat(h1, bounds?.maxX ?? 0);
+    h1 = mixFloat(h1, bounds?.maxY ?? 0);
+    h1 = mixFloat(h1, insets?.left ?? 0);
+    h1 = mixFloat(h1, insets?.right ?? 0);
+    h1 = mixFloat(h1, insets?.top ?? 0);
+    h1 = mixFloat(h1, insets?.bottom ?? 0);
+    h2 = mixInt(h2, h1 ^ 0x9e3779b9);
+
+    h1 = mixInt(h1, layouts.length);
+    for (let i = 0; i < layouts.length; i += 1) {
+      const l = layouts[i];
+      const e = l.entry;
+      h1 = mixStr(h1, typeof e.id === 'string' ? e.id : String(e.id));
+      h1 = mixFloat(h1, e.x);
+      h1 = mixFloat(h1, e.z);
+      h1 = mixFloat(h1, e.anchorY);
+      h1 = mixFloat(h1, l.quadH);
+      h1 = mixFloat(h1, l.width);
+      h1 = mixFloat(h1, l.widthPx);
+      h1 = mixFloat(h1, l.heightPx);
+      h1 = mixAnchorCandidates(h1, e);
+      h2 = mixInt(h2, h1 ^ 0x9e3779b9);
+    }
+
+    h1 = mixFloat(h1, this.anchorClearance);
+    h1 = mixFloat(h1, typeof this.targetDigitPx === 'number' ? this.targetDigitPx : 0);
+    h1 = mixFloat(h1, this.digitCapFraction);
+    h1 = mixFloat(h1, this.safeMargin);
+    h1 = mixFloat(h1, this.labelGap);
+    h1 = mixFloat(h1, this.obstaclePadding);
+    h1 = mixFloat(h1, this.rasterMargin);
+    h1 = mixFloat(h1, this.leaderThreshold);
+    h1 = mixFloat(h1, this.maxCandidates);
+    h1 = mixFloat(h1, this.repairNodeCap);
+    h1 = mixFloat(h1, this.leaderClearance);
+    h1 = mixInt(h1, this.leaderRouting ? 1 : 0);
+    h1 = mixFloat(h1, this.maxLeaderSegments);
+    h1 = mixFloat(h1, this.leaderCrossingPenalty);
+    h1 = mixFloat(h1, this.maxAnchorCandidates);
+    h1 = mixFloat(h1, this.leaderOptimizationPasses);
+    h1 = mixFloat(h1, this.leaderRepairPasses);
+    h2 = mixInt(h2, h1 ^ 0x9e3779b9);
+
+    return h1 * 0x200000 + (h2 & 0x1fffff);
   }
 
   _cloneLeader(leader) {
