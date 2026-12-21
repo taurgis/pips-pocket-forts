@@ -1131,3 +1131,37 @@ test('silhouette-top screen anchor: natural above-anchor placement clears the ow
   }
   batch.dispose();
 });
+
+test('LabelBatch._safeInsets records #camera-controls under left in body.layout-left mode', () => {
+  const { batch } = makeBatch();
+  const prevDoc = globalThis.document;
+  try {
+    globalThis.document = {
+      body: { classList: { contains: (cls) => cls === 'layout-left' } },
+      getElementById: (id) => ({
+        'game-hud': { getBoundingClientRect: () => ({ bottom: 56, height: 56 }) },
+        'game-bottom': { getBoundingClientRect: () => ({ top: 322, height: 68 }) },
+        'camera-controls': { getBoundingClientRect: () => ({ left: 14, right: 175, width: 161 }) },
+      }[id] || null),
+    };
+    const leftInsets = batch._safeInsets({ width: 844, height: 390 });
+    assert.equal(leftInsets.left, 175 + batch.safeMargin);
+    assert.equal(leftInsets.right, batch.safeMargin);
+
+    globalThis.document = {
+      body: { classList: { contains: () => false } },
+      getElementById: (id) => ({
+        'game-hud': { getBoundingClientRect: () => ({ bottom: 56, height: 56 }) },
+        'game-bottom': { getBoundingClientRect: () => ({ top: 322, height: 68 }) },
+        'camera-controls': { getBoundingClientRect: () => ({ left: 669, right: 830, width: 161 }) },
+      }[id] || null),
+    };
+    const rightInsets = batch._safeInsets({ width: 844, height: 390 });
+    assert.equal(rightInsets.left, batch.safeMargin);
+    assert.equal(rightInsets.right, 175 + batch.safeMargin);
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
+  batch.dispose();
+});

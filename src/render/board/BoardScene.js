@@ -2218,7 +2218,12 @@ export class BoardScene {
       const controls = document.getElementById('camera-controls');
       const controlsRect = controls?.getBoundingClientRect();
       if (controlsRect?.width && typeof getComputedStyle === 'function' && getComputedStyle(controls).display !== 'none') {
-        insets.right = Math.max(0, this.width - controlsRect.left);
+        if (document.body?.classList?.contains('layout-left')) {
+          const right = Number.isFinite(controlsRect.right) ? controlsRect.right : (controlsRect.left || 0) + controlsRect.width;
+          insets.left = Math.max(0, right);
+        } else {
+          insets.right = Math.max(0, this.width - controlsRect.left);
+        }
       }
     } catch { /* Chrome not measurable: fall back to the full viewport. */ }
     return insets;
@@ -2228,7 +2233,7 @@ export class BoardScene {
   // fit can measure zero insets. Re-fit once on the next frame, when the HUD,
   // coach card and camera buttons have been laid out.
   scheduleChromeRefit(insets) {
-    if (insets.top || insets.right || insets.bottom || this.chromeRefitScheduled) return;
+    if (insets.top || insets.right || insets.bottom || insets.left || this.chromeRefitScheduled) return;
     if (typeof requestAnimationFrame !== 'function') return;
     this.chromeRefitScheduled = true;
     requestAnimationFrame(() => {

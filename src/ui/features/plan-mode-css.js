@@ -1,6 +1,7 @@
 /** Styles for think time / plan mode (JS string so Node tests can import the feature graph). */
 export const PLAN_CSS = `
 .pip-think { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: calc(170px + env(safe-area-inset-bottom)); width: 56px; height: 56px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+body.layout-left .pip-think { left: auto; right: max(14px, env(safe-area-inset-right)); }
 .pip-think.is-ready { display: flex; }
 .pip-think svg { width: 30px; height: 30px; }
 .pip-think .t-play { display: none; }
@@ -22,4 +23,10 @@ export const PLAN_CSS = `
 .pip-think-svg circle.is-sever { stroke: var(--coral); }
 .pip-think-svg:not(.is-calm) line { animation: pip-think-dash 1.2s linear infinite; }
 @keyframes pip-think-dash { to { stroke-dashoffset: -14; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .pip-think { top: 50%; bottom: auto; transform: translateY(-50%); width: 48px; height: 48px; }
+  .pip-think:active { transform: translateY(calc(-50% + 3px)); }
+  .pip-think svg { width: 26px; height: 26px; }
+  .pip-think-banner { top: calc(66px + env(safe-area-inset-top)); }
+}
 `;

@@ -232,3 +232,35 @@ test('portrait threshold is shared with the world-dims switch', () => {
   assert.equal(board.worldDepth, 13.0);
   board.dispose();
 });
+
+test('measureSafeInsets records #camera-controls under insets.left when body.layout-left is active', () => {
+  const { board } = makeBoard();
+  board.resize(844, 390);
+  globalThis.document.getElementById = (id) => ({
+    'game-hud': { getBoundingClientRect: () => ({ bottom: 56, height: 56 }) },
+    'game-bottom': { getBoundingClientRect: () => ({ top: 322, height: 68 }) },
+    'camera-controls': { getBoundingClientRect: () => ({ left: 14, right: 175, width: 161 }) },
+  }[id] || null);
+  globalThis.document.body = { classList: { contains: (cls) => cls === 'layout-left' } };
+  globalThis.getComputedStyle = () => ({ display: 'grid' });
+  const leftInsets = board.measureSafeInsets();
+  assert.equal(leftInsets.left, 175);
+  assert.equal(leftInsets.right, 0);
+  assert.equal(leftInsets.top, 56);
+  assert.equal(leftInsets.bottom, 68);
+
+  globalThis.document.body = { classList: { contains: () => false } };
+  globalThis.document.getElementById = (id) => ({
+    'game-hud': { getBoundingClientRect: () => ({ bottom: 56, height: 56 }) },
+    'game-bottom': { getBoundingClientRect: () => ({ top: 322, height: 68 }) },
+    'camera-controls': { getBoundingClientRect: () => ({ left: 669, right: 830, width: 161 }) },
+  }[id] || null);
+  const rightInsets = board.measureSafeInsets();
+  assert.equal(rightInsets.left, 0);
+  assert.equal(rightInsets.right, 175);
+
+  delete globalThis.document.getElementById;
+  delete globalThis.document.body;
+  delete globalThis.getComputedStyle;
+  board.dispose();
+});

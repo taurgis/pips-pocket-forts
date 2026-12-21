@@ -862,11 +862,15 @@ export class LabelBatch {
         const bottom = doc.getElementById('game-bottom')?.getBoundingClientRect();
         const controls = doc.getElementById('camera-controls');
         const controlsRect = controls?.getBoundingClientRect();
+        const leftLayout = Boolean(doc.body?.classList?.contains('layout-left'));
+        const controlsRight = controlsRect
+          ? (Number.isFinite(controlsRect.right) ? controlsRect.right : (controlsRect.left || 0) + controlsRect.width)
+          : 0;
         supplied = {
           top: hud?.height ? Math.max(0, hud.bottom) : 0,
           bottom: bottom?.height ? Math.max(0, viewport.height - bottom.top) : 0,
-          right: controlsRect?.width ? Math.max(0, viewport.width - controlsRect.left) : 0,
-          left: 0,
+          right: !leftLayout && controlsRect?.width ? Math.max(0, viewport.width - controlsRect.left) : 0,
+          left: leftLayout && controlsRect?.width ? Math.max(0, controlsRight) : 0,
         };
       } catch { supplied = null; }
     }
