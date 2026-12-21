@@ -675,6 +675,30 @@ test('tutorial chapters stay comfortable: kid and casual bots win most of chapte
   assert.ok(tally.casual / tally.n >= 0.85, `casual won ${tally.casual}/${tally.n}`);
 });
 
+test('sequential campaign chapters 1-2: kid and casual profiles never hit effective skill 100 and enter chapter 3 below raw skill 65', async () => {
+  const { simulateLevel } = await import('../src/core/level-runner.js');
+  const earlyLevels = LEVELS.filter((l) => l.chapter <= 2);
+  for (const profile of ['kid', 'casual']) {
+    let model = createPlayerModel();
+    let maxEffectiveSkill = 0;
+    for (const lv of earlyLevels) {
+      const diff = getDifficulty(model, 'auto');
+      maxEffectiveSkill = Math.max(maxEffectiveSkill, diff.skill);
+      const res = simulateLevel(lv, { profile, seed: lv.id * 1009, skill: diff.skill, aiMode: 'auto' });
+      model = updatePlayerModel(model, {
+        won: res.won,
+        duration: res.time,
+        captures: res.captures ?? 0,
+        towersLost: res.towersLost ?? 0,
+        chapter: lv.chapter,
+      });
+      maxEffectiveSkill = Math.max(maxEffectiveSkill, getDifficulty(model, 'auto').skill);
+    }
+    assert.ok(maxEffectiveSkill < 100, `${profile} hit effective skill ${maxEffectiveSkill} in chapters 1-2`);
+    assert.ok(model.skill < 65, `${profile} entered chapter 3 with raw skill ${model.skill} >= 65`);
+  }
+});
+
 test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 islands even when the player waits', async () => {
   // Owner report: on the deployed build the computer did nothing on the first
   // levels. Cause: a 3-troop planning reserve and a 9-12 s siege horizon made
