@@ -90,7 +90,7 @@ export function createFeature(ctx) {
       const date = dayLabel(entry.dayIndex, locale);
       const title = entry.today ? text('today') : date;
       const sub = entry.played ? text('played') : (entry.today ? date : text('play'));
-      return `<li><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}" aria-label="${title}, ${date}${entry.played ? `, ${text('played')}` : ''}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong><small>${sub}</small></span></button></li>`;
+      return `<li><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong> <small>${sub}</small></span></button></li>`;
     }).join('');
     overlay.innerHTML = `<div class="pd-backdrop" data-pd-close></div>
       <section class="pd-sheet">
@@ -115,10 +115,12 @@ export function createFeature(ctx) {
   function refreshMenuButton() {
     if (!menuButton) return;
     const entry = calendarEntries(new Date(), ctx.store.unlocked, played)[0];
-    menuButton.setAttribute('aria-label', text('open'));
+    const isPill = menuButton.classList.contains('pd-pill');
+    if (isPill) menuButton.removeAttribute('aria-label');
+    else menuButton.setAttribute('aria-label', text('open'));
     menuButton.title = text('title');
     menuButton.innerHTML = badgeSvg(entry.biome)
-      + (menuButton.classList.contains('pd-pill') ? `<span class="pd-pill-copy"><strong>${text('title')}</strong><small>${dayLabel(entry.dayIndex, getLocale())}</small></span>` : '');
+      + (isPill ? `<span class="pd-pill-copy"><strong>${text('title')}</strong> <small>${dayLabel(entry.dayIndex, getLocale())}</small></span>` : '');
   }
 
   function ensureMenuButton() {
