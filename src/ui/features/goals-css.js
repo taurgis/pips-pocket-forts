@@ -13,7 +13,7 @@ export const GOALS_CSS = `
 .pip-goal-card { position: absolute; left: 50%; top: calc(132px + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 10px 18px 10px 12px; border: 3px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); cursor: pointer; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
 .pip-goal-card.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
 .pip-goal-card .pip-goal-icon { width: 64px; height: 64px; }
-.pip-goal-text { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.pip-goal-text { display: flex; flex-direction: column; gap: 2px; text-align: start; }
 .pip-goal-text small { font: 800 11px/1.1 system-ui, sans-serif; letter-spacing: .5px; text-transform: uppercase; opacity: .65; }
 .pip-goal-text strong { font: 850 16px/1.2 system-ui, sans-serif; color: var(--ink); }
 .pip-goal-ring { position: absolute; left: 0; top: 0; width: 70px; height: 70px; margin: -35px 0 0 -35px; border: 4px dashed #6b7280; border-radius: 50%; background: rgba(255, 255, 255, .25); pointer-events: none; }

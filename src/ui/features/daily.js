@@ -212,10 +212,9 @@ export function createFeature(ctx) {
     }
   }
 
-  const onLanguage = (event) => {
-    if (event.target.closest?.('[data-locale]')) setTimeout(refreshMenuButton, 0);
-  };
-  document.addEventListener('click', onLanguage);
+  // main.js fires `pip:locale` once a new language is loaded and applied.
+  const onLanguage = () => refreshMenuButton();
+  document.addEventListener('pip:locale', onLanguage);
   const onResize = () => ensureMenuButton();
   window.addEventListener('resize', onResize);
   ensureMenuButton();
@@ -223,7 +222,7 @@ export function createFeature(ctx) {
   return {
     onEvent,
     dispose() {
-      document.removeEventListener('click', onLanguage);
+      document.removeEventListener('pip:locale', onLanguage);
       window.removeEventListener('resize', onResize);
       hudObserver?.disconnect();
       closeSheet();

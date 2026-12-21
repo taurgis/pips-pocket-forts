@@ -50,9 +50,9 @@ export const en = {
     spiral: 'Spiral', ring: 'Ring', web: 'Web', bridge: 'Bridge', star: 'Star', zigzag: 'Zigzag',
     diamond: 'Diamond', grid: 'Grid', pincer: 'Pincer', maze: 'Maze', crown: 'Crown', snake: 'Snake',
   },
-  select: { title: 'Choose an island', subtitle: 'Every island is a new puzzle.', back: 'Back', locked: 'Finish island {number} first', completed: 'Completed', current: 'Next up', stars: '{count} stars',
+  select: { title: 'Choose an island', subtitle: 'Every island is a new puzzle.', back: 'Back', locked: 'Finish island {number} first', completed: 'Completed', current: 'Next up', stars: { one: '{count} star', other: '{count} stars' },
     chapterRange: 'Islands {first}–{last}', chapterTab: 'Chapter {number}: {name}', difficulty: 'Difficulty {level} of {max}' },
-  hud: { island: 'ISLAND {number}', pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings', restart: 'Restart (hold)', fortsLeft: '{count} enemy forts to go', ownership: 'Fort ownership' },
+  hud: { island: 'ISLAND {number}', pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings', restart: 'Restart (hold)', fortsLeft: { one: '{count} enemy fort to go', other: '{count} enemy forts to go' }, ownership: 'Fort ownership' },
   camera: { toggle: 'Camera buttons', label: 'Camera', rotateLeft: 'Rotate view left', rotateRight: 'Rotate view right', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset camera' },
   coach: {
     drag: 'Drag from a blue fort to another fort.', tap: 'Or tap one fort, then tap its neighbor.',
@@ -68,7 +68,7 @@ export const en = {
     leftHand: 'Left-handed layout', leftHandHelp: 'Moves the buttons to the other side of the screen.',
     title: 'Settings', grownups: 'Grown-ups corner', grownupsHelp: 'For parents: time limits, difficulty, saves.', language: 'Language', ai: 'Computer opponent', auto: 'Auto', relaxed: 'Gentle', tactician: 'Tricky',
     aiHelp: 'Auto adjusts between battles. The computer never gets extra troops.', quality: 'Graphics', high: 'High', balanced: 'Balanced', battery: 'Battery saver',
-    performance: 'Now: {quality} · {fps} fps', motion: 'Calm motion', motionHelp: 'Turns off camera drift and confetti.', sound: 'Sound & music', close: 'Done', credits: 'Open-source licences',
+    performance: 'Now: {quality} · {fps} fps', motion: 'Calm motion', motionHelp: 'Turns off camera drift and confetti.', sound: 'Sound & music', close: 'Done', credits: 'Open-source licences', noVoice: 'This device has no voice for this language.',
   },
   how: {
     title: 'Three little steps', anim1: 'Drag from a blue fort to another fort.', anim2: 'The bigger number wins. The fort turns blue!', anim3: 'Bridges, tunnels and balloons are shortcuts!',
@@ -102,7 +102,7 @@ export const en = {
     minutes: '{count} min',
     limitHelp: 'When time is up, your child may finish the current island. Then Pip takes a rest. A grown-up can add {extra} more minutes.',
     breakEvery: 'Break reminder',
-    every: 'every {count} islands',
+    every: { one: 'after every island', other: 'every {count} islands' },
     breakHelp: 'A friendly reminder to stretch and drink some water.',
     today: 'Played today: {count} min',
     game: 'The game',
@@ -169,6 +169,7 @@ export const en = {
   soundInvite: {
     text: 'Want to hear Pip? Tap the speaker!',
   },
+  language: { title: 'Pick your language', button: 'Language: {name}', current: 'Chosen' },
   quality: { high: 'High', medium: 'Balanced', low: 'Battery saver' },
   installGuide: { title: 'Add to Home Screen', subtitle: 'Play Pocket Forts like a real app, even offline.', step1Title: 'Tap Share', step1Text: 'Press the Share button in Safari.', step2Title: 'Add to Home Screen', step2Text: 'Scroll down and choose “Add to Home Screen”.', gotIt: 'Got it!' },
   unsupported: { title: 'This browser needs a quick update', text: 'Pocket Forts needs WebGL 2. Try a newer browser or turn on hardware acceleration.' },

@@ -54,7 +54,7 @@ test('child settings: three icon cards with big switch tiles and every existing 
   assert.equal((child.match(/class="set-card"/g) || []).length, 3);
   for (const id of ['sound-switch', 'read-switch', 'motion-switch', 'left-switch', 'open-grownups', 'settings-done']) assert.match(child, new RegExp(id));
   assert.match(child, /role="switch" aria-checked=/);
-  assert.match(child, /data-setting-locale=/);
+  assert.match(child, /languageEntryHtml\(getLocale\(\), \{\s*id: 'settings-language'/, 'shared language entry (same component as the top bar)');
   assert.ok(!/buymeacoffee|SUPPORT_URL|reset-go|export-text/.test(child), 'no grown-up things in the child panel');
   assert.match(css, /\.tile-switch \{ position: relative; min-height: 88px;/);
 });
@@ -75,6 +75,6 @@ test('grown-ups corner: five sections as sidebar/tab nav, danger zone separated,
 });
 
 test('phone menu top bar: language picker and install fold away so the gear is never clipped', () => {
-  assert.match(css, /\.topbar-actions \.language-picker, #install-button \{ display: none; \}/);
+  assert.match(css, /\.topbar-actions \.lang-entry--bar, #install-button \{ display: none; \}/);
   assert.match(html, /id="menu-settings"/);
 });

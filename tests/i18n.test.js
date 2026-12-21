@@ -6,18 +6,15 @@ import { de } from '../src/ui/locales/de.js';
 import { en } from '../src/ui/locales/en.js';
 import { LEVELS, CHAPTER_COUNT, FAMILIES, DIFFICULTY_MAX } from '../src/levels/index.js';
 
-globalThis.document = { documentElement: { lang: '' }, title: '' };
+globalThis.document = { documentElement: { lang: '', dir: '' }, title: '' };
+const { leafKeys } = await import('./helpers/i18n-tree.mjs');
 const { setLocale, getLocale, t, levelName, detectBrowserLocale } = await import('../src/ui/i18n.js');
 
 const DICTIONARIES = { nl, fr, de, en };
 const LOCALE_IDS = ['nl', 'fr', 'de', 'en'];
 const LEVEL_IDS = Array.from({ length: 200 }, (_, i) => i + 1);
 
-function keys(object, prefix = '') {
-  return Object.entries(object).flatMap(([key, value]) => value && typeof value === 'object'
-    ? keys(value, `${prefix}${key}.`)
-    : [`${prefix}${key}`]);
-}
+const keys = (object) => leafKeys(object);
 
 test('all four locales have exactly the same translation keys', () => {
   const expected = keys(en).sort();
@@ -92,8 +89,9 @@ test('chapter, family and difficulty labels exist and interpolate in every local
 
 test('browser language detection picks the first supported language', () => {
   assert.equal(detectBrowserLocale({ languages: ['fr-BE', 'nl-BE'] }), 'fr');
-  assert.equal(detectBrowserLocale({ languages: ['es-ES', 'de-DE'] }), 'de');
+  assert.equal(detectBrowserLocale({ languages: ['sv-SE', 'de-DE'] }), 'de');
   assert.equal(detectBrowserLocale({ languages: [], language: 'en-GB' }), 'en');
-  assert.equal(detectBrowserLocale({ languages: ['ja-JP'] }), 'nl', 'unsupported falls back to Dutch');
+  assert.equal(detectBrowserLocale({ languages: ['ja-JP'] }), 'ja');
+  assert.equal(detectBrowserLocale({ languages: ['sv-SE'] }), 'nl', 'unsupported falls back to Dutch');
   assert.equal(detectBrowserLocale({}), 'nl');
 });

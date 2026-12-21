@@ -50,9 +50,9 @@ export const fr = {
     spiral: 'Spirale', ring: 'Anneau', web: 'Toile', bridge: 'Pont', star: 'Étoile', zigzag: 'Zigzag',
     diamond: 'Diamant', grid: 'Grille', pincer: 'Pince', maze: 'Labyrinthe', crown: 'Couronne', snake: 'Serpent',
   },
-  select: { title: 'Choisis une île', subtitle: 'Chaque île est un nouveau puzzle.', back: 'Retour', locked: 'Termine d’abord l’île {number}', completed: 'Terminé', current: 'À suivre', stars: '{count} étoiles',
+  select: { title: 'Choisis une île', subtitle: 'Chaque île est un nouveau puzzle.', back: 'Retour', locked: 'Termine d’abord l’île {number}', completed: 'Terminé', current: 'À suivre', stars: { one: '{count} étoile', other: '{count} étoiles' },
     chapterRange: 'Îles {first}–{last}', chapterTab: 'Chapitre {number} : {name}', difficulty: 'Difficulté {level} sur {max}' },
-  hud: { island: 'ÎLE {number}', pause: 'Pause', soundOn: 'Son activé', soundOff: 'Son coupé', settings: 'Réglages', restart: 'Recommencer (maintenir)', fortsLeft: 'Encore {count} forts ennemis', ownership: 'Possession des forts' },
+  hud: { island: 'ÎLE {number}', pause: 'Pause', soundOn: 'Son activé', soundOff: 'Son coupé', settings: 'Réglages', restart: 'Recommencer (maintenir)', fortsLeft: { one: 'Encore {count} fort ennemi', other: 'Encore {count} forts ennemis' }, ownership: 'Possession des forts' },
   camera: { toggle: 'Boutons de caméra', label: 'Caméra', rotateLeft: 'Rotation à gauche', rotateRight: 'Rotation à droite', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', reset: 'Réinitialiser la caméra' },
   coach: {
     drag: 'Glisse d’un fort bleu vers un autre fort.', tap: 'Ou touche un fort, puis son voisin.',
@@ -68,7 +68,7 @@ export const fr = {
     leftHand: 'Disposition gaucher', leftHandHelp: 'Place les boutons de l’autre côté de l’écran.',
     title: 'Réglages', grownups: 'Coin des grands', grownupsHelp: 'Pour les parents : temps de jeu, difficulté, sauvegardes.', language: 'Langue', ai: 'Adversaire ordinateur', auto: 'Auto', relaxed: 'Doux', tactician: 'Malin',
     aiHelp: 'Le mode Auto s’ajuste entre les parties. L’ordinateur ne reçoit jamais de troupes en plus.', quality: 'Graphismes', high: 'Élevés', balanced: 'Équilibrés', battery: 'Économie d’énergie',
-    performance: 'Actuel : {quality} · {fps} im/s', motion: 'Mouvement calme', motionHelp: 'Désactive la caméra et les confettis.', sound: 'Son et musique', close: 'Terminé', credits: 'Licences open source',
+    performance: 'Actuel : {quality} · {fps} im/s', motion: 'Mouvement calme', motionHelp: 'Désactive la caméra et les confettis.', sound: 'Son et musique', close: 'Terminé', credits: 'Licences open source', noVoice: 'Cet appareil n’a pas de voix pour cette langue.',
   },
   how: {
     title: 'Trois petits pas', anim1: 'Glisse d’un fort bleu vers un autre fort.', anim2: 'Le plus grand nombre gagne. Le fort devient bleu !', anim3: 'Les ponts, les tunnels et les ballons sont des raccourcis !',
@@ -102,7 +102,7 @@ export const fr = {
     minutes: '{count} min',
     limitHelp: 'Quand le temps est écoulé, ton enfant peut finir l’île en cours. Ensuite Pip se repose. Un adulte peut ajouter {extra} minutes.',
     breakEvery: 'Rappel de pause',
-    every: 'toutes les {count} îles',
+    every: { one: 'après chaque île', other: 'toutes les {count} îles' },
     breakHelp: 'Un rappel amical pour s’étirer et boire de l’eau.',
     today: 'Joué aujourd’hui : {count} min',
     game: 'Le jeu',
@@ -169,6 +169,7 @@ export const fr = {
   soundInvite: {
     text: 'Tu veux entendre Pip ? Touche le haut-parleur !',
   },
+  language: { title: 'Choisis ta langue', button: 'Langue : {name}', current: 'Choisie' },
   quality: { high: 'Élevés', medium: 'Équilibrés', low: 'Économie d’énergie' },
   installGuide: { title: 'Ajouter à l’écran d’accueil', subtitle: 'Joue à Pocket Forts comme une vraie appli, même hors ligne.', step1Title: 'Touche Partager', step1Text: 'Appuie sur le bouton Partager dans Safari.', step2Title: 'Sur l’écran d’accueil', step2Text: 'Fais défiler et choisis « Sur l’écran d’accueil ».', gotIt: 'Compris !' },
   unsupported: { title: 'Ce navigateur doit être mis à jour', text: 'Pocket Forts nécessite WebGL 2. Essaie un navigateur récent ou active l’accélération matérielle.' },

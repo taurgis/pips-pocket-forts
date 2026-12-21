@@ -13,6 +13,19 @@ const REGION_ORDER = {
   fr: ['fr-FR', 'fr-BE', 'fr-CA', 'fr'],
   de: ['de-DE', 'de-AT', 'de-CH', 'de'],
   en: ['en-GB', 'en-US', 'en-AU', 'en-IE', 'en'],
+  es: ['es-ES', 'es-MX', 'es-US', 'es'],
+  pt: ['pt-BR', 'pt-PT', 'pt'],
+  it: ['it-IT', 'it'],
+  pl: ['pl-PL', 'pl'],
+  tr: ['tr-TR', 'tr'],
+  id: ['id-ID', 'id'],
+  ru: ['ru-RU', 'ru'],
+  ar: ['ar-SA', 'ar-001', 'ar-EG', 'ar'],
+  hi: ['hi-IN', 'hi'],
+  // Simplified Chinese text: Mandarin (mainland) first, Taiwan Mandarin next, Cantonese last.
+  zh: ['zh-CN', 'zh-TW', 'zh-HK', 'zh'],
+  ja: ['ja-JP', 'ja'],
+  ko: ['ko-KR', 'ko'],
 };
 
 export const READ_RATE = 0.85;   // slower than normal for early readers
@@ -51,13 +64,34 @@ export class LineReader {
 
   get supported() { return Boolean(this.synth && this.Utterance); }
 
+  /**
+   * Can a line in `locale` be spoken? False without speechSynthesis or when the
+   * device lists voices but none for this language. An empty voice list means
+   * "not loaded yet" (Chrome/Safari fill it asynchronously), so we stay hopeful
+   * and re-check on `voiceschanged`.
+   *
+   * @param {string} locale
+   * @returns {boolean}
+   */
+  canSpeak(locale) {
+    if (!this.supported) return false;
+    let voices = [];
+    try { voices = this.synth.getVoices() || []; } catch { return false; }
+    return voices.length === 0 || Boolean(pickVoice(voices, locale));
+  }
+
+  /** Call `handler` when the device's voice list changes (voices load lazily). */
+  onVoicesChanged(handler) {
+    try { this.synth?.addEventListener?.('voiceschanged', handler); } catch { /* ignore */ }
+  }
+
   voiceFor(locale) {
     try { return pickVoice(this.synth.getVoices(), locale); } catch { return null; }
   }
 
   /**
    * @param {string} text
-   * @param {string} locale UI locale id ('nl' | 'fr' | 'de' | 'en')
+   * @param {string} locale UI locale id (see src/ui/locale-list.js)
    * @param {{ onEnd?: () => void }} [hooks]
    * @returns {boolean} true when speech was handed to the browser
    */

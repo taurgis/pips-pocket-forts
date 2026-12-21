@@ -289,18 +289,16 @@ export function createFeature(ctx) {
     if (popLeft <= 0 && queue.length) showNextPop();
   }
 
-  // The language picker lives in the menu: refresh the button label after it.
-  const onLanguage = (event) => {
-    if (event.target.closest?.('[data-locale]')) setTimeout(refreshMenuButton, 0);
-  };
-  document.addEventListener('click', onLanguage);
+  // main.js fires `pip:locale` once a new language is loaded and applied.
+  const onLanguage = () => refreshMenuButton();
+  document.addEventListener('pip:locale', onLanguage);
   ensureMenuButton();
 
   return {
     onEvent,
     update,
     dispose() {
-      document.removeEventListener('click', onLanguage);
+      document.removeEventListener('pip:locale', onLanguage);
       closeAlbum();
       menuButton?.remove();
       pop?.remove();

@@ -14,8 +14,15 @@ export const GATE_COOLDOWN_MS = 30000;
 /** Longest answer the keypad accepts (sum of two two-digit numbers < 200). */
 export const GATE_MAX_DIGITS = 3;
 
-const TIMES = { nl: 'keer', fr: 'fois', de: 'mal', en: 'times' };
-const PLUS = { nl: 'plus', fr: 'plus', de: 'plus', en: 'plus' };
+/** Operator words as a grown-up reads a sum aloud ("seven times eight"). */
+const TIMES = {
+  nl: 'keer', fr: 'fois', de: 'mal', en: 'times', es: 'por', pt: 'vezes', it: 'per', pl: 'razy', ru: 'умножить на',
+  tr: 'çarpı', id: 'kali', ar: 'ضرب', hi: 'गुणा', 'zh-Hans': '乘', ja: 'かける', ko: '곱하기',
+};
+const PLUS = {
+  nl: 'plus', fr: 'plus', de: 'plus', en: 'plus', es: 'más', pt: 'mais', it: 'più', pl: 'plus', ru: 'плюс',
+  tr: 'artı', id: 'tambah', ar: 'زائد', hi: 'जमा', 'zh-Hans': '加', ja: 'たす', ko: '더하기',
+};
 
 /**
  * @typedef {Object} GateChallenge
@@ -55,7 +62,7 @@ export function makeChallenge(rng = Math.random) {
  * numbers cannot be copied by a child who has not learned to read them yet.
  *
  * @param {GateChallenge} challenge
- * @param {'nl'|'fr'|'de'|'en'} locale
+ * @param {string} locale
  * @returns {{ words: string, kind: string }}
  */
 export function challengeWords(challenge, locale) {

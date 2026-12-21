@@ -14,7 +14,9 @@ const INK = '#173f45';
 export function dayLabel(dayIndex, locale, options = { weekday: 'short', day: 'numeric', month: 'short' }) {
   const date = new Date(dayIndex * 86400000);
   try {
-    return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(date);
+    // Western digits everywhere (Arabic would otherwise default to Arabic-Indic
+    // digits while the board and the rest of the UI use 0-9).
+    return new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { ...options, timeZone: 'UTC' }).format(date);
   } catch {
     return dateKeyOf(dayIndex);
   }

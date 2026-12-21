@@ -26,7 +26,7 @@ import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
 import { loadStore, saveStore, resetProgress } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
-import { setLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
+import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
 import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
@@ -45,6 +45,9 @@ const store = loadStore();
 setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
 const reader = new LineReader();
+let localeRequest = 0;
+/** Read-aloud is offered only when the device has a voice for the current language. */
+const syncReadAloud = () => ui?.setReadAvailable(reader.canSpeak(getLocale()));
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const calmMotion = () => store.reducedMotion || motionQuery.matches;
 
@@ -519,13 +522,20 @@ const callbacks = {
     startLevel(currentLevelIndex, dailyLevel);
     ui.showToast(t('toast.easierOn'), 2800, 'success');
   },
-  onLocale: (locale) => {
+  onLocale: async (locale) => {
     stopGuide();
+    const request = ++localeRequest;
+    // Lazy languages load first (a few ms from the offline cache) so the UI
+    // never flashes English; a newer tap wins over a slower older one.
+    await ensureLocale(locale);
+    if (request !== localeRequest) return;
     store.locale = setLocale(locale);
     store.localeChosen = true;
     save();
+    syncReadAloud();
     ui.refresh();
     document.querySelector('meta[name="description"]').setAttribute('content', t('menu.description'));
+    document.dispatchEvent(new CustomEvent('pip:locale', { detail: { locale: store.locale } }));
   },
   onAIMode: (mode) => {
     store.aiMode = mode;
@@ -662,7 +672,11 @@ function frame(dt, elapsed) {
 
 async function boot() {
   applyMotion();
+  // A lazy-loaded language (e.g. Arabic) must be in memory before the first render.
+  if (!(await ensureLocale(getLocale()))) setLocale('en');
   ui = new UI(store, callbacks);
+  syncReadAloud();
+  reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
   initPWA({
     onInstall: (handler) => ui.setInstallHandler(handler),
     onIOSInstall: () => ui.showInstallGuide(),

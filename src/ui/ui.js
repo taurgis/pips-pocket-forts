@@ -4,7 +4,8 @@
  * Keeps all UI rendering decoupled from the Three.js scene and simulation loop.
  */
 
-import { applyTranslations, getLocale, levelName, t, formatTime, LOCALES } from './i18n.js';
+import { applyTranslations, getLocale, levelName, t, formatTime, localeDir } from './i18n.js';
+import { languageEntryHtml, languageGridHtml, bindLanguageGrid, endonym } from './language-picker.js';
 import { LEVELS, CHAPTER_COUNT, DIFFICULTY_MAX, chapterOf, levelsOfChapter } from '../levels/index.js';
 import { biomeForLevel } from '../render/biomes/biome-variants.js';
 import { exportSave, importSave } from '../platform/store.js';
@@ -18,9 +19,10 @@ import { howAnimation } from './how-anim.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
 const RESTART_HOLD_MS = 800;
-const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const cap = (text) => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
 
-const icon = (name, className = '') => `<svg class="icon ${className}" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
+// `data-icon` lets CSS mirror direction-implying icons (arrow/back) in right-to-left languages.
+const icon = (name, className = '') => `<svg class="icon ${className}" data-icon="${name}" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
 const pip = (className = '') => `<svg class="pip-avatar ${className}" aria-hidden="true"><use href="#pip-fox"/></svg>`;
 /** Small flag for the "forts taken" stat, so pre-readers see a picture next to the number. */
 const FLAG_ICON = '<svg class="icon result-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>';
@@ -40,6 +42,7 @@ export class UI {
     this.gateInput = '';
     this.gateOpen = false; // true once a grown-up solved the gate, until the modal closes
     this.gateTimer = null;
+    this.readAvailable = true; // false when the device has no voice for the current language
     this.inviteEl = null;
     this.inviteTimer = null;
     this.renderedType = null;
@@ -78,7 +81,7 @@ export class UI {
     on('game-sound', 'click', () => this.callbacks.onToggleSound());
     on('menu-read', 'click', () => this.callbacks.onRead());
     on('coach-read', 'click', () => this.callbacks.onRead(this.elements['coach-text'].textContent));
-    document.querySelectorAll('[data-locale]').forEach((button) => button.addEventListener('click', () => this.callbacks.onLocale(button.dataset.locale)));
+    on('menu-language', 'click', () => this.showLanguage());
     document.addEventListener('keydown', (event) => this.keyDown(event));
   }
 
@@ -136,7 +139,7 @@ export class UI {
 
   refresh() {
     applyTranslations(document);
-    document.querySelectorAll('[data-locale]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.locale === getLocale())));
+    this.syncLanguageEntry();
     this.setSound(this.store.muted);
     document.body.classList.toggle('layout-left', Boolean(this.store.leftHanded));
     for (const id of ['menu-read', 'coach-read']) document.getElementById(id)?.classList.toggle('is-hidden', !this.store.readAloud);
@@ -532,6 +535,44 @@ export class UI {
     this.callbacks.onPipSay?.(t(data.won ? 'result.winSubtitle' : 'result.loseSubtitle'), data.won ? 'cheer' : 'calm');
   }
   showInstallGuide() { this.openModal('install-guide'); }
+
+  /** Language sheet; from the settings card it returns there, from the menu it just closes. */
+  showLanguage() {
+    if (this.modalType === 'settings') this.goto('language', { back: { type: 'settings', data: {} } });
+    else this.openModal('language', {});
+  }
+
+  /** Top-bar entry: current language in its own script + an accessible name. */
+  syncLanguageEntry() {
+    const button = document.getElementById('menu-language');
+    if (!button) return;
+    const name = button.querySelector('.lang-entry-name');
+    const locale = getLocale();
+    name.textContent = endonym(locale);
+    name.lang = locale;
+    name.dir = localeDir(locale);
+    button.setAttribute('aria-label', t('language.button', { name: endonym(locale) }));
+    button.title = t('menu.language');
+  }
+
+  /** Hide every read-aloud control while the device has no voice for this language. */
+  setReadAvailable(available) {
+    this.readAvailable = Boolean(available);
+    document.body.classList.toggle('no-voice', !this.readAvailable);
+  }
+
+  renderLanguage(card, close) {
+    const back = this.modalData?.back;
+    card.innerHTML = `${close}<span class="modal-kicker lang-kicker">${icon('globe', 'small')}${t('menu.language')}</span><h2 id="modal-title">${t('language.title')}</h2>
+      ${languageGridHtml(getLocale(), { chosenLabel: t('language.current'), check: icon('check') })}
+      ${back ? `<div class="modal-actions"><button id="language-back" class="secondary-button" type="button">${icon('back')}${t('common.back')}</button></div>` : ''}`;
+    const leave = () => (back ? this.goto(back.type, back.data) : this.closeModal());
+    bindLanguageGrid(card, async (id) => {
+      if (id !== getLocale()) await this.callbacks.onLocale(id);
+      if (this.modalType === 'language') leave();
+    });
+    card.querySelector('#language-back')?.addEventListener('click', leave);
+  }
   /** Kind "Pip is tired" screen shown instead of starting an island once today's limit is used up. */
   showRest() { this.openModal('rest', { origin: 'start' }); }
 
@@ -563,6 +604,7 @@ export class UI {
     card.classList.toggle('how-card-sheet', this.modalType === 'how');
     card.classList.toggle('corner-card', this.modalType === 'grownups');
     card.classList.toggle('result-card', this.modalType === 'result');
+    card.classList.toggle('lang-card', this.modalType === 'language');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
@@ -590,6 +632,8 @@ export class UI {
       this.renderReset(card);
     } else if (this.modalType === 'rest') {
       this.renderRest(card);
+    } else if (this.modalType === 'language') {
+      this.renderLanguage(card, close);
     } else if (this.modalType === 'install-guide') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">PWA</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
@@ -599,7 +643,9 @@ export class UI {
     card.scrollTop = keepScroll;
     if (restoreFocus) requestAnimationFrame(() => {
       // Long pages (grown-ups corner) start at the top: focus the first control, not the last button.
-      const target = this.modalType === 'grownups' ? card.querySelector('.modal-close') : (card.querySelector('.primary-button') || card.querySelector('button'));
+      const target = this.modalType === 'grownups' ? card.querySelector('.modal-close')
+        : this.modalType === 'language' ? card.querySelector('.lang-tile.is-current')
+          : (card.querySelector('.primary-button') || card.querySelector('button'));
       target?.focus({ preventScroll: true });
     });
     else if (focusKey) {
@@ -610,22 +656,30 @@ export class UI {
 
   /** Quick settings for everyone: three icon-first cards. Grown-up things live behind the gate. */
   renderSettings(card, close) {
-    const loc = getLocale();
-    const localeButtons = LOCALES.map((locale) => `<button type="button" data-setting-locale="${locale.id}" data-fk="loc-${locale.id}" class="${loc === locale.id ? 'active' : ''}" aria-pressed="${loc === locale.id}">${locale.name}</button>`).join('');
+    const languageEntry = languageEntryHtml(getLocale(), {
+      id: 'settings-language', className: 'lang-entry--card', label: t('language.button', { name: endonym(getLocale()) }),
+      globe: icon('globe', 'lang-entry-globe'), chevron: icon('chevron', 'lang-entry-chevron'),
+    });
+    const noVoice = !this.readAvailable;
     const tile = (id, iconName, label, on) => `<button id="${id}" class="tile-switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon(iconName, 'tile-icon')}<span class="tile-label">${label}</span><span class="tile-state" aria-hidden="true">${t(on ? 'settings.on' : 'settings.off')}</span></button>`;
     card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-cards">
       <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row">
         ${tile('sound-switch', this.store.muted ? 'mute' : 'sound', t('settings.sound'), !this.store.muted)}
-        ${tile('read-switch', 'book', t('grownups.readAloud'), this.store.readAloud)}
-      </div></section>
+        ${tile('read-switch', 'book', t('grownups.readAloud'), this.store.readAloud && !noVoice)}
+      </div>${noVoice ? `<p class="set-note" id="read-note">${t('settings.noVoice')}</p>` : ''}</section>
       <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row">
         ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion)}
         ${tile('left-switch', 'hand', t('settings.leftHand'), this.store.leftHanded)}
       </div></section>
-      <section class="set-card" aria-labelledby="sc-lang"><h3 id="sc-lang">${icon('globe', 'small')}${t('settings.language')}</h3><div class="segmented segmented--lang">${localeButtons}</div></section>
+      <section class="set-card" aria-labelledby="sc-lang"><h3 id="sc-lang">${icon('globe', 'small')}${t('settings.language')}</h3>${languageEntry}</section>
       </div><button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
       <div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
-    card.querySelectorAll('[data-setting-locale]').forEach((button) => { button.onclick = () => this.callbacks.onLocale(button.dataset.settingLocale); });
+    card.querySelector('#settings-language').onclick = () => this.showLanguage();
+    if (noVoice) {
+      const read = card.querySelector('#read-switch');
+      read.disabled = true;
+      read.setAttribute('aria-describedby', 'read-note');
+    }
     card.querySelector('#motion-switch').onclick = () => this.callbacks.onReducedMotion(!this.store.reducedMotion);
     card.querySelector('#sound-switch').onclick = () => this.callbacks.onToggleSound();
     card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);

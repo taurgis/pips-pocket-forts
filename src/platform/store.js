@@ -9,6 +9,7 @@ import { createPlayerModel } from '../core/player-model.js';
 import { LEVELS } from '../levels/index.js';
 import { FEAT_IDS } from '../core/sticker-feats.js';
 import { LIMIT_CHOICES, BREAK_CHOICES } from './play-limits.js';
+import { LOCALE_IDS } from '../ui/locale-list.js';
 
 const STORAGE_NAME = 'pip-pocket-forts.v2';
 const LEGACY_STORAGE_NAME = 'towertactics.v1';
@@ -24,7 +25,7 @@ const ENVELOPE_VERSION = 2;
  * @property {Record<string, number>} stickers - Pip's album: tactical sticker feat id → how often it was earned (1..9999). Never lowered by play; never derived from beaten islands.
  * @property {boolean} muted - Whether sound effects and music are muted.
  * @property {boolean} soundChosen - True once the player toggled sound themselves.
- * @property {'nl'|'fr'|'de'|'en'|null} locale - Language the player picked, or `null` to follow the browser language.
+ * @property {string|null} locale - Language the player picked, or `null` to follow the browser language.
  * @property {boolean} localeChosen - True once the player picked a language in the menu.
  * @property {'auto'|'relaxed'|'tactician'} aiMode - Chosen opponent difficulty mode.
  * @property {'auto'|'high'|'balanced'|'battery'} qualityMode - Graphics quality preset mode.
@@ -235,7 +236,7 @@ export function resetProgress(store) {
  * @returns {{ locale: SaveStore['locale'], localeChosen: boolean }}
  */
 function pickLocale(saved) {
-  const valid = ['nl', 'fr', 'de', 'en'].includes(saved.locale);
+  const valid = LOCALE_IDS.includes(saved.locale);
   if (saved.localeChosen === true && valid) return { locale: saved.locale, localeChosen: true };
   return { locale: null, localeChosen: false };
 }

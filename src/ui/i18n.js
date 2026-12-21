@@ -1,8 +1,14 @@
 /**
- * @file Lightweight internationalization (i18n) helper supporting NL, FR, DE, and EN.
+ * @file Lightweight internationalization (i18n) helper.
  *
- * Dutch (`nl`) is the default language. Missing keys gracefully fall back to English
- * and finally to the raw key string so the UI never crashes on an incomplete locale.
+ * Dutch, French, German and English are bundled (the original four); the other
+ * languages (see `locale-list.js`) are lazy-loaded chunks (`locales/<id>.js`,
+ * precached by the service worker so they also work offline) to keep the
+ * initial bundle small. Missing keys fall back to English and finally to the
+ * raw key string so the UI never crashes on an incomplete locale.
+ *
+ * Message values are strings or CLDR plural objects (`{ one, few, many, other }`)
+ * resolved with `Intl.PluralRules` on the `count` (or `n`) variable.
  */
 
 import { nl } from './locales/nl.js';
@@ -10,44 +16,82 @@ import { fr } from './locales/fr.js';
 import { de } from './locales/de.js';
 import { en } from './locales/en.js';
 import { LEVELS } from '../levels/index.js';
+import { LOCALES, LOCALE_IDS, matchLocale } from './locale-list.js';
 
-/** Metadata for every supported UI locale shown in the language switcher. */
-export const LOCALES = [
-  { id: 'nl', label: 'NL', name: 'Nederlands' },
-  { id: 'fr', label: 'FR', name: 'Français' },
-  { id: 'de', label: 'DE', name: 'Deutsch' },
-  { id: 'en', label: 'EN', name: 'English' },
-];
-
+/** The four bundled locales; feature modules register their own copy for these. */
+const BUNDLED = ['nl', 'fr', 'de', 'en'];
 const dictionaries = { nl, fr, de, en };
+/** Lazy loaders for the other languages (literal paths so Vite emits one chunk each). */
+const LOADERS = {
+  es: () => import('./locales/es.js'),
+  pt: () => import('./locales/pt.js'),
+  it: () => import('./locales/it.js'),
+  pl: () => import('./locales/pl.js'),
+  tr: () => import('./locales/tr.js'),
+  id: () => import('./locales/id.js'),
+  ru: () => import('./locales/ru.js'),
+  ar: () => import('./locales/ar.js'),
+  hi: () => import('./locales/hi.js'),
+  'zh-Hans': () => import('./locales/zh-Hans.js'),
+  ja: () => import('./locales/ja.js'),
+  ko: () => import('./locales/ko.js'),
+};
 let locale = 'nl';
+const pluralRules = new Map();
+
+/** Text direction of a locale (`'rtl'` for Arabic). */
+export function localeDir(id) {
+  return LOCALES.find((entry) => entry.id === id)?.dir || 'ltr';
+}
 
 /**
- * Set the active language code and update `<html lang="...">`.
- * Falls back to `'nl'` for unsupported locale codes.
+ * Set the active language and update `<html lang>` and `<html dir>`.
+ * Unknown codes fall back to `'nl'`. A lazy locale that has not loaded yet is
+ * still applied (strings fall back to English until `ensureLocale` resolves).
  *
- * @param {'nl'|'fr'|'de'|'en'} next - Target locale identifier.
- * @returns {'nl'|'fr'|'de'|'en'} The applied locale identifier.
+ * @param {string} next - Target locale identifier.
+ * @returns {string} The applied locale identifier.
  */
 export function setLocale(next) {
-  locale = dictionaries[next] ? next : 'nl';
-  document.documentElement.lang = locale;
+  locale = LOCALE_IDS.includes(next) ? next : 'nl';
+  const root = document.documentElement;
+  root.lang = locale;
+  root.dir = localeDir(locale);
   return locale;
 }
 
 /**
+ * Make sure a locale's dictionary is loaded (bundled ones resolve at once).
+ *
+ * @param {string} id
+ * @returns {Promise<boolean>} true when the dictionary is available.
+ */
+export async function ensureLocale(id) {
+  if (dictionaries[id]) return true;
+  const load = LOADERS[id];
+  if (!load) return false;
+  try {
+    dictionaries[id] = (await load()).default;
+    return true;
+  } catch (error) {
+    console.warn(`Could not load locale "${id}"`, error);
+    return false;
+  }
+}
+
+/**
  * Pick the best supported language from the browser/device settings
- * (`navigator.languages`, e.g. `['fr-BE', 'nl']` → `'fr'`). Falls back to
- * Dutch when none of the preferred languages is supported.
+ * (`navigator.languages`, e.g. `['fr-BE', 'nl']` → `'fr'`, `zh-TW` → `'zh-Hans'`,
+ * `pt-PT` → `'pt'`). Falls back to Dutch when none is supported.
  *
  * @param {{ languages?: readonly string[], language?: string }} [nav] - Navigator (stub in tests).
- * @returns {'nl'|'fr'|'de'|'en'}
+ * @returns {string}
  */
 export function detectBrowserLocale(nav = typeof navigator !== 'undefined' ? navigator : {}) {
   const preferred = nav.languages && nav.languages.length ? nav.languages : [nav.language];
   for (const tag of preferred) {
-    const code = String(tag || '').toLowerCase().slice(0, 2);
-    if (dictionaries[code]) return code;
+    const id = matchLocale(tag);
+    if (id) return id;
   }
   return 'nl';
 }
@@ -55,7 +99,7 @@ export function detectBrowserLocale(nav = typeof navigator !== 'undefined' ? nav
 /**
  * Get the currently active locale code.
  *
- * @returns {'nl'|'fr'|'de'|'en'}
+ * @returns {string}
  */
 export function getLocale() {
   return locale;
@@ -64,18 +108,42 @@ export function getLocale() {
 /**
  * Register a feature's own translations under `features.<id>.*` so feature
  * modules (src/ui/features/*) ship their copy without editing the big locale
- * files. Every feature must provide all four languages.
+ * files. Every feature provides the four bundled languages; the lazy-loaded
+ * languages carry their feature copy inside their own locale file.
  *
  * @param {string} id - Feature id (e.g. `'ghostHand'`).
  * @param {{ nl: object, fr: object, de: object, en: object }} messages
  */
 export function registerFeatureMessages(id, messages) {
-  for (const code of Object.keys(dictionaries)) {
+  for (const code of BUNDLED) {
     if (!messages[code]) throw new Error(`feature "${id}" is missing locale "${code}"`);
     const dictionary = dictionaries[code];
     dictionary.features = dictionary.features || {};
     dictionary.features[id] = messages[code];
   }
+}
+
+/** @param {string} id */
+function pluralRule(id) {
+  if (!pluralRules.has(id)) {
+    let rule = null;
+    try { rule = new Intl.PluralRules(id); } catch { /* very old engine: always "other" */ }
+    pluralRules.set(id, rule);
+  }
+  return pluralRules.get(id);
+}
+
+/**
+ * Pick the plural form of a `{ one, few, many, other }` message.
+ *
+ * @param {Record<string, string>} forms
+ * @param {number} count
+ * @param {string} id - Locale whose rules apply.
+ * @returns {string}
+ */
+function selectPlural(forms, count, id) {
+  const category = pluralRule(id)?.select(Number(count)) || 'other';
+  return forms[category] ?? forms.other;
 }
 
 /**
@@ -87,7 +155,12 @@ export function registerFeatureMessages(id, messages) {
  */
 export function t(key, variables = {}) {
   const read = (dictionary) => key.split('.').reduce((value, part) => value?.[part], dictionary);
-  let text = read(dictionaries[locale]) ?? read(dictionaries.en) ?? key;
+  const own = read(dictionaries[locale]);
+  let text = own ?? read(dictionaries.en) ?? key;
+  if (text && typeof text === 'object') {
+    const count = variables.count ?? variables.n;
+    text = 'other' in text ? selectPlural(text, count, own != null ? locale : 'en') : key;
+  }
   for (const [name, value] of Object.entries(variables)) {
     text = text.replaceAll(`{${name}}`, String(value));
   }
