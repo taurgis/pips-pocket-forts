@@ -205,13 +205,21 @@ const ENEMY_COORDS = {
   3: [[0.40, 0.18], [0.44, 0.50], [0.40, 0.82]],
 };
 
-function makeLayout(enemyCount, secondPlayer, pattern, entry, transform) {
+// Neutrals-first variant (island of the day): the neutral reserve sits in the
+// middle column and the computer starts on the far side, so the player grows
+// before the first clash instead of starting next to the enemy.
+const MIDDLE_SHIFT = -0.34;
+const FAR_ENEMY_X = 0.92;
+
+function makeLayout(enemyCount, secondPlayer, pattern, entry, transform, neutralsFirst = false) {
   const nodes = [{ id: 'p', x: 0.08, y: 0.50, role: 'p' }];
   const enemies = ENEMY_COORDS[enemyCount].map(([x, y], index) => ({
-    id: `e${index + 1}`, x, y, role: 'e',
+    id: `e${index + 1}`, x: neutralsFirst ? FAR_ENEMY_X : x, y, role: 'e',
   }));
   nodes.push(...enemies);
-  const tail = pattern.nodes.map(([x, y], index) => ({ id: `n${index + 1}`, x, y, role: 'n' }));
+  const tail = pattern.nodes.map(([x, y], index) => ({
+    id: `n${index + 1}`, x: neutralsFirst ? x + MIDDLE_SHIFT : x, y, role: 'n',
+  }));
   nodes.push(...tail);
   if (secondPlayer) nodes.push({ id: 'q', x: 0.08, y: 0.82, role: 'q' });
 
@@ -220,11 +228,20 @@ function makeLayout(enemyCount, secondPlayer, pattern, entry, transform) {
     if (a === b) return;
     if (!links.some(([c, d]) => (c === a && d === b) || (c === b && d === a))) links.push([a, b]);
   };
-  // Direct contacts plus a chain let both fast and slow policies bring legal
-  // streams to the enemy backbone. The tail is attached only to the last enemy.
-  for (const enemy of enemies) add('p', enemy.id);
-  for (let i = 1; i < enemies.length; i++) add(enemies[i - 1].id, enemies[i].id);
-  add(enemies[enemies.length - 1].id, tail[entry].id);
+  if (neutralsFirst) {
+    // p -> reserve -> enemies: every enemy reaches its nearest reserve fort.
+    const nearest = (node) => tail.reduce((best, t) => (
+      Math.hypot(t.x - node.x, t.y - node.y) < Math.hypot(best.x - node.x, best.y - node.y) ? t : best));
+    add('p', nearest(nodes[0]).id);
+    for (const enemy of enemies) add(enemy.id, nearest(enemy).id);
+    for (let i = 1; i < enemies.length; i++) add(enemies[i - 1].id, enemies[i].id);
+  } else {
+    // Direct contacts plus a chain let both fast and slow policies bring legal
+    // streams to the enemy backbone. The tail is attached only to the last enemy.
+    for (const enemy of enemies) add('p', enemy.id);
+    for (let i = 1; i < enemies.length; i++) add(enemies[i - 1].id, enemies[i].id);
+    add(enemies[enemies.length - 1].id, tail[entry].id);
+  }
   for (const [a, b] of pattern.edges) add(tail[a].id, tail[b].id);
   if (secondPlayer) add('p', 'q');
 
@@ -242,14 +259,14 @@ function makeLayout(enemyCount, secondPlayer, pattern, entry, transform) {
 // Pick the first valid entry, then try the other square transforms if rounding
 // ever makes a boundary candidate invalid. No random geometry is accepted
 // without passing the same validator as the shipped data.
-function chooseLayout(rng, family, enemyCount, secondPlayer) {
+function chooseLayout(rng, family, enemyCount, secondPlayer, neutralsFirst = false) {
   const baseTransform = Math.floor(rng() * 8);
   const patterns = [TAIL_PATTERNS[family], FALLBACK_PATTERN];
   for (const pattern of patterns) {
     for (let attempt = 0; attempt < 8; attempt++) {
       const transform = (baseTransform + attempt) % 8;
       for (let entry = 0; entry < pattern.nodes.length; entry++) {
-        const layout = makeLayout(enemyCount, secondPlayer, pattern, entry, transform);
+        const layout = makeLayout(enemyCount, secondPlayer, pattern, entry, transform, neutralsFirst);
         if (validateLayout(layout.nodes, layout.links) === null) return layout;
       }
     }
@@ -358,7 +375,7 @@ function cadenceFor(plan) {
 
 function buildLevel(rng, spec) {
   const plan = { ...makePlan(spec), aiStyle: spec.aiStyle };
-  const layout = chooseLayout(rng, spec.family, plan.enemyColors, plan.secondPlayer);
+  const layout = chooseLayout(rng, spec.family, plan.enemyColors, plan.secondPlayer, Boolean(spec.neutralsFirst));
   const towers = layout.nodes.map((node) => ({
     id: node.id,
     x: node.x,
@@ -407,6 +424,27 @@ function addMultiEnemyRoutes(level) {
   return level;
 }
 
+// Neutrals-first counterpart of the route pass: against two or more enemy
+// colours the player gets the same second start, but on the home side, linked
+// to the first start and to its nearest reserve fort.
+function addHomeSecondStart(level) {
+  const enemies = level.towers.filter((tower) => /^e\d+$/.test(tower.id));
+  if (enemies.length < 2 || level.towers.some((tower) => tower.id === 'q')) return level;
+  const p = level.towers.find((tower) => tower.id === 'p');
+  const reserve = level.towers.filter((tower) => tower.owner === 'neutral');
+  const qTroops = SECOND_START[Math.max(0, Math.min(3, level.chapter - 3))];
+  const homes = ROUTE_POSITIONS
+    .filter(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.5)
+    .sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y));
+  for (const [x, y] of homes) {
+    const near = reserve.reduce((best, t) => (Math.hypot(t.x - x, t.y - y) < Math.hypot(best.x - x, best.y - y) ? t : best));
+    const towers = [...level.towers, { id: 'q', x, y, owner: 'player', troops: qTroops }];
+    const links = [...level.links.map(([a, b]) => [a, b]), ['p', 'q'], ['q', near.id]];
+    if (validateLayout(towers, links) === null) return { ...level, towers, links };
+  }
+  return level;
+}
+
 // Readability pass (docs/research/level-clarity.md): thin the raw pattern links
 // into a planar, low-degree road map with at most three direct first moves.
 // Towers never move, so every geometry rule above still holds; only links drop.
@@ -441,10 +479,13 @@ export function generateExtraLevels(seed = DEFAULT_SEED) {
 /**
  * Build ONE island with the campaign generator (same geometry validator, route
  * pass and clarity pass as ids 41..120) from an explicit seed and spec
- * `{ id, chapter 3..6, variant, family, aiStyle, singleEnemy? }`. Used by the
+ * `{ id, chapter 3..6, variant, family, aiStyle, singleEnemy?, neutralsFirst? }`. Used by the
  * daily island (src/levels/daily.js); pure and deterministic.
  */
 export function buildExtraLevel(seed, spec) {
   const rng = makeRng(seed);
-  return clarify(addMultiEnemyRoutes(buildLevel(rng, spec)));
+  const level = buildLevel(rng, spec);
+  // The route pass adds direct second-start contacts to every enemy, which
+  // would cut across the neutral reserve in the neutrals-first layout.
+  return clarify(spec.neutralsFirst ? addHomeSecondStart(level) : addMultiEnemyRoutes(level));
 }

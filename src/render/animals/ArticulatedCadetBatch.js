@@ -84,7 +84,8 @@ export class ArticulatedCadetBatch {
     // Legacy pose source (clipping + variant derivation + simulation reads).
     // The optional pool remains caller-owned and is shared with the legacy
     // pose pipeline; an external legacy batch keeps its own existing pool.
-    this.legacy = options.legacyBatch || new CadetBatch(parent, maxCadets, options.renderList || null);
+    this.legacy = options.legacyBatch
+      || new CadetBatch(parent, maxCadets, options.renderList || null, { headless: true });
     this.ownsLegacy = !options.legacyBatch;
     this.renderList = this.legacy.renderList;
     this.legacy.group.visible = false; // we render our own meshes
