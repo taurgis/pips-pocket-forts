@@ -5,7 +5,11 @@
  * "fuerte con globo", "la pata de Pip", "Tiempo para pensar", "Movimiento suave", level names 41–120.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Fuertes pequeños, grandes ideas' },
+  app: { title: 'Pip’s Pocket Forts — Fuertes pequeños, grandes ideas', withPip: 'con Pip' },
+  board: {
+    region: 'Tablero de juego 3D',
+    canvas: 'Tablero de juego. Arrastra entre fuertes o usa las flechas y Enter. WASD mueve la cámara, Q y E giran, más y menos acercan o alejan, R restablece la vista.',
+  },
   menu: {
     eyebrow: 'UNA PEQUEÑA AVENTURA DE ESTRATEGIA',
     line1: 'Fuertes pequeños.',
@@ -19,6 +23,7 @@ export default {
     install: 'Instalar',
     language: 'Idioma',
     read: 'Léemelo',
+    demoPause: 'Pausar batalla de fondo', demoResume: 'Reanudar batalla de fondo',
     pip: '¡Hola, soy Pip! ¿Hacemos un plan genial?',
     continue: 'Seguir en la isla {number}',
     newGame: 'Empezar la isla {number}',
@@ -88,6 +93,8 @@ export default {
     chapterRange: 'Islas {first}–{last}',
     chapterTab: 'Capítulo {number}: {name}',
     difficulty: 'Dificultad {level} de {max}',
+    jumpToCurrent: 'La siguiente #{number}',
+    chapterLocked: 'Bloqueado',
   },
   hud: {
     island: 'ISLA {number}',
@@ -102,6 +109,10 @@ export default {
       other: 'Faltan {count} fuertes enemigos',
     },
     ownership: 'De quién es cada fuerte',
+    ownershipSummary: 'De quién es cada fuerte: Pip {player}, enemigo {enemy}, neutral {neutral}',
+    teamPlayer: 'Pip',
+    teamEnemy: 'Rival',
+    controls: 'Estado del juego y pistas',
   },
   camera: {
     toggle: 'Botones de cámara',
@@ -125,7 +136,7 @@ export default {
     available: '¡Hay una nueva versión de Pocket Forts lista!',
     reload: 'Actualizar',
   },
-  toast: {
+  toast: { notYours: '¡Todavía no es tuyo! Espera a que se vuelva azul.',
     holdRestart: 'Mantén presionado el botón para empezar de nuevo',
     easierOn: '¡Intento más fácil! Pip frena un poco al rival.',
     captured: '¡Fuerte conquistado!',
@@ -141,6 +152,8 @@ export default {
     installed: '¡Pocket Forts ya está en tu pantalla de inicio!',
     balloon: '¡Fuerte con globo! ¡Vuela sobre todos los caminos!',
     tunnel: '¡Túnel secreto abierto! ¡Superrápido!',
+    saveSessionOnly: "No se puede guardar el progreso en este navegador. Solo se conservará durante esta sesión.",
+    saveRecovered: "Tu progreso guardado se recuperó desde una copia de seguridad.",
   },
   pause: {
     title: 'Tómate un descanso',
@@ -240,6 +253,7 @@ export default {
     breakHelp: 'Un recordatorio amable para estirarse y beber agua.',
     today: 'Jugado hoy: {count} min',
     game: 'El juego',
+    installApp: 'App en este dispositivo',
     readAloud: 'Voz de lectura',
     readAloudHelp: 'Muestra u oculta los botones “Léemelo”.',
     saves: 'Copias de seguridad',
@@ -265,6 +279,9 @@ export default {
     supportButton: 'Invítame a un café',
     back: 'Atrás',
     done: 'Listo',
+    storageSessionOnly: "Este navegador no puede guardar el progreso ahora mismo. Copia el texto de respaldo de abajo antes de cerrar esta pestaña.",
+    copyManual: "No se pudo copiar automáticamente. El texto está seleccionado para que puedas copiarlo manualmente.",
+    importStorageFailed: "La copia de seguridad es válida, pero este navegador no pudo guardarla ahora mismo.",
   },
   gate: {
     title: 'Para adultos',
@@ -295,7 +312,7 @@ export default {
     p2: 'Sin anuncios, sin cuentas, sin compras dentro de la app.',
     p3: 'Funciona sin internet. Tu progreso se queda en este dispositivo.',
     licences: 'Licencias de código abierto',
-    licencesText: 'Pocket Forts está hecho con software libre: Three.js y Vite (MIT), y las fuentes Bricolage Grotesque y Manrope (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts está hecho con software libre: Three.js, Vite y Workbox (MIT), y las fuentes Bricolage Grotesque y Manrope (SIL Open Font Licence).',
     showFull: 'Ver el texto completo de la licencia',
     loading: 'Cargando…',
     failed: 'Ahora mismo no se pudo cargar el texto completo.',
@@ -314,6 +331,7 @@ export default {
     low: 'Ahorro de batería',
   },
   installGuide: {
+    kicker: 'App en la pantalla de inicio',
     title: 'Añadir a la pantalla de inicio',
     subtitle: 'Juega a Pocket Forts como una app de verdad, incluso sin internet.',
     step1Title: 'Toca Compartir',
@@ -325,6 +343,17 @@ export default {
   unsupported: {
     title: 'Este navegador necesita una actualización',
     text: 'Pocket Forts necesita WebGL 2. Prueba con un navegador más nuevo o activa la aceleración por hardware.',
+  },
+  recovery: {
+    title: "Restaurando tu isla…",
+    text: "¡Un momento! Tu progreso está a salvo.",
+    stalled: "Esto tarda más de lo esperado. Recarga la página para volver.",
+    reload: "Recargar",
+  },
+  bootError: {
+    title: "No se pudo iniciar el juego",
+    text: "Algo salió mal al cargar Pocket Forts. Recarga la página para intentarlo de nuevo.",
+    reload: "Recargar",
   },
   loading: 'Construyendo tu isla…',
   common: {

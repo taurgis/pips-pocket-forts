@@ -35,6 +35,33 @@ export function arrivalSeconds(group) {
   return Math.max(0, 1 - finite(group.progress, 0)) / speed;
 }
 
+const topologyCache = new WeakMap();
+
+function getTopology(game) {
+  const towerCount = game.towers.length;
+  const linkCount = game.links.length;
+  let cached = topologyCache.get(game);
+  if (cached && cached.towerCount === towerCount && cached.linkCount === linkCount
+    && cached.towersRef === game.towers && cached.linksRef === game.links) {
+    return cached;
+  }
+  const towers = new Map();
+  const adjacency = new Map();
+  for (const tower of game.towers) {
+    towers.set(tower.id, tower);
+    adjacency.set(tower.id, []);
+  }
+  for (const link of game.links) {
+    if (link.a === link.b || !towers.has(link.a) || !towers.has(link.b)) continue;
+    adjacency.get(link.a).push(link.b);
+    adjacency.get(link.b).push(link.a);
+  }
+  for (const list of adjacency.values()) list.sort();
+  cached = { towerCount, linkCount, towersRef: game.towers, linksRef: game.links, towers, adjacency };
+  topologyCache.set(game, cached);
+  return cached;
+}
+
 /**
  * Build the per-think context for one AI colour: adjacency, streams by source and
  * target, incoming marches and hostile pressure ("influence") per fort.
@@ -43,33 +70,47 @@ export function arrivalSeconds(group) {
  * @param {string} owner - AI colour the context is built for.
  */
 export function buildContext(game, owner) {
-  const towers = new Map();
-  const adjacency = new Map();
+  const { towers, adjacency } = getTopology(game);
   const outStreams = new Map();
   const inStreams = new Map();
   const incoming = new Map();
   for (const tower of game.towers) {
-    towers.set(tower.id, tower);
-    adjacency.set(tower.id, []);
     outStreams.set(tower.id, []);
     inStreams.set(tower.id, []);
     incoming.set(tower.id, []);
   }
-  for (const link of game.links) {
-    if (link.a === link.b || !towers.has(link.a) || !towers.has(link.b)) continue;
-    adjacency.get(link.a).push(link.b);
-    adjacency.get(link.b).push(link.a);
-  }
-  for (const list of adjacency.values()) list.sort();
   for (const stream of game.streams) {
-    if (outStreams.has(stream.from)) outStreams.get(stream.from).push(stream);
-    if (inStreams.has(stream.to)) inStreams.get(stream.to).push(stream);
+    const out = outStreams.get(stream.from);
+    if (out) out.push(stream);
+    const inc = inStreams.get(stream.to);
+    if (inc) inc.push(stream);
   }
   for (const group of game.groups) {
-    if (incoming.has(group.to) && finite(group.count, 0) > 0) incoming.get(group.to).push(group);
+    const inc = incoming.get(group.to);
+    if (inc && finite(group.count, 0) > 0) inc.push(group);
   }
   const context = { game, owner, towers, adjacency, outStreams, inStreams, incoming, pressure: new Map() };
   computePressure(context);
+  return context;
+}
+
+/**
+ * Refresh `outStreams` and `inStreams` arrays in place from `context.game.streams`.
+ * Leaves `incoming` and `pressure` untouched because AI thinks only toggle streams
+ * and never mutate `game.towers` or `game.groups`.
+ *
+ * @param {ReturnType<typeof buildContext>} context - Per-think context.
+ */
+export function refreshContextStreams(context) {
+  const { game, outStreams, inStreams } = context;
+  for (const list of outStreams.values()) list.length = 0;
+  for (const list of inStreams.values()) list.length = 0;
+  for (const stream of game.streams) {
+    const out = outStreams.get(stream.from);
+    if (out) out.push(stream);
+    const inc = inStreams.get(stream.to);
+    if (inc) inc.push(stream);
+  }
   return context;
 }
 
