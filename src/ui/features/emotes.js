@@ -7,17 +7,10 @@
  */
 import { EMOTES_CSS } from './emotes-css.js';
 import { MAX_EMOTES, createEmoteLimiter } from './emotes-logic.js';
+import { injectStyle } from './inject-style.js';
 
 const STAR = '<svg class="e-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#fff" stroke="#173f45" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 const HEART = '<svg class="e-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z" fill="#fff" stroke="#173f45" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
 
 export function createFeature(ctx) {
   injectStyle('pip-emotes-style', EMOTES_CSS);
