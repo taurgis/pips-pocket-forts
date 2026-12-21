@@ -1131,3 +1131,64 @@ test('silhouette-top screen anchor: natural above-anchor placement clears the ow
   }
   batch.dispose();
 });
+
+test('staged lazy candidate search: unobstructed layout misses stay within local tiers and avoid full-viewport grid enumeration', () => {
+  const viewport = { width: 1280, height: 800 };
+  const camera = new THREE.OrthographicCamera(-12, 12, 7.5, -7.5, 0.1, 120);
+  camera.position.set(10, 18, 20);
+  camera.lookAt(0, 0.35, 0);
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  const box = (x, z) => ({ min: [x - 0.65, 0, z - 0.65], max: [x + 0.65, 2.7, z + 0.65] });
+  const entries = [
+    entry('f1', { x: -6, z: -2, anchorY: 2.7, troops: 12, owner: 'player', obstacle: box(-6, -2) }),
+    entry('f2', { x: -2, z: 2.2, anchorY: 2.7, troops: 24, owner: 'neutral', obstacle: box(-2, 2.2) }),
+    entry('f3', { x: 2.5, z: -1.8, anchorY: 2.7, troops: 42, owner: 'enemy', obstacle: box(2.5, -1.8) }),
+    entry('f4', { x: 6.2, z: 1.9, anchorY: 2.7, troops: 99, owner: 'enemy2', obstacle: box(6.2, 1.9) }),
+  ];
+  const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+  let fullCandidatesCalls = 0;
+  let tier3Calls = 0;
+  let conflictCalls = 0;
+  const origCandidates = batch._candidates.bind(batch);
+  batch._candidates = (...args) => { fullCandidatesCalls += 1; return origCandidates(...args); };
+  const origTier3 = batch._addTier3Candidates.bind(batch);
+  batch._addTier3Candidates = (...args) => { tier3Calls += 1; return origTier3(...args); };
+  const origConflict = batch._conflict.bind(batch);
+  batch._conflict = (...args) => { conflictCalls += 1; return origConflict(...args); };
+
+  batch.sync(entries);
+
+  assert.equal(batch.collisionStats.cacheHit, false, 'initial sync is a layout miss');
+  assert.equal(batch.collisionStats.unresolved, 0, 'no unresolved AABB case');
+  assert.equal(batch.collisionStats.labelOverlapMax, 0, 'no label-label overlap');
+  assert.equal(batch.collisionStats.obstacleOverlapMax, 0, 'no obstacle overlap');
+  assert.equal(fullCandidatesCalls, 0, 'unobstructed layout miss does not eagerly invoke full _candidates');
+  assert.equal(tier3Calls, 0, 'unobstructed layout miss avoids Tier 3 full-viewport grid enumeration');
+  assert.equal(conflictCalls, 0, 'unobstructed layout miss does not fall back to un-prepared _conflict filtering');
+  assert.ok(
+    batch.collisionStats.candidateTests > 0 && batch.collisionStats.candidateTests < entries.length * 40,
+    `candidateTests (${batch.collisionStats.candidateTests}) stays bounded to local tiers (< ${entries.length * 40})`,
+  );
+  // Direct _candidates compatibility check: still returns full Tier 1 + 2 + 3 list.
+  const firstLayout = batch.layout.get('f1');
+  const full = origCandidates(firstLayout, firstLayout.anchorScreen, batch.collisionStats.placementBounds, null);
+  assert.ok(full.length > 100, `_candidates still enumerates full grid for direct callers (got ${full.length})`);
+  assert.ok(full.some((c) => c.kind === 'grid'), '_candidates includes Tier 3 grid candidates');
+
+  // Obstructed fallback check: surround f2 with UI obstacles covering all local
+  // and ring positions so Tier 3 must lazily expand and still solve with zero overlap.
+  const f2 = batch.layout.get('f2');
+  const cx = f2.anchorScreen.x;
+  const cy = f2.anchorScreen.y;
+  batch.setUiObstaclesProvider(() => [
+    { x: cx - 500, y: cy - 300, w: 1000, h: 600 },
+  ]);
+  batch.sync(entries);
+  assert.equal(batch.collisionStats.unresolved, 0, 'lazy Tier 3 fallback keeps zero unresolved overlaps');
+  assert.equal(batch.collisionStats.labelOverlapMax, 0, 'lazy Tier 3 fallback keeps zero label overlap');
+  assert.equal(batch.collisionStats.obstacleOverlapMax, 0, 'lazy Tier 3 fallback keeps zero obstacle overlap');
+  assert.ok(tier3Calls > 0, 'Tier 3 expands lazily when local tiers are obstructed');
+  batch.dispose();
+});
+

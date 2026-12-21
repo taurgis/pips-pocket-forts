@@ -910,32 +910,42 @@ export class LabelBatch {
     return { bounds, insets, clamped, rasterMargin: this.rasterMargin };
   }
 
-  _clampRect(rect, bounds) {
-    const maxX = Math.max(bounds.minX, bounds.maxX - rect.w);
-    const maxY = Math.max(bounds.minY, bounds.maxY - rect.h);
-    return { x: clamp(rect.x, bounds.minX, maxX), y: clamp(rect.y, bounds.minY, maxY), w: rect.w, h: rect.h };
-  }
-
-  _candidates(l, anchor, bounds, ownRect = null) {
+  _createCandidateState(l, anchor, bounds, ownRect = null) {
     const w = l.widthPx;
     const h = l.heightPx;
-    const gap = this.labelGap + 4;
     const found = new Map();
+    const maxX = Math.max(bounds.minX, bounds.maxX - w);
+    const maxY = Math.max(bounds.minY, bounds.maxY - h);
+    const minX = bounds.minX;
+    const minY = bounds.minY;
     const add = (x, y, kind, penalty = 0, stagger = 0) => {
-      const rect = this._clampRect({ x, y, w, h }, bounds);
+      const rx = clamp(x, minX, maxX);
+      const ry = clamp(y, minY, maxY);
       const distance = ownRect
         ? Math.hypot(
-          Math.max(ownRect.x - (rect.x + w), rect.x - (ownRect.x + ownRect.w), 0),
-          Math.max(ownRect.y - (rect.y + h), rect.y - (ownRect.y + ownRect.h), 0),
+          Math.max(ownRect.x - (rx + w), rx - (ownRect.x + ownRect.w), 0),
+          Math.max(ownRect.y - (ry + h), ry - (ownRect.y + ownRect.h), 0),
         )
-        : Math.hypot(rect.x + w / 2 - anchor.x, rect.y + h - anchor.y);
-      const candidate = { rect, kind, stagger, cost: distance + penalty };
-      const key = `${rect.x.toFixed(3)}|${rect.y.toFixed(3)}|${w.toFixed(3)}|${h.toFixed(3)}`;
+        : Math.hypot(rx + w / 2 - anchor.x, ry + h - anchor.y);
+      const cost = distance + penalty;
+      const key = `${rx.toFixed(3)}|${ry.toFixed(3)}|${w.toFixed(3)}|${h.toFixed(3)}`;
       const previous = found.get(key);
-      if (!previous || candidate.cost < previous.cost) found.set(key, candidate);
+      if (!previous || cost < previous.cost) {
+        found.set(key, { rect: { x: rx, y: ry, w, h }, kind, stagger, cost });
+      }
     };
-    // High-priority tight-hug candidates directly around the own fort silhouette
-    // so unobstructed labels stay unmistakably attached before rings or grid.
+    return {
+      l, anchor, bounds, ownRect, w, h, found, add,
+      localReady: false, fullReady: false,
+      localCandidates: null, fullCandidates: null,
+    };
+  }
+
+  _addTier1Candidates(state) {
+    const { w, h, anchor, ownRect, add } = state;
+    const gap = this.labelGap + 4;
+    // Tier 1: High-priority tight-hug candidates directly around the own fort
+    // silhouette so unobstructed labels stay unmistakably attached before rings or grid.
     if (ownRect) {
       const hugGap = this.obstaclePadding * 2 + 2;
       const ownCenterX = ownRect.x + ownRect.w / 2 - w / 2;
@@ -958,8 +968,13 @@ export class LabelBatch {
     add(anchor.x + gap, anchor.y - h - gap, 'above-right', 5, 1);
     add(anchor.x - gap - w, anchor.y + gap, 'below-left', 6, 1);
     add(anchor.x + gap, anchor.y + gap, 'below-right', 6, 1);
-    // Horizontal and vertical rings provide real 2D alternatives, rather than
-    // repeatedly raising a label until it leaves the viewport.
+  }
+
+  _addTier2Candidates(state) {
+    const { w, h, anchor, add } = state;
+    const gap = this.labelGap + 4;
+    // Tier 2: Horizontal and vertical rings provide real 2D alternatives,
+    // rather than repeatedly raising a label until it leaves the viewport.
     for (let k = 1; k <= 6; k++) {
       const dx = k * (w + gap);
       const dy = k * (h + gap);
@@ -968,8 +983,12 @@ export class LabelBatch {
       add(anchor.x - w / 2, anchor.y - h + dy, 'vertical-down', 5 + k * 2, k);
       add(anchor.x - w / 2, anchor.y - h - dy, 'vertical-up', 5 + k * 2, k);
     }
-    // Edge rails are useful when the anchor is offscreen or the fort cluster is
-    // dense. Grid candidates fill the remaining safe rectangle deterministically.
+  }
+
+  _addTier3Candidates(state) {
+    const { w, h, bounds, add } = state;
+    // Tier 3: Edge rails, corners, and full-viewport deterministic grid for
+    // offscreen anchors or dense clusters when local tiers are blocked.
     const stepX = Math.max(20, Math.min(48, w * 0.60));
     const stepY = Math.max(20, Math.min(48, h * 0.80));
     for (let x = bounds.minX; x <= bounds.maxX - w + 1e-6; x += stepX) {
@@ -993,24 +1012,141 @@ export class LabelBatch {
     add(bounds.maxX - w, bounds.maxY - h, 'edge-bottom', 18);
     add(bounds.minX, bounds.maxY - h, 'edge-left', 18);
     add(bounds.maxX - w, bounds.maxY - h, 'edge-right', 18);
+  }
+
+  _finalizeCandidates(found) {
     return [...found.values()]
       .sort((a, b) => a.cost - b.cost || a.rect.y - b.rect.y || a.rect.x - b.rect.x || (String(a.kind) < String(b.kind) ? -1 : String(a.kind) > String(b.kind) ? 1 : 0))
       .slice(0, this.maxCandidates);
   }
 
+  _ensureLocalCandidates(state) {
+    if (!state.localReady) {
+      this._addTier1Candidates(state);
+      this._addTier2Candidates(state);
+      state.localCandidates = this._finalizeCandidates(state.found);
+      state.localReady = true;
+    }
+    return state.localCandidates;
+  }
+
+  _ensureFullCandidates(state) {
+    if (!state.localReady) this._ensureLocalCandidates(state);
+    if (!state.fullReady) {
+      this._addTier3Candidates(state);
+      state.fullCandidates = this._finalizeCandidates(state.found);
+      state.fullReady = true;
+    }
+    return state.fullCandidates;
+  }
+
+  _candidates(l, anchor, bounds, ownRect = null) {
+    const state = this._createCandidateState(l, anchor, bounds, ownRect);
+    return this._ensureFullCandidates(state);
+  }
+
+  _prepareObstacleBounds(obstacles) {
+    const op = this.obstaclePadding;
+    const out = new Array(obstacles.length);
+    for (let i = 0; i < obstacles.length; i += 1) {
+      const obs = obstacles[i];
+      const r = obs.rect;
+      out[i] = { id: obs.id, x0: r.x - op, y0: r.y - op, x1: r.x + r.w + op, y1: r.y + r.h + op };
+    }
+    return out;
+  }
+
+  _inflateLabelBound(id, rect) {
+    const lg = this.labelGap * 0.5;
+    return { id, x0: rect.x - lg, y0: rect.y - lg, x1: rect.x + rect.w + lg, y1: rect.y + rect.h + lg };
+  }
+
+  _hasConflictPrepared(rect, preObstacles, prePlaced, ignoreId = null) {
+    const op = this.obstaclePadding;
+    const oax0 = rect.x - op;
+    const oay0 = rect.y - op;
+    const oax1 = rect.x + rect.w + op;
+    const oay1 = rect.y + rect.h + op;
+    for (let i = 0; i < preObstacles.length; i += 1) {
+      const o = preObstacles[i];
+      if (oax0 < o.x1 && oax1 > o.x0 && oay0 < o.y1 && oay1 > o.y0) return true;
+    }
+    const lg = this.labelGap * 0.5;
+    const lax0 = rect.x - lg;
+    const lay0 = rect.y - lg;
+    const lax1 = rect.x + rect.w + lg;
+    const lay1 = rect.y + rect.h + lg;
+    for (let i = 0; i < prePlaced.length; i += 1) {
+      const p = prePlaced[i];
+      if (!p || p.id === ignoreId) continue;
+      if (lax0 < p.x1 && lax1 > p.x0 && lay0 < p.y1 && lay1 > p.y0) return true;
+    }
+    return false;
+  }
+
+  _conflictPrepared(rect, preObstacles, prePlaced, ignoreId = null) {
+    let area = 0;
+    let hits = 0;
+    const op = this.obstaclePadding;
+    const oax0 = rect.x - op;
+    const oay0 = rect.y - op;
+    const oax1 = rect.x + rect.w + op;
+    const oay1 = rect.y + rect.h + op;
+    for (let i = 0; i < preObstacles.length; i += 1) {
+      const o = preObstacles[i];
+      const ox = Math.min(oax1, o.x1) - Math.max(oax0, o.x0);
+      if (ox > 0) {
+        const oy = Math.min(oay1, o.y1) - Math.max(oay0, o.y0);
+        if (oy > 0) { area += ox * oy; hits += 1; }
+      }
+    }
+    const lg = this.labelGap * 0.5;
+    const lax0 = rect.x - lg;
+    const lay0 = rect.y - lg;
+    const lax1 = rect.x + rect.w + lg;
+    const lay1 = rect.y + rect.h + lg;
+    for (let i = 0; i < prePlaced.length; i += 1) {
+      const p = prePlaced[i];
+      if (!p || p.id === ignoreId) continue;
+      const ox = Math.min(lax1, p.x1) - Math.max(lax0, p.x0);
+      if (ox > 0) {
+        const oy = Math.min(lay1, p.y1) - Math.max(lay0, p.y0);
+        if (oy > 0) { area += ox * oy; hits += 1; }
+      }
+    }
+    return { area, hits };
+  }
+
   _conflict(rect, obstacles, placed, ignoreId = null) {
     let area = 0;
     let hits = 0;
-    const padded = inflate(rect, this.obstaclePadding);
-    for (const obstacle of obstacles) {
-      const overlap = overlapArea(padded, inflate(obstacle.rect, this.obstaclePadding));
-      if (overlap > 0) { area += overlap; hits += 1; }
+    const op = this.obstaclePadding;
+    const oax0 = rect.x - op;
+    const oay0 = rect.y - op;
+    const oax1 = rect.x + rect.w + op;
+    const oay1 = rect.y + rect.h + op;
+    for (let i = 0; i < obstacles.length; i += 1) {
+      const r = obstacles[i].rect;
+      const ox = Math.min(oax1, r.x + r.w + op) - Math.max(oax0, r.x - op);
+      if (ox > 0) {
+        const oy = Math.min(oay1, r.y + r.h + op) - Math.max(oay0, r.y - op);
+        if (oy > 0) { area += ox * oy; hits += 1; }
+      }
     }
-    const labelPadded = inflate(rect, this.labelGap / 2);
-    for (const other of placed) {
+    const lg = this.labelGap * 0.5;
+    const lax0 = rect.x - lg;
+    const lay0 = rect.y - lg;
+    const lax1 = rect.x + rect.w + lg;
+    const lay1 = rect.y + rect.h + lg;
+    for (let i = 0; i < placed.length; i += 1) {
+      const other = placed[i];
       if (other.id === ignoreId) continue;
-      const overlap = overlapArea(labelPadded, inflate(other.rect, this.labelGap / 2));
-      if (overlap > 0) { area += overlap; hits += 1; }
+      const r = other.rect;
+      const ox = Math.min(lax1, r.x + r.w + lg) - Math.max(lax0, r.x - lg);
+      if (ox > 0) {
+        const oy = Math.min(lay1, r.y + r.h + lg) - Math.max(lay0, r.y - lg);
+        if (oy > 0) { area += ox * oy; hits += 1; }
+      }
     }
     return { area, hits };
   }
@@ -1025,17 +1161,17 @@ export class LabelBatch {
     return out;
   }
 
-  _repairWithBacktracking(layouts, domains, obstacles) {
+  _repairWithBacktracking(layouts, domains, obstacles, preObstacles = null) {
     const n = layouts.length;
     const limited = domains.map((domain) => this._limitedDomain(domain));
+    const preparedObstacles = preObstacles || this._prepareObstacleBounds(obstacles);
     const assignment = new Array(n).fill(null);
+    const preAssigned = new Array(n).fill(null);
     let nodes = 0;
     let solution = null;
-    const compatible = (index, candidate) => {
-      const placed = [];
-      for (let i = 0; i < n; i++) if (assignment[i]) placed.push({ id: layouts[i].entry.id, rect: assignment[i].rect });
-      return this._conflict(candidate.rect, obstacles, placed, layouts[index].entry.id).hits === 0;
-    };
+    const compatible = (index, candidate) => !this._hasConflictPrepared(
+      candidate.rect, preparedObstacles, preAssigned, layouts[index].entry.id,
+    );
     const visit = (remaining) => {
       if (solution || nodes >= this.repairNodeCap) return;
       nodes += 1;
@@ -1053,8 +1189,10 @@ export class LabelBatch {
       for (const candidate of chosenOptions || []) {
         if (nodes >= this.repairNodeCap || solution) return;
         assignment[chosen] = candidate;
+        preAssigned[chosen] = this._inflateLabelBound(layouts[chosen].entry.id, candidate.rect);
         visit(nextRemaining);
         assignment[chosen] = null;
+        preAssigned[chosen] = null;
       }
     };
     visit(layouts.map((_, index) => index));
@@ -1754,12 +1892,16 @@ export class LabelBatch {
    * final strict audit below re-verifies every rectangle independently.
    * Bounded: one relocation pass + one swap pass over stable id order.
    */
-  _improvePlacements(layouts, domains, obstacles, placements, viewport = null) {
+  _improvePlacements(layouts, domains, obstacles, placements, viewport = null, expandDomain = null) {
     const viewportRect = viewport ? { x: 0, y: 0, w: viewport.width, h: viewport.height } : null;
     const ownRects = layouts.map((l) => {
       const obs = obstacles.find((o) => o.id === l.entry.id)?.rect || null;
       return obs && (!viewportRect || intersects(obs, viewportRect)) ? obs : null;
     });
+    const preObstacles = this._prepareObstacleBounds(obstacles);
+    const prePlaced = placements.map((p, index) => (
+      p ? this._inflateLabelBound(layouts[index].entry.id, p.rect) : null
+    ));
     const distance = (index, rect) => {
       const own = ownRects[index];
       if (own) {
@@ -1771,18 +1913,17 @@ export class LabelBatch {
       const l = layouts[index];
       return Math.hypot(rect.x + rect.w / 2 - l.anchorScreen.x, rect.y + rect.h - l.anchorScreen.y);
     };
-    const conflictFree = (index, rect) => {
-      const others = [];
-      for (let j = 0; j < layouts.length; j += 1) {
-        if (j !== index && placements[j]) others.push({ id: layouts[j].entry.id, rect: placements[j].rect });
-      }
-      return this._conflict(rect, obstacles, others, layouts[index].entry.id).hits === 0;
-    };
+    const conflictFree = (index, rect) => !this._hasConflictPrepared(
+      rect, preObstacles, prePlaced, layouts[index].entry.id,
+    );
     // (a) Relocation: nearest strictly conflict-free candidate nearer than current.
     for (let i = 0; i < layouts.length; i += 1) {
       const current = placements[i];
       if (!current) continue;
       const currentDistance = distance(i, current.rect);
+      if (expandDomain && currentDistance > this.leaderThreshold) {
+        domains[i] = expandDomain(i);
+      }
       let best = null;
       let bestDistance = currentDistance;
       for (const candidate of domains[i] || []) {
@@ -1793,7 +1934,10 @@ export class LabelBatch {
         best = candidate;
         bestDistance = d;
       }
-      if (best) placements[i] = best;
+      if (best) {
+        placements[i] = best;
+        prePlaced[i] = this._inflateLabelBound(layouts[i].entry.id, best.rect);
+      }
     }
     // (b) Swaps: exchange two labels' spots when both stay strictly conflict-free
     // and total displacement strictly decreases (untangles id-order greedy crossings).
@@ -1810,11 +1954,17 @@ export class LabelBatch {
         const before = distance(i, a.rect) + distance(j, b.rect);
         const after = distance(i, b.rect) + distance(j, a.rect);
         if (after >= before - 1e-9) continue;
+        const prevPreI = prePlaced[i];
+        const prevPreJ = prePlaced[j];
         placements[i] = b;
         placements[j] = a;
+        prePlaced[i] = this._inflateLabelBound(layouts[i].entry.id, b.rect);
+        prePlaced[j] = this._inflateLabelBound(layouts[j].entry.id, a.rect);
         if (conflictFree(i, b.rect) && conflictFree(j, a.rect)) continue; // keep the swap
         placements[i] = a;
         placements[j] = b; // revert
+        prePlaced[i] = prevPreI;
+        prePlaced[j] = prevPreJ;
       }
     }
   }
@@ -1889,47 +2039,89 @@ export class LabelBatch {
     }
     if (this._restoreScreenCache(layouts, obstacles, cacheKey, bounds, insets, clamped, viewport)) return;
     this.cacheStats.misses += 1;
-    const domains = [];
+    const preObstacles = this._prepareObstacleBounds(obstacles);
+    const viewportRect = { x: 0, y: 0, w: cssW, h: cssH };
+    const candidateStates = new Array(layouts.length);
+    const domains = new Array(layouts.length);
     const placements = new Array(layouts.length).fill(null);
+    const prePlaced = [];
     let candidateTests = 0;
+    const ensureFullDomain = (index) => {
+      const state = candidateStates[index];
+      const fullCandidates = this._ensureFullCandidates(state);
+      const obstacleFree = fullCandidates.filter((candidate) => !this._hasConflictPrepared(candidate.rect, preObstacles, []));
+      const domain = obstacleFree.length ? obstacleFree : fullCandidates;
+      domains[index] = domain;
+      return domain;
+    };
     // Greedy deterministic pass in stable id order.
+    // Stage 1: generate and test only Tier 1 + Tier 2 (<= 40 local/ring candidates)
+    // in deterministic cost order, stopping on the first zero-conflict match.
+    // Stage 2 (lazy): expand Tier 3 (edge rails, corners, full-viewport grid)
+    // only when Tier 1 + Tier 2 yield no zero-conflict placement.
     for (let i = 0; i < layouts.length; i++) {
       const l = layouts[i];
       const rawOwnRect = obstacles.find((o) => o.id === l.entry.id)?.rect || null;
-      const ownRect = rawOwnRect && intersects(rawOwnRect, { x: 0, y: 0, w: cssW, h: cssH }) ? rawOwnRect : null;
-      const candidates = this._candidates(l, l.anchorScreen, bounds, ownRect);
-      const domain = candidates.filter((candidate) => this._conflict(candidate.rect, obstacles, []).hits === 0);
-      domains.push(domain.length ? domain : candidates);
+      const ownRect = rawOwnRect && intersects(rawOwnRect, viewportRect) ? rawOwnRect : null;
+      const state = this._createCandidateState(l, l.anchorScreen, bounds, ownRect);
+      candidateStates[i] = state;
+      const localCandidates = this._ensureLocalCandidates(state);
+      domains[i] = localCandidates;
       let chosen = null;
-      let best = null;
-      const placed = placements.map((p, index) => p ? ({ id: layouts[index].entry.id, rect: p.rect }) : null).filter(Boolean);
-      for (const candidate of domains[i]) {
+      for (let c = 0; c < localCandidates.length; c += 1) {
+        const candidate = localCandidates[c];
         candidateTests += 1;
-        const conflict = this._conflict(candidate.rect, obstacles, placed, l.entry.id);
-        if (conflict.hits === 0) { chosen = candidate; break; }
-        if (!best || conflict.hits < best.conflict.hits || (conflict.hits === best.conflict.hits && (conflict.area < best.conflict.area || (conflict.area === best.conflict.area && candidate.cost < best.candidate.cost)))) {
-          best = { candidate, conflict };
+        if (!this._hasConflictPrepared(candidate.rect, preObstacles, prePlaced, l.entry.id)) {
+          chosen = candidate;
+          break;
         }
       }
-      placements[i] = chosen || best?.candidate || domains[i][0] || candidates[0];
+      let best = null;
+      if (!chosen) {
+        const localSet = new Set(localCandidates);
+        const fullCandidates = this._ensureFullCandidates(state);
+        domains[i] = fullCandidates;
+        for (let c = 0; c < fullCandidates.length; c += 1) {
+          const candidate = fullCandidates[c];
+          if (localSet.has(candidate)) continue;
+          candidateTests += 1;
+          if (!this._hasConflictPrepared(candidate.rect, preObstacles, prePlaced, l.entry.id)) {
+            chosen = candidate;
+            break;
+          }
+        }
+        if (!chosen) {
+          const domain = ensureFullDomain(i);
+          for (let c = 0; c < domain.length; c += 1) {
+            const candidate = domain[c];
+            const conflict = this._conflictPrepared(candidate.rect, preObstacles, prePlaced, l.entry.id);
+            if (!best || conflict.hits < best.conflict.hits || (conflict.hits === best.conflict.hits && (conflict.area < best.conflict.area || (conflict.area === best.conflict.area && candidate.cost < best.candidate.cost)))) {
+              best = { candidate, conflict };
+            }
+          }
+        }
+      }
+      const picked = chosen || best?.candidate || domains[i][0] || localCandidates[0];
+      placements[i] = picked;
+      prePlaced.push(this._inflateLabelBound(l.entry.id, picked.rect));
     }
     const conflictCount = () => {
       let count = 0;
       for (let i = 0; i < layouts.length; i++) {
-        const placed = placements.map((p, index) => p ? ({ id: layouts[index].entry.id, rect: p.rect }) : null).filter(Boolean);
-        if (this._conflict(placements[i].rect, obstacles, placed, layouts[i].entry.id).hits > 0) count += 1;
+        if (this._hasConflictPrepared(placements[i].rect, preObstacles, prePlaced, layouts[i].entry.id)) count += 1;
       }
       return count;
     };
     let repairNodes = 0;
     if (layouts.length && conflictCount() > 0) {
-      const repair = this._repairWithBacktracking(layouts, domains, obstacles);
+      for (let i = 0; i < layouts.length; i++) ensureFullDomain(i);
+      const repair = this._repairWithBacktracking(layouts, domains, obstacles, preObstacles);
       repairNodes = repair.nodes;
       if (repair.solution) for (let i = 0; i < layouts.length; i++) placements[i] = repair.solution[i];
     }
     // Strict leader-length reduction (see _improvePlacements): only zero-conflict
     // moves are accepted; the strict final audit below re-verifies everything.
-    if (layouts.length > 1) this._improvePlacements(layouts, domains, obstacles, placements, viewport);
+    if (layouts.length > 1) this._improvePlacements(layouts, domains, obstacles, placements, viewport, ensureFullDomain);
     let indicatorCount = 0;
     const offscreenAnchors = [];
     for (let i = 0; i < layouts.length; i++) {
