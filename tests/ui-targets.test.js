@@ -77,6 +77,14 @@ test('the primary play action meets the 88px guideline on desktop and mobile por
   assert.ok(pxValues(mobile.body, 'min-height').every((px) => px >= 88), 'mobile portrait #play-button min-height >= 88');
 });
 
+test('menu top-bar icon buttons (including background pause) stay >= 44px across breakpoints', () => {
+  const topbarSizes = allSizes('.topbar-actions .icon-button');
+  assert.ok(topbarSizes.length >= 2, '.topbar-actions .icon-button has explicit responsive sizing');
+  for (const { px, prop, media } of topbarSizes) {
+    assert.ok(px >= 44, `.topbar-actions .icon-button ${prop} is ${px}px (>= 44 required)${media.length ? ` in ${media.join(' / ')}` : ''}`);
+  }
+});
+
 test('standard buttons meet the 64px tier on desktop', () => {
   for (const selector of ['.primary-button', '.secondary-button']) {
     const base = rulesFor(selector).find((rule) => rule.media.length === 0);
