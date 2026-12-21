@@ -6,9 +6,14 @@
  */
 
 import {
-  ACESFilmicToneMapping, Color, Fog, OrthographicCamera, PCFShadowMap,
-  Scene, SRGBColorSpace, WebGLRenderer,
+  ACESFilmicToneMapping, CanvasTexture, Color, Fog, OrthographicCamera, PCFShadowMap,
+  Scene, LinearFilter, SRGBColorSpace, WebGLRenderer,
 } from 'three';
+import { installToonShading } from './materials.js';
+
+// Must run before the first material compiles: every MeshStandardMaterial in the
+// game then uses the cheap soft-toy toon lighting model.
+installToonShading();
 
 /** Renderer, camera, resize lifecycle and the single requestAnimationFrame loop. */
 export class Engine {
@@ -29,7 +34,9 @@ export class Engine {
     this.renderer.info.autoReset = false;
     this.postFX = null;
     this.scene = new Scene();
-    this.scene.background = new Color('#b9e3d7');
+    this.envColor = '#b9e3d7';
+    this.skyGradient = false;
+    this.scene.background = new Color(this.envColor);
     this.scene.fog = new Fog('#b9e3d7', 52, 115);
     this.camera = new OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
     this.camera.position.set(10, 16, 18);
@@ -47,8 +54,47 @@ export class Engine {
   }
 
   setEnvironment(color) {
-    this.scene.background.set(color);
+    this.envColor = color;
     this.scene.fog.color.set(color);
+    this.applyBackground();
+  }
+
+  /** Soft sky gradient behind the island (medium/high tiers); low keeps a flat colour (no extra draw). */
+  setSkyGradient(enabled) {
+    if (this.skyGradient === enabled) return;
+    this.skyGradient = enabled;
+    this.applyBackground();
+  }
+
+  applyBackground() {
+    const color = this.envColor || '#b9e3d7';
+    this.skyTexture?.dispose();
+    this.skyTexture = null;
+    if (!this.skyGradient) {
+      this.scene.background = new Color(color);
+      return;
+    }
+    // 1x64 vertical ramp: warm-lightened horizon glow at the top, the biome colour in the
+    // middle (matches the fog so distant things melt in) and a slightly deeper tone below.
+    const canvas = document.createElement('canvas');
+    canvas.width = 2;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const base = new Color(color);
+    const top = base.clone().lerp(new Color('#fff6e0'), 0.38);
+    const bottom = base.clone().multiplyScalar(0.9).lerp(new Color('#8fa6d8'), 0.12);
+    const gradient = ctx.createLinearGradient(0, 0, 0, 64);
+    gradient.addColorStop(0, `#${top.getHexString()}`);
+    gradient.addColorStop(0.5, `#${base.getHexString()}`);
+    gradient.addColorStop(1, `#${bottom.getHexString()}`);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 2, 64);
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.minFilter = texture.magFilter = LinearFilter;
+    texture.generateMipmaps = false;
+    this.skyTexture = texture;
+    this.scene.background = texture;
   }
 
   start() {
@@ -107,6 +153,7 @@ export class Engine {
     document.removeEventListener('visibilitychange', this.visibilityChange);
     this.postFX?.dispose();
     this.postFX = null;
+    this.skyTexture?.dispose();
     this.renderer.dispose();
   }
 }

@@ -746,6 +746,8 @@ export class BoardScene {
     }
     const activeBudget = this.particleBudget;
     this.fortBatch?.setQuality(preset);
+    this.cadetBatch?.setQuality?.(preset);
+    this.engine.setSkyGradient?.(preset.tier !== 'low');
     this.effects?.setQuality(preset, activeBudget);
     if (this.sun) {
       this.sun.castShadow = preset.shadows;

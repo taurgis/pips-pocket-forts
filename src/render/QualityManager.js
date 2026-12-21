@@ -60,9 +60,9 @@ export class ParticleBudget {
 }
 
 export const QUALITY_PRESETS = Object.freeze({
-  high: Object.freeze({ tier: 'high', label: 'High', pixelRatioCap: 2, minPixelRatio: 1.25, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
-  medium: Object.freeze({ tier: 'medium', label: 'Balanced', pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
-  low: Object.freeze({ tier: 'low', label: 'Battery saver', pixelRatioCap: 1, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
+  high: Object.freeze({ tier: 'high', label: 'High', outlines: 'all', pixelRatioCap: 2, minPixelRatio: 1.25, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
+  medium: Object.freeze({ tier: 'medium', label: 'Balanced', outlines: 'forts', pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
+  low: Object.freeze({ tier: 'low', label: 'Battery saver', outlines: 'none', pixelRatioCap: 1, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
 });
 
 const MODE_TIER = { high: 'high', balanced: 'medium', battery: 'low' };

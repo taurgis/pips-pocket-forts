@@ -4,6 +4,7 @@ import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { Group, Sprite, SpriteMaterial } from 'three';
 import { ownerInfo } from '../palette.js';
 import { createFortBaseTexture } from '../textures.js';
+import { createOutlineHull, createOutlineMaterial } from '../materials.js';
 import { createTroopLabel, updateTroopLabel } from '../canvas-textures.js';
 import { LabelBatch } from './LabelBatch.js';
 import {
@@ -198,6 +199,7 @@ export class FortBatch {
       }),
       contact: new THREE.MeshBasicMaterial({ map: makeContactTexture(), transparent: true, depthWrite: false, opacity: 0.72, toneMapped: false }),
       glow: makeGlowMaterial(),
+      outline: createOutlineMaterial({ thickness: 0.05 }),
       habitatStructure: habitatMaterials.structure,
       habitatAccent: habitatMaterials.accent,
     };
@@ -233,7 +235,9 @@ export class FortBatch {
       const structureMesh = this.instance(structure, this.materials.habitatStructure, maxForts, false, false);
       const accentMesh = this.instance(accent, this.materials.habitatAccent, maxForts, false, true);
       structureMesh.visible = accentMesh.visible = false;
-      return { id: variant.id, structure: structureMesh, accent: accentMesh, topY: structure.boundingBox.max.y };
+      const hull = createOutlineHull(structureMesh, this.materials.outline);
+      this.group.add(hull);
+      return { id: variant.id, structure: structureMesh, accent: accentMesh, hull, topY: structure.boundingBox.max.y };
     });
     this.labels = new Group();
     this.group.add(this.labels);
@@ -849,6 +853,8 @@ export class FortBatch {
       habitat.accent.visible = habitat.accent.count > 0;
     }
     this.glow.visible = preset.tier === 'high';
+    // Ink outlines (inverted hull): forts from the medium tier up.
+    for (const habitat of this.habitats) habitat.hull.visible = preset.outlines !== 'none';
     for (const material of Object.values(this.materials)) material.needsUpdate = true;
   }
 
