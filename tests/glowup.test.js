@@ -55,6 +55,222 @@ test('textures create and cache CanvasTexture instances per biome with DOM stub'
   tex.disposeTextureCache();
 });
 
+test('setTextureQuality scales anisotropy across tiers for new and cached textures and falls back safely', async () => {
+  installDomStub();
+  const tex = await import('../src/render/textures.js');
+  try {
+    tex.disposeTextureCache();
+
+    // Low tier: newly created textures start with anisotropy = 1 and userData.shared = true.
+    assert.equal(tex.setTextureQuality('low'), 1);
+    const surface = tex.createTerrainSurfaceTexture({ id: 'boss' });
+    const side = tex.createIslandSideTexture({ id: 'boss' });
+    const road = tex.createRoadTexture({ id: 'boss' });
+    const fort = tex.createFortBaseTexture();
+    const foliage = tex.createTreeFoliageTexture({ id: 'boss' });
+    for (const texture of [surface, side, road, fort, foliage]) {
+      assert.equal(texture.anisotropy, 1, 'low tier uses anisotropy = 1');
+      assert.equal(texture.userData.shared, true, 'cached texture is tagged shared');
+    }
+
+    // Medium tier: updates existing cached textures (and bumps version via needsUpdate) + new ones.
+    const prevVersion = foliage.version;
+    assert.equal(tex.setTextureQuality('medium'), 2);
+    assert.equal(foliage.anisotropy, 2, 'cached texture updates to anisotropy = 2');
+    assert.ok(foliage.version > prevVersion, 'cached texture marks needsUpdate on tier change');
+    const medSurface = tex.createTerrainSurfaceTexture({ id: 'desert' });
+    assert.equal(medSurface.anisotropy, 2, 'new medium-tier texture uses anisotropy = 2');
+
+    // High tier: updates cached and new textures to anisotropy = 4.
+    assert.equal(tex.setTextureQuality('high'), 4);
+    assert.equal(foliage.anisotropy, 4);
+    assert.equal(medSurface.anisotropy, 4);
+
+    // Unknown or missing tier falls back safely to 4 without throwing.
+    assert.equal(tex.setTextureQuality('low'), 1);
+    assert.equal(tex.setTextureQuality('ultra'), 4);
+    assert.equal(foliage.anisotropy, 4);
+    assert.equal(tex.setTextureQuality('low'), 1);
+    assert.equal(tex.setTextureQuality(undefined), 4);
+    assert.equal(foliage.anisotropy, 4);
+  } finally {
+    tex.setTextureQuality('high');
+    tex.disposeTextureCache();
+  }
+});
+
+test('disposeObject skips shared cached textures while BoardScene.dispose releases textureCache', async () => {
+  installDomStub();
+  const tex = await import('../src/render/textures.js');
+  const { disposeObject } = await import('../src/engine/Entity.js');
+  const { BoardScene } = await import('../src/render/board/BoardScene.js');
+  const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+
+  try {
+    tex.disposeTextureCache();
+    tex.setTextureQuality('high');
+
+    // 1. Unit check: disposeObject skips shared cached textures and disposes unshared ones.
+    const cachedFoliage = tex.createTreeFoliageTexture({ id: 'boss' });
+    const unsharedTex = new THREE.CanvasTexture(document.createElement('canvas'));
+    let cachedDisposed = 0;
+    let unsharedDisposed = 0;
+    cachedFoliage.addEventListener('dispose', () => { cachedDisposed += 1; });
+    unsharedTex.addEventListener('dispose', () => { unsharedDisposed += 1; });
+
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ map: cachedFoliage }),
+    ));
+    group.add(new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ map: unsharedTex }),
+    ));
+    disposeObject(group);
+    assert.equal(cachedDisposed, 0, 'disposeObject must not dispose shared cached textures');
+    assert.equal(unsharedDisposed, 1, 'disposeObject still disposes unshared textures');
+
+    // 2. Integration check: BoardScene preserves cached textures across level transitions,
+    //    applies tier anisotropy, and disposes the cache on BoardScene.dispose().
+    tex.disposeTextureCache();
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#b9e3d7');
+    scene.fog = new THREE.Fog('#b9e3d7', 32, 68);
+    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
+    const engine = { scene, camera, setEnvironment(c) { scene.background.set(c); scene.fog.color.set(c); } };
+
+    const board = new BoardScene(engine, QUALITY_PRESETS.low);
+    const level = {
+      id: 175,
+      name: 'Volcano Test',
+      biome: 'boss',
+      aiCadence: 8,
+      towers: [
+        { id: 'p1', x: 0.25, y: 0.5, owner: 'player', troops: 20 },
+        { id: 'e1', x: 0.75, y: 0.5, owner: 'enemy', troops: 10 },
+      ],
+      links: [['p1', 'e1']],
+    };
+    board.loadLevel(level, QUALITY_PRESETS.low);
+
+    const foliage = board.treeCrowns.material.map;
+    assert.ok(foliage instanceof THREE.CanvasTexture);
+    assert.equal(foliage.anisotropy, 1, 'low-tier loadLevel sets anisotropy = 1');
+    assert.equal(foliage.userData.shared, true);
+
+    let boardFoliageDisposed = 0;
+    foliage.addEventListener('dispose', () => { boardFoliageDisposed += 1; });
+
+    board.clearLevel();
+    assert.equal(boardFoliageDisposed, 0, 'clearLevel must not prematurely dispose cached textures');
+
+    board.loadLevel(level, QUALITY_PRESETS.low);
+    assert.equal(board.treeCrowns.material.map, foliage, 'subsequent level reuses intact cached texture');
+    assert.equal(boardFoliageDisposed, 0);
+
+    board.setQuality(QUALITY_PRESETS.medium);
+    assert.equal(foliage.anisotropy, 2, 'setQuality updates cached texture anisotropy');
+
+    board.dispose();
+    assert.equal(boardFoliageDisposed, 1, 'BoardScene.dispose releases cached textures');
+    assert.notEqual(
+      tex.createTreeFoliageTexture({ id: 'boss' }),
+      foliage,
+      'textureCache is cleared after BoardScene.dispose',
+    );
+  } finally {
+    tex.setTextureQuality('high');
+    tex.disposeTextureCache();
+  }
+
+  // Repeated disposeTextureCache calls without DOM remain safe no-ops.
+  const prevDoc = globalThis.document;
+  delete globalThis.document;
+  try {
+    assert.doesNotThrow(() => {
+      tex.disposeTextureCache();
+      tex.disposeTextureCache();
+    });
+  } finally {
+    if (prevDoc !== undefined) globalThis.document = prevDoc;
+  }
+});
+
+test('createTerrain with island caches zero terrain textures while fallback without island keeps both', async () => {
+  const tex = await import('../src/render/textures.js');
+  const { createTerrain } = await import('../src/render/biomes/biome-geometry.js');
+  const { BIOME_VARIANTS } = await import('../src/render/biomes/biome-variants.js');
+  const { seededRandom } = await import('../src/render/canvas-textures.js');
+  const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+  const { disposeObject } = await import('../src/engine/Entity.js');
+
+  let canvasCount = 0;
+  globalThis.document = {
+    createElement: (tag) => {
+      if (tag === 'canvas') canvasCount += 1;
+      return { width: 0, height: 0, style: {}, getContext: () => makeStubContext() };
+    },
+  };
+
+  try {
+    tex.disposeTextureCache();
+    const islandStub = {
+      center: { x: 0, z: 0 },
+      contains: () => true,
+      heightAt: () => 0.13,
+      anchor: () => ({ x: 0, z: -4 }),
+      inset: () => 2,
+      rimPoint: () => ({ x: 4, z: 0 }),
+      mask: { clears: () => true, roadDistance: () => 10, fortDistance: () => 10 },
+    };
+
+    for (const [style, biomeId] of [
+      ['volcano', 'boss'],
+      ['forest', 'forest'],
+      ['desert', 'desert'],
+      ['tech', 'neon'],
+      ['crescent', 'night'],
+      ['coast', 'coast'],
+      ['geode', 'crystal'],
+    ]) {
+      const group = createTerrain(style, {
+        random: seededRandom(42),
+        level: { id: 175, towers: [], links: [] },
+        biome: BIOME_VARIANTS[biomeId],
+        worldWidth: 13,
+        worldDepth: 10.5,
+        positions: new Map(),
+        preset: QUALITY_PRESETS.low,
+        island: islandStub,
+      });
+      disposeObject(group);
+    }
+    assert.equal(canvasCount, 0, 'createTerrain with island must allocate zero terrain textures');
+
+    // Fallback without island still creates and attaches both terrain surface and side textures.
+    const fallbackGroup = createTerrain('volcano', {
+      random: seededRandom(42),
+      level: { id: 175, towers: [], links: [] },
+      biome: BIOME_VARIANTS.boss,
+      worldWidth: 13,
+      worldDepth: 10.5,
+      positions: new Map(),
+      preset: QUALITY_PRESETS.low,
+    });
+    const attachedMaps = new Set();
+    fallbackGroup.traverse((obj) => {
+      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (const m of mats) if (m.map) attachedMaps.add(m.map);
+    });
+    assert.equal(canvasCount, 2, 'fallback terrain without island allocates surface + side textures');
+    assert.equal(attachedMaps.size, 2, 'fallback terrain attaches both surface and side textures');
+    disposeObject(fallbackGroup);
+  } finally {
+    tex.disposeTextureCache();
+  }
+});
+
 test('PathBatch animates uTime and preserves exact instance counts with elapsed/reducedMotion', async () => {
   installDomStub();
   const { PathBatch } = await import('../src/render/board/PathBatch.js');

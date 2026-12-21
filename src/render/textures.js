@@ -7,7 +7,27 @@ import * as THREE from 'three';
 import { seededRandom } from './canvas-textures.js';
 
 const MAX_CACHE_ENTRIES = 64;
+const TIER_ANISOTROPY = Object.freeze({ low: 1, medium: 2, high: 4 });
 const textureCache = new Map();
+let activeAnisotropy = TIER_ANISOTROPY.high;
+
+/**
+ * Update the active anisotropy for newly created and already-cached procedural
+ * textures based on the active quality tier (`low` -> 1, `medium` -> 2, `high` -> 4).
+ */
+export function setTextureQuality(tier) {
+  const next = Object.prototype.hasOwnProperty.call(TIER_ANISOTROPY, tier)
+    ? TIER_ANISOTROPY[tier]
+    : TIER_ANISOTROPY.high;
+  if (next === activeAnisotropy) return activeAnisotropy;
+  activeAnisotropy = next;
+  for (const texture of textureCache.values()) {
+    if (!texture) continue;
+    texture.anisotropy = activeAnisotropy;
+    texture.needsUpdate = true;
+  }
+  return activeAnisotropy;
+}
 
 function makeCanvas(width, height) {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
@@ -27,11 +47,15 @@ function cacheTexture(key, texture) {
     if (prev && typeof prev.dispose === 'function') prev.dispose();
     textureCache.delete(oldest);
   }
+  if (texture) {
+    texture.userData = texture.userData || {};
+    texture.userData.shared = true;
+  }
   textureCache.set(key, texture);
   return texture;
 }
 
-function configureTexture(canvas, { repeatX = 1, repeatY = 1, anisotropy = 4, wrap = THREE.RepeatWrapping } = {}) {
+function configureTexture(canvas, { repeatX = 1, repeatY = 1, anisotropy = activeAnisotropy, wrap = THREE.RepeatWrapping } = {}) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = wrap;
