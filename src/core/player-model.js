@@ -17,7 +17,7 @@
 /**
  * @typedef {Object} DifficultyProfile
  * @property {number} skill - Resolved skill used for this match (0..100), streak adjustment included.
- * @property {number} streakAdjust - Skill points added (+) or removed (-) by recent form (-20..12).
+ * @property {number} streakAdjust - Skill points added (+) or removed (-) by recent form (-28..8).
  * @property {number} cadenceScale - Multiplier on level `aiCadence` (0.65..1.35).
  * @property {number} noise - Decision scoring noise (0.03..0.35).
  * @property {number} coordination - Multi-source coordination factor (0..1).
@@ -30,9 +30,13 @@ const MAX_SKILL = 100;
 const MAX_COUNT = 1000000;
 const MAX_STREAK = 8;
 /** Largest skill drop (after repeated losses) and rise (after easy wins) from recent form. */
-export const MAX_EASE = 20;
-export const MAX_RAMP = 12;
+export const MAX_EASE = 28;
+export const MAX_RAMP = 8;
 const DEFAULT_SKILL = 30; // Gentle first impression for a new (often young) player.
+const CHAPTER_SKILL_CAPS = new Map([
+  [1, 45],
+  [2, 60],
+]);
 
 export const DEFAULT_PLAYER_MODEL = Object.freeze({
   skill: DEFAULT_SKILL,
@@ -74,10 +78,23 @@ export function createPlayerModel(saved) {
   return cleanModel(saved);
 }
 
-// A comfortable win (fewer than 3 forts lost) extends a win streak; a hard-fought win ends
-// it without counting as a loss; a loss extends a loss streak.
+/**
+ * Whether a completed battle should update the persistent Auto-mode player model.
+ * Fixed difficulty presets, easier retries, daily free-play, and replay wins on
+ * already-beaten islands are excluded so they cannot inflate Auto-mode skill.
+ */
+export function shouldUpdatePlayerModel({ aiMode, battleEasy, daily, won, alreadyBeaten } = {}) {
+  return aiMode === 'auto' && !battleEasy && !daily && !(won && alreadyBeaten);
+}
+
+// A win from a losing streak steps back toward zero instead of snapping to +1;
+// from neutral/positive form, a comfortable win (<3 forts lost) extends the win streak,
+// a hard-fought win cools it to 0, and a loss extends a loss streak.
 function nextStreak(streak, won, towersLost) {
-  if (won) return towersLost >= 3 ? 0 : Math.max(0, streak) + 1;
+  if (won) {
+    if (streak < 0) return streak + 1;
+    return towersLost >= 3 ? 0 : streak + 1;
+  }
   return Math.min(0, streak) - 1;
 }
 
@@ -94,8 +111,8 @@ export function streakAdjustment(streak) {
 }
 
 /**
- * Purely apply one battle result. Wins move skill up faster than losses move it down;
- * captures, speed, and towers lost only make a small, bounded performance adjustment.
+ * Purely apply one battle result. Wins add 1.0..1.8 skill (capped in early chapters)
+ * and losses remove 2.0..3.0 skill so losing streaks recover quickly.
  */
 export function updatePlayerModel(model, result) {
   const current = cleanModel(model);
@@ -106,20 +123,26 @@ export function updatePlayerModel(model, result) {
   const duration = clamp(finiteOr(result.duration, 0), 0, 3600);
   const captures = clamp(finiteOr(result.captures, 0), 0, 100);
   const towersLost = clamp(finiteOr(result.towersLost, 0), 0, 100);
-  const lossPressure = Math.min(0.5, towersLost * 0.05);
   let delta;
 
   if (result.won) {
-    const captureBonus = Math.min(1, captures * 0.1);
-    const speedBonus = duration > 0 && duration <= 120 ? 0.5 : 0;
-    delta = 2 + captureBonus + speedBonus - lossPressure; // Always positive.
+    const captureBonus = Math.min(0.4, captures * 0.05);
+    const speedBonus = duration > 0 && duration <= 120 ? 0.2 : 0;
+    const lossPressure = Math.min(0.2, towersLost * 0.04);
+    delta = clamp(1.2 + captureBonus + speedBonus - lossPressure, 1.0, 1.8);
   } else {
-    // A long, close battle is only very slightly less discouraging than a quick loss.
-    const longBattleRelief = duration >= 300 ? 0.25 : 0;
-    delta = -1 - lossPressure + longBattleRelief; // Always negative and gentle.
+    const lossPressure = Math.min(0.6, towersLost * 0.1);
+    const longBattleRelief = duration >= 300 ? 0.4 : 0;
+    delta = clamp(-2.4 - lossPressure + longBattleRelief, -3.0, -2.0);
   }
 
-  const skill = Math.round((current.skill + delta) * 100) / 100;
+  let skill = Math.round((current.skill + delta) * 100) / 100;
+  if (result.won) {
+    const chapterCap = CHAPTER_SKILL_CAPS.get(result.chapter);
+    if (chapterCap !== undefined) {
+      skill = Math.min(skill, Math.max(current.skill, chapterCap));
+    }
+  }
   return cleanModel({
     skill,
     battles: current.battles + 1,

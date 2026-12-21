@@ -106,6 +106,7 @@ export default {
     lost: 'Tudo bem! Proteja seus fortes azuis!',
     idleHint: 'Dica: arraste de um forte azul até um vizinho para começar!',
   },
+  crash: { prompt: 'Ops, algo deu errado no jogo. Um adulto pode ligar os relatórios de falhas para nos ajudar a corrigir.', open: 'Adultos', dismiss: 'Não, obrigado' },
   update: { available: 'Há uma nova versão de Pocket Forts!', reload: 'Atualizar' },
   toast: { notYours: 'Ainda não é seu! Espere ficar azul.',
     holdRestart: 'Segure o botão para recomeçar',
@@ -125,7 +126,7 @@ export default {
     restart: 'Recomeçar', map: 'Mapa das ilhas', menu: 'Menu principal',
   },
   settings: {
-    on: 'Ligado', off: 'Desligado', soundGroup: 'Som e voz', comfortGroup: 'Jogar com conforto',
+    on: 'Ligado', off: 'Desligado', soundGroup: 'Som e voz', volume: 'Volume', volumeTitle: 'Que volume?', vol_master: 'Tudo', vol_music: 'Música', vol_sfx: 'Efeitos', volMuted: 'O som está desligado.', volTurnOn: 'Ligar o som', comfortGroup: 'Jogar com conforto',
     leftHand: 'Modo canhoto', leftHandHelp: 'Muda os botões para o outro lado da tela.',
     title: 'Configurações', grownups: 'Cantinho dos adultos', grownupsHelp: 'Para os pais: tempo de jogo, dificuldade, backups.',
     language: 'Idioma', ai: 'Computador adversário', auto: 'Automático', relaxed: 'Bonzinho', tactician: 'Esperto',
@@ -166,7 +167,7 @@ export default {
   grownups: {
     access: 'Acessibilidade', secAbout: 'Sobre e apoio', danger: 'Zona de perigo', dangerHelp: 'Cuidado: isto não pode ser desfeito.',
     sections: 'Seções', accessHelp: 'A criança também pode mudar isto nas configurações rápidas.',
-    title: 'Cantinho dos adultos', intro: 'Só para pais e responsáveis. Nada sai deste aparelho.',
+    title: 'Cantinho dos adultos', intro: 'Só para pais e responsáveis. Nada sai deste aparelho, a não ser que você ligue os relatórios de falhas.',
     time: 'Tempo de jogo', limit: 'Tempo de jogo por dia', off: 'Desligado', minutes: '{count} min',
     limitHelp: 'Quando o tempo acabar, a criança pode terminar a ilha atual. Depois o Pip vai descansar. Um adulto pode dar mais {extra} minutos.',
     breakEvery: 'Lembrete de pausa',
@@ -183,6 +184,8 @@ export default {
     resetAsk: 'Apagar todo o progresso?', resetText: 'Todas as ilhas e estrelas vão sumir. Isto não pode ser desfeito.',
     resetYes: 'Sim, apagar tudo', resetNo: 'Não, manter', resetDone: 'Progresso apagado.',
     about: 'Sobre, licenças e privacidade', support: 'Apoie quem fez o jogo',
+    crashReports: 'Enviar relatórios de falhas',
+    crashReportsHelp: 'Desligado por padrão. Se o jogo falhar, um relatório de erro anônimo (só o ponto no código: sem nome, IP, dados do aparelho ou do jogo) vai para a Sentry para podermos corrigir.',
     supportHelp: 'Gostando de Pocket Forts? Um café ajuda a criar novas ilhas. Abre um site em uma nova aba.',
     supportButton: 'Ofereça um café', back: 'Voltar', done: 'Pronto',
     storageSessionOnly: "Este navegador não consegue salvar o progresso agora. Copie o texto de backup abaixo antes de fechar esta aba.",
@@ -204,7 +207,7 @@ export default {
   },
   about: {
     title: 'Sobre Pocket Forts', made: 'Um jogo pequeno, feito com carinho para crianças curiosas.',
-    privacyTitle: 'Privacidade', p1: 'Nenhum dado é coletado. Nenhum rastreamento.',
+    privacyTitle: 'Privacidade', p1: 'Nenhum dado é coletado e não há rastreamento. Só se um adulto ligar os relatórios de falhas, um relatório de erro anônimo (só o ponto no código) vai para a Sentry.',
     p2: 'Sem anúncios, sem contas, sem compras no app.', p3: 'Funciona sem internet. Seu progresso fica neste aparelho.',
     licences: 'Licenças de código aberto',
     licencesText: 'Pocket Forts é feito com software livre: Three.js, Vite e Workbox (MIT), e as fontes Bricolage Grotesque e Manrope (SIL Open Font Licence).',

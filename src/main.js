@@ -15,7 +15,7 @@ import { LEVEL_COUNT, ORIGINAL_LEVELS, getLevel } from './levels/catalog.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
 import { policy as runPlayerBot } from './core/level-runner.js';
-import { updatePlayerModel, getDifficulty } from './core/player-model.js';
+import { updatePlayerModel, getDifficulty, shouldUpdatePlayerModel } from './core/player-model.js';
 import { Engine } from './render/Engine.js';
 import { QualityManager, detectInitialTier, ParticleBudget } from './render/QualityManager.js';
 import { classifyDevice } from './platform/device-class.js';
@@ -25,6 +25,7 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
+import { focusScreen } from './ui/focus-manager.js';
 import {
   createMenuDemoState,
   setMenuDemoPaused as applyMenuDemoPaused,
@@ -39,6 +40,7 @@ import { createBackNavigation } from './platform/back-navigation.js';
 import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
 import { initLaunchRouting } from './platform/launch-routing.js';
+import { crashReportsAvailable, setCrashReports, watchForCrashes } from './platform/crash-reports.js';
 import {
   createRenderView,
   resetRenderView,
@@ -50,6 +52,9 @@ import {
 const DT = 1 / 60;
 const canvas = document.getElementById('game-canvas');
 const store = loadStore();
+// Opt-in crash reports: nothing loads or is sent unless a grown-up turned it on.
+setCrashReports(store.crashReports);
+if (typeof window !== 'undefined') window.addEventListener('online', () => setCrashReports(store.crashReports));
 const initialLoadInfo = getLastLoadInfo();
 let storageHealth = getStorageHealth();
 let saveWarningShown = false;
@@ -57,6 +62,7 @@ let saveLocked = false;
 // The player's own choice wins; otherwise follow the device language.
 setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
+audio.setVolumes(store.volumes);
 const reader = new LineReader();
 let localeRequest = 0;
 /** Read-aloud is offered only when the device has a voice for the current language. */
@@ -97,6 +103,7 @@ let idleHintShown = false;
 let resultDelay = -1;
 let resultData = null;
 let mapOrigin = 'menu';
+let mapOpener = null;
 let unregisterMapBack = null;
 const backNav = createBackNavigation();
 let battleStats = { captures: 0, towersLost: 0 };
@@ -211,7 +218,7 @@ function applyMotion() {
   }
 }
 
-function showMenu() {
+function showMenu(focusTarget = null) {
   features.emit('menu');
   state = 'menu';
   paused = false;
@@ -239,7 +246,7 @@ function showMenu() {
     board.setReducedMotion(calmMotion());
   }
   ui.setDemoPaused(menuDemo.paused);
-  ui.showMenu();
+  ui.showMenu(focusTarget);
   audio.setMood('menu');
   audio.setPaused(false);
   if (menuDemo.paused) {
@@ -315,15 +322,27 @@ function startLevel(index, custom = null) {
 }
 
 function attachBattleEvents(battle) {
+  battle.aiIntents = new Map();
   for (const name of ['capture', 'send', 'stream', 'clash', 'tierUp']) {
     on(battle, name, (event) => features.emit(name, event));
   }
   // Telegraphed AI attacks (adaptive-ai emits phase gathering → launch/cancel):
-  // mirror the live one on the game so UI features can read it every frame.
+  // track active intents by owner:target and forward directly to UI features.
   on(battle, 'aiIntent', (event) => {
-    battle.aiIntent = event.phase === 'gathering'
-      ? { type: 'gathering', targetId: event.target, owner: event.owner, eta: event.delay }
-      : null;
+    const key = `${event.owner}:${event.target}`;
+    if (event.phase === 'gathering') {
+      battle.aiIntents.set(key, {
+        type: 'gathering',
+        targetId: event.target,
+        owner: event.owner,
+        sources: event.sources,
+        strength: event.strength,
+        eta: event.delay,
+      });
+    } else {
+      battle.aiIntents.delete(key);
+    }
+    features.emit('aiIntent', event);
   });
   on(battle, 'capture', (event) => {
     const byPlayer = event.by === 'player';
@@ -402,13 +421,15 @@ function finishBattle(won) {
   const previousSkill = store.playerModel.skill;
   const previousBest = Number(store.stars[level.id]) || 0;
   const earnedStars = daily ? 0 : calculateStars(won);
-  // An easier try is a rest, not a measurement: it must not inflate the skill estimate.
-  if (!battleEasy && !daily) {
+  const alreadyBeaten = store.beaten.includes(level.id);
+  // Only Auto-mode campaign battles (excluding easier tries, daily free-play, and replay wins) update skill.
+  if (shouldUpdatePlayerModel({ aiMode: store.aiMode, battleEasy, daily, won, alreadyBeaten })) {
     store.playerModel = updatePlayerModel(store.playerModel, {
       won,
       duration: game.time,
       captures: battleStats.captures,
       towersLost: battleStats.towersLost,
+      chapter: level.chapter,
     });
   }
   const losses = won ? 0 : (lossCounts.get(level.id) || 0) + 1;
@@ -484,6 +505,11 @@ function openSettings() {
 
 function openMap(origin = 'menu') {
   mapOrigin = origin;
+  const menuEl = document.getElementById('menu');
+  const active = document.activeElement;
+  mapOpener = origin === 'menu'
+    ? (active && menuEl?.contains(active) ? active : document.getElementById('open-map'))
+    : null;
   state = 'map';
   paused = true;
   input.enabled = false;
@@ -510,8 +536,14 @@ function closeMap({ fromBack = false } = {}) {
     input.enabled = game.phase === 'playing';
     audio.setMood('battle');
     audio.setPaused(false);
+    focusScreen(canvas, { preventScroll: true });
     engine?.resume('map');
-  } else showMenu();
+  } else {
+    const returnFocus = (mapOrigin === 'menu' && mapOpener?.isConnected)
+      ? mapOpener
+      : document.getElementById('open-map');
+    showMenu(returnFocus);
+  }
 }
 
 /** Read one line aloud with the device voice (per-line read-aloud); no line = the how-to text. */
@@ -592,7 +624,7 @@ const callbacks = {
   onSettings: openSettings,
   onMap: openMap,
   onMapBack: closeMap,
-  onMenu: showMenu,
+  onMenu: () => showMenu(),
   onModalOpened: () => {
     engine?.suspend('modal');
   },
@@ -612,6 +644,13 @@ const callbacks = {
     if (type === 'result') openMap('result');
     else ui.closeModal();
   },
+  onVolume: (key, level) => {
+    if (!['master', 'music', 'sfx'].includes(key)) return;
+    store.volumes = { ...store.volumes, [key]: Math.min(10, Math.max(0, Math.round(level))) };
+    audio.setVolumes(store.volumes);
+    if (key !== 'music' && !store.muted) { audio.ensure(); audio.click(); } // hear the new level; the bed already plays music
+    save();
+  },
   onToggleSound: () => {
     store.muted = !store.muted;
     store.soundChosen = true;
@@ -622,13 +661,15 @@ const callbacks = {
     ui.refresh();
   },
   onToggleDemoPause: () => setMenuDemoPaused(!menuDemo.paused),
+  crashReportsAvailable,
   onSetting: (key, value) => {
     if (key === 'limitMin' || key === 'breakEvery') store.parental = { ...store.parental, [key]: value };
-    else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded') store[key] = Boolean(value);
+    else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded' || key === 'crashReports') store[key] = Boolean(value);
     else return;
     save();
     ui.refresh();
     if (key === 'leftHanded' && board.mode === 'game') board.fitCamera();
+    if (key === 'crashReports') setCrashReports(store.crashReports);
   },
   onSave: save,
   getStorageHealth: () => {
@@ -876,6 +917,17 @@ async function boot() {
     setLocale('en');
   }
   ui = new UI(store, callbacks, backNav);
+  // A crash while reports are off: invite a grown-up once (unless they said
+  // "no thanks" before). The error itself is only sent if they opt in.
+  watchForCrashes({
+    onCrashWhileOff: () => {
+      if (store.crashReports || store.crashPromptDismissed) return;
+      ui.showCrashPrompt({
+        onOpen: () => ui.openCrashSettings(),
+        onDismiss: () => { store.crashPromptDismissed = true; save(); },
+      });
+    },
+  });
   ui.setDemoPaused(menuDemo.paused);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
@@ -902,14 +954,21 @@ async function boot() {
     return;
   }
   const device = classifyDevice(navigator, window.screen);
+  const hasHalfFloatRenderTarget = typeof engine.renderer?.extensions?.has === 'function'
+    ? canRenderHalfFloat(engine.renderer)
+    : undefined;
+  const maxTextureSize = engine.renderer?.capabilities?.maxTextureSize;
+  const probedTier = detectInitialTier({
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    deviceMemory: navigator.deviceMemory,
+    mobile: window.matchMedia('(pointer: coarse)').matches,
+    hasHalfFloatRenderTarget,
+    maxTextureSize,
+  });
   quality = new QualityManager(engine.renderer, {
     mode: store.qualityMode,
     ceiling: device.ceiling,
-    initialTier: device.startTier || detectInitialTier({
-      hardwareConcurrency: navigator.hardwareConcurrency,
-      deviceMemory: navigator.deviceMemory,
-      mobile: window.matchMedia('(pointer: coarse)').matches,
-    }),
+    initialTier: probedTier === 'low' ? 'low' : (device.startTier || probedTier),
     devicePixelRatio: window.devicePixelRatio,
     onChange: (preset) => {
       // Replace the owner before BoardScene/Effects sees the new tier. Effects
@@ -968,6 +1027,14 @@ async function boot() {
   }
   engine.resize();
   window.addEventListener('pointerdown', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  // On touch, only pointerup/touchend count as user activation (HTML spec),
+  // so unlock audio there too or iOS may keep the context suspended.
+  window.addEventListener('pointerup', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  // iOS 15 Safari: a pinch that starts off the canvas (HUD, toasts) would zoom
+  // the page during a match; block page zoom only while playing.
+  for (const name of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(name, (event) => { if (state === 'game') event.preventDefault(); }, { passive: false });
+  }
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
   motionQuery.addEventListener('change', applyMotion);

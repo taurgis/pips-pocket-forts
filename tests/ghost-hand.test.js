@@ -300,12 +300,12 @@ test('tutorial caption and read-line button stay outside aria-hidden and unfocus
   }
 });
 
-test('tutorial and coach-card CSS use visibility: hidden and shared yellow focus ring', () => {
+test('tutorial and coach-card CSS use visibility: hidden and inherit the global focus ring', () => {
   const ghostCss = readFileSync(new URL('../src/ui/features/ghost-hand.css', import.meta.url), 'utf8');
   const readLineSrc = readFileSync(new URL('../src/ui/features/read-line.js', import.meta.url), 'utf8');
   assert.match(ghostCss, /\.gh-root \{[^}]*visibility:\s*hidden;/);
   assert.match(ghostCss, /\.gh-root\.gh-on:not\(\.gh-off\) \{[^}]*visibility:\s*visible;/);
   assert.match(ghostCss, /\.gh-caption\[hidden\] \{ display: none; \}/);
   assert.match(ghostCss, /body\.gh-active \.coach-card \{[^}]*visibility:\s*hidden;/);
-  assert.match(readLineSrc, /\.line-read-btn:focus-visible \{ outline: 4px solid var\(--yellow\); outline-offset: 3px; \}/);
+  assert.doesNotMatch(readLineSrc, /\.line-read-btn:focus-visible\b/);
 });

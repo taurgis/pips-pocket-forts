@@ -39,6 +39,17 @@ export const PAUSE_RATIO = 0.1875;  // -14.54 dB vs the active mood level (game 
 export const SFX_BUS_GAIN = 1.25;
 export const MASTER_GAIN = 0.7;
 export const VOICE_GAIN = 1;        // guides keep their normalized -16 LUFS files
+// Player volume sliders (0-10 steps) map to gain with a cubic curve, so each
+// step sounds like a similar change (perceived loudness follows log gain):
+// 10 = 0 dB, 8 = -5.8 dB, 5 = -18 dB, 1 = -60 dB, 0 = silent. Defaults keep
+// the measured music bed and pull effects ~6 dB under it, so music is not
+// buried. See docs/research/sound-settings.md.
+const VOLUME_STEPS = 10;
+export const DEFAULT_VOLUMES = Object.freeze({ master: 10, music: 10, sfx: 8 });
+export function volumeGain(step) {
+  const v = Math.min(VOLUME_STEPS, Math.max(0, Math.round(Number(step) || 0))) / VOLUME_STEPS;
+  return v * v * v;
+}
 const SFX_DIP = 0.62;               // music dips to ~62 % (-4 dB) under prominent SFX
 const SFX_VOICE_CAP = 10;
 const BATTLE_THEME_FALLBACK = 'meadow';
@@ -52,11 +63,11 @@ export function themeForMood(mood, battleTheme = BATTLE_THEME_FALLBACK) {
 }
 
 /** Pure target gain/filter/master for a given state. Ducking wins over pause; mute is on the master bus. */
-export function musicGainFor({ mood = 'menu', paused = false, ducked = false, muted = false, brightness = 2000, tension = 0 } = {}) {
-  const level = MUSIC_LEVELS[mood] ?? MUSIC_LEVELS.menu;
+export function musicGainFor({ mood = 'menu', paused = false, ducked = false, muted = false, brightness = 2000, tension = 0, volumes = DEFAULT_VOLUMES } = {}) {
+  const level = (MUSIC_LEVELS[mood] ?? MUSIC_LEVELS.menu) * volumeGain(volumes.music ?? DEFAULT_VOLUMES.music);
   const musicGain = ducked ? level * DUCK_RATIO : paused ? level * PAUSE_RATIO : level;
   const filterHz = ducked ? 650 : paused ? 800 : Math.round(brightness * (1 - 0.25 * tension));
-  const masterGain = muted ? 0 : MASTER_GAIN;
+  const masterGain = muted ? 0 : MASTER_GAIN * volumeGain(volumes.master ?? DEFAULT_VOLUMES.master);
   return { musicGain, filterHz, masterGain };
 }
 
@@ -150,6 +161,7 @@ export class AudioManager {
     this.compressor = null;
     this.limiter = null;
     this.voiceGain = null;
+    this.volumes = { ...DEFAULT_VOLUMES };
     this.mood = 'menu';
     this.battleTheme = BATTLE_THEME_FALLBACK;
     this.paused = false;
@@ -199,7 +211,7 @@ export class AudioManager {
     const voiceGain = ctx.createGain();
     const reverb = createReverb(ctx, { seconds: 1.0, seed: 11 });
     master.gain.value = MASTER_GAIN;
-    sfx.gain.value = SFX_BUS_GAIN;
+    sfx.gain.value = SFX_BUS_GAIN * volumeGain(this.volumes.sfx);
     sfxSend.gain.value = 0.1;
     voiceGain.gain.value = VOICE_GAIN;
     reverbSend.gain.value = 0.3;
@@ -279,7 +291,7 @@ export class AudioManager {
       this.engine = new MusicEngine(this.context, g, { seed });
       this.engine.setLevels(this.intensity, this.tension, this.calm);
       this.engine.setTheme(this._theme().id);
-      g.master.gain.value = musicGainFor({ muted: this.muted }).masterGain;
+      g.master.gain.value = musicGainFor({ muted: this.muted, volumes: this.volumes }).masterGain;
       this._resync();
       this.updateMusicGain(true);
       this._startScheduler();
@@ -319,11 +331,26 @@ export class AudioManager {
     this.nextNoteTime = this.sequencer.nextTime;
   }
 
+  /** Player mix: { master, music, sfx } as 0-10 steps; ramps click-free. */
+  setVolumes(volumes = {}) {
+    const clamp = (v, d) => Math.min(VOLUME_STEPS, Math.max(0, Math.round(Number.isFinite(Number(v)) ? Number(v) : d)));
+    this.volumes = {
+      master: clamp(volumes.master, this.volumes.master),
+      music: clamp(volumes.music, this.volumes.music),
+      sfx: clamp(volumes.sfx, this.volumes.sfx),
+    };
+    if (!this.context || !this._graph) return;
+    const now = this.context.currentTime;
+    this.master.gain.setTargetAtTime(musicGainFor({ muted: this.muted, volumes: this.volumes }).masterGain, now, 0.03);
+    this.sfx.gain.setTargetAtTime(SFX_BUS_GAIN * volumeGain(this.volumes.sfx), now, 0.03);
+    this.updateMusicGain();
+  }
+
   setMuted(muted) {
     this.muted = Boolean(muted);
     this._clearMuteSuspendTimer();
     if (this.master && this.context) {
-      const { masterGain } = musicGainFor({ muted: this.muted });
+      const { masterGain } = musicGainFor({ muted: this.muted, volumes: this.volumes });
       this.master.gain.setTargetAtTime(masterGain, this.context.currentTime, 0.025);
     }
     if (this.muted) {
@@ -418,7 +445,7 @@ export class AudioManager {
     if (!this.context || !this._graph) return;
     const { musicGain, filterHz } = musicGainFor({
       mood: this.mood, paused: this.paused, ducked: this.ducked, muted: this.muted,
-      brightness: this._theme().brightness, tension: this.tension,
+      brightness: this._theme().brightness, tension: this.tension, volumes: this.volumes,
     });
     const now = this.context.currentTime;
     if (immediate) {
@@ -576,11 +603,11 @@ export class AudioManager {
     const renderSeconds = seconds + tail;
     const ctx = new OfflineCtx(1, Math.ceil(renderSeconds * sampleRate), sampleRate);
     const g = this._buildGraph(ctx);
-    const gains = musicGainFor({ mood, paused, ducked, muted, brightness: THEMES[themeId].brightness, tension });
+    const gains = musicGainFor({ mood, paused, ducked, muted, brightness: THEMES[themeId].brightness, tension, volumes: this.volumes });
     g.master.gain.value = gains.masterGain;
     g.music.gain.value = gains.musicGain;
     g.musicFilter.frequency.value = gains.filterHz;
-    g.sfx.gain.value = solo === 'music' || solo === 'voice' ? 0 : SFX_BUS_GAIN;
+    g.sfx.gain.value = solo === 'music' || solo === 'voice' ? 0 : SFX_BUS_GAIN * volumeGain(this.volumes.sfx);
     if (solo === 'sfx' || solo === 'voice') g.music.gain.value = 0;
     if (solo === 'music' || solo === 'sfx') g.voiceGain.gain.value = 0;
     if (voiceUrl && solo !== 'music' && solo !== 'sfx') {
