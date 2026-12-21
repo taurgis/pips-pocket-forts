@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { CadetBatch } from '../src/render/animals/CadetBatch.js';
 import { PathBatch } from '../src/render/board/PathBatch.js';
+import { buildRoadNetwork, distanceToRoad, roadKey, sampleRoad } from '../src/render/board/road-curves.js';
+import { visibleIntervals } from '../src/render/board/road-mesh.js';
 import { LEVELS } from '../src/levels/index.js';
 import { ANIMAL_VARIANTS, createCadetGeometries } from '../src/render/animals/animal-variants.js';
 import { runClearanceSweep } from '../tools/cadet-clearance-sweep.mjs';
@@ -277,67 +279,43 @@ test('sweep: rendered vertices (actual matrices) clear every fort circle on the 
   assert.ok(checkedPoses > 500, `vertex sweep covered ${checkedPoses} poses`);
 });
 
-test('sweep: roads and overlays split around third forts on every real link', () => {
+test('sweep: roads and overlays are cut around third forts on every real link', () => {
   const path = new PathBatch(new THREE.Group(), 64);
   for (const [aspect, w, d] of ASPECTS) {
     for (const level of LEVELS) {
       const positions = positionsFor(level, w, d);
       const links = level.links.map(([a, b]) => ({ a, b }));
       const streams = level.links.map(([a, b]) => ({ from: a, to: b, owner: 'player', timer: 0 }));
+      const roads = buildRoadNetwork(links, positions, { worldWidth: w, worldDepth: d, seed: level.id });
+      path.setRoadCurves(roads, { positions, biomeId: 'meadow', seed: level.id });
       path.sync(links, streams, positions);
-      assert.ok(path.base.count <= path.maxLinks, `${aspect} L${level.id}: road capacity`);
-      assert.ok(path.active.count <= path.maxLinks * 2, `${aspect} L${level.id}: overlay capacity`);
+      assert.equal(path.recs.length, roads.size, `${aspect} L${level.id}: one record per road`);
       assert.ok(path.arrows.count <= path.maxLinks * 2, `${aspect} L${level.id}: arrow capacity`);
+      const forts = [...positions].map(([id, p]) => ({ id: String(id), x: p.x, z: p.z }));
+      const scratch = { x: 0, y: 0, z: 0, tx: 0, tz: 1 };
 
       for (const [a, b] of level.links) {
-        const A = positions.get(a);
-        const B = positions.get(b);
-        const L = Math.hypot(B.x - A.x, B.z - A.z);
-        const ux = (B.x - A.x) / L;
-        const uz = (B.z - A.z) / L;
-        // Road segments via the batch's own splitter.
-        const segs = path.linkSegments(A, B, a, b, ROAD_ENDPOINT_TUCK, ROAD_THIRD_ZONE);
-        assert.ok(segs >= 1, `${aspect} L${level.id} ${a}->${b}: at least one road segment`);
-        const trim = Math.min(ROAD_ENDPOINT_TUCK, 0.48 * L);
-        for (let s = 0; s < segs; s++) {
-          const d0 = path.segOut[s * 2];
-          const d1 = path.segOut[s * 2 + 1];
-          assert.ok(d0 >= trim - 1e-6 && d1 <= L - trim + 1e-6, 'segment inside the trimmed range');
-          assert.ok(d1 - d0 > 0.019, 'segment above minimum length');
-          for (const t of [d0, (d0 + d1) / 2, d1]) {
-            const px = A.x + ux * t;
-            const pz = A.z + uz * t;
-            for (const tower of level.towers) {
-              if (tower.id === a || tower.id === b) continue;
-              const C = positions.get(tower.id);
-              const dist = Math.hypot(px - C.x, pz - C.z);
-              assert.ok(dist >= ROAD_THIRD_ZONE - 1e-6,
-                `${aspect} L${level.id} ${a}->${b}: road point at ${t.toFixed(2)} within ${dist.toFixed(3)} of third fort ${tower.id}`);
-            }
-          }
-        }
-        // Overlay segments with their own inset/zone.
-        const osegs = path.linkSegments(A, B, a, b, OVERLAY_ENDPOINT_INSET, OVERLAY_THIRD_ZONE);
-        const otrim = Math.min(OVERLAY_ENDPOINT_INSET, 0.48 * L);
-        for (let s = 0; s < osegs; s++) {
-          const d0 = path.segOut[s * 2];
-          const d1 = path.segOut[s * 2 + 1];
-          assert.ok(d0 >= otrim - 1e-6 && d1 <= L - otrim + 1e-6, 'overlay segment inside its trimmed range');
-          for (const t of [d0, (d0 + d1) / 2, d1]) {
-            const px = A.x + ux * t;
-            const pz = A.z + uz * t;
-            for (const tower of level.towers) {
-              if (tower.id === a || tower.id === b) continue;
-              const C = positions.get(tower.id);
-              const dist = Math.hypot(px - C.x, pz - C.z);
-              assert.ok(dist >= OVERLAY_THIRD_ZONE - 1e-6,
-                `${aspect} L${level.id} ${a}->${b}: overlay point within ${dist.toFixed(3)} of third fort ${tower.id}`);
+        const road = roads.get(roadKey(a, b));
+        for (const [name, tuckWanted, zone] of [['road', ROAD_ENDPOINT_TUCK, ROAD_THIRD_ZONE], ['overlay', OVERLAY_ENDPOINT_INSET, OVERLAY_THIRD_ZONE]]) {
+          const intervals = visibleIntervals(road, forts, tuckWanted, zone, scratch);
+          if (name === 'road' && !road.underground) assert.ok(intervals.length >= 1, `${aspect} L${level.id} ${a}->${b}: at least one road span`);
+          const tuck = Math.min(tuckWanted, 0.48 * road.length);
+          for (const [s0, s1] of intervals) {
+            assert.ok(s0 >= tuck - 1e-6 && s1 <= road.length - tuck + 1e-6, `${name} span inside the trimmed range`);
+            for (const s of [s0, (s0 + s1) / 2, s1]) {
+              sampleRoad(road, s, false, scratch);
+              for (const f of forts) {
+                if (f.id === road.lo || f.id === road.hi) continue;
+                const dist = Math.hypot(scratch.x - f.x, scratch.z - f.z);
+                assert.ok(dist >= zone - 1e-3,
+                  `${aspect} L${level.id} ${a}->${b}: ${name} point at ${s.toFixed(2)} within ${dist.toFixed(3)} of third fort ${f.id}`);
+              }
             }
           }
         }
       }
 
-      // Drawn arrows keep the fort zone and the furniture ceiling.
+      // Drawn arrows keep the fort zone and sit on the (possibly raised) road surface.
       const chevronBox = path.arrows.geometry.boundingBox
         ?? (path.arrows.geometry.computeBoundingBox(), path.arrows.geometry.boundingBox);
       const matrix = new THREE.Matrix4();
@@ -347,8 +325,14 @@ test('sweep: roads and overlays split around third forts on every real link', ()
       for (let i = 0; i < path.arrows.count; i++) {
         path.arrows.getMatrixAt(i, matrix);
         matrix.decompose(pos, quat, scl);
-        assert.ok(pos.y + chevronBox.max.y * scl.y <= FURNITURE_TOP_Y + 1e-6,
-          `${aspect} L${level.id}: arrow top above furniture ceiling`);
+        // The arrow rides the road it was written for: the highest road surface under it.
+        let rise = 0;
+        for (const road of roads.values()) {
+          if (distanceToRoad(road, pos.x, pos.z) < 0.03) rise = Math.max(rise, roadHeightAtPoint(road, pos.x, pos.z));
+        }
+        const surface = FURNITURE_TOP_Y + rise;
+        assert.ok(pos.y + chevronBox.max.y * scl.y <= surface + 0.002,
+          `${aspect} L${level.id}: arrow top above the furniture ceiling of its road`);
         if (scl.x <= 0.01) continue;
         for (let f = 0; f < path.fortCount; f++) {
           const dist = Math.hypot(pos.x - path.fortX[f], pos.z - path.fortZ[f]);
@@ -360,6 +344,16 @@ test('sweep: roads and overlays split around third forts on every real link', ()
   }
   path.dispose();
 });
+
+function roadHeightAtPoint(road, x, z) {
+  let best = Infinity;
+  let y = 0;
+  for (let i = 0; i <= road.n; i++) {
+    const d = Math.hypot(road.px[i] - x, road.pz[i] - z);
+    if (d < best) { best = d; y = road.py[i]; }
+  }
+  return y;
+}
 
 test('sweep: LIVE production envelope (swept default) + explicit 1.5x A/B keep the no-clip guarantee', () => {
   // Canonical sweep core: tools/cadet-clearance-sweep.mjs (single implementation

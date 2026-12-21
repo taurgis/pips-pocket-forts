@@ -67,20 +67,20 @@ test('PathBatch animates uTime and preserves exact instance counts with elapsed/
   const streams = [{ from: 'a', to: 'b', owner: 'player' }];
 
   batch.sync(links, streams, positions);
-  assert.equal(batch.base.count, 1);
-  assert.equal(batch.active.count, 1);
+  assert.equal(batch.recs.length, 1, 'one merged road record per link');
   assert.equal(batch.arrows.count, 1);
   assert.equal(batch.activeMaterial.uniforms.uTime.value, 0);
+  const lit = (rec) => batch.active.geometry.getAttribute('aDyn').getW(rec.fwd.start);
 
   batch.sync(links, streams, positions, 2.5, false);
   assert.equal(batch.activeMaterial.uniforms.uTime.value, 2.5);
-  assert.equal(batch.base.count, 1);
-  assert.equal(batch.active.count, 1);
+  assert.equal(batch.recs.length, 1);
+  assert.equal(lit(batch.recs[0]), 1, 'the stream overlay stays lit');
 
   batch.sync(links, streams, positions, 5.0, true);
   assert.equal(batch.activeMaterial.uniforms.uTime.value, 0, 'reducedMotion freezes stream flow');
-  assert.match(batch.activeMaterial.fragmentShader, /along \+ across/, 'chevron tip must point forward along +Z');
-  assert.doesNotMatch(batch.activeMaterial.fragmentShader, /along - across/, 'chevron must not point backward');
+  assert.match(batch.activeMaterial.fragmentShader, /vStrip\.y \* 1\.6 \+ across/, 'chevron tip must point forward along the road');
+  assert.doesNotMatch(batch.activeMaterial.fragmentShader, /vStrip\.y \* 1\.6 - across/, 'chevron must not point backward');
   batch.dispose();
 });
 
@@ -576,15 +576,25 @@ test('PathBatch renders idle grey brick roads and lights up active streams in ow
   const streams = [{ from: 'p1', to: 'n1', owner: 'player', timer: 0 }];
   batch.sync(links, streams, positions, 1.5, false);
 
-  assert.equal(batch.base.count, 2);
-  const cActive = new THREE.Color().fromBufferAttribute(batch.base.instanceColor, 0);
-  const cIdle = new THREE.Color().fromBufferAttribute(batch.base.instanceColor, 1);
+  assert.equal(batch.recs.length, 2);
+  const dyn = batch.base.geometry.getAttribute('aDyn');
+  const first = batch.recByKey.get('n1|p1');
+  const second = batch.recByKey.get('e1|n1');
+  const cActive = new THREE.Color(dyn.getX(first.vStart), dyn.getY(first.vStart), dyn.getZ(first.vStart));
+  const cIdle = new THREE.Color(dyn.getX(second.vStart), dyn.getY(second.vStart), dyn.getZ(second.vStart));
   assert.equal(cActive.getHexString(), new THREE.Color(ownerInfo('player').color).getHexString(), 'active brick road uses owner color');
   assert.equal(cIdle.getHexString(), new THREE.Color('#b4b1a6').getHexString(), 'idle brick road uses warm cobblestone grey');
-  assert.equal(batch.baseActive[0], 1);
-  assert.equal(batch.baseActive[1], 0);
-  assert.ok(Math.abs(batch.baseCurve[0]) > 0.1, 'active road curve attribute populated');
-  assert.ok(Math.abs(batch.activeCurve[0]) > 0.1, 'overlay curve attribute matches road');
+  assert.equal(dyn.getW(first.vStart), 1);
+  assert.equal(dyn.getW(second.vStart), 0);
+  const strip = batch.active.geometry.getAttribute('aDyn');
+  assert.equal(strip.getW(first.rev.start), 1, 'overlay of the active stream (p1 -> n1 runs hi -> lo) is lit');
+  assert.equal(strip.getW(first.fwd.start), 0, 'the opposite direction stays dark');
+  assert.equal(strip.getW(second.fwd.start), 0, 'idle overlay is switched off');
+  // The 12-unit link bends: the ribbon leaves the straight chord (true curve offset, not a shader shear).
+  const pos = batch.base.geometry.getAttribute('position');
+  let maxZ = 0;
+  for (let i = first.vStart; i < first.vStart + first.vCount; i++) maxZ = Math.max(maxZ, Math.abs(pos.getZ(i)));
+  assert.ok(maxZ > 0.1, 'road mesh follows the curve polyline');
   batch.dispose();
 });
 
@@ -664,7 +674,8 @@ test('adaptive AI Director wakes up against rushes, eases when player is cornere
 });
 
 test('solveRoadCurves keeps parallel roads separated, inside bounds, and pointCurvedLinkDistance tracks bends', async () => {
-  const { solveRoadCurves, lookupRoadCurve, pointCurvedLinkDistance, evalLinkCurve } = await import('../src/render/animals/cadet-spatial.js');
+  const { lookupRoadCurve, pointCurvedLinkDistance, evalLinkCurve } = await import('../src/render/animals/cadet-spatial.js');
+  const { solveRoadCurves } = await import('../src/render/board/road-solver.js');
   const positions = new Map([
     ['a1', { x: -4.5, z: -0.9 }],
     ['b1', { x: 4.5, z: -0.9 }],

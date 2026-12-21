@@ -17,7 +17,8 @@ globalThis.document = {
 
 const { BoardScene } = await import('../src/render/board/BoardScene.js');
 const { LEVELS } = await import('../src/levels/index.js');
-const { solveRoadCurves, lookupRoadCurve, pointCurvedLinkDistance } = await import('../src/render/animals/cadet-spatial.js');
+const { lookupRoadCurve, pointCurvedLinkDistance } = await import('../src/render/animals/cadet-spatial.js');
+const { buildRoadNetwork } = await import('../src/render/board/road-curves.js');
 const { biomeForLevel } = await import('../src/render/biomes/biome-variants.js');
 const shape = await import('../src/render/biomes/island-shape.js');
 const { buildIslandShell, buildAccentMesh } = await import('../src/render/biomes/island-mesh.js');
@@ -28,16 +29,17 @@ const TIERS = ['low', 'medium', 'high'];
 function layoutFor(level, width, height) {
   const fake = { level, worldWidth: 0, worldDepth: 0, positions: new Map(), engine: { scene: {} } };
   BoardScene.prototype.computePositions.call(fake, width, height);
-  const curves = solveRoadCurves(level.links.map(([a, b]) => ({ a, b })), fake.positions, {
-    worldWidth: fake.worldWidth, worldDepth: fake.worldDepth,
+  const curves = buildRoadNetwork(level.links.map(([a, b]) => ({ a, b })), fake.positions, {
+    worldWidth: fake.worldWidth, worldDepth: fake.worldDepth, seed: level.id, linkKinds: level.linkKinds,
   });
   return {
     positions: fake.positions,
     curves,
     forts: [...fake.positions.values()].map((p) => ({ x: p.x, z: p.z })),
-    roads: level.links.map(([a, b]) => shape.roadPolyline(
-      fake.positions.get(a), fake.positions.get(b), lookupRoadCurve(curves, a, b),
-    )),
+    roads: level.links.map(([a, b]) => {
+      const road = curves.get(String(a) < String(b) ? `${a}|${b}` : `${b}|${a}`);
+      return Array.from({ length: road.n + 1 }, (_, i) => ({ x: road.px[i], z: road.pz[i] }));
+    }),
     worldWidth: fake.worldWidth,
     worldDepth: fake.worldDepth,
   };

@@ -27,12 +27,18 @@ import {
   lookupRoadCurve,
   pointCurvedLinkDistance,
   evalLinkCurve,
-  evalLinkCurveDerivative,
 } from '../animals/cadet-spatial.js';
-import { buildRoadNetwork } from './road-curves.js';
+import { buildRoadNetwork, sampleRoad } from './road-curves.js';
 import { createTreeFoliageTexture } from '../textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
+
+/** Island-shape input: the drawn road polyline as {x, z} points. */
+function bakedRoadPoints(road) {
+  const pts = [];
+  for (let i = 0; i <= road.n; i++) pts.push({ x: road.px[i], z: road.pz[i] });
+  return pts;
+}
 
 // Bounded camera rig: orbit yaw/pitch, ground pan and zoom around the fitted view.
 const LOOK_Y = 0.35;
@@ -43,19 +49,16 @@ const MAX_ZOOM = 3;
 const PAN_MARGIN = 3.5;
 const RESET_TWEEN_SECONDS = 0.32;
 
-// Spacious diorama dimensions tuned for airy, readable conquest-board spacing.
-export const LANDSCAPE_WIDTH = 16.5;
-export const LANDSCAPE_DEPTH = 13.0;
-export const PORTRAIT_WIDTH = 13.0;
-export const PORTRAIT_DEPTH = 18.0;
-export const MIN_HUT_DISTANCE = 4.4;
+import {
+  LANDSCAPE_WIDTH, LANDSCAPE_DEPTH, PORTRAIT_WIDTH, PORTRAIT_DEPTH, MIN_HUT_DISTANCE, PORTRAIT_ASPECT, computeBoardLayout,
+} from './board-layout.js';
+export { LANDSCAPE_WIDTH, LANDSCAPE_DEPTH, PORTRAIT_WIDTH, PORTRAIT_DEPTH, MIN_HUT_DISTANCE };
 
 // --- Portrait game framing ---------------------------------------------------
 // Phones in portrait get a dedicated fit: the default pose looks straight down
 // the island's long axis from a higher elevation, and the fit targets the safe
 // area between the HUD chrome instead of the full viewport. Desktop, landscape
 // and menu framing keep the legacy path byte-identical.
-const PORTRAIT_ASPECT = 0.82; // shared with computePositions world-dims switch
 const PORTRAIT_PITCH = 0.95; // ~54° elevation: tall projection, still readable 3D
 const PORTRAIT_PAD = 1.06; // breathing room around the fitted content
 const GAME_CAMERA_POS = Object.freeze({ x: 8, y: 18, z: 20 });
@@ -605,59 +608,9 @@ export class BoardScene {
   }
 
   computePositions(width, height) {
-    const aspect = width / Math.max(1, height);
-    const portrait = aspect < PORTRAIT_ASPECT;
-    const baseW = portrait ? PORTRAIT_WIDTH : LANDSCAPE_WIDTH;
-    const baseD = portrait ? PORTRAIT_DEPTH : LANDSCAPE_DEPTH;
-    let densityScale = 1;
-    let transpose = false;
-    let flipX = false;
-    const coords = [];
-    if (this.level) {
-      const towers = this.level.towers;
-      if (towers.length > 6) {
-        densityScale = Math.min(1.48, 1 + (towers.length - 6) * 0.065);
-      }
-      if (portrait && towers.length >= 2) {
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        let playerSumX = 0, playerCount = 0, enemySumX = 0, enemyCount = 0;
-        for (const tower of towers) {
-          if (tower.x < minX) minX = tower.x;
-          if (tower.x > maxX) maxX = tower.x;
-          if (tower.y < minY) minY = tower.y;
-          if (tower.y > maxY) maxY = tower.y;
-          if (tower.owner === 'player') { playerSumX += tower.x; playerCount++; }
-          else if (tower.owner && tower.owner !== 'neutral') { enemySumX += tower.x; enemyCount++; }
-        }
-        if (maxX - minX > (maxY - minY) * 1.15) {
-          transpose = true;
-          const avgPlayerX = playerCount ? playerSumX / playerCount : 0;
-          const avgEnemyX = enemyCount ? enemySumX / enemyCount : 1;
-          flipX = avgPlayerX > avgEnemyX;
-        }
-      }
-      for (const tower of towers) {
-        const nx = transpose ? (flipX ? 1 - tower.y : tower.y) : tower.x;
-        const ny = transpose ? (flipX ? tower.x : 1 - tower.x) : tower.y;
-        coords.push({ id: tower.id, nx, ny });
-      }
-      if (coords.length >= 2) {
-        const w0 = baseW * densityScale;
-        const d0 = baseD * densityScale;
-        let minDist = Infinity;
-        for (let i = 0; i < coords.length; i++) {
-          for (let j = i + 1; j < coords.length; j++) {
-            const dist = Math.hypot((coords[i].nx - coords[j].nx) * w0, (coords[i].ny - coords[j].ny) * d0);
-            if (dist < minDist) minDist = dist;
-          }
-        }
-        if (minDist > 0 && minDist < MIN_HUT_DISTANCE) {
-          densityScale = Math.min(1.85, densityScale * (MIN_HUT_DISTANCE / minDist));
-        }
-      }
-    }
-    const nextWidth = baseW * densityScale;
-    const nextDepth = baseD * densityScale;
+    const layout = computeBoardLayout(this.level, width, height);
+    const nextWidth = layout.worldWidth;
+    const nextDepth = layout.worldDepth;
     const changed = Math.abs(nextWidth - this.worldWidth) > 0.01 || Math.abs(nextDepth - this.worldDepth) > 0.01;
     this.worldWidth = nextWidth;
     this.worldDepth = nextDepth;
@@ -675,7 +628,7 @@ export class BoardScene {
       this.engine.scene.fog.far = this.engine.scene.fog.near + 60;
     }
     this.positions.clear();
-    for (const c of coords) {
+    for (const c of layout.coords) {
       this.positions.set(c.id, new THREE.Vector3((c.nx - 0.5) * this.worldWidth, 0.2, (c.ny - 0.5) * this.worldDepth));
     }
     return changed;
@@ -687,11 +640,14 @@ export class BoardScene {
    * Re-run whenever fort positions change (level load, layout switch).
    */
   rebuildRoads() {
+    const seed = this.level?.id || 0;
     this.roadCurves = buildRoadNetwork(this.linkObjects, this.positions, {
       worldWidth: this.worldWidth,
       worldDepth: this.worldDepth,
+      seed,
+      linkKinds: this.level?.linkKinds || null,
     });
-    this.pathBatch?.setRoadCurves?.(this.roadCurves);
+    this.pathBatch?.setRoadCurves?.(this.roadCurves, { positions: this.positions, biomeId: this.biome?.id, seed });
     this.cadetBatch?.setRoadCurves?.(this.roadCurves);
   }
 
@@ -897,11 +853,12 @@ export class BoardScene {
    */
   buildIsland() {
     const forts = [...this.positions.values()].map((p) => ({ x: p.x, z: p.z }));
-    const roads = this.level.links.map(([a, b]) => roadPolyline(
-      this.positions.get(a),
-      this.positions.get(b),
-      lookupRoadCurve(this.roadCurves, a, b) || { arc: 0, sWave: 0 },
-    ));
+    const roads = this.level.links.map(([a, b]) => {
+      const road = this.roadCurves?.get(String(a) < String(b) ? `${a}|${b}` : `${b}|${a}`);
+      // Prefer the solved, baked polyline (the exact drawn road); fall back to
+      // the analytic curve for roads that are not in the network.
+      return road?.px ? bakedRoadPoints(road) : roadPolyline(this.positions.get(a), this.positions.get(b), road || { arc: 0, sWave: 0 });
+    });
     this.island = generateIsland({
       levelId: this.level.id,
       forts,
@@ -1937,7 +1894,7 @@ export class BoardScene {
   /**
    * Build 3D landmarks for special strategic mechanics:
    * - Wooden Arch Bridges with flowing blue stream under `'bridge'` links
-   * - Stone Tunnel Portals with warm glowing lanterns at both ends of `'tunnel'` links
+   * - (Tunnel portals are part of the merged road mesh: see road-mesh.js)
    * - Floating Balloon Treehouses tethered above `level.balloonIds` forts
    * (air-route balloons and sky trails live in animals/BalloonFlightBatch.js)
    */
@@ -1951,9 +1908,6 @@ export class BoardScene {
     const woodMat = new THREE.MeshStandardMaterial({ color: '#b57b47', roughness: 0.78 });
     const darkWoodMat = new THREE.MeshStandardMaterial({ color: '#7a4d29', roughness: 0.85 });
     const waterMat = new THREE.MeshStandardMaterial({ color: '#45b7dc', roughness: 0.25, metalness: 0.1 });
-    const stoneMat = new THREE.MeshStandardMaterial({ color: '#8a9199', roughness: 0.88 });
-    const tunnelDarkMat = new THREE.MeshBasicMaterial({ color: '#1b2230' });
-    const lanternMat = new THREE.MeshBasicMaterial({ color: '#ffd966' });
     const ropeMat = new THREE.MeshBasicMaterial({ color: '#6b4e31' });
 
     const keyFor = (a, b) => (String(a) < String(b) ? `${a}|${b}` : `${b}|${a}`);
@@ -1972,16 +1926,18 @@ export class BoardScene {
 
       if (kind === 'bridge') {
         placedVisualBridge = true;
-        const curve = lookupRoadCurve(this.roadCurves, idA, idB) || { arc: 0, sWave: 0 };
-        const ux = dx / L;
-        const uz = dz / L;
-        const midOff = evalLinkCurve(curve.arc, curve.sWave, 0.5);
-        const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, 0.5) / L;
-        const midX = (a.x + b.x) / 2 + uz * midOff;
-        const midZ = (a.z + b.z) / 2 - ux * midOff;
+        // Decorative stream bridge at the middle of the drawn road. A crossing
+        // bridge/tunnel already occupying the middle takes precedence.
+        const road = this.roadCurves?.get(keyFor(idA, idB));
+        if (!road) continue;
+        const mid = road.length / 2;
+        if (road.features.some((f) => f.s0 < mid + 1.3 && f.s1 > mid - 1.3)) continue;
+        const midSample = sampleRoad(road, mid, false, { x: 0, y: 0, z: 0, tx: 0, tz: 1 });
+        const midX = midSample.x;
+        const midZ = midSample.z;
         const bridge = new THREE.Group();
         bridge.position.set(midX, 0.21, midZ);
-        bridge.rotation.y = Math.atan2(ux + uz * dOff, uz - ux * dOff);
+        bridge.rotation.y = Math.atan2(midSample.tx, midSample.tz);
         const water = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 1.05), waterMat);
         water.position.y = 0.01;
         bridge.add(water);
@@ -1999,28 +1955,6 @@ export class BoardScene {
           }
         }
         this.specialGroup.add(bridge);
-      } else if (kind === 'tunnel') {
-        const curve = lookupRoadCurve(this.roadCurves, idA, idB) || { arc: 0, sWave: 0 };
-        const ux = dx / L;
-        const uz = dz / L;
-        for (const end of [0, 1]) {
-          const tPortal = end === 0 ? Math.min(0.2, 1.15 / L) : Math.max(0.8, 1 - 1.15 / L);
-          const off = evalLinkCurve(curve.arc, curve.sWave, tPortal);
-          const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, tPortal) / L;
-          const portal = new THREE.Group();
-          portal.position.set(a.x + dx * tPortal + uz * off, 0.2, a.z + dz * tPortal - ux * off);
-          portal.rotation.y = Math.atan2(ux + uz * dOff, uz - ux * dOff) + (end === 1 ? Math.PI : 0);
-          const arch = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.72, 0.44), stoneMat);
-          arch.position.y = 0.36;
-          portal.add(arch);
-          const opening = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.46, 0.48), tunnelDarkMat);
-          opening.position.y = 0.24;
-          portal.add(opening);
-          const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), lanternMat);
-          lantern.position.set(0.36, 0.62, 0.24);
-          portal.add(lantern);
-          this.specialGroup.add(portal);
-        }
       }
     }
 

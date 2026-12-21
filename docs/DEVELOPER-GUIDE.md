@@ -33,7 +33,8 @@ flowchart LR
 
 ### 2. Instanced Rendering (`*Batch.js`)
 To keep performance smooth on phones and tablets, the game avoids creating hundreds of separate draw calls:
-- `road-curves.js` — the single source of truth for road geometry: one `RoadCurve` (analytic offset + arc-length LUT) per link, built in `BoardScene.rebuildRoads()` and shared by `PathBatch` (mesh) and `CadetBatch` (animals walk it by distance, in 2–3 stable lanes).
+- `road-curves.js` — `buildRoadNetwork(links, positions, {worldWidth, worldDepth, seed, linkKinds})`: solves bold seeded curves (`road-solver.js`), plans grade separation (`road-grade.js`: crossing roads get a bridge or tunnel, re-rolled until `gradeViolations` is empty) and bakes one `RoadCurve` per link (`road-geometry.js`: polyline `px/py/pz`, arc-length LUT, height profile `features`). Built in `BoardScene.rebuildRoads()`; shared by `PathBatch` (mesh from `road-mesh.js`: one merged road mesh, one strip mesh, one arrow InstancedMesh, per-biome decorative styles, portals) and `CadetBatch` (animals walk it by distance in 2–3 lanes, follow `y`, hide underground). `board-layout.js` is the pure layout used by the scene and by the exhaustive `tests/road-grade.test.js`.
+- Simulation timing is untouched: animals map sim progress `t` to road distance.
 - `PathBatch.js` — draws every winding cobblestone road, lit owner-color overlay with scrolling directional chevrons, and direction arrowheads in **3 instanced draw calls**.
 - `FortBatch.js` — renders the 5 animal habitat types (treehouse, cottage, fox den, rabbit burrow, owl nest) and owner flags.
 - `ArticulatedCadetBatch.js` — renders animated 3D animals using a GPU `DataTexture` for limb transforms and doorway enter/exit scaling.

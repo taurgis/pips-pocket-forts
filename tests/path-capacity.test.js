@@ -2,13 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { PathBatch } from '../src/render/board/PathBatch.js';
+import { buildRoadNetwork } from '../src/render/board/road-curves.js';
 import { LEVELS } from '../src/levels/index.js';
-import {
-  ROAD_ENDPOINT_TUCK,
-  ROAD_THIRD_ZONE,
-  OVERLAY_ENDPOINT_INSET,
-  OVERLAY_THIRD_ZONE,
-} from '../src/render/animals/cadet-spatial.js';
 
 const ASPECTS = Object.freeze([
   Object.freeze({ name: 'desktop-1280x800', width: 16.5, depth: 13.0 }),
@@ -21,48 +16,45 @@ function positionsFor(level, width, depth) {
   ]));
 }
 
-function segmentTotal(path, positions, links, endpointInset, zone) {
-  let total = 0;
-  for (const link of links) {
-    const a = positions.get(link.a ?? link.from);
-    const b = positions.get(link.b ?? link.to);
-    total += path.linkSegments(a, b, link.a ?? link.from, link.b ?? link.to, endpointInset, zone);
-  }
-  return total;
-}
-
-test('production capacity never silently drops road or active-overlay segments', () => {
-  let roadSegments = 0;
-  let overlaySegments = 0;
+test('merged road buffers cover every link, stay inside the vertex budget and keep three draw calls', () => {
+  let roads = 0;
+  let worstVertices = 0;
+  let worstTriangles = 0;
   for (const aspect of ASPECTS) {
     for (const level of LEVELS) {
       const positions = positionsFor(level, aspect.width, aspect.depth);
       const links = level.links.map(([a, b]) => ({ a, b }));
-      // Worst case for the active batch: both directions on every undirected link.
+      // Worst case for the overlay: both directions on every undirected link.
       const streams = level.links.flatMap(([a, b]) => [
         { from: a, to: b, owner: 'player', timer: 0 },
-        { from: b, to: a, owner: 'player', timer: 0 },
+        { from: b, to: a, owner: 'enemy', timer: 0 },
       ]);
       const capacity = Math.max(32, level.links.length * 2); // BoardScene.loadLevel formula
       const path = new PathBatch(new THREE.Group(), capacity);
-      path.updateForts(positions);
-      const expectedRoad = segmentTotal(path, positions, links, ROAD_ENDPOINT_TUCK, ROAD_THIRD_ZONE);
-      const expectedOverlay = segmentTotal(path, positions, streams, OVERLAY_ENDPOINT_INSET, OVERLAY_THIRD_ZONE);
-
+      const network = buildRoadNetwork(links, positions, { worldWidth: aspect.width, worldDepth: aspect.depth, seed: level.id });
+      path.setRoadCurves(network, { positions, biomeId: 'meadow', seed: level.id });
       path.sync(links, streams, positions);
 
-      assert.equal(path.base.count, expectedRoad,
-        `${aspect.name} L${level.id}: road instances were truncated or invented`);
-      assert.equal(path.active.count, expectedOverlay,
-        `${aspect.name} L${level.id}: active-overlay instances were truncated or invented`);
-      assert.ok(path.base.count <= path.maxLinks, `${aspect.name} L${level.id}: road capacity`);
-      assert.ok(path.active.count <= path.maxLinks * 2, `${aspect.name} L${level.id}: overlay capacity`);
+      assert.equal(path.recs.length, new Set(level.links.map(([a, b]) => (a < b ? `${a}|${b}` : `${b}|${a}`))).size,
+        `${aspect.name} L${level.id}: every link has a road record`);
+      for (const rec of path.recs) {
+        assert.ok(rec.vCount > 0 || rec.road.underground, `${aspect.name} L${level.id} ${rec.key}: road mesh emitted`);
+        assert.ok(rec.fwd.count > 0 && rec.rev.count > 0 || rec.road.length < 3, `${aspect.name} L${level.id} ${rec.key}: overlay emitted`);
+      }
       assert.ok(path.arrows.count <= path.maxLinks * 2, `${aspect.name} L${level.id}: arrow capacity`);
-      roadSegments += expectedRoad;
-      overlaySegments += expectedOverlay;
+      const vertices = path.base.geometry.getAttribute('position').count + path.active.geometry.getAttribute('position').count;
+      const triangles = (path.base.geometry.index.count + path.active.geometry.index.count) / 3;
+      worstVertices = Math.max(worstVertices, vertices);
+      worstTriangles = Math.max(worstTriangles, triangles);
+      let meshes = 0;
+      path.group.traverse((object) => { if (object.isMesh) meshes++; });
+      assert.equal(meshes, 3, 'roads + overlays + arrows');
+      roads += path.recs.length;
       path.dispose();
     }
   }
-  assert.ok(roadSegments > 1000, `road sweep covered ${roadSegments} segments`);
-  assert.ok(overlaySegments > 2000, `overlay sweep covered ${overlaySegments} segments`);
+  assert.ok(roads > 1000, `sweep covered ${roads} roads`);
+  assert.ok(worstVertices < 60000, `worst level uses ${worstVertices} road vertices`);
+  assert.ok(worstTriangles < 60000, `worst level uses ${worstTriangles} road triangles`);
+  console.log(`    worst level: ${worstVertices} vertices, ${worstTriangles} triangles`);
 });

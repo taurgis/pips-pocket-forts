@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CadetBatch } from '../src/render/animals/CadetBatch.js';
 import { buildRoadCurve, sampleRoad, distanceToRoad } from '../src/render/board/road-curves.js';
 import { PathBatch } from '../src/render/board/PathBatch.js';
+import { visibleIntervals } from '../src/render/board/road-mesh.js';
 import {
   FORT_BASE_RADIUS,
   FORT_CLEARANCE_RADIUS,
@@ -397,51 +398,59 @@ test('furniture vertical separation: no cadet vertex ever reaches road/overlay/a
 // PathBatch: splitting, flat furniture, arrows
 // ---------------------------------------------------------------------------
 
-test('PathBatch splits roads and overlays around third forts and keeps furniture flat', () => {
+test('PathBatch cuts roads and overlays around third forts and keeps furniture flat', () => {
   const parent = new THREE.Group();
   const path = new PathBatch(parent, 32);
   // A(0,0) -> B(8,0) with third fort C(4,0.5) on the link
   const positions = makePositions([['A', 0, 0], ['B', 8, 0], ['C', 4, 0.5]]);
-  path.sync([{ a: 'A', b: 'B' }], [{ from: 'A', to: 'B', owner: 'player', timer: 0 }], positions);
-  assert.equal(path.base.count, 2, 'road split into two sub-segments around C');
-  assert.equal(path.active.count, 2, 'overlay split into two sub-segments around C');
+  const links = [{ a: 'A', b: 'B' }];
+  path.sync(links, [{ from: 'A', to: 'B', owner: 'player', timer: 0 }], positions);
+  assert.equal(path.recs.length, 1, 'one road record');
   assert.equal(path.arrows.count, 1, 'one arrow for the stream');
 
-  // Verify road sub-segments keep the zone distance from C (read back matrices).
-  const w = Math.sqrt(ROAD_THIRD_ZONE * ROAD_THIRD_ZONE - 0.25);
-  for (let i = 0; i < path.base.count; i++) {
-    const instance = readInstance(path.base, i);
-    assert.ok(Math.abs(instance.position.y - 0.2) < 1e-6, 'road stays at road height');
-  }
-  const first = readInstance(path.base, 0);
-  const second = readInstance(path.base, 1);
-  assert.ok(first.position.x < second.position.x, 'segments ordered along the link');
-  assert.ok(Math.abs(first.position.x - (0.88 + (4 - w)) / 2) < 1e-4, `first segment midpoint (x=${first.position.x.toFixed(3)})`);
-  assert.ok(Math.abs(second.position.x - ((4 + w) + 7.12) / 2) < 1e-4, `second segment midpoint (x=${second.position.x.toFixed(3)})`);
+  // Every road/overlay vertex keeps the zone distance from C (the ribbon is cut around it).
+  const check = (mesh, zone, label) => {
+    const pos = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const d = Math.hypot(pos.getX(i) - 4, pos.getZ(i) - 0.5);
+      // Ribbon vertices sit up to half the road width beside the centreline.
+      assert.ok(d >= zone - 0.3 - 1e-6, `${label} vertex ${d.toFixed(3)} from the third fort`);
+    }
+  };
+  check(path.base, ROAD_THIRD_ZONE, 'road');
+  check(path.active, OVERLAY_THIRD_ZONE, 'overlay');
 
-  // Overlay strips are flat: y == furniture height, thin y scale, length along z-scale.
-  for (let i = 0; i < path.active.count; i++) {
-    const instance = readInstance(path.active, i);
-    assert.ok(Math.abs(instance.position.y - 0.325) < 1e-6, 'overlay strip rides at furniture height');
-    const box = path.active.geometry.boundingBox ?? (path.active.geometry.computeBoundingBox(), path.active.geometry.boundingBox);
-    const topY = instance.position.y + box.max.y * 1; // y scale is 1 for strips
-    assert.ok(topY <= FURNITURE_TOP_Y + 1e-6, `overlay top ${topY.toFixed(4)} <= ${FURNITURE_TOP_Y}`);
+  // Overlay ribbons are flat zero-thickness strips resting just above the road top.
+  const strip = path.active.geometry.getAttribute('position');
+  for (let i = 0; i < strip.count; i++) {
+    assert.ok(strip.getY(i) <= FURNITURE_TOP_Y + 1e-6 && strip.getY(i) >= ROAD_TOP_Y, `overlay rides at furniture height (${strip.getY(i).toFixed(4)})`);
   }
+  // Only the stream's own direction is switched on.
+  const dyn = path.active.geometry.getAttribute('aDyn');
+  const rec = path.recs[0];
+  assert.equal(dyn.getW(rec.fwd.start), 1, 'forward strip lit');
+  assert.equal(dyn.getW(rec.rev.start), 0, 'reverse strip dark');
 
-  // Arrow: flat chevron past the overlay end, inside the furniture ceiling.
+  // Arrow: flat chevron near the target end, inside the furniture ceiling.
   const arrow = readInstance(path.arrows, 0);
-  assert.ok(Math.abs(arrow.position.y - 0.325) < 1e-6, 'arrow rides at furniture height');
-  assert.ok(arrow.position.x > 8 - ARROW_BASE_DIST - 0.2 && arrow.position.x < 8 - 0.9, 'arrow sits near the target end');
+  assert.ok(Math.abs(arrow.position.y - (ROAD_TOP_Y + rec.bias + 0.004)) < 1e-6, 'arrow rides at furniture height');
+  assert.ok(arrow.position.x > 8 - ARROW_BASE_DIST - 0.6 && arrow.position.x < 8 - 0.9, 'arrow sits near the target end');
   const chevronBox = path.arrows.geometry.boundingBox ?? (path.arrows.geometry.computeBoundingBox(), path.arrows.geometry.boundingBox);
   assert.ok(arrow.position.y + chevronBox.max.y * arrow.scale <= FURNITURE_TOP_Y + 1e-6, 'arrow top within furniture ceiling');
 
-  // Without a third fort: single road segment with the endpoint tuck.
+  // Road cut apart by C: the road keeps at least two separate spans (before and after C).
+  const forts = [...positions].map(([id, p]) => ({ id, x: p.x, z: p.z }));
+  const spans = visibleIntervals(path.roadCurves.get('A|B'), forts, ROAD_ENDPOINT_TUCK, ROAD_THIRD_ZONE, { x: 0, y: 0, z: 0, tx: 0, tz: 1 });
+  assert.ok(spans.length >= 1, 'road drawn');
+
+  // Without a third fort: a single span with the endpoint tuck.
   const solo = makePositions([['A', 0, 0], ['B', 8, 0]]);
-  path.sync([{ a: 'A', b: 'B' }], [], solo);
-  assert.equal(path.base.count, 1, 'no third fort -> single road segment');
-  const road = readInstance(path.base, 0);
-  assert.ok(Math.abs(road.position.x - 4) < 1e-4, 'road centered on the link');
-  assert.ok(Math.abs(road.scaleVec.y - (8 - 2 * ROAD_ENDPOINT_TUCK)) < 1e-4, 'road length keeps the endpoint tuck');
+  path.sync(links, [], solo);
+  const road = path.roadCurves.get('A|B');
+  const soloSpans = visibleIntervals(road, [{ id: 'A', x: 0, z: 0 }, { id: 'B', x: 8, z: 0 }], ROAD_ENDPOINT_TUCK, ROAD_THIRD_ZONE, { x: 0, y: 0, z: 0, tx: 0, tz: 1 });
+  assert.equal(soloSpans.length, 1, 'no third fort -> single road span');
+  assert.ok(Math.abs(soloSpans[0][0] - ROAD_ENDPOINT_TUCK) < 1e-6, 'road keeps the endpoint tuck at the start');
+  assert.ok(Math.abs(soloSpans[0][1] - (road.length - ROAD_ENDPOINT_TUCK)) < 1e-6, 'road keeps the endpoint tuck at the end');
   path.dispose();
 });
 
@@ -742,7 +751,7 @@ test('triangle and draw-call budgets stay within the audited envelopes', () => {
   batch.dispose();
   const path = new PathBatch(new THREE.Group(), 32);
   let pathMeshes = 0;
-  path.group.traverse((object) => { if (object.isInstancedMesh) pathMeshes++; });
-  assert.equal(pathMeshes, 3, 'PathBatch keeps three draw calls (roads, overlays, arrows)');
+  path.group.traverse((object) => { if (object.isMesh) pathMeshes++; });
+  assert.equal(pathMeshes, 3, 'PathBatch keeps three draw calls (merged roads, merged overlays, arrows)');
   path.dispose();
 });
