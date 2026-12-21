@@ -96,9 +96,9 @@ function withFakeDom(fn) {
 }
 
 test('left-handed layout mirrors .pip-think and .pip-goal-badge symmetrically', () => {
-  assert.match(PLAN_CSS, /body\.layout-left \.pip-think\s*\{[^}]*left:\s*auto;[^}]*right:\s*max\(14px,\s*env\(safe-area-inset-right\)\)/);
-  assert.match(GOALS_CSS, /body\.layout-left \.pip-goal-badge\s*\{[^}]*left:\s*auto;[^}]*right:\s*max\(10px,\s*env\(safe-area-inset-right\)\)/);
-  assert.match(styles, /body\.layout-left \.pip-paw\s*\{[^}]*right:\s*auto;[^}]*left:\s*max\(14px,\s*env\(safe-area-inset-left\)\)/);
+  assert.match(PLAN_CSS, /body\.layout-left \.pip-think\s*\{[^}]*left:\s*auto;[^}]*right:\s*max\(14px,\s*(?:env\(safe-area-inset-right\)|var\(--safe-right\))\)/);
+  assert.match(GOALS_CSS, /body\.layout-left \.pip-goal-badge\s*\{[^}]*left:\s*auto;[^}]*right:\s*max\(10px,\s*(?:env\(safe-area-inset-right\)|var\(--safe-right\))\)/);
+  assert.match(styles, /body\.layout-left \.pip-paw\s*\{[^}]*right:\s*auto;[^}]*left:\s*max\(14px,\s*(?:env\(safe-area-inset-left\)|var\(--safe-left\))\)/);
 });
 
 test('shared #hud-banner-stack wraps #toast and stacks all top-center banners cleanly', () => {
@@ -193,24 +193,24 @@ test('short landscape viewports separate side controls and keep all targets >= 4
   const styleRules = parseRules(styles);
   const camLandscape = styleRules.find((r) => r.selector === '#camera-controls' && r.media.includes(landscapeQuery));
   assert.ok(camLandscape, '#camera-controls has short-landscape rule');
-  assert.match(camLandscape.body, /top:\s*calc\(72px \+ env\(safe-area-inset-top\)\)/);
+  assert.match(camLandscape.body, /top:\s*calc\(72px \+ (?:env\(safe-area-inset-top\)|var\(--safe-top\))\)/);
   assert.match(camLandscape.body, /transform:\s*none/);
 
   const stackLandscape = styleRules.find((r) => r.selector === '.hud-banner-stack' && r.media.includes(landscapeQuery));
   assert.ok(stackLandscape, '.hud-banner-stack has short-landscape rule');
-  assert.match(stackLandscape.body, /top:\s*calc\(104px \+ env\(safe-area-inset-top\)\)/);
+  assert.match(stackLandscape.body, /top:\s*calc\(104px \+ (?:env\(safe-area-inset-top\)|var\(--safe-top\))\)/);
 
   const pawLandscape = parseRules(HINT_PAW_CSS).find((r) => r.selector === '.pip-paw' && r.media.includes(landscapeQuery));
   assert.ok(pawLandscape, '.pip-paw has short-landscape rule');
-  assert.match(pawLandscape.body, /bottom:\s*calc\(74px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(pawLandscape.body, /bottom:\s*calc\(74px \+ (?:env\(safe-area-inset-bottom\)|var\(--safe-bottom\))\)/);
 
   const thinkLandscape = parseRules(PLAN_CSS).find((r) => r.selector === '.pip-think' && r.media.includes(landscapeQuery));
   assert.ok(thinkLandscape, '.pip-think has short-landscape rule');
-  assert.match(thinkLandscape.body, /bottom:\s*calc\(74px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(thinkLandscape.body, /bottom:\s*calc\(74px \+ (?:env\(safe-area-inset-bottom\)|var\(--safe-bottom\))\)/);
 
   const goalLandscape = parseRules(GOALS_CSS).find((r) => r.selector === '.pip-goal-badge' && r.media.includes(landscapeQuery));
   assert.ok(goalLandscape, '.pip-goal-badge has short-landscape rule');
-  assert.match(goalLandscape.body, /top:\s*calc\(64px \+ env\(safe-area-inset-top\)\)/);
+  assert.match(goalLandscape.body, /top:\s*calc\(64px \+ (?:env\(safe-area-inset-top\)|var\(--safe-top\))\)/);
 
   // Check every size declaration on feature buttons stays >= 44px across all media queries.
   for (const [css, selector] of [
