@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { Group, Sprite, SpriteMaterial } from 'three';
+import { disposeObject } from '../../engine/Entity.js';
 import { ownerInfo } from '../palette.js';
 import { createFortBaseTexture } from '../textures.js';
 import { createOutlineHull, createOutlineMaterial } from '../materials.js';
@@ -40,14 +40,6 @@ export const SELECTION_Y = 0.135;
 export const SELECTION_INNER_RADIUS = 1.14;
 export const SELECTION_OUTER_RADIUS = 1.24;
 export const SELECTION_POLYGON_OFFSET = -0.5;
-
-function transformed(geometry, x, y, z, rx = 0, ry = 0, rz = 0) {
-  geometry.rotateX(rx);
-  geometry.rotateY(ry);
-  geometry.rotateZ(rz);
-  geometry.translate(x, y, z);
-  return geometry;
-}
 
 function makeFlagGeometry() {
   const shape = new THREE.Shape();
@@ -877,14 +869,7 @@ export class FortBatch {
     this._anchorHullCache = new WeakMap();
     this._anchorCandidateCache.clear();
     this._anchorWork.count = 0;
-    const geometries = new Set();
-    const materials = new Set();
-    this.group.traverse((object) => {
-      if (object.geometry) geometries.add(object.geometry);
-      if (object.material && !Array.isArray(object.material)) materials.add(object.material);
-    });
-    geometries.forEach((geometry) => geometry.dispose());
-    materials.forEach((material) => material.dispose());
+    disposeObject(this.group, { disposeTextures: false });
     this.materials.contact.map.dispose();
     this.group.removeFromParent();
   }
