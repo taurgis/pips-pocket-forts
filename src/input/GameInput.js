@@ -3,6 +3,13 @@ import { toggleStream, towerById } from '../core/simulation.js';
 
 const DRAG_THRESHOLD = 7; // px before a fort press becomes a stream drag
 const PAN_THRESHOLD = 5; // px before an empty-ground or non-player press pans the camera
+// Touch: fingers are blunt and cover what they press (docs/research/touch.md).
+// A finger landing within TOUCH_RADIUS css px of a fort's centre counts as that
+// fort even when the 3D ray misses the building (~2 cm wide on an iPad, the
+// size recommended for young children). Touch also needs a larger slop before
+// a press becomes a camera pan, so a wobbly finger never drags the map.
+const TOUCH_RADIUS = 56;
+const TOUCH_PAN_THRESHOLD = 12;
 const ROTATE_THRESHOLD = 4; // px before a rotate press orbits the camera
 const ROTATE_YAW_PER_PX = 0.005;
 const ROTATE_PITCH_PER_PX = 0.0035;
@@ -86,6 +93,25 @@ export class GameInput {
     return this.board.hitTest(this.raycaster);
   }
 
+  /**
+   * Touch-friendly pick: the nearest fort on screen within TOUCH_RADIUS that
+   * passes `accept` (screen-space, so it works at any zoom or camera angle).
+   */
+  nearFort(event, accept) {
+    const game = this.getGame();
+    if (!game || typeof this.board.fortScreen !== 'function') return null;
+    let best = null;
+    let bestDist = TOUCH_RADIUS;
+    for (const tower of game.towers) {
+      if (!accept(tower)) continue;
+      const p = this.board.fortScreen(tower.id);
+      if (!p.visible) continue;
+      const d = Math.hypot(p.x - event.clientX, p.y - event.clientY);
+      if (d < bestDist) { bestDist = d; best = tower.id; }
+    }
+    return best;
+  }
+
   capture(pointerId) {
     try { this.canvas.setPointerCapture(pointerId); } catch { /* Pointer already released. */ }
   }
@@ -138,7 +164,14 @@ export class GameInput {
     }
 
     const game = this.getGame();
-    const id = this.hit(event);
+    const touch = event.pointerType !== 'mouse';
+    let id = this.hit(event);
+    if (touch && towerById(game, id)?.owner !== 'player') {
+      // Near miss with a finger: a selected fort's valid target first (tap-tap),
+      // then one of your own forts to drag from; anything else stays a pan.
+      const target = this.selectedId ? this.nearFort(event, (t) => t.id !== this.selectedId && this.validIds.includes(t.id)) : null;
+      id = target || this.nearFort(event, (t) => t.owner === 'player') || id;
+    }
     if (this.selectedId && id && id !== this.selectedId) {
       const source = towerById(game, this.selectedId);
       if (source?.owner === 'player') {
@@ -161,7 +194,7 @@ export class GameInput {
     } else {
       // Empty ground or non-player fort: a press candidate that pans on drag and deselects on tap.
       // No preventDefault here so clicking the canvas still focuses it (keyboard controls).
-      this.gesture = { type: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
+      this.gesture = { type: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, slop: touch ? TOUCH_PAN_THRESHOLD : PAN_THRESHOLD };
       this.capture(event.pointerId);
     }
   }
@@ -253,6 +286,7 @@ export class GameInput {
             }
           }
         }
+        if (!snapId && event.pointerType !== 'mouse' && fromStart > DRAG_THRESHOLD) snapId = this.nearFort(event, (t) => t.id !== gesture.from && this.validIds.includes(t.id));
         gesture.snapId = snapId;
         if (point) this.board.setDrag(true, gesture.from, point, snapId);
         event.preventDefault();
@@ -260,7 +294,7 @@ export class GameInput {
       }
       if (gesture.type === 'pan') {
         if (!gesture.moved) {
-          if (fromStart > PAN_THRESHOLD) {
+          if (fromStart > (gesture.slop || PAN_THRESHOLD)) {
             gesture.moved = true;
             gesture.x = event.clientX;
             gesture.y = event.clientY;
@@ -313,7 +347,8 @@ export class GameInput {
     this.canvas.style.cursor = 'default';
     if (gesture.type === 'stream') {
       if (!this.enabled || !this.playing()) { this.board.setDrag(false); return; }
-      const hitId = this.hit(event);
+      let hitId = this.hit(event);
+      if (!hitId && event.pointerType !== 'mouse' && gesture.moved) hitId = this.nearFort(event, (t) => t.id !== gesture.from && this.validIds.includes(t.id));
       const id = hitId ?? (gesture.moved && gesture.snapId && this.validIds.includes(gesture.snapId) ? gesture.snapId : null);
       this.board.setDrag(false);
       if (id && id !== gesture.from) this.attempt(gesture.from, id);

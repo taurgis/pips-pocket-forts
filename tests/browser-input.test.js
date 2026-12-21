@@ -328,3 +328,50 @@ test('keyboard camera controls are unchanged', () => {
   assert.ok(board.calls.rotateBy[1][0] > 0, 'E rotates right');
   assert.ok(input.cameraKey({ key: 'x', preventDefault() {} }) === false, 'unrelated keys pass through');
 });
+
+// Touch: a finger near (not on) your fort still grabs it instead of panning the map.
+function touchBoard(input, board, screen) {
+  board.fortScreen = (id) => ({ x: screen[id]?.[0] ?? -999, y: screen[id]?.[1] ?? -999, visible: Boolean(screen[id]) });
+  return input;
+}
+
+test('touch: a near miss next to your own fort starts a stream drag, not a pan', () => {
+  const { input, canvas, board } = setup({ game: streamGame() });
+  touchBoard(input, board, { a: [200, 200], b: [500, 200], dummy: [350, 400] });
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 240, 215)); // ~43 px from fort a, ray misses
+  assert.equal(input.gesture?.type, 'stream');
+  assert.equal(input.gesture.from, 'a');
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 300, 215));
+  assert.equal(board.calls.panByScreen.length, 0, 'the map never pans during a fort drag');
+});
+
+test('touch: far from any fort still pans, but only after a larger slop', () => {
+  const { input, canvas, board } = setup({ game: streamGame() });
+  touchBoard(input, board, { a: [200, 200], b: [500, 200] });
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 350, 500));
+  assert.equal(input.gesture?.type, 'pan');
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 358, 500)); // 8 px wobble: no pan
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 359, 500));
+  assert.equal(board.calls.panByScreen.length, 0);
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 380, 500));
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 400, 500));
+  assert.ok(board.calls.panByScreen.length > 0, 'a real swipe still pans');
+});
+
+test('touch: releasing a drag next to a valid target sends the crew there', () => {
+  const { input, canvas, board } = setup({ game: streamGame() });
+  touchBoard(input, board, { a: [200, 200], b: [500, 200] });
+  const sent = [];
+  input.attempt = (from, to) => sent.push([from, to]);
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 205, 200));
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 470, 230));
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 470, 230)); // ~42 px from b, ray misses
+  assert.deepEqual(sent, [['a', 'b']]);
+});
+
+test('mouse keeps exact picking (no touch radius)', () => {
+  const { input, canvas, board } = setup({ game: streamGame() });
+  touchBoard(input, board, { a: [200, 200] });
+  canvas.dispatch('pointerdown', mouse('pointerdown', 240, 215));
+  assert.equal(input.gesture?.type, 'pan');
+});

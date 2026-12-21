@@ -18,6 +18,7 @@ import { policy as runPlayerBot } from './core/level-runner.js';
 import { updatePlayerModel, getDifficulty } from './core/player-model.js';
 import { Engine } from './render/Engine.js';
 import { QualityManager, detectInitialTier, ParticleBudget } from './render/QualityManager.js';
+import { classifyDevice } from './platform/device-class.js';
 import { AudioManager } from './audio/AudioManager.js';
 import { themeForBiome } from './audio/music/themes.js';
 import { biomeForLevel } from './render/biomes/biome-variants.js';
@@ -691,9 +692,11 @@ async function boot() {
     ui.showUnsupported();
     return;
   }
+  const device = classifyDevice(navigator, window.screen);
   quality = new QualityManager(engine.renderer, {
     mode: store.qualityMode,
-    initialTier: detectInitialTier({
+    ceiling: device.ceiling,
+    initialTier: device.startTier || detectInitialTier({
       hardwareConcurrency: navigator.hardwareConcurrency,
       deviceMemory: navigator.deviceMemory,
       mobile: window.matchMedia('(pointer: coarse)').matches,

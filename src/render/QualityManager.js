@@ -81,7 +81,9 @@ export class QualityManager {
     this.mode = options.mode || 'auto';
     this.dpr = options.devicePixelRatio || globalThis.devicePixelRatio || 1;
     this.onChange = options.onChange || (() => {});
-    this.tier = MODE_TIER[this.mode] || options.initialTier || detectInitialTier(options);
+    // Auto never climbs above the ceiling (older iPhones/iPads: battery saver).
+    this.ceiling = QUALITY_PRESETS[options.ceiling] ? options.ceiling : 'high';
+    this.tier = MODE_TIER[this.mode] || this.capped(options.initialTier || detectInitialTier(options));
     this.fps = 60;
     this.time = 0;
     this.windowTime = 0;
@@ -94,6 +96,10 @@ export class QualityManager {
 
   get preset() { return QUALITY_PRESETS[this.tier]; }
 
+  capped(tier) {
+    return ORDER.indexOf(tier) > ORDER.indexOf(this.ceiling) ? this.ceiling : tier;
+  }
+
   setMode(mode) {
     if (!['auto', 'high', 'balanced', 'battery'].includes(mode)) return;
     this.mode = mode;
@@ -101,6 +107,7 @@ export class QualityManager {
     this.badWindows = 0;
     this.cooldown = 3;
     if (MODE_TIER[mode]) this.setTier(MODE_TIER[mode]);
+    else this.setTier(this.capped(this.tier));
   }
 
   setTier(tier) {
@@ -146,10 +153,10 @@ export class QualityManager {
 
     const index = ORDER.indexOf(this.tier);
     if (this.badWindows >= 2 && index > 0) this.setTier(ORDER[index - 1]);
-    else if (this.goodWindows >= 4 && index < ORDER.length - 1) this.setTier(ORDER[index + 1]);
+    else if (this.goodWindows >= 4 && index < ORDER.indexOf(this.ceiling)) this.setTier(ORDER[index + 1]);
   }
 
   getStats() {
-    return { tier: this.tier, mode: this.mode, fps: Math.round(this.fps), pixelRatio: this.renderer.getPixelRatio() };
+    return { tier: this.tier, mode: this.mode, ceiling: this.ceiling, fps: Math.round(this.fps), pixelRatio: this.renderer.getPixelRatio() };
   }
 }
