@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   LEVELS, CHAPTER_COUNT, CHAPTER_SIZE, DIFFICULTY_MAX, FAMILIES, AI_STYLES,
-  chapterOf, variantOf, difficultyFor, levelsOfChapter,
+  chapterOf, variantOf, difficultyFor, levelsOfChapter, OPENING_ENEMY_MARGIN,
 } from '../src/levels/index.js';
 import { EXTRA_LEVELS } from '../src/levels/generated-levels.js';
 import { isEnemy } from '../src/core/simulation.js';
@@ -118,7 +118,19 @@ test('original levels 1..40 match the campaign-balance reference data', () => {
     assert.equal(level.id, reference.id);
     assert.equal(level.name, reference.name, `level ${reference.id} name changed`);
     assert.equal(level.aiCadence, reference.aiCadence, `level ${reference.id} aiCadence changed`);
-    assert.deepEqual(level.towers, reference.towers, `level ${reference.id} towers changed`);
+    // Only change allowed: computer forts get a first move (strongest neutral
+    // neighbour + OPENING_ENEMY_MARGIN); everything else is verbatim.
+    const expected = reference.towers.map((tower) => {
+      if (tower.owner === 'player' || tower.owner === 'neutral') return tower;
+      let strongest = 0;
+      for (const [a, b] of reference.links) {
+        const otherId = a === tower.id ? b : (b === tower.id ? a : null);
+        const other = reference.towers.find((t) => t.id === otherId);
+        if (other && other.owner === 'neutral') strongest = Math.max(strongest, other.troops);
+      }
+      return { ...tower, troops: Math.max(tower.troops, strongest + OPENING_ENEMY_MARGIN) };
+    });
+    assert.deepEqual(level.towers, expected, `level ${reference.id} towers changed`);
     assert.deepEqual(level.links, reference.links, `level ${reference.id} links changed`);
     // Metadata was added, not baked into the reference snapshot.
     assert.equal(level.chapter, chapterOf(reference.id));

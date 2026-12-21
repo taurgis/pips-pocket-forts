@@ -416,14 +416,14 @@ test('tutorial chapters stay comfortable: kid and casual bots win most of chapte
   assert.ok(tally.casual / tally.n >= 0.85, `casual won ${tally.casual}/${tally.n}`);
 });
 
-test('early campaign AI is never idle: it expands within 20 s on chapter-1 islands even when the player waits', async () => {
+test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 islands even when the player waits', async () => {
   // Owner report: on the deployed build the computer did nothing on the first
   // levels. Cause: a 3-troop planning reserve and a 9-12 s siege horizon made
   // every neutral fort look unwinnable for a 4-6 troop start.
   const { LEVELS } = await import('../src/levels/index.js');
   const { getDifficulty } = await import('../src/core/player-model.js');
   for (const mode of ['auto', 'relaxed']) {
-    for (const level of LEVELS.slice(0, 20)) {
+    for (const level of LEVELS.slice(0, 40)) {
       const game = createGame(level);
       const ai = createAdaptiveAI({ seed: level.id * 1009 });
       const diff = getDifficulty(undefined, mode);

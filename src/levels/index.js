@@ -804,7 +804,31 @@ const ORIGINAL_META = {
   40: { family: 'web', aiStyle: 'coordination' }, // grand finale, two enemies
 };
 
+// The hand-made opening islands gave some computer forts 2-6 troops, no more
+// than the neutral forts next to them. Neutrals regrow almost as fast, so the
+// computer could not make a single winnable move and sat idle for minutes
+// (owner report: "the AI does nothing"). Give every opening computer fort a
+// first move: at least its strongest neutral neighbour + 4. The player still
+// starts with 40-56 troops.
+export const OPENING_ENEMY_MARGIN = 4;
+
+function withOpeningMove(level) {
+  const byId = new Map(level.towers.map((tower) => [tower.id, tower]));
+  const towers = level.towers.map((tower) => {
+    if (tower.owner === 'player' || tower.owner === 'neutral') return tower;
+    let strongest = 0;
+    for (const [a, b] of level.links) {
+      const other = a === tower.id ? byId.get(b) : (b === tower.id ? byId.get(a) : null);
+      if (other && other.owner === 'neutral') strongest = Math.max(strongest, other.troops);
+    }
+    const troops = Math.max(tower.troops, strongest + OPENING_ENEMY_MARGIN);
+    return troops === tower.troops ? tower : { ...tower, troops };
+  });
+  return { ...level, towers };
+}
+
 function withCampaignMetadata(level) {
+  level = withOpeningMove(level);
   const chapter = chapterOf(level.id);
   const variant = variantOf(level.id);
   const meta = ORIGINAL_META[level.id];
