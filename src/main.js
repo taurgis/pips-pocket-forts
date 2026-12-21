@@ -693,14 +693,21 @@ async function boot() {
     return;
   }
   const device = classifyDevice(navigator, window.screen);
+  const hasHalfFloatRenderTarget = typeof engine.renderer?.extensions?.has === 'function'
+    ? canRenderHalfFloat(engine.renderer)
+    : undefined;
+  const maxTextureSize = engine.renderer?.capabilities?.maxTextureSize;
+  const probedTier = detectInitialTier({
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    deviceMemory: navigator.deviceMemory,
+    mobile: window.matchMedia('(pointer: coarse)').matches,
+    hasHalfFloatRenderTarget,
+    maxTextureSize,
+  });
   quality = new QualityManager(engine.renderer, {
     mode: store.qualityMode,
     ceiling: device.ceiling,
-    initialTier: device.startTier || detectInitialTier({
-      hardwareConcurrency: navigator.hardwareConcurrency,
-      deviceMemory: navigator.deviceMemory,
-      mobile: window.matchMedia('(pointer: coarse)').matches,
-    }),
+    initialTier: probedTier === 'low' ? 'low' : (device.startTier || probedTier),
     devicePixelRatio: window.devicePixelRatio,
     onChange: (preset) => {
       // Replace the owner before BoardScene/Effects sees the new tier. Effects

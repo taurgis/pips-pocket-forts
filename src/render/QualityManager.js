@@ -68,9 +68,20 @@ export const QUALITY_PRESETS = Object.freeze({
 const MODE_TIER = { high: 'high', balanced: 'medium', battery: 'low' };
 const ORDER = ['low', 'medium', 'high'];
 
-export function detectInitialTier({ hardwareConcurrency = 8, deviceMemory = 8, mobile = false } = {}) {
-  if (hardwareConcurrency <= 2 || deviceMemory <= 2) return 'low';
-  if (mobile || hardwareConcurrency <= 4 || deviceMemory <= 4) return 'medium';
+export function detectInitialTier({
+  hardwareConcurrency = 8,
+  deviceMemory,
+  mobile = false,
+  hasHalfFloatRenderTarget,
+  maxTextureSize,
+} = {}) {
+  const memoryMissing = deviceMemory == null;
+  const memory = memoryMissing ? 8 : deviceMemory;
+  if (hasHalfFloatRenderTarget === false) return 'low';
+  if (Number.isFinite(maxTextureSize) && maxTextureSize <= 4096) return 'low';
+  if (mobile && memoryMissing && hardwareConcurrency <= 4) return 'low';
+  if (hardwareConcurrency <= 2 || memory <= 2) return 'low';
+  if (mobile || hardwareConcurrency <= 4 || memory <= 4) return 'medium';
   return 'high';
 }
 
@@ -90,7 +101,7 @@ export class QualityManager {
     this.windowFrames = 0;
     this.goodWindows = 0;
     this.badWindows = 0;
-    this.cooldown = 4;
+    this.cooldown = 1.5;
     this.apply();
   }
 
@@ -138,12 +149,13 @@ export class QualityManager {
     this.fps = this.windowFrames / this.windowTime;
     this.windowTime = 0;
     this.windowFrames = 0;
-    if (this.mode !== 'auto' || this.time < 5 || this.cooldown > 0) return;
+    if (this.mode !== 'auto' || this.time < 2.5 - 1e-6 || this.cooldown > 0) return;
 
+    const inLaunch = this.time < 5 - 1e-6;
     if (this.fps < 43) {
       this.badWindows += 1;
       this.goodWindows = 0;
-    } else if (this.fps > 57) {
+    } else if (!inLaunch && this.fps > 57) {
       this.goodWindows += 1;
       this.badWindows = 0;
     } else {
@@ -152,8 +164,9 @@ export class QualityManager {
     }
 
     const index = ORDER.indexOf(this.tier);
-    if (this.badWindows >= 2 && index > 0) this.setTier(ORDER[index - 1]);
-    else if (this.goodWindows >= 4 && index < ORDER.indexOf(this.ceiling)) this.setTier(ORDER[index + 1]);
+    const severeLaunchDrop = inLaunch && this.fps < 30 - 1e-6;
+    if ((severeLaunchDrop || this.badWindows >= 2) && index > 0) this.setTier(ORDER[index - 1]);
+    else if (!inLaunch && this.goodWindows >= 4 && index < ORDER.indexOf(this.ceiling)) this.setTier(ORDER[index + 1]);
   }
 
   getStats() {
