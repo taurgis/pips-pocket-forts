@@ -344,3 +344,19 @@ test('regression: part texture uses full uploads, never multi-row updateRanges',
   }
   batch.dispose();
 });
+
+test('internal legacy CadetBatch uses headless mode with zero meshes', () => {
+  const { parent, positions, groups } = makeWorld();
+  const batch = new ArticulatedCadetBatch(parent, 32);
+  assert.equal(batch.legacy.headless, true, 'owned legacy batch is headless');
+  assert.equal(batch.legacy.materials, null, 'owned legacy batch allocates no materials');
+  assert.equal(batch.legacy.group.children.length, 0, 'owned legacy batch allocates zero InstancedMeshes');
+  for (const v of batch.legacy.variants) {
+    assert.equal(v.body, null);
+    assert.equal(v.accent, null);
+  }
+  march(batch, groups, positions, 15);
+  assert.ok(batch.legacy.poseCount >= 5, 'headless legacy batch still computes poses');
+  batch.dispose();
+  assert.equal(parent.children.length, 0);
+});
