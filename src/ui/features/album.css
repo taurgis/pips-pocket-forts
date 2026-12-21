@@ -2,9 +2,9 @@
 .pa-menu-button .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pa-menu-button .icon path:last-child { fill: currentColor; stroke-width: 1; }
 
-.pa-overlay { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 14px; }
+.pa-overlay { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: max(14px, var(--safe-top, 0px)) max(14px, var(--safe-right, 0px)) max(14px, var(--safe-bottom, 0px)) max(14px, var(--safe-left, 0px)); }
 .pa-backdrop { position: absolute; inset: 0; background: rgba(13,45,50,.62); }
-.pa-book { position: relative; width: min(640px, 100%); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow-y: auto; -webkit-overflow-scrolling: touch;
+.pa-book { position: relative; width: min(640px, 100%); max-height: calc(100vh - max(14px, var(--safe-top, 0px)) - max(14px, var(--safe-bottom, 0px))); max-height: calc(100dvh - max(14px, var(--safe-top, 0px)) - max(14px, var(--safe-bottom, 0px))); overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: 18px 20px 20px; border: 3px solid var(--ink, #173f45); border-radius: 26px; background: var(--cream, #f7f2e8); box-shadow: 0 8px 0 var(--ink, #173f45); animation: pa-pop .26s cubic-bezier(.2,.9,.3,1.2); }
 .pa-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pa-head h2 { margin: 0; font-family: var(--display, sans-serif); font-size: 28px; font-weight: 850; letter-spacing: -.8px; line-height: 1.05; }
