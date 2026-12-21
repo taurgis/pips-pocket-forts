@@ -61,6 +61,9 @@ let demo = null;
 let ai = null;
 let difficulty = getDifficulty(store.playerModel, store.aiMode);
 let currentLevelIndex = 0;
+// Island of the day (features/daily.js): a custom level outside the campaign; null = campaign.
+let dailyLevel = null;
+const activeLevel = () => dailyLevel || LEVELS[currentLevelIndex];
 let state = 'menu';
 let paused = false;
 /** "Think time" (features/plan-mode.js): sim + AI frozen, board still interactive. */
@@ -163,12 +166,13 @@ function showMenu() {
   audio.setPaused(false);
 }
 
-function startLevel(index) {
-  if (index < 0 || index >= LEVELS.length || index + 1 > store.unlocked) return;
+function startLevel(index, custom = null) {
+  if (!custom && (index < 0 || index >= LEVELS.length || index + 1 > store.unlocked)) return;
   // Today's play time is used up: a kind rest screen instead of a new island.
   if (limitReached(store)) { ui.showRest(); return; }
-  currentLevelIndex = index;
-  const level = LEVELS[index];
+  dailyLevel = custom;
+  if (!custom) currentLevelIndex = index;
+  const level = custom || LEVELS[index];
   if (easierLevelId !== level.id) easierLevelId = null;
   battleEasy = easierLevelId === level.id;
   game = createGame(level);
@@ -279,7 +283,7 @@ function attachBattleEvents(battle) {
 
 function calculateStars(won) {
   if (!won) return 0;
-  const levelId = LEVELS[currentLevelIndex].id;
+  const levelId = activeLevel().id;
   const par = 120 + levelId * 4;
   if (battleStats.towersLost === 0 && game.time <= par) return 3;
   // Forgiving onboarding floor: never give a discouraging 1-star win on islands 1–5.
@@ -289,12 +293,13 @@ function calculateStars(won) {
 
 function finishBattle(won) {
   if (resultData) return;
-  const level = LEVELS[currentLevelIndex];
+  const level = activeLevel();
+  const daily = Boolean(dailyLevel); // free play: never touches stars, unlocks or the skill model
   const previousSkill = store.playerModel.skill;
   const previousBest = Number(store.stars[level.id]) || 0;
-  const earnedStars = calculateStars(won);
+  const earnedStars = daily ? 0 : calculateStars(won);
   // An easier try is a rest, not a measurement: it must not inflate the skill estimate.
-  if (!battleEasy) {
+  if (!battleEasy && !daily) {
     store.playerModel = updatePlayerModel(store.playerModel, {
       won,
       duration: game.time,
@@ -307,9 +312,11 @@ function finishBattle(won) {
   registerIsland(store);
   const rest = restKind(store);
   if (won) {
-    if (!store.beaten.includes(level.id)) store.beaten.push(level.id);
-    store.unlocked = Math.max(store.unlocked, Math.min(LEVELS.length, currentLevelIndex + 2));
-    store.stars[level.id] = Math.max(previousBest, earnedStars);
+    if (!daily) {
+      if (!store.beaten.includes(level.id)) store.beaten.push(level.id);
+      store.unlocked = Math.max(store.unlocked, Math.min(LEVELS.length, currentLevelIndex + 2));
+      store.stars[level.id] = Math.max(previousBest, earnedStars);
+    }
     audio.win();
     audio.setMood('celebrate');
     board.celebrate();
@@ -323,9 +330,9 @@ function finishBattle(won) {
     stars: earnedStars,
     time: game.time,
     captures: battleStats.captures,
-    newBest: won && earnedStars > previousBest,
+    newBest: won && !daily && earnedStars > previousBest,
     skillDelta: store.playerModel.skill - previousSkill,
-    hasNext: currentLevelIndex < LEVELS.length - 1,
+    hasNext: !daily && currentLevelIndex < LEVELS.length - 1,
     towersLost: battleStats.towersLost,
     losses,
     canEase: !won && losses >= 3 && store.aiMode !== 'relaxed' && !battleEasy,
@@ -384,7 +391,7 @@ function closeMap() {
     state = 'game';
     paused = false;
     board.setMode('game');
-    ui.showGame(LEVELS[currentLevelIndex]);
+    ui.showGame(activeLevel());
     ui.updateHUD(game, isEnemy);
     input.enabled = game.phase === 'playing';
     audio.setMood('battle');
@@ -459,7 +466,7 @@ function syncPostFX(preset) {
 const callbacks = {
   onPlay: () => startLevel(Math.min(store.unlocked, LEVELS.length) - 1),
   onSelectLevel: startLevel,
-  onRestart: () => startLevel(currentLevelIndex),
+  onRestart: () => startLevel(currentLevelIndex, dailyLevel),
   onNext: () => startLevel(currentLevelIndex + 1),
   onPause: pauseGame,
   onSettings: openSettings,
@@ -508,8 +515,8 @@ const callbacks = {
     showMenu();
   },
   onEasierTry: () => {
-    easierLevelId = LEVELS[currentLevelIndex].id;
-    startLevel(currentLevelIndex);
+    easierLevelId = activeLevel().id;
+    startLevel(currentLevelIndex, dailyLevel);
     ui.showToast(t('toast.easierOn'), 2800, 'success');
   },
   onLocale: (locale) => {
@@ -632,7 +639,7 @@ function frame(dt, elapsed) {
       audio.updateBattle(game.towers, game.streams);
       hudAccumulator = 0;
     }
-    if (!paused && game.phase === 'playing' && LEVELS[currentLevelIndex].id <= 5) {
+    if (!paused && game.phase === 'playing' && activeLevel().id <= 5) {
       const hasPlayerStream = game.streams.some((s) => s.owner === 'player');
       if (hasPlayerStream) {
         idleSeconds = 0;
@@ -713,7 +720,7 @@ async function boot() {
   });
   features = createFeatureHub({
     getGame: () => (state === 'game' ? game : null),
-    getLevel: () => (state === 'game' ? LEVELS[currentLevelIndex] : null),
+    getLevel: () => (state === 'game' ? activeLevel() : null),
     fortScreen: (towerId) => board.fortScreen(towerId),
     layer: document.getElementById('feature-layer'),
     store,
@@ -724,6 +731,7 @@ async function boot() {
     read: readGuide,
     levels: LEVELS,
     plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
+    startCustomLevel: (level) => startLevel(currentLevelIndex, level),
   });
   for (const button of document.querySelectorAll('[data-camera]')) {
     button.addEventListener('click', () => input.cameraAction(button.dataset.camera));

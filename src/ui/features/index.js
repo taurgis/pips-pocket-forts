@@ -28,6 +28,8 @@ import { createFeature as createEmotes } from './emotes.js';
 import { createFeature as createReadLine } from './read-line.js';
 import { createFeature as createGoals } from './goals.js';
 
+import { createFeature as createDaily } from './daily.js';
+
 /**
  * Events emitted by main.js:
  * - `levelStart` { level, game, index }
@@ -54,6 +56,7 @@ const FEATURES = [
   createEmotes,
   createReadLine,
   createGoals,
+  createDaily,
 ];
 
 /**
@@ -72,6 +75,7 @@ const FEATURES = [
  * @property {object} levels LEVELS array
  * @property {{setFrozen: (on: boolean) => void, setIntercept: (fn: ((from: string, to: string) => string|null)|null) => void}} plan
  *   think-time hooks: freeze sim+AI, and route the child's stream attempts to a queue
+ * @property {(level: object) => void} startCustomLevel start a non-campaign level (free play: no stars/unlocks)
  */
 
 /**
