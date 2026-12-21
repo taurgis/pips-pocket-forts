@@ -31,6 +31,7 @@ import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui
 import { initPWA } from './platform/pwa.js';
 import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
+import { initLaunchRouting } from './platform/launch-routing.js';
 import {
   createRenderView,
   resetRenderView,
@@ -761,7 +762,11 @@ async function boot() {
   motionQuery.addEventListener('change', applyMotion);
   window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
   try { await document.fonts.ready; } catch { /* System fallbacks remain usable. */ }
-  showMenu();
+  initLaunchRouting(window, {
+    onPlay: () => callbacks.onPlay(),
+    onMap: () => openMap('menu'),
+    onDefault: showMenu,
+  });
   engine.start();
   ui.finishLoading();
 
