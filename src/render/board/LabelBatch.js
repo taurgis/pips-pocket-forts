@@ -125,6 +125,8 @@ export const REFERENCE_PX_PER_WORLD = 23.66;
 // Screen-space labels are clamped in CSS pixels; getCameraFitExtents() exposes
 // the live values and the proof documents the optional BoardScene fit hook.
 export const FORT_TOP_Y = 3.91;
+// Floating game chrome inside the label safe area (pip-think: plan-mode hourglass button).
+const UI_OBSTACLE_SELECTOR = '.pip-think.is-ready, [data-label-obstacle]';
 export const LABEL_ANCHOR_Y = 10.0;
 export const LABEL_HALF_W = 2.1;
 export const LABEL_VIEW_H = 1.25;
@@ -542,6 +544,9 @@ export class LabelBatch {
     this.viewport = options.viewport ?? null;
     this.safeInsetsProvider = options.safeInsetsProvider ?? null;
     this.safeInsets = options.safeInsets ?? null;
+    // Floating UI buttons inside the safe rectangle (e.g. Pip's think/hourglass button on
+    // phones) are screen-space obstacles labels must not sit under (visual audit 2026-12).
+    this.uiObstaclesProvider = options.uiObstaclesProvider ?? null;
     this.safeMargin = options.safeMargin ?? DEFAULT_SAFE_MARGIN_PX;
     this.labelGap = options.labelGap ?? DEFAULT_LABEL_GAP_PX;
     this.obstaclePadding = options.obstaclePadding ?? DEFAULT_OBSTACLE_PADDING_PX;
@@ -670,6 +675,24 @@ export class LabelBatch {
   setCameraProvider(fn) { this.cameraProvider = fn || null; this._screenCache = null; this.quadH = this.fitQuadHeight(); }
   setViewportProvider(fn) { this.viewportProvider = fn || null; this._screenCache = null; this.quadH = this.fitQuadHeight(); }
   setSafeInsetsProvider(fn) { this.safeInsetsProvider = fn || null; this._screenCache = null; }
+  setUiObstaclesProvider(fn) { this.uiObstaclesProvider = fn || null; this._screenCache = null; }
+
+  /** CSS-pixel rects of floating chrome labels must avoid ([] in Node / lab pages). */
+  _uiObstacles(viewport) {
+    let rects = this.uiObstaclesProvider?.();
+    if (!rects && globalThis.document && typeof globalThis.document.querySelectorAll === 'function') {
+      rects = [];
+      try {
+        for (const el of globalThis.document.querySelectorAll(UI_OBSTACLE_SELECTOR)) {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) rects.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+        }
+      } catch { rects = []; }
+    }
+    return (rects || []).filter((r) => r && r.w > 0 && r.h > 0 && r.x < viewport.width && r.y < viewport.height && r.x + r.w > 0 && r.y + r.h > 0)
+      .map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
+  }
+
   setSafeInsets(insets) { this.safeInsets = insets || null; this._screenCache = null; }
   setPlacementMode(mode) {
     this.placementMode = mode === 'legacy' ? 'legacy' : 'screen';
@@ -1619,8 +1642,9 @@ export class LabelBatch {
     };
   }
 
-  _screenCacheKey(layouts, camera, viewport, bounds, insets) {
+  _screenCacheKey(layouts, camera, viewport, bounds, insets, ui = []) {
     return JSON.stringify({
+      ui,
       camera: Array.from(camera.matrixWorld?.elements || []),
       projection: Array.from(camera.projectionMatrix?.elements || []),
       zoom: camera.zoom ?? 1,
@@ -1840,7 +1864,9 @@ export class LabelBatch {
         obstacles.push({ id: entry.id, rect });
       }
     }
-    const cacheKey = this._screenCacheKey(layouts, camera, viewport, bounds, insets);
+    const ui = this._uiObstacles(viewport);
+    ui.forEach((rect, index) => obstacles.push({ id: `__ui:${index}`, rect }));
+    const cacheKey = this._screenCacheKey(layouts, camera, viewport, bounds, insets, ui);
     // Silhouette-top screen anchor. Under a tilted camera a fort's union-AABB
     // projects its far-top corner ABOVE the anchor point projection (measured on
     // real levels: 7-16px), so the fixed world clearance cannot keep the natural

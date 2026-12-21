@@ -978,6 +978,8 @@ export class BoardScene {
       if (this.island.inset(fx, fz) < 1.0) continue;
       if (towers.some((position) => Math.hypot(fx - position.x, fz - position.z) < 1.85)) continue;
       if (!clearsAllCurvedRoads(fx, fz, 1.25)) continue;
+      // Same creek/burrow clearance as the Poisson scatter (audit 2026-12: focal trees stood in the creek).
+      if (!this.island.mask.clears(fx, fz, TREE_CLEAR)) continue;
       if (candidates.some((position) => Math.hypot(fx - position.x, fz - position.z) < 0.95)) continue;
       candidates.push({ x: fx, z: fz, scale: 0.92 + random() * 0.35, rotation: random() * Math.PI * 2 });
     }
@@ -1021,16 +1023,23 @@ export class BoardScene {
     });
     this.treeTrunks.castShadow = this.treeCrowns.castShadow = true;
     this.treeTrunks.receiveShadow = this.treeCrowns.receiveShadow = true;
+    this.treeTrunks.name = 'Scenery tree trunks';
+    this.treeCrowns.name = 'Scenery tree crowns';
     this.environment.add(this.treeTrunks, this.treeCrowns);
 
     this.rockData = spreadOrder(scatter.rocks.filter((rock) => (
       !towers.some((p) => Math.hypot(rock.x - p.x, rock.z - p.z) < 1.55)
       && clearsAllCurvedRoads(rock.x, rock.z, 1.0)
     )), 10);
+    // Meadow keeps the legacy lavender; other biomes tint rocks with biome.rock. Very
+    // dark rock tints (night/neon/boss) read as black holes in the ground under biome
+    // lighting (visual audit 2026-12), so they are lifted toward the light grass tone.
+    const rockColor = new THREE.Color(biomeId === 'meadow' ? '#b7a9c9' : this.biome.rock);
+    const rockHsl = rockColor.getHSL({ h: 0, s: 0, l: 0 });
+    if (rockHsl.l < 0.22) rockColor.lerp(new THREE.Color(this.biome.grassLight || this.biome.grass), 0.38);
     this.rockMesh = new THREE.InstancedMesh(
       new THREE.DodecahedronGeometry(0.38, 0),
-      // Meadow keeps the legacy lavender; other biomes tint rocks with biome.rock.
-      new THREE.MeshStandardMaterial({ color: biomeId === 'meadow' ? '#b7a9c9' : this.biome.rock, roughness: 1 }),
+      new THREE.MeshStandardMaterial({ color: rockColor, roughness: 1 }),
       10,
     );
     this.rockData.forEach((item, index) => {
@@ -1041,6 +1050,7 @@ export class BoardScene {
       this.rockMesh.setMatrixAt(index, dummy.matrix);
     });
     this.rockMesh.castShadow = true;
+    this.rockMesh.name = 'Scenery rocks';
     this.environment.add(this.rockMesh);
 
     this.buildGroundCover(scatter.ground, random, dummy, color);
@@ -1099,7 +1109,7 @@ export class BoardScene {
           for (let t = lo; t <= hi + step; t += step) {
             const x = horizontal ? t : fixed;
             const z = horizontal ? fixed : t;
-            const inside = t <= hi && this.island.inset(x, z) >= 0.9;
+            const inside = t <= hi && this.island.inset(x, z) >= 0.9 && this.island.riverDistance(x, z) >= 0.75;
             if (inside && start === null) start = t;
             if ((!inside || t + step > hi) && start !== null) {
               const end = inside ? t : t - step;
@@ -1189,6 +1199,7 @@ export class BoardScene {
       if (item.tint) mesh.setColorAt(index, color.set(item.tint));
     });
     this.groundCoverMesh = mesh;
+    mesh.name = `Ground cover: ${kind}`;
     this.environment.add(mesh);
   }
 
@@ -1260,6 +1271,7 @@ export class BoardScene {
     });
     mesh.frustumCulled = false;
     this.silhouetteMesh = mesh;
+    mesh.name = 'Backdrop silhouette';
     this.environment.add(mesh);
   }
 
@@ -1485,15 +1497,21 @@ export class BoardScene {
     const random = seededRandom(this.level.id * 811 + 3);
     const smoke = descriptor.kind === 'smoke';
     this.cloudSmoke = smoke;
+    // Smoke rises from the volcano cone's crater at the back coast (createTerrain
+    // 'volcano' anchor). The level prop (vent) can sit mid-board, and smoke above it
+    // drew a dark plume over forts and badges (visual audit 2026-12, e.g. 31/163/175).
+    const volcano = smoke && this.island && this.biome.terrain?.style === 'volcano';
+    const smokeSource = volcano ? this.island.anchor('back', 1.6) : this.propAnchor;
+    const smokeBase = volcano ? 2.5 : 1.9;
     for (let cloud = 0; cloud < 7; cloud++) {
       let baseX;
       let baseY;
       let baseZ;
-      if (smoke && this.propAnchor) {
-        // Volcano smoke: clusters above the prop, rising in updateClouds.
-        baseX = this.propAnchor.x + (random() - 0.5) * 1.5;
-        baseY = 1.9 + random() * 1.6;
-        baseZ = this.propAnchor.z + (random() - 0.5) * 1.5;
+      if (smoke && smokeSource) {
+        // Volcano smoke: clusters above the crater, rising in updateClouds.
+        baseX = smokeSource.x + (random() - 0.5) * 1.5;
+        baseY = smokeBase + random() * 1.6;
+        baseZ = smokeSource.z + (random() - 0.5) * 1.5;
       } else {
         baseX = (random() - 0.5) * (this.worldWidth + 12);
         baseY = -1.4 - random() * 2.2;
@@ -1509,6 +1527,7 @@ export class BoardScene {
       this.cloudData.length,
     );
     this.cloudMesh.frustumCulled = false;
+    this.cloudMesh.name = 'Clouds';
     this.environment.add(this.cloudMesh);
     this.updateClouds(0);
   }
@@ -1545,6 +1564,7 @@ export class BoardScene {
     this.weatherScaleY = style.scaleMul[1];
     this.weatherScaleZ = style.scaleMul[2];
     this.weatherMesh = mesh;
+    mesh.name = 'Weather particles';
     this.environment.add(mesh);
     this.refreshWeather();
   }

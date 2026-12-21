@@ -16,8 +16,36 @@
 import * as THREE from 'three';
 import {
   transformed, paint, mergeColored, vertexMaterial, basicMaterial,
-  coloredMesh, arcPoint, rimPointFor, tierCount, roundedRectShape, extrudedSlab,
+  coloredMesh, arcPoint, rimPointFor, tierCount, roundedRectShape, extrudedSlab, dressingClear, DRESSING_CLEAR, fitLandmark,
 } from './biome-geometry.js';
+
+// --- island-aware placement helpers -------------------------------------------
+// Builders were authored for the legacy rectangle (worldWidth × worldDepth). On a
+// procedural island (ctx.island) these keep ground dressing ON the coast outline,
+// seated on the real ground height and clear of forts, roads, burrows and the creek
+// (visual audit 2026-12: fences, conduits and crop rows hung off organic coasts).
+const PLAY_DECK_Y = 0.13; // island-shape.js PLAY_Y: the legacy builders' ground level
+
+/** Ground height at (x, z) on the island (legacy flat deck without one). */
+function groundAt(ctx, x, z) {
+  return ctx.island ? ctx.island.heightAt(x, z) : PLAY_DECK_Y;
+}
+
+/** Every sample along segment a→b (step ≤ 0.35) passes dressingClear. */
+function segmentClear(island, ax, az, bx, bz, clear = DRESSING_CLEAR) {
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.35));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    if (!dressingClear(island, ax + (bx - ax) * t, az + (bz - az) * t, clear)) return false;
+  }
+  return true;
+}
+
+/** Coast point at polar angle th, `depth` inside the coast (island centre frame). */
+function coastPoint(island, th, depth) {
+  const r = island.radiusAt(th) - depth;
+  return { x: island.center.x + Math.cos(th) * r, z: island.center.z + Math.sin(th) * r };
+}
 
 // --- Forest — Rootstack Reach -------------------------------------------------
 
@@ -77,19 +105,56 @@ function buildRootstack(ctx) {
   return { group, minTier: 'low' };
 }
 
-/** Two chunky root bridges over a shallow gully strip at the front rim. */
+/**
+ * Two chunky root arches at the front rim. On a procedural island each arch is seated on
+ * its own stretch of coast (tangent-aligned, on the real ground height, clear of the play
+ * corridor); the legacy straight plank strip could not follow an organic coast and hung
+ * off it into the sky (visual audit 2026-12, e.g. levels 9/45/57/141).
+ */
 function buildRootBridges(ctx) {
-  const { worldWidth, worldDepth } = ctx;
+  const { worldWidth, worldDepth, island } = ctx;
   const group = new THREE.Group();
   group.name = 'Root bridges';
-  const z = worldDepth / 2 + 0.55;
-  const mesh = coloredMesh([
-    [new THREE.BoxGeometry(worldWidth * 0.7, 0.12, 0.5).translate(0, 0.1, z), '#3a2e22'],
-    [new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI).rotateX(Math.PI / 2).translate(-1.6, 0.28, z), '#6b5440'],
-    [new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI).rotateX(Math.PI / 2).translate(1.6, 0.28, z), '#5a4632'],
-  ], { flatShading: true });
-  mesh.receiveShadow = true;
-  group.add(mesh);
+  if (!island) {
+    const z = worldDepth / 2 + 0.55;
+    const mesh = coloredMesh([
+      [new THREE.BoxGeometry(worldWidth * 0.7, 0.12, 0.5).translate(0, 0.1, z), '#3a2e22'],
+      [new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI).rotateX(Math.PI / 2).translate(-1.6, 0.28, z), '#6b5440'],
+      [new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI).rotateX(Math.PI / 2).translate(1.6, 0.28, z), '#5a4632'],
+    ], { flatShading: true });
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return { group, minTier: 'medium' };
+  }
+  const parts = [];
+  const clear = { inset: 0.25, road: 1.0, fort: 1.7, river: 1.0 };
+  const tints = ['#6b5440', '#5a4632'];
+  for (const side of [-1, 1]) {
+    for (const step of [0, 0.15, -0.15, 0.3, -0.3, 0.45]) {
+      const th = Math.PI / 2 + side * 0.5 + step;
+      const p = coastPoint(island, th, 0.75);
+      const a = coastPoint(island, th - 0.08, 0.75);
+      const b = coastPoint(island, th + 0.08, 0.75);
+      const yaw = -Math.atan2(b.z - a.z, b.x - a.x);
+      const ux = Math.cos(-yaw) * 0.7;
+      const uz = Math.sin(-yaw) * 0.7;
+      if (!dressingClear(island, p.x, p.z, clear) || !dressingClear(island, p.x + ux, p.z + uz, clear)
+        || !dressingClear(island, p.x - ux, p.z - uz, clear)) continue;
+      const y = island.heightAt(p.x, p.z) - 0.04;
+      const tint = tints[side < 0 ? 0 : 1];
+      // Upright half-ring arch (a root looping out of the ground) + a root knuckle at each foot.
+      parts.push([new THREE.TorusGeometry(0.62, 0.13, 6, 12, Math.PI).rotateY(yaw).translate(p.x, y, p.z), tint]);
+      parts.push([new THREE.SphereGeometry(0.2, 6, 4).scale(1.3, 0.6, 1).rotateY(yaw).translate(p.x + ux * 0.9, y + 0.04, p.z + uz * 0.9), '#3a2e22']);
+      parts.push([new THREE.SphereGeometry(0.2, 6, 4).scale(1.3, 0.6, 1).rotateY(yaw).translate(p.x - ux * 0.9, y + 0.04, p.z - uz * 0.9), '#3a2e22']);
+      break;
+    }
+  }
+  if (parts.length) {
+    const mesh = coloredMesh(parts, { flatShading: true });
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
   return { group, minTier: 'medium' };
 }
 
@@ -193,7 +258,7 @@ function buildMirage(ctx) {
 }
 
 function buildTumbleweed(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random, worldWidth, worldDepth, island } = ctx;
   const group = new THREE.Group();
   group.name = 'Tumbleweed';
   const geometry = mergeColored([
@@ -204,13 +269,43 @@ function buildTumbleweed(ctx) {
   const mesh = new THREE.Mesh(geometry, vertexMaterial({ flatShading: true }));
   mesh.castShadow = true;
   group.add(mesh);
-  const span = worldWidth + 4;
-  const z = (random() - 0.5) * worldDepth * 0.5;
+  let x0 = -worldWidth / 2 - 2;
+  let x1 = worldWidth / 2 + 2;
+  let z = (random() - 0.5) * worldDepth * 0.5;
+  if (island) {
+    // Audit 2026-12: it rolled over the full legacy span, i.e. off the coast through
+    // mid-air, and straight through fort huts. Now it rolls the longest stretch of a
+    // line that stays on land and clear of forts (crossing a road is fine), growing in
+    // at one end and shrinking out at the other.
+    const clear = { inset: 0.5, road: 0, fort: 1.35, river: 0.6 };
+    let best = null;
+    for (let k = 0; k < 9; k++) {
+      const zc = k === 0 ? z : (random() - 0.5) * worldDepth * 0.8;
+      let start = null;
+      for (let x = island.bounds.minX; x <= island.bounds.maxX + 0.2; x += 0.2) {
+        const ok = x <= island.bounds.maxX && dressingClear(island, x, zc, clear);
+        if (ok && start === null) start = x;
+        if (!ok && start !== null) {
+          if (!best || x - 0.2 - start > best.x1 - best.x0) best = { x0: start, x1: x - 0.2, z: zc };
+          start = null;
+        }
+      }
+    }
+    if (!best || best.x1 - best.x0 < 2.4) {
+      mesh.visible = false;
+      return { group, minTier: 'medium', update: null };
+    }
+    ({ x0, x1, z } = best);
+  }
+  const span = x1 - x0;
   const speed = 1.6 + random() * 0.8;
   const phase = random() * span;
   const update = (elapsed, reducedMotion) => {
-    const x = reducedMotion ? span / 2 - 0.5 : ((phase + elapsed * speed) % span) - span / 2;
-    mesh.position.set(x, 0.42, z);
+    const travel = reducedMotion ? span * 0.5 : (phase + elapsed * speed) % span;
+    const x = x0 + travel;
+    const grow = Math.min(1, travel / 0.6, (span - travel) / 0.6);
+    mesh.scale.setScalar(Math.max(0.001, grow));
+    mesh.position.set(x, groundAt(ctx, x, z) + 0.29 * grow, z);
     mesh.rotation.z = reducedMotion ? 0.4 : -(phase + elapsed * speed) / 0.28;
     mesh.rotation.y = reducedMotion ? 0.2 : elapsed * 0.7;
   };
@@ -244,7 +339,7 @@ function buildCircuitStack(ctx) {
 
 /** Energy conduits: thick rounded inlays between circular nodes + shared pulse. */
 function buildConduits(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random, worldWidth, worldDepth, island } = ctx;
   const group = new THREE.Group();
   group.name = 'Energy conduits';
   const material = basicMaterial('#ffffff', { transparent: true, opacity: 0.85 });
@@ -252,25 +347,35 @@ function buildConduits(ctx) {
   const nodes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 8, 6), material, 10);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
-  for (let i = 0; i < 10; i++) {
-    const horizontal = i % 2 === 0;
+  let placed = 0;
+  // On an island a conduit is only kept when its whole run stays on the ground and
+  // clear of roads/forts/burrows/creek (bounded attempts keep it deterministic).
+  for (let attempt = 0; placed < 10 && attempt < (island ? 80 : 10); attempt++) {
+    const horizontal = placed % 2 === 0;
     const length = 2.0 + random() * 3.0;
     const x = (random() - 0.5) * (worldWidth - length - 1);
     const z = (random() - 0.5) * (worldDepth - 1.5);
+    const ex = horizontal ? x + length : x;
+    const ez = horizontal ? z : z + length;
+    if (island && !segmentClear(island, x, z, ex, ez, { inset: 0.5, road: 0.55, fort: 1.3, river: 0.6 })) continue;
+    const i = placed++;
     const tint = i % 3 === 0 ? '#f6c94c' : '#9b7ede';
-    dummy.position.set(horizontal ? x + length / 2 : x, 0.17, horizontal ? z : z + length / 2);
+    const y = groundAt(ctx, (x + ex) / 2, (z + ez) / 2) + 0.04;
+    dummy.position.set((x + ex) / 2, y, (z + ez) / 2);
     dummy.rotation.set(0, horizontal ? 0 : Math.PI / 2, 0);
     dummy.scale.set(length, 1, 1);
     dummy.updateMatrix();
     segments.setMatrixAt(i, dummy.matrix);
     segments.setColorAt(i, color.set(tint));
-    dummy.position.set(horizontal ? x + length : x, 0.17, horizontal ? z : z + length);
+    dummy.position.set(ex, groundAt(ctx, ex, ez) + 0.04, ez);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     nodes.setMatrixAt(i, dummy.matrix);
     nodes.setColorAt(i, color.set(tint));
   }
+  segments.count = placed;
+  nodes.count = placed;
   group.add(segments, nodes);
   const update = (elapsed, reducedMotion) => {
     material.opacity = reducedMotion ? 0.85 : 0.6 + Math.sin(elapsed * 2.2) * 0.3;
@@ -336,6 +441,10 @@ function buildSkylineTowers(ctx) {
     parts.push([new THREE.CylinderGeometry(0.55, 0.7, h, 8).translate(p.x, h / 2 - 0.8, p.z), tint]);
     parts.push([new THREE.CylinderGeometry(0.4, 0.5, 0.5, 8).translate(p.x, h - 0.55, p.z), tint]);
     parts.push([new THREE.SphereGeometry(0.4, 8, 6).scale(1, 0.5, 1).translate(p.x, h - 0.28, p.z), '#9b7ede']);
+    // Audit 2026-12: the towers stood on nothing (cut-off bottoms floating in the sky).
+    // Each now rides its own small floating rock, like the satellite islets.
+    parts.push([new THREE.CylinderGeometry(1.0, 0.85, 0.22, 8).translate(p.x, -0.91, p.z), '#c8d6ef']);
+    parts.push([new THREE.ConeGeometry(0.85, 1.3, 8).rotateX(Math.PI).translate(p.x, -1.67, p.z), tint]);
   }
   group.add(coloredMesh(parts, { flatShading: true }));
   return { group, minTier: 'medium' };
@@ -614,7 +723,50 @@ function buildBasaltColumns(ctx) {
 }
 
 /** Lava channel below the play surface with wide dark crust banks. */
+/**
+ * Island version of the lava channel: two short, coast-aligned lava pools in basalt rims,
+ * each seated on the ground and clear of the play corridor. The legacy straight strip
+ * could not follow an organic coast: its banks sank into the relief and hung over the
+ * lip as loose black bars (visual audit 2026-12, e.g. levels 7/31/43/55).
+ */
+function buildLavaPools(ctx) {
+  const { island, random } = ctx;
+  const group = new THREE.Group();
+  group.name = 'Lava channel';
+  const lavaMaterial = basicMaterial('#f6c94c', { transparent: true, opacity: 0.95 });
+  const rims = [];
+  const pools = [];
+  const clear = { inset: 0.35, road: 0.85, fort: 1.5, river: 0.8 };
+  const spots = [];
+  for (let attempt = 0; spots.length < 2 && attempt < 30; attempt++) {
+    const p = island.rimPoint(random, 1.25 + random() * 0.4);
+    if (spots.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 3)) continue;
+    const th = Math.atan2(p.z - island.center.z, p.x - island.center.x);
+    const yaw = -(th + Math.PI / 2); // long axis along the coast
+    const ux = Math.cos(th + Math.PI / 2) * 0.95;
+    const uz = Math.sin(th + Math.PI / 2) * 0.95;
+    if (!dressingClear(island, p.x, p.z, clear) || !dressingClear(island, p.x + ux, p.z + uz, clear)
+      || !dressingClear(island, p.x - ux, p.z - uz, clear)) continue;
+    spots.push({ x: p.x, z: p.z, yaw });
+  }
+  for (const spot of spots) {
+    const y = island.heightAt(spot.x, spot.z);
+    rims.push([new THREE.CylinderGeometry(0.62, 0.7, 0.14, 10).scale(1.6, 1, 1).rotateY(spot.yaw).translate(spot.x, y + 0.03, spot.z), '#2e1a1f']);
+    rims.push([new THREE.DodecahedronGeometry(0.2, 0).scale(1, 0.7, 1).translate(spot.x + 0.3, y + 0.12, spot.z - 0.35), '#3a2a2e']);
+    pools.push(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 10).scale(1.6, 1, 1).rotateY(spot.yaw).translate(spot.x, y + 0.085, spot.z));
+  }
+  if (spots.length) {
+    group.add(coloredMesh(rims, { flatShading: true }));
+    group.add(new THREE.Mesh(mergeColored(pools.map((g) => paint(g, '#f6c94c'))), lavaMaterial));
+  }
+  const update = (elapsed, reducedMotion) => {
+    lavaMaterial.opacity = reducedMotion ? 0.95 : 0.8 + Math.sin(elapsed * 1.4) * 0.15;
+  };
+  return { group, minTier: 'low', update };
+}
+
 function buildLavaChannel(ctx) {
+  if (ctx.island) return buildLavaPools(ctx);
   const { worldWidth, worldDepth } = ctx;
   const group = new THREE.Group();
   group.name = 'Lava channel';
@@ -793,18 +945,20 @@ function buildIcicles(ctx) {
 function buildFrozenPond(ctx) {
   const group = new THREE.Group();
   group.name = 'Frozen pond';
-  const p = rimPointFor(ctx, 0.4);
+  // 1.6 deep: the 1.17-wide oval stays on land (rimPoint keeps it off roads/forts/creek).
+  const p = ctx.island ? ctx.island.rimPoint(ctx.random, 1.6) : rimPointFor(ctx, 0.4);
+  const y = groundAt(ctx, p.x, p.z) + 0.02;
   const pond = new THREE.Mesh(
     new THREE.CircleGeometry(0.9, 20).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: '#b8dcf0', roughness: 0.6, metalness: 0, transparent: true, opacity: 0.92 }),
   );
-  pond.position.set(p.x, 0.15, p.z);
+  pond.position.set(p.x, y, p.z);
   pond.scale.set(1.3, 1, 0.9);
   const rim = new THREE.Mesh(
     new THREE.RingGeometry(0.9, 1.02, 20).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 }),
   );
-  rim.position.set(p.x, 0.152, p.z);
+  rim.position.set(p.x, y + 0.002, p.z);
   rim.scale.set(1.3, 1, 0.9);
   group.add(pond, rim);
   return { group, minTier: 'medium' };
@@ -984,7 +1138,7 @@ function buildCandyRocks(ctx) {
 }
 
 function buildFrosting(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random, worldWidth, worldDepth, island } = ctx;
   const group = new THREE.Group();
   group.name = 'Frosting drips';
   const mesh = new THREE.InstancedMesh(
@@ -995,24 +1149,37 @@ function buildFrosting(ctx) {
   const dummy = new THREE.Object3D();
   const hx = worldWidth / 2 + 1.0;
   const hz = worldDepth / 2 + 1.0;
+  let placed = 0;
   for (let i = 0; i < 22; i++) {
-    const side = i % 4;
-    const t = (Math.floor(i / 4) / 5) * 2 - 1;
-    const x = side < 2 ? t * hx : (side === 2 ? -hx : hx);
-    const z = side < 2 ? (side === 0 ? -hz : hz) : t * hz;
+    let x;
+    let z;
+    if (island) {
+      // Drips sit ON the organic coast lip (not on the legacy rectangle in mid-air),
+      // never in the creek mouth / waterfall.
+      const p = coastPoint(island, ((i + random() * 0.6) / 22) * Math.PI * 2, 0.08);
+      if (island.riverDistance && island.riverDistance(p.x, p.z) < 0.9) continue;
+      x = p.x;
+      z = p.z;
+    } else {
+      const side = i % 4;
+      const t = (Math.floor(i / 4) / 5) * 2 - 1;
+      x = side < 2 ? t * hx : (side === 2 ? -hx : hx);
+      z = side < 2 ? (side === 0 ? -hz : hz) : t * hz;
+    }
     const s = 0.14 + random() * 0.14;
-    dummy.position.set(x, 0.1 - random() * 0.12, z);
+    dummy.position.set(x, groundAt(ctx, x, z) - 0.03 - random() * 0.12, z);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(s * 1.2, s * (1.4 + random()), s * 1.2);
     dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix);
+    mesh.setMatrixAt(placed++, dummy.matrix);
   }
+  mesh.count = placed;
   group.add(mesh);
   return { group, minTier: 'medium' };
 }
 
 function buildCropRows(ctx) {
-  const { random } = ctx;
+  const { random, island } = ctx;
   const group = new THREE.Group();
   group.name = 'Crop rows';
   const rows = new THREE.InstancedMesh(
@@ -1027,18 +1194,28 @@ function buildCropRows(ctx) {
   );
   const dummy = new THREE.Object3D();
   let sprout = 0;
-  for (let i = 0; i < 8; i++) {
-    const p = rimPointFor(ctx, 0.4 + random() * 0.5);
+  let row = 0;
+  const placedRows = [];
+  for (let attempt = 0; row < 8 && attempt < (island ? 40 : 8); attempt++) {
+    const p = island ? island.rimPoint(random, 0.9 + random() * 0.9) : rimPointFor(ctx, 0.4 + random() * 0.5);
     const length = 1.2 + random() * 1.6;
     const angle = random() * Math.PI;
-    dummy.position.set(p.x, 0.15, p.z);
+    const hx = Math.cos(angle) * length * 0.5;
+    const hz = -Math.sin(angle) * length * 0.5;
+    // A furrow whose ends would hang off the coast or touch the play corridor is skipped.
+    if (island && !segmentClear(island, p.x - hx, p.z - hz, p.x + hx, p.z + hz, { inset: 0.35, road: 0.7, fort: 1.4, river: 0.6 })) continue;
+    // Furrows never cross each other (crossed rows read as dropped planks).
+    if (island && placedRows.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < (q.len + length) * 0.5 + 0.3)) continue;
+    placedRows.push({ x: p.x, z: p.z, len: length });
+    const ground = groundAt(ctx, p.x, p.z) - PLAY_DECK_Y;
+    dummy.position.set(p.x, 0.15 + ground, p.z);
     dummy.rotation.set(0, angle, 0);
     dummy.scale.set(length, 1, 1);
     dummy.updateMatrix();
-    rows.setMatrixAt(i, dummy.matrix);
+    rows.setMatrixAt(row++, dummy.matrix);
     for (let k = 0; k < 3 && sprout < 24; k++) {
       const along = (k - 1) * length * 0.3;
-      dummy.position.set(p.x + Math.cos(angle) * along, 0.22, p.z - Math.sin(angle) * along);
+      dummy.position.set(p.x + Math.cos(angle) * along, 0.22 + ground, p.z - Math.sin(angle) * along);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -1046,45 +1223,73 @@ function buildCropRows(ctx) {
       sprout += 1;
     }
   }
+  rows.count = row;
   sprouts.count = sprout;
   group.add(rows, sprouts);
   return { group, minTier: 'medium' };
 }
 
 function buildFence(ctx) {
-  const { worldWidth, worldDepth } = ctx;
+  const { worldWidth, worldDepth, island } = ctx;
   const group = new THREE.Group();
   group.name = 'Pasture fence';
   const material = new THREE.MeshStandardMaterial({ color: '#fff3d6', roughness: 0.9, metalness: 0 });
   const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.4, 0.07), material, 12);
-  const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.05, 0.04), material, 8);
+  const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.05, 0.04), material, 20);
   const dummy = new THREE.Object3D();
+  let post = 0;
   let rail = 0;
-  for (let run = 0; run < 2; run++) {
-    const z = worldDepth / 2 + 0.7;
-    const x0 = run === 0 ? -worldWidth / 2 - 0.6 : 0.4;
-    const x1 = run === 0 ? -0.4 : worldWidth / 2 + 0.6;
-    const segments = 4;
-    for (let i = 0; i <= segments; i++) {
-      const x = x0 + ((x1 - x0) * i) / segments;
-      dummy.position.set(x, 0.33, z);
+  const addRun = (points) => {
+    let prev = null;
+    for (const p of points) {
+      if (!p) { prev = null; continue; }
+      if (post >= 12) break;
+      const y = groundAt(ctx, p.x, p.z);
+      dummy.position.set(p.x, y + 0.2, p.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      posts.setMatrixAt(run * 6 + i, dummy.matrix);
-      if (i < segments && rail < 8) {
-        const nx = x0 + ((x1 - x0) * (i + 1)) / segments;
-        for (const y of [0.28, 0.42]) {
-          dummy.position.set((x + nx) / 2, y, z);
-          dummy.scale.set(Math.abs(nx - x), 1, 1);
+      posts.setMatrixAt(post++, dummy.matrix);
+      if (prev && rail + 2 <= 20) {
+        const len = Math.hypot(p.x - prev.x, p.z - prev.z);
+        const yaw = -Math.atan2(p.z - prev.z, p.x - prev.x);
+        const base = (y + prev.y) / 2;
+        for (const h of [0.15, 0.29]) {
+          dummy.position.set((p.x + prev.x) / 2, base + h, (p.z + prev.z) / 2);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.set(len, 1, 1);
           dummy.updateMatrix();
-          rails.setMatrixAt(rail, dummy.matrix);
-          rail += 1;
+          rails.setMatrixAt(rail++, dummy.matrix);
         }
       }
+      prev = { x: p.x, z: p.z, y };
+    }
+  };
+  if (island) {
+    // Two short runs that follow the front coast 0.7 inland; a post that would stand
+    // on a road, fort, burrow or the creek breaks the run (no rail across it).
+    const clear = { inset: 0.45, road: 0.9, fort: 1.6, river: 0.9 };
+    for (const side of [1, -1]) {
+      const pts = [];
+      let th = Math.PI / 2 + side * 0.22;
+      for (let i = 0; i < 6; i++) {
+        const p = coastPoint(island, th, 0.7);
+        pts.push(dressingClear(island, p.x, p.z, clear) ? p : null);
+        th += side * (0.85 / Math.max(2, island.radiusAt(th)));
+      }
+      addRun(pts);
+    }
+  } else {
+    for (let run = 0; run < 2; run++) {
+      const z = worldDepth / 2 + 0.7;
+      const x0 = run === 0 ? -worldWidth / 2 - 0.6 : 0.4;
+      const x1 = run === 0 ? -0.4 : worldWidth / 2 + 0.6;
+      const pts = [];
+      for (let i = 0; i <= 4; i++) pts.push({ x: x0 + ((x1 - x0) * i) / 4, z });
+      addRun(pts);
     }
   }
-  posts.count = 10;
+  posts.count = post;
   rails.count = rail;
   group.add(posts, rails);
   return { group, minTier: 'medium' };
@@ -1137,22 +1342,59 @@ function buildMist(ctx) {
 // inland it should sit (negative = beyond the coast), len = strip length to shrink to fit.
 const FEATURE_ANCHORS = {
   rootstack: (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.4, inside: 0.7 }),
-  'root-bridges': (c) => ({ dir: 'front', x: 0, z: c.worldDepth / 2 + 0.55, inside: 0.6, len: c.worldWidth * 0.7 }),
   'mesa-landmark': (c) => ({ dir: 'back', x: 0.6, z: -c.worldDepth / 2 - 2.2, inside: -1.1 }),
   mirage: (c) => ({ dir: 'back', x: 0.6, z: -c.worldDepth / 2 - 2.2, inside: -1.1 }),
-  'circuit-stack': (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.6, inside: 1.3 }),
+  // 3.4-wide base pad: 1.3 inland left half of it hanging over the coast (audit 2026-12).
+  'circuit-stack': (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.6, inside: 1.9, footprint: 2.3 }),
   'hologram-card': (c) => ({ dir: 'right', x: c.worldWidth * 0.22, z: -c.worldDepth * 0.18, inside: 1.1 }),
   lighthouse: (c) => ({ dir: 'left', x: -c.worldWidth / 2 - 0.7, z: c.worldDepth * 0.15, inside: 0.5 }),
   dock: (c) => ({ dir: 'front', x: 0, z: c.worldDepth / 2 + 0.9, inside: 0.9 }),
   'echo-arch': (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.3, inside: 1.0 }),
   constellation: (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.8, inside: 0.5 }),
-  'lava-channel': (c) => ({ dir: 'front', x: 0, z: c.worldDepth / 2 + 0.75, inside: 2.0, len: c.worldWidth * 0.86 }),
 };
 
 function anchorToIsland(group, spec, island) {
-  const a = island.anchor(spec.dir, spec.inside);
+  let a = island.anchor(spec.dir, spec.inside);
   if (!a) return;
-  const sx = spec.len ? Math.min(1, Math.max(0.3, (a.span * 0.45 - 1.2) / spec.len)) : 1;
+  let scale = 1;
+  if (spec.footprint) {
+    // Big landmark: step inland / shrink until its footprint is on land and off the
+    // play corridor (audit 2026-12: circuit stack pad over the coast on 162, road on 174).
+    const fit = fitLandmark(island, spec.dir, spec.inside, spec.footprint);
+    a = { ...a, x: fit.x, z: fit.z };
+    scale = fit.scale;
+  }
+  let sx = spec.len ? Math.min(1, Math.max(0.3, (a.span * 0.45 - 1.2) / spec.len)) : 1;
+  if (spec.len) {
+    // A straight strip on an organic coast: shrink until its whole footprint is on
+    // land and off the play corridor; drop it when even a stub does not fit
+    // (visual audit 2026-12: root bridges / lava channel hung off curved coasts).
+    const depth = spec.depth ?? 0.5;
+    const clear = { inset: 0.3, road: 0.75, fort: 1.45, river: 0.7 };
+    const fits = (k) => {
+      const half = (spec.len * k) / 2;
+      for (let t = -1; t <= 1.0001; t += 0.125) {
+        for (const dz of [-depth, 0, depth]) {
+          if (!dressingClear(island, a.x + t * half, a.z + dz, clear)) return false;
+        }
+      }
+      return true;
+    };
+    while (sx > 0.2 && !fits(sx)) sx -= 0.05;
+    if (!fits(sx)) {
+      group.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) o.material.dispose();
+      });
+      group.clear();
+      return;
+    }
+  }
+  if (scale !== 1) {
+    group.scale.setScalar(scale);
+    group.position.set(a.x - spec.x * scale, group.position.y, a.z - spec.z * scale);
+    return;
+  }
   group.scale.x = sx;
   group.position.set(a.x - spec.x * sx, group.position.y, a.z - spec.z);
 }
