@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { Group, Sprite, SpriteMaterial } from 'three';
+import { disposeObject } from '../../engine/Entity.js';
 import { ownerInfo } from '../palette.js';
 import { createFortBaseTexture } from '../textures.js';
 import { createOutlineHull, createOutlineMaterial } from '../materials.js';
@@ -40,14 +40,6 @@ export const SELECTION_Y = 0.135;
 export const SELECTION_INNER_RADIUS = 1.14;
 export const SELECTION_OUTER_RADIUS = 1.24;
 export const SELECTION_POLYGON_OFFSET = -0.5;
-
-function transformed(geometry, x, y, z, rx = 0, ry = 0, rz = 0) {
-  geometry.rotateX(rx);
-  geometry.rotateY(ry);
-  geometry.rotateZ(rz);
-  geometry.translate(x, y, z);
-  return geometry;
-}
 
 function makeFlagGeometry() {
   const shape = new THREE.Shape();
@@ -198,8 +190,8 @@ export class FortBatch {
         polygonOffsetUnits: SELECTION_POLYGON_OFFSET,
       }),
       contact: new THREE.MeshBasicMaterial({ map: makeContactTexture(), transparent: true, depthWrite: false, opacity: 0.72, toneMapped: false }),
-      glow: makeGlowMaterial(),
-      outline: createOutlineMaterial({ thickness: 0.026 }),
+      glow: null,
+      outline: null,
       habitatStructure: habitatMaterials.structure,
       habitatAccent: habitatMaterials.accent,
     };
@@ -208,8 +200,7 @@ export class FortBatch {
     // circle and z-fights; the annulus inner radius (1.0) clears the cone (radius <= 0.96 here).
     this.contact = this.instance(new THREE.RingGeometry(1.0, 1.325, 40, 1).rotateX(-Math.PI / 2), this.materials.contact, maxForts);
     this.contact.renderOrder = 1;
-    this.glow = this.instance(new THREE.RingGeometry(1.0, 1.75, 40, 1).rotateX(-Math.PI / 2), this.materials.glow, maxForts, false, true);
-    this.glow.renderOrder = 2;
+    this.glow = null;
     this.base = this.instance(new THREE.CylinderGeometry(0.91, 1.02, 0.26, 32).translate(0, 0.13, 0), this.materials.cream, maxForts, true);
     // Owner ring is a cone band parallel to the base cone (same slope, offset +0.012 radially,
     // y 0.15-0.25): the old torus sat half-buried in the base cone and below the grass, which
@@ -226,7 +217,7 @@ export class FortBatch {
       this.materials.selection, maxForts, false, true,
     );
     this.selection.renderOrder = 4;
-    this.meshes = [this.contact, this.glow, this.base, this.ring, this.pole, this.flag];
+    this.meshes = [this.contact, this.base, this.ring, this.pole, this.flag];
     // One structure + one accent InstancedMesh per habitat variant (capacity
     // maxForts each). Counts are per-variant (assignHabitats), NOT states.length,
     // so these stay out of this.meshes. topY anchors pole/flag/label per variant.
@@ -235,9 +226,7 @@ export class FortBatch {
       const structureMesh = this.instance(structure, this.materials.habitatStructure, maxForts, false, false);
       const accentMesh = this.instance(accent, this.materials.habitatAccent, maxForts, false, true);
       structureMesh.visible = accentMesh.visible = false;
-      const hull = createOutlineHull(structureMesh, this.materials.outline);
-      this.group.add(hull);
-      return { id: variant.id, structure: structureMesh, accent: accentMesh, hull, topY: structure.boundingBox.max.y };
+      return { id: variant.id, structure: structureMesh, accent: accentMesh, hull: null, topY: structure.boundingBox.max.y };
     });
     this.labels = new Group();
     this.group.add(this.labels);
@@ -323,6 +312,7 @@ export class FortBatch {
       return { id: tower.id, owner: tower.owner, troops: -1, pulse: 0, phase: index * 1.73, position: positions.get(tower.id), sprite, data, variantIndex: 0, habitatIndex: 0 };
     });
     for (const mesh of this.meshes) mesh.count = this.states.length;
+    if (this.glow) this.glow.count = this.states.length;
     this.assignHabitats();
   }
 
@@ -442,6 +432,7 @@ export class FortBatch {
     const labelEntries = [];
     const anchorWork = this._anchorWork;
     anchorWork.count = 0;
+    const updateGlow = Boolean(this.glow && this.glow.visible);
     for (let i = 0; i < this.states.length; i++) {
       const state = this.states[i];
       const tower = towers[i];
@@ -458,14 +449,15 @@ export class FortBatch {
       const z = state.position.z;
       const habitat = this.habitats[state.variantIndex];
       const worldTop = PLATFORM_Y + habitat.topY * spring;
-      // Keep the glow footprint static: its moving annulus edge crawled across
-      // nearby road pixels. The matte NormalBlending shader is unchanged; only
-      // the owner tint pulses, and reduced motion fixes that tint as well.
-      const glowPulse = this.reducedMotion ? 1 : 0.9 + 0.1 * (0.5 + 0.5 * Math.sin(elapsed * 2.1 + state.phase));
-      const glowTint = this.glowTint.set(info.color).multiplyScalar(glowPulse);
-
       this.matrix(this.contact, i, x, 0.155, z, spring, spring, spring, 0);
-      this.matrix(this.glow, i, x, 0.165, z, 1, 1, 1, 0, glowTint);
+      if (updateGlow) {
+        // Keep the glow footprint static: its moving annulus edge crawled across
+        // nearby road pixels. The matte NormalBlending shader is unchanged; only
+        // the owner tint pulses, and reduced motion fixes that tint as well.
+        const glowPulse = this.reducedMotion ? 1 : 0.9 + 0.1 * (0.5 + 0.5 * Math.sin(elapsed * 2.1 + state.phase));
+        const glowTint = this.glowTint.set(info.color).multiplyScalar(glowPulse);
+        this.matrix(this.glow, i, x, 0.165, z, 1, 1, 1, 0, glowTint);
+      }
       this.matrix(this.base, i, x, 0, z, 1, 1, 1, 0);
       // Ring keeps unit scale: it is parallel-offset from the base cone, so pulsing it would
       // sink the band into the base. Capture feedback still reads on habitat and flag.
@@ -528,6 +520,10 @@ export class FortBatch {
     for (const mesh of this.meshes) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    if (updateGlow) {
+      this.glow.instanceMatrix.needsUpdate = true;
+      if (this.glow.instanceColor) this.glow.instanceColor.needsUpdate = true;
     }
     for (const habitat of this.habitats) {
       if (habitat.structure.count === 0) continue;
@@ -811,6 +807,15 @@ export class FortBatch {
     if (this.selection.instanceColor) this.selection.instanceColor.needsUpdate = true;
   }
 
+  /** World-Y center of the 3D hit sphere for `towerId` (matches hitTest). */
+  hitCenterY(towerId) {
+    const state = this.states.find((item) => item.id === towerId);
+    if (!state) return null;
+    const habitat = this.habitats[state.variantIndex];
+    if (!habitat) return null;
+    return PLATFORM_Y + habitat.topY * 0.5;
+  }
+
   hitTest(raycaster) {
     let bestId = null;
     let bestDistance = Infinity;
@@ -830,8 +835,12 @@ export class FortBatch {
   }
 
   setQuality(preset) {
+    const prevBaseReceiveShadow = this.base.receiveShadow;
     this.base.castShadow = preset.shadows;
     this.base.receiveShadow = preset.shadows;
+    if (this.base.receiveShadow !== prevBaseReceiveShadow) {
+      this.materials.cream.needsUpdate = true;
+    }
     // Targeted policy: flag/selection never add shadow-pass draws. The opaque
     // flag keeps depth occlusion; only the transparent selection skips depth
     // writes. Habitat/base shadows and the contact annulus stay unchanged.
@@ -845,17 +854,50 @@ export class FortBatch {
     // draw budget); accents never cast (owner-kit detail, budget-safe). Habitats
     // are gameplay identity, so they stay visible on every tier; empty variants
     // stay hidden (no draw call).
+    const habitatShadows = preset.shadows && preset.tier !== 'low';
+    let habitatShadowChanged = false;
     for (const habitat of this.habitats) {
-      const shadows = preset.shadows && preset.tier !== 'low';
-      habitat.structure.castShadow = shadows;
-      habitat.structure.receiveShadow = shadows;
+      if (habitat.structure.receiveShadow !== habitatShadows) habitatShadowChanged = true;
+      habitat.structure.castShadow = habitatShadows;
+      habitat.structure.receiveShadow = habitatShadows;
       habitat.structure.visible = habitat.structure.count > 0;
       habitat.accent.visible = habitat.accent.count > 0;
     }
-    this.glow.visible = preset.tier === 'high';
+    if (habitatShadowChanged) {
+      this.materials.habitatStructure.needsUpdate = true;
+    }
+    const showGlow = preset.tier === 'high';
+    if (showGlow && !this.glow) {
+      this.materials.glow = makeGlowMaterial();
+      this.glow = this.instance(
+        new THREE.RingGeometry(1.0, 1.75, 40, 1).rotateX(-Math.PI / 2),
+        this.materials.glow,
+        this.maxForts,
+        false,
+        true,
+      );
+      this.glow.renderOrder = 2;
+      this.glow.count = this.states.length;
+    }
+    if (this.glow) this.glow.visible = showGlow;
     // Ink outlines (inverted hull): forts from the medium tier up.
-    for (const habitat of this.habitats) habitat.hull.visible = preset.outlines !== 'none';
-    for (const material of Object.values(this.materials)) material.needsUpdate = true;
+    const showOutlines = preset.outlines !== 'none';
+    if (showOutlines) {
+      if (!this.materials.outline) {
+        this.materials.outline = createOutlineMaterial({ thickness: 0.026 });
+      }
+      for (const habitat of this.habitats) {
+        if (!habitat.hull) {
+          habitat.hull = createOutlineHull(habitat.structure, this.materials.outline);
+          this.group.add(habitat.hull);
+        }
+        habitat.hull.visible = true;
+      }
+    } else {
+      for (const habitat of this.habitats) {
+        if (habitat.hull) habitat.hull.visible = false;
+      }
+    }
   }
 
   dispose() {
@@ -868,14 +910,7 @@ export class FortBatch {
     this._anchorHullCache = new WeakMap();
     this._anchorCandidateCache.clear();
     this._anchorWork.count = 0;
-    const geometries = new Set();
-    const materials = new Set();
-    this.group.traverse((object) => {
-      if (object.geometry) geometries.add(object.geometry);
-      if (object.material && !Array.isArray(object.material)) materials.add(object.material);
-    });
-    geometries.forEach((geometry) => geometry.dispose());
-    materials.forEach((material) => material.dispose());
+    disposeObject(this.group, { disposeTextures: false });
     this.materials.contact.map.dispose();
     this.group.removeFromParent();
   }

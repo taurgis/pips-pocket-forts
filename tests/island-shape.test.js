@@ -234,3 +234,59 @@ test('generation stays fast (desktop budget ≈ 30 ms per level)', { skip: proce
   assert.ok(median < 30, `median ${median.toFixed(1)} ms`);
   assert.ok(p95 < 60, `p95 ${p95.toFixed(1)} ms`);
 });
+
+function bruteInset(isl, x, z) {
+  const { outline } = isl;
+  const n = outline.length;
+  let best = Infinity;
+  for (let i = 0; i < n; i++) {
+    const a = outline[i];
+    const b = outline[(i + 1) % n];
+    const sx = b.x - a.x;
+    const sz = b.z - a.z;
+    const len2 = sx * sx + sz * sz;
+    const t = len2 > 1e-12 ? Math.max(0, Math.min(1, ((x - a.x) * sx + (z - a.z) * sz) / len2)) : 0;
+    const d = Math.hypot(x - (a.x + sx * t), z - (a.z + sz * t));
+    if (d < best) best = d;
+  }
+  return isl.contains(x, z) ? best : -best;
+}
+
+test('optimized island.inset matches brute-force edge distance within 1e-12 across all 200 levels', () => {
+  const samples = cases.filter((c) => c.w === 1280);
+  assert.equal(samples.length, 200);
+  let checked = 0;
+  for (const { level, layout } of samples) {
+    const isl = island(level, layout, 'high');
+    const rand = shape.mulberry32(level.id * 7919 + 13);
+    const { bounds: b, center, outline } = isl;
+    const pts = [
+      [center.x, center.z],
+      ...layout.forts.map((f) => [f.x, f.z]),
+    ];
+    // Include vertices, edge midpoints, and slightly inside/outside near-coast points.
+    for (let i = 0; i < outline.length; i += 8) {
+      const a = outline[i];
+      const c = outline[(i + 1) % outline.length];
+      const mx = (a.x + c.x) * 0.5;
+      const mz = (a.z + c.z) * 0.5;
+      pts.push([a.x, a.z], [mx, mz]);
+      pts.push([center.x + (mx - center.x) * 0.92, center.z + (mz - center.z) * 0.92]);
+      pts.push([center.x + (mx - center.x) * 1.08, center.z + (mz - center.z) * 1.08]);
+    }
+    // Random interior & exterior points across expanded bounding box.
+    for (let k = 0; k < 24; k++) {
+      const x = (b.minX - 3) + rand() * (b.maxX - b.minX + 6);
+      const z = (b.minZ - 3) + rand() * (b.maxZ - b.minZ + 6);
+      pts.push([x, z]);
+    }
+    for (const [x, z] of pts) {
+      const got = isl.inset(x, z);
+      const ref = bruteInset(isl, x, z);
+      assert.ok(Math.abs(got - ref) <= 1e-12, `level ${level.id} at (${x.toFixed(3)},${z.toFixed(3)}): got ${got}, ref ${ref}`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 10000);
+});
+
