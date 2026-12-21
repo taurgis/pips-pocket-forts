@@ -72,6 +72,8 @@ const DEFERRED_FEATURES = [
  * @property {{setFrozen: (on: boolean) => void, setIntercept: (fn: ((from: string, to: string) => string|null)|null) => void}} plan
  *   think-time hooks: freeze sim+AI, and route the child's stream attempts to a queue
  * @property {(level: object) => void} startCustomLevel start a non-campaign level (free play: no stars/unlocks)
+ * @property {(id: string, onBack: () => void) => () => void} [registerOverlay]
+ *   register a modal overlay on the shared back-navigation stack; returns an unregister callback
  */
 
 /**

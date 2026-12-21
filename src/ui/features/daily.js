@@ -52,14 +52,18 @@ export function createFeature(ctx) {
   const played = new Set(); // won this session only; never saved
   let overlay = null;
   let opener = null;
+  let unregisterBack = null;
   let menuButton = null;
   let hudObserver = null;
 
-  function closeSheet() {
+  function closeSheet({ fromBack = false } = {}) {
     if (!overlay) return;
     overlay.remove();
     overlay = null;
     document.removeEventListener('keydown', onKey, true);
+    const unreg = unregisterBack;
+    unregisterBack = null;
+    if (!fromBack) unreg?.();
     opener?.focus?.();
     opener = null;
   }
@@ -106,6 +110,7 @@ export function createFeature(ctx) {
     });
     document.body.appendChild(overlay);
     document.addEventListener('keydown', onKey, true);
+    unregisterBack = ctx.registerOverlay?.('daily', () => closeSheet({ fromBack: true })) || null;
     overlay.querySelector('.pd-day').focus();
   }
 

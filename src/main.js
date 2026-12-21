@@ -29,6 +29,7 @@ import { loadStore, saveStore, resetProgress } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
+import { createBackNavigation } from './platform/back-navigation.js';
 import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
 import {
@@ -85,6 +86,8 @@ let idleHintShown = false;
 let resultDelay = -1;
 let resultData = null;
 let mapOrigin = 'menu';
+let unregisterMapBack = null;
+const backNav = createBackNavigation();
 let battleStats = { captures: 0, towersLost: 0 };
 let captureStreak = 0;
 // Grown-ups corner bookkeeping (session only): kind lose screen + play-time tick.
@@ -166,6 +169,8 @@ function showMenu() {
   resultDelay = -1;
   resultData = null;
   game = null;
+  unregisterMapBack = null;
+  backNav.clear();
   input?.reset();
   if (input) input.enabled = false;
   stopGuide();
@@ -188,10 +193,23 @@ function showMenu() {
   audio.setPaused(false);
 }
 
+function pushGameBackEntry() {
+  backNav.push('game', () => {
+    if (state !== 'game' || !game) return;
+    // Keep the active battle represented on the stack beneath Pause so resuming
+    // stays protected against another accidental back gesture.
+    pushGameBackEntry();
+    if (!paused && game.phase === 'playing') pauseGame();
+  });
+}
+
 function startLevel(index, custom = null) {
   if (!custom && (index < 0 || index >= LEVEL_COUNT || index + 1 > store.unlocked)) return;
   // Today's play time is used up: a kind rest screen instead of a new island.
   if (limitReached(store)) { ui.showRest(); return; }
+  unregisterMapBack = null;
+  backNav.clear();
+  pushGameBackEntry();
   dailyLevel = custom;
   if (!custom) currentLevelIndex = index;
   const level = custom || getLevel(index + 1);
@@ -406,10 +424,15 @@ function openMap(origin = 'menu') {
   stopGuide();
   audio.setPaused(true);
   ui.showLevelSelect();
+  if (origin !== 'game') backNav.clear();
+  unregisterMapBack = backNav.push('map', () => closeMap({ fromBack: true }));
 }
 
-function closeMap() {
+function closeMap({ fromBack = false } = {}) {
+  const unreg = unregisterMapBack;
+  unregisterMapBack = null;
   if ((mapOrigin === 'game' || mapOrigin === 'result') && game && mapOrigin === 'game') {
+    if (!fromBack) unreg?.();
     state = 'game';
     paused = false;
     board.setMode('game');
@@ -758,7 +781,7 @@ async function boot() {
     await ensureLocale('en');
     setLocale('en');
   }
-  ui = new UI(store, callbacks);
+  ui = new UI(store, callbacks, backNav);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
   initPWA({
@@ -839,6 +862,7 @@ async function boot() {
     read: readGuide,
     plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
     startCustomLevel: (level) => startLevel(currentLevelIndex, level),
+    registerOverlay: (id, onBack) => backNav.push(`overlay:${id}`, onBack),
   });
   for (const button of document.querySelectorAll('[data-camera]')) {
     button.addEventListener('click', () => input.cameraAction(button.dataset.camera));
