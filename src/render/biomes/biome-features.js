@@ -399,7 +399,7 @@ function buildConduits(ctx) {
   const update = (elapsed, reducedMotion) => {
     material.opacity = reducedMotion ? 0.85 : 0.6 + Math.sin(elapsed * 2.2) * 0.3;
   };
-  return { group, minTier: 'low', update };
+  return { group, minTier: 'medium', update };
 }
 
 /** One flat opaque emissive map card above a chunky projector (navy backing). */
@@ -443,7 +443,7 @@ function buildHologramCard(ctx) {
   const face = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.75), faceMaterial);
   face.position.set(x, 1.65, z + 0.05);
   group.add(face);
-  return { group, minTier: 'low' };
+  return { group, minTier: 'medium' };
 }
 
 /** Three low-contrast stepped towers with rounded caps behind the playable stack. */
@@ -827,7 +827,7 @@ function buildLavaPools(ctx) {
   const update = (elapsed, reducedMotion) => {
     lavaMaterial.opacity = reducedMotion ? 0.95 : 0.8 + Math.sin(elapsed * 1.4) * 0.15;
   };
-  return { group, minTier: 'low', update };
+  return { group, minTier: 'medium', update };
 }
 
 function buildLavaChannel(ctx) {
@@ -852,7 +852,7 @@ function buildLavaChannel(ctx) {
   const update = (elapsed, reducedMotion) => {
     lavaMaterial.opacity = reducedMotion ? 0.95 : 0.8 + Math.sin(elapsed * 1.4) * 0.15;
   };
-  return { group, minTier: 'low', update };
+  return { group, minTier: 'medium', update };
 }
 
 // --- Night — Firefly Constellation --------------------------------------------------
@@ -942,7 +942,7 @@ function buildFireflies(ctx) {
     mesh.instanceMatrix.needsUpdate = true;
   };
   update(0, true);
-  return { group, minTier: 'low', update, applyQuality };
+  return { group, minTier: 'medium', update, applyQuality };
 }
 
 // --- Shared dressing (sunrise / rain / winter / candy) ------------------------------
@@ -1548,16 +1548,12 @@ const FEATURE_MIN_TIERS = Object.freeze({
   rootstack: 'low',
   'mesa-landmark': 'low',
   'circuit-stack': 'low',
-  conduits: 'low',
-  'hologram-card': 'low',
   lighthouse: 'low',
   'wave-ribbons': 'low',
   'crystal-clusters': 'low',
   'echo-arch': 'low',
   'basalt-columns': 'low',
-  'lava-channel': 'low',
   constellation: 'low',
-  fireflies: 'low',
   lollipops: 'low',
 });
 

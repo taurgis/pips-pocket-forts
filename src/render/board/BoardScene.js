@@ -630,6 +630,7 @@ export class BoardScene {
     this.rockData = null;
     this.groundCoverMesh = null;
     this.groundCoverData = null;
+    this.accentMesh = null;
     this.silhouetteMesh = null;
     this.silhouetteData = null;
     this.cloudMesh = null;
@@ -641,6 +642,7 @@ export class BoardScene {
     this.propAnchor = null;
     this.balloon = null;
     this.balloonBase = null;
+    this.skyDome = null;
     this.haloMaterial = null;
     this.haloMesh = null;
     this.featureSystems = null;
@@ -824,13 +826,18 @@ export class BoardScene {
 
   /** Applies tier-dependent instance counts to island scenery meshes. */
   applyIslandSceneryQuality(preset) {
+    // Low tier (power saving) hides secondary scenery; main landmarks stay.
+    const showSecondary = tierRank(preset.tier) >= 1;
     if (this.treeTrunks) {
       this.treeTrunks.count = this.treeCrowns.count = Math.min(preset.decorations, this.treeData.length);
       this.rockMesh.count = Math.min(Math.ceil(preset.decorations / 3), this.rockData.length);
     }
     if (this.groundCoverMesh) {
       this.groundCoverMesh.count = Math.min(Math.ceil(preset.decorations * this.groundCoverFactor), this.groundCoverData.length);
+      this.groundCoverMesh.visible = showSecondary;
     }
+    if (this.accentMesh) this.accentMesh.visible = showSecondary;
+    if (this.propGroup) this.propGroup.visible = showSecondary;
   }
 
   /** Applies quality settings to environment scenery, deferred features, halo, weather, and balloon. */
@@ -868,6 +875,7 @@ export class BoardScene {
     const showHalo = rank >= 1;
     if (showHalo && !this.haloMesh) this.ensureHaloMesh();
     if (this.haloMesh) this.haloMesh.visible = showHalo;
+    if (this.skyDome) this.skyDome.visible = rank >= 1;
     this.refreshWeather();
     this.updateBalloonVisibility();
   }
@@ -1130,6 +1138,7 @@ export class BoardScene {
     const kept = spots.filter((spot) => !this.treeData.some((tree) => Math.hypot(spot.x - tree.x, spot.z - tree.z) < 0.5));
     const accents = buildAccentMesh(this.island, kept);
     this.accentTriangles = accents.triangles;
+    this.accentMesh = accents.mesh;
     this.environment.add(accents.mesh);
   }
 
@@ -1796,7 +1805,7 @@ export class BoardScene {
 
   /** Animated prop parts (windmill blades, hologram, lantern flicker). */
   updateProps(elapsed) {
-    if (!this.propSpinners) return;
+    if (!this.propSpinners || !this.propGroup?.visible) return;
     const t = this.reducedMotion ? 0 : elapsed;
     for (const spin of this.propSpinners) spin(t);
   }
@@ -1841,7 +1850,9 @@ export class BoardScene {
     });
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     skyDome.name = 'Storybook sky gradient';
+    skyDome.visible = tierRank(this.preset.tier) >= 1;
     skyDome.renderOrder = -10;
+    this.skyDome = skyDome;
     this.environment.add(skyDome);
 
     this.haloMaterial = null;
