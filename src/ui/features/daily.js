@@ -179,7 +179,9 @@ export function createFeature(ctx) {
     if (kicker) kicker.textContent = text('kicker');
     const map = card.querySelector('#result-map');
     if (map) {
+      const picture = map.querySelector('svg');
       map.textContent = text('again');
+      if (picture) map.prepend(picture); // keep the map picture for pre-readers
       map.onclick = () => { document.querySelector('#modal [data-modal-close]')?.click(); openSheet(); };
     }
     if (!won) return;
@@ -187,8 +189,10 @@ export function createFeature(ctx) {
     const stamp = document.createElement('div');
     stamp.className = `pd-stamp${ctx.calmMotion() ? ' is-calm' : ''}`;
     stamp.innerHTML = `${badgeSvg(level.daily.biome, { stamp: true })}<span><strong>${text('stamp')}</strong><small>${text('stampText', { date })}</small></span>`;
+    const strip = card.querySelector('.result-rewards');
     const anchor = card.querySelector('.result-stats');
-    if (anchor) anchor.insertAdjacentElement('beforebegin', stamp);
+    if (strip) strip.appendChild(stamp);
+    else if (anchor) anchor.insertAdjacentElement('beforebegin', stamp);
   }
 
   function onEvent(name, payload) {

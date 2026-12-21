@@ -49,6 +49,7 @@ Every statement is marked as either:
 | [ai-dynamics.md](research/ai-dynamics.md) | Slimmere AI: forecasting, utility, persoonlijkheden, eerlijke DDA, startaantallen |
 | [pip-voice-read-aloud.md](research/pip-voice-read-aloud.md) | Pip-stem (procedurele "animalese"-piepjes), voorlezen per regel met `speechSynthesis` op iOS 15, licentie van `say`-mp3's, mp3's verwijderd |
 | [settings-ux.md](research/settings-ux.md) | Instellingen-glow-up: groeperen, master–detail vs. tabs, touch targets, kinder-instellingen (icon-first) en ouderhoek-patronen (Screen Time, Family Link, Nintendo) |
+| [result-screen.md](research/result-screen.md) | Resultaatscherm-glow-up: compacte kaart (max 480 px, ≤ 80% hoogte), sterren na elkaar, beloningsstrook (max 3 stickers + "+N", medaille, dagstempel), één primaire knop, bottom sheet op gsm, geen dark patterns, rustige beweging |
 | [copyright-licensing.md](research/copyright-licensing.md) | Copyright-/licentie-audit en open punten |
 | [improvement-roadmap-2026-12.md](research/improvement-roadmap-2026-12.md) | Verbeterplan: onboarding zonder tekst, hulp na verlies, AI-telegraphing, ouderhoek, album, toegankelijkheid; gefaseerde backlog |
 | [cvd/palette-report.md](reference/cvd/palette-report.md) | R9: kleurenblind-audit (Machado 2009, CIEDE2000, WCAG) van alle eigenaarskleuren, vóór/na en `tools/cvd-check.mjs` |

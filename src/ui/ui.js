@@ -22,6 +22,8 @@ const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const icon = (name, className = '') => `<svg class="icon ${className}" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
 const pip = (className = '') => `<svg class="pip-avatar ${className}" aria-hidden="true"><use href="#pip-fox"/></svg>`;
+/** Small flag for the "forts taken" stat, so pre-readers see a picture next to the number. */
+const FLAG_ICON = '<svg class="icon result-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>';
 const stars = (count, className = '') => `<div class="result-stars ${className}" aria-label="${t('result.stars')}: ${count}">${[1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('')}</div>`;
 export class UI {
   constructor(store, callbacks) {
@@ -560,6 +562,7 @@ export class UI {
     }
     card.classList.toggle('how-card-sheet', this.modalType === 'how');
     card.classList.toggle('corner-card', this.modalType === 'grownups');
+    card.classList.toggle('result-card', this.modalType === 'result');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
@@ -832,12 +835,19 @@ export class UI {
     const stop = data.rest === 'limit';
     const restHtml = data.rest ? `<div class="rest-note">${pip()}<span>${t(stop ? 'result.restTired' : 'result.restBreak')}</span></div>` : '';
     const easier = !won && !stop && data.canEase ? `<button id="result-easier" class="secondary-button easier-button" type="button"><span><strong>${t('result.easier')}</strong><small>${t('result.easierHelp')}</small></span></button>` : '';
+    // One big primary action; the rest are smaller side-by-side buttons (docs/research/result-screen.md).
     const nextHtml = won && data.hasNext ? `<button id="result-next" class="primary-button" type="button">${t('result.next')}${icon('arrow', 'button-arrow')}</button>` : '';
-    const retryClass = won && data.hasNext ? 'secondary-button' : 'primary-button';
+    const retryHtml = `<button id="result-retry" class="${nextHtml ? 'secondary-button' : 'primary-button'}" type="button">${icon('restart')}${t(won ? 'result.replay' : 'result.retry')}</button>`;
+    const mapHtml = `<button id="result-map" class="secondary-button" type="button">${icon('map')}${t('result.map')}</button>`;
     const actions = stop
-      ? `<button id="result-menu" class="primary-button" type="button">${t('rest.menu')}</button><button id="result-more" class="secondary-button" type="button">${icon('lock')}${t('result.restMore')}</button>`
-      : `${nextHtml}<button id="result-retry" class="${retryClass}" type="button">${icon('restart')}${t(won ? 'result.replay' : 'result.retry')}</button>${easier}<button id="result-map" class="secondary-button" type="button">${icon('map')}${t('result.map')}</button>`;
-    card.innerHTML = `${pip(won ? 'modal-hero' : 'modal-hero pip-oops')}<span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p>${subtitle}${this.store.readAloud ? `<button id="result-read" class="icon-button line-read" type="button" aria-label="${t('menu.read')}">${icon('sound')}</button>` : ''}</p>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}${tipHtml}<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${data.captures}</strong></div></div>${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions">${actions}</div>`;
+      ? `<button id="result-menu" class="primary-button" type="button">${t('rest.menu')}</button><div class="result-secondary"><button id="result-more" class="secondary-button" type="button">${icon('lock')}${t('result.restMore')}</button></div>`
+      : nextHtml
+        ? `${nextHtml}<div class="result-secondary">${retryHtml}${mapHtml}</div>`
+        : `${retryHtml}${easier}<div class="result-secondary">${mapHtml}</div>`;
+    const readHtml = this.store.readAloud ? `<button id="result-read" class="icon-button line-read" type="button" aria-label="${t('menu.read')}">${icon('sound')}</button>` : '';
+    const statsHtml = `<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${icon('clock', 'result-stat-icon')}${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${FLAG_ICON}${data.captures}</strong></div></div>`;
+    // `.result-rewards` is the compact strip that features fill (stickers, challenge medal, day stamp); empty = hidden.
+    card.innerHTML = `<div class="result-head">${pip(won ? 'modal-hero' : 'modal-hero pip-oops')}<div class="result-head-text"><span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p class="result-subtitle">${subtitle}${readHtml}</p></div></div>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}<div class="result-rewards"></div>${tipHtml}${statsHtml}${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions result-actions">${actions}</div>`;
     const on = (id, handler) => { const el = card.querySelector(id); if (el) el.onclick = handler; };
     on('#result-read', () => this.callbacks.onRead(`${title}. ${subtitle}`));
     on('#result-next', () => this.callbacks.onNext());
