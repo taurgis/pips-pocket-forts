@@ -6,7 +6,9 @@
 
 import { applyTranslations, getLocale, levelName, t, formatTime, localeDir } from './i18n.js';
 import { languageEntryHtml, languageGridHtml, bindLanguageGrid, endonym } from './language-picker.js';
-import { LEVELS, CHAPTER_COUNT, DIFFICULTY_MAX, chapterOf, levelsOfChapter } from '../levels/index.js';
+import {
+  LEVEL_COUNT, CHAPTER_SIZE, CHAPTER_COUNT, DIFFICULTY_MAX, chapterOf, levelsOfChapter,
+} from '../levels/catalog.js';
 import { biomeForLevel } from '../render/biomes/biome-variants.js';
 import { exportSave, importSave } from '../platform/store.js';
 import { LIMIT_CHOICES, BREAK_CHOICES, EXTRA_MINUTES, minutesToday } from '../platform/play-limits.js';
@@ -155,11 +157,11 @@ export class UI {
   }
 
   updateMenu() {
-    const index = Math.min(this.store.unlocked, LEVELS.length) - 1;
-    const level = LEVELS[index];
-    this.elements['play-subtitle'].textContent = t(this.store.beaten.length ? 'menu.continue' : 'menu.newGame', { number: index + 1 });
-    this.elements['menu-level-name'].textContent = levelName(level.id);
-    this.elements['menu-level-number'].textContent = String(level.id).padStart(2, '0');
+    const index = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    const levelId = index + 1;
+    this.elements['play-subtitle'].textContent = t(this.store.beaten.length ? 'menu.continue' : 'menu.newGame', { number: levelId });
+    this.elements['menu-level-name'].textContent = levelName(levelId);
+    this.elements['menu-level-number'].textContent = String(levelId).padStart(2, '0');
     const mapCard = this.elements['menu-level-number'].parentElement;
     if (mapCard) {
       let badge = mapCard.querySelector('.menu-stars-badge');
@@ -181,9 +183,14 @@ export class UI {
     // beaten, current when the next playable level sits in that chapter.
     for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
       const dot = document.createElement('i');
-      const ids = levelsOfChapter(chapter).map((item) => item.id);
-      if (ids.every((id) => this.store.beaten.includes(id))) dot.className = 'done';
-      if (chapterOf(level.id) === chapter) dot.className = 'current';
+      const firstId = (chapter - 1) * CHAPTER_SIZE + 1;
+      const lastId = firstId + CHAPTER_SIZE - 1;
+      let allDone = true;
+      for (let id = firstId; id <= lastId; id++) {
+        if (!this.store.beaten.includes(id)) { allDone = false; break; }
+      }
+      if (allDone) dot.className = 'done';
+      if (chapterOf(levelId) === chapter) dot.className = 'current';
       this.elements['level-dots'].append(dot);
     }
   }
@@ -220,19 +227,19 @@ export class UI {
     this.hideSoundInvite();
     document.body.dataset.screen = 'map';
     // Open the map on the chapter holding the next playable level.
-    const currentIndex = Math.min(this.store.unlocked, LEVELS.length) - 1;
-    this.activeChapter = chapterOf(LEVELS[currentIndex].id);
+    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    this.activeChapter = chapterOf(currentIndex + 1);
     this.renderLevelGrid();
   }
 
   renderLevelGrid() {
     const grid = this.elements['level-grid'];
     grid.replaceChildren();
-    // The 120 levels are grouped into six chapters of 20. Chapters stack
+    // The 200 levels are grouped into ten chapters of 20. Chapters stack
     // vertically; each chapter reuses the responsive .level-grid CSS class.
     grid.style.display = 'block';
-    const currentIndex = Math.min(this.store.unlocked, LEVELS.length) - 1;
-    if (!this.activeChapter) this.activeChapter = chapterOf(LEVELS[currentIndex].id);
+    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    if (!this.activeChapter) this.activeChapter = chapterOf(currentIndex + 1);
     const chapter = this.activeChapter;
     const levels = levelsOfChapter(chapter);
 
@@ -255,28 +262,33 @@ export class UI {
     for (const level of levels) chapterGrid.append(this.renderLevelButton(level, currentIndex));
     grid.append(chapterGrid);
 
-    this.elements['map-progress'].textContent = `${this.store.beaten.length} / ${LEVELS.length}`;
+    this.elements['map-progress'].textContent = `${this.store.beaten.length} / ${LEVEL_COUNT}`;
   }
 
-  // Six chapter chips with per-chapter progress and stars; the active chip shows its grid.
+  // Ten chapter chips with per-chapter progress and stars; the active chip shows its grid.
   renderChapterTabs() {
     const tabs = document.createElement('div');
     tabs.className = 'chapter-tabs';
     tabs.setAttribute('role', 'group');
     tabs.setAttribute('aria-label', t('select.title'));
     for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
-      const levels = levelsOfChapter(chapter);
-      const done = levels.filter((level) => this.store.beaten.includes(level.id)).length;
-      const earnedStars = levels.reduce((sum, level) => sum + Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0)), 0);
+      const firstId = (chapter - 1) * CHAPTER_SIZE + 1;
+      const lastId = firstId + CHAPTER_SIZE - 1;
+      let done = 0;
+      let earnedStars = 0;
+      for (let id = firstId; id <= lastId; id++) {
+        if (this.store.beaten.includes(id)) done++;
+        earnedStars += Math.max(0, Math.min(3, Number(this.store.stars[id]) || 0));
+      }
       const active = chapter === this.activeChapter;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `chapter-tab${active ? ' active' : ''}`;
       button.setAttribute('aria-pressed', String(active));
-      button.setAttribute('aria-label', `${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })} (${done}/${levels.length})`);
+      button.setAttribute('aria-label', `${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })} (${done}/${CHAPTER_SIZE})`);
       button.textContent = String(chapter);
       const progress = document.createElement('small');
-      progress.textContent = earnedStars > 0 ? `${done}/${levels.length} · ★${earnedStars}` : `${done}/${levels.length}`;
+      progress.textContent = earnedStars > 0 ? `${done}/${CHAPTER_SIZE} · ★${earnedStars}` : `${done}/${CHAPTER_SIZE}`;
       button.append(progress);
       button.addEventListener('click', () => {
         this.activeChapter = chapter;

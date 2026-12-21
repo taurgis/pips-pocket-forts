@@ -11,7 +11,7 @@ import './polyfills.js';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
 import './styles.css';
-import { LEVELS } from './levels/index.js';
+import { LEVEL_COUNT, ORIGINAL_LEVELS, getLevel } from './levels/catalog.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
 import { policy as runPlayerBot } from './core/level-runner.js';
@@ -67,7 +67,7 @@ let difficulty = getDifficulty(store.playerModel, store.aiMode);
 let currentLevelIndex = 0;
 // Island of the day (features/daily.js): a custom level outside the campaign; null = campaign.
 let dailyLevel = null;
-const activeLevel = () => dailyLevel || LEVELS[currentLevelIndex];
+const activeLevel = () => dailyLevel || getLevel(currentLevelIndex + 1);
 let state = 'menu';
 let paused = false;
 /** "Think time" (features/plan-mode.js): sim + AI frozen, board still interactive. */
@@ -107,7 +107,7 @@ function stopGuide() { reader.cancel(); audio.setDucked(false); }
 // The campaign itself still rotates through every biome, including night.
 // Menu attract mode: a random, richer island where a player bot battles the
 // real adaptive AI with the exact same rules as a campaign battle.
-const DEMO_POOL = LEVELS.filter((level) => level.id > 20 && level.towers.length >= 7);
+const DEMO_POOL = ORIGINAL_LEVELS.filter((level) => level.id > 20 && level.towers.length >= 7);
 const DEMO_MAX_SECONDS = 90;
 const DEMO_HOLD_SECONDS = 3.5; // linger on the finished battle
 const DEMO_FADE_SECONDS = 0.7; // matches the #scene-fade CSS transition
@@ -116,7 +116,7 @@ const DEMO_BOT = { profile: 'aggressive', thinkEvery: 0.6 };
 const DEMO_DIFFICULTY = { cadenceScale: 1, noise: 0.3, coordination: 0.45, prediction: 0.45 };
 
 function createDemo() {
-  const pool = DEMO_POOL.length ? DEMO_POOL : LEVELS;
+  const pool = DEMO_POOL.length ? DEMO_POOL : ORIGINAL_LEVELS;
   const level = pool[Math.floor(Math.random() * pool.length)];
   const demoGame = createGame(level);
   demoGame.demoAI = createAdaptiveAI({ seed: Math.floor(Math.random() * 1e9) });
@@ -171,12 +171,12 @@ function showMenu() {
 }
 
 function startLevel(index, custom = null) {
-  if (!custom && (index < 0 || index >= LEVELS.length || index + 1 > store.unlocked)) return;
+  if (!custom && (index < 0 || index >= LEVEL_COUNT || index + 1 > store.unlocked)) return;
   // Today's play time is used up: a kind rest screen instead of a new island.
   if (limitReached(store)) { ui.showRest(); return; }
   dailyLevel = custom;
   if (!custom) currentLevelIndex = index;
-  const level = custom || LEVELS[index];
+  const level = custom || getLevel(index + 1);
   if (easierLevelId !== level.id) easierLevelId = null;
   battleEasy = easierLevelId === level.id;
   game = createGame(level);
@@ -318,7 +318,7 @@ function finishBattle(won) {
   if (won) {
     if (!daily) {
       if (!store.beaten.includes(level.id)) store.beaten.push(level.id);
-      store.unlocked = Math.max(store.unlocked, Math.min(LEVELS.length, currentLevelIndex + 2));
+      store.unlocked = Math.max(store.unlocked, Math.min(LEVEL_COUNT, currentLevelIndex + 2));
       store.stars[level.id] = Math.max(previousBest, earnedStars);
     }
     audio.win();
@@ -336,7 +336,7 @@ function finishBattle(won) {
     captures: battleStats.captures,
     newBest: won && !daily && earnedStars > previousBest,
     skillDelta: store.playerModel.skill - previousSkill,
-    hasNext: !daily && currentLevelIndex < LEVELS.length - 1,
+    hasNext: !daily && currentLevelIndex < LEVEL_COUNT - 1,
     towersLost: battleStats.towersLost,
     losses,
     canEase: !won && losses >= 3 && store.aiMode !== 'relaxed' && !battleEasy,
@@ -468,7 +468,7 @@ function syncPostFX(preset) {
 }
 
 const callbacks = {
-  onPlay: () => startLevel(Math.min(store.unlocked, LEVELS.length) - 1),
+  onPlay: () => startLevel(Math.min(store.unlocked, LEVEL_COUNT) - 1),
   onSelectLevel: startLevel,
   onRestart: () => startLevel(currentLevelIndex, dailyLevel),
   onNext: () => startLevel(currentLevelIndex + 1),
@@ -746,7 +746,6 @@ async function boot() {
     calmMotion,
     audio,
     read: readGuide,
-    levels: LEVELS,
     plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
     startCustomLevel: (level) => startLevel(currentLevelIndex, level),
   });
