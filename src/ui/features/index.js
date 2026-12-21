@@ -17,6 +17,9 @@ import { createFeature as createAlbum } from './album.js';
 
 import { createFeature as ghostHand } from './ghost-hand.js';
 
+import { createFeature as createHintPaw } from './hint-paw.js';
+import { createFeature as createIncoming } from './incoming.js';
+
 /**
  * Events emitted by main.js:
  * - `levelStart` { level, game, index }
@@ -36,6 +39,8 @@ export const EVENTS = Object.freeze([
 const FEATURES = [
   ghostHand,
   createAlbum,
+  createHintPaw,
+  createIncoming,
 ];
 
 /**
