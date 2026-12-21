@@ -28,6 +28,7 @@
 // existing check. Canonical patterns have a simple chain fallback.
 
 import { en } from '../ui/locales/en.js';
+import { clarifyLinks } from './clarity.js';
 
 export const EXTRA_FAMILIES = [
   'spiral', 'ring', 'web', 'bridge', 'star', 'zigzag',
@@ -58,6 +59,7 @@ const MIN_SPACING = 0.18;
 const MIN_LINK_SPACING = 0.24;
 const MIN_CLEARANCE = 0.12; // stricter than the campaign minimum of 0.08
 const MAX_TOWERS = 10;
+const CLARITY = { maxDegree: 3, maxRatio: 1.3, maxDirect: 3 };
 
 // ---------------------------------------------------------------------------
 // Seeded PRNG and small deterministic helpers.
@@ -394,6 +396,13 @@ function addMultiEnemyRoutes(level) {
   return level;
 }
 
+// Readability pass (docs/research/level-clarity.md): thin the raw pattern links
+// into a planar, low-degree road map with at most three direct first moves.
+// Towers never move, so every geometry rule above still holds; only links drop.
+function clarify(level) {
+  return { ...level, links: clarifyLinks(level.towers, level.links, CLARITY) };
+}
+
 /**
  * Generate ids 41..120 deterministically from seed. No engine, AI, DOM, clock,
  * network or mutable module state is consulted during generation.
@@ -406,13 +415,13 @@ export function generateExtraLevels(seed = DEFAULT_SEED) {
     const styles = dealStyles(rng, chapter);
     for (let variant = 1; variant <= 20; variant++) {
       const id = 41 + (chapter - 3) * 20 + (variant - 1);
-      levels.push(addMultiEnemyRoutes(buildLevel(rng, {
+      levels.push(clarify(addMultiEnemyRoutes(buildLevel(rng, {
         id,
         chapter,
         variant,
         family: families[variant - 1],
         aiStyle: styles[variant - 1],
-      })));
+      }))));
     }
   }
   return levels;

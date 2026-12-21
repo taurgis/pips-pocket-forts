@@ -41,15 +41,25 @@ function pickSpecialLinks(level, count) {
 }
 
 /**
- * Choose a scenic fort for a Balloon Treehouse sky-drop launchpad.
- * Prefers the secondary player fort `q` (when present) or the first neutral fort
- * so capturing it unlocks a dramatic shortcut over tough road networks.
+ * Choose ONE fort as the Balloon Treehouse launchpad. When the second start `q`
+ * is a player fort AND the island is small enough that a sky-drop to every fort
+ * stays readable (<= 8 forts, (n-1) + direct road moves <= 9; see
+ * docs/research/level-clarity.md rule 5) it launches from the start, so the
+ * mechanic is visible at once. On larger islands the launchpad is the neutral
+ * fort nearest the player's start: capturing it is then a clear goal instead of
+ * handing the child a sky-drop to every fort from the first second.
  */
 function pickBalloonFort(level) {
+  const isPlayer = (id) => level.towers.find((tower) => tower.id === id).owner === 'player';
+  const direct = level.links.filter(([a, b]) => isPlayer(a) !== isPlayer(b)).length;
   const secondPlayer = level.towers.find((tower) => tower.id === 'q' && tower.owner === 'player');
-  if (secondPlayer) return [secondPlayer.id];
-  const neutral = level.towers.find((tower) => tower.owner === 'neutral');
-  if (neutral) return [neutral.id];
+  if (secondPlayer && level.towers.length <= 8 && level.towers.length - 1 + direct <= 9) return [secondPlayer.id];
+  const start = level.towers.find((tower) => tower.id === 'p');
+  const neutrals = level.towers.filter((tower) => tower.owner === 'neutral');
+  if (neutrals.length && start) {
+    const dist = (t) => Math.hypot(t.x - start.x, t.y - start.y);
+    return [neutrals.sort((a, b) => dist(a) - dist(b))[0].id];
+  }
   const player = level.towers.find((tower) => tower.owner === 'player');
   return player ? [player.id] : [];
 }
