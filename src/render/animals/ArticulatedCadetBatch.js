@@ -68,6 +68,12 @@ import { ENVELOPE_DATA } from './animal-envelope-data.js';
 /** Outline thickness in rig units (instances are scaled by pose.scale). */
 const OUTLINE_THICKNESS = 0.06;
 
+/** Render tier → animal tessellation tier (one step cheaper; see setQuality). */
+const ANIMAL_GEOMETRY_TIER = { low: 'low', medium: 'low', high: 'medium' };
+function animalGeometryTier(renderTier) {
+  return ANIMAL_GEOMETRY_TIER[renderTier] || 'low';
+}
+
 export class ArticulatedCadetBatch {
   constructor(parent, maxCadets = 160, options = {}) {
     assertScaleConsistency();
@@ -109,10 +115,12 @@ export class ArticulatedCadetBatch {
     // pose, so the derived footOffsetY lift under-covered them).
     // options.envelope = 'scale' keeps the old behavior for A/B measurement
     // (options.motionEnvelopeScale, default 1.5).
+    // Geometry LOD tier (tessellation only; identical silhouette/envelope).
+    this.geometryTier = animalGeometryTier(options.tier || 'medium');
     const envelopeMode = options.envelope || 'swept';
     this.variants = ANIMAL_VARIANTS.map((variant) => {
       const species = VARIANT_TO_SPECIES[variant.id];
-      const rig = buildSpeciesRig(species, variant.colors);
+      const rig = buildSpeciesRig(species, variant.colors, this.geometryTier);
       const partTex = createPartTexture(maxCadets, rig.partCount);
       const materials = createArticulatedMaterials(partTex);
       const body = this.make(rig.body, materials.body, maxCadets, false);
@@ -161,6 +169,35 @@ export class ArticulatedCadetBatch {
     this.legacy.rebuildDerived();
   }
 
+  /**
+   * Apply a quality preset: animal tessellation tier + ink outlines.
+   *
+   * Geometry tier is one step cheaper than the render tier, so a medium-tier
+   * tablet (e.g. iPad Air 2 on iOS 15) draws the light ~600–700-triangle
+   * animals; only the high tier gets the medium tessellation.
+   * @param {{tier: string, outlines?: string}} preset quality preset (QUALITY_PRESETS entry)
+   */
+  setQuality(preset) {
+    const outlines = preset?.outlines === 'all';
+    const tier = animalGeometryTier(preset?.tier);
+    if (tier !== this.geometryTier) {
+      this.geometryTier = tier;
+      for (const variant of this.variants) {
+        const rig = buildSpeciesRig(variant.species, ANIMAL_VARIANTS.find((a) => a.id === variant.id).colors, tier);
+        for (const [mesh, geometry] of [[variant.body, rig.body], [variant.accent, rig.accent]]) {
+          geometry.setAttribute('aInstanceRow', this._rowAttr);
+          const old = mesh.geometry;
+          mesh.geometry = geometry;
+          old.dispose();
+        }
+        // The outline hull draws the body geometry: keep it in sync.
+        if (variant.hull) variant.hull.geometry = variant.body.geometry;
+        variant.rig = rig;
+      }
+    }
+    for (const variant of this.variants) if (variant.hull) variant.hull.visible = outlines;
+  }
+
   make(geometry, material, count, colors) {
     geometry.setAttribute('aInstanceRow', this._rowAttr);
     const mesh = new THREE.InstancedMesh(geometry, material, count);
@@ -171,12 +208,6 @@ export class ArticulatedCadetBatch {
     if (colors) for (let i = 0; i < count; i++) mesh.setColorAt(i, this.color.set('#ffffff'));
     this.group.add(mesh);
     return mesh;
-  }
-
-  /** Ink outlines on animals are a high-tier-only extra (preset.outlines === 'all'). */
-  setQuality(preset) {
-    const on = preset?.outlines === 'all';
-    for (const variant of this.variants) variant.hull.visible = on;
   }
 
   attach(parent) {

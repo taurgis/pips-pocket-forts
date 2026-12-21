@@ -61,16 +61,58 @@ test('rigs build for all species with part-tagged body + accent geometry', () =>
   }
 });
 
-test('triangle budget per cadet (body + accent) stays low-poly', () => {
-  const rigs = buildAllRigs();
+test('triangle budget per cadet (body + accent) per quality tier', () => {
+  // low ~ legacy budget (A8 / iOS 15 target), medium ~2x, high ~4x.
+  const limits = { low: [450, 760], medium: [1000, 1500], high: [2000, 3000] };
   const report = {};
-  for (const species of SPECIES_IDS) {
-    const t = rigs[species].triangles;
-    report[species] = t;
-    assert.ok(t.total >= 250, `${species}: suspiciously low (${t.total})`);
-    assert.ok(t.total <= 700, `${species}: over budget (${t.total} tris)`);
+  for (const tier of Object.keys(limits)) {
+    for (const species of SPECIES_IDS) {
+      const rig = buildSpeciesRig(species, colorsOf(species), tier);
+      const t = rig.triangles;
+      (report[tier] ||= {})[species] = t.total;
+      assert.ok(t.total >= limits[tier][0], `${species}/${tier}: suspiciously low (${t.total})`);
+      assert.ok(t.total <= limits[tier][1], `${species}/${tier}: over budget (${t.total} tris)`);
+      rig.body.dispose(); rig.accent.dispose();
+    }
   }
-  console.log('    triangles per cadet:', JSON.stringify(report));
+  console.log('    triangles per cadet by tier:', JSON.stringify(report));
+});
+
+test('tiers only change tessellation: same parts, same silhouette extents', () => {
+  for (const species of SPECIES_IDS) {
+    const hi = buildSpeciesRig(species, colorsOf(species), 'high');
+    for (const tier of ['low', 'medium']) {
+      const lo = buildSpeciesRig(species, colorsOf(species), tier);
+      assert.ok(lo.triangles.total < hi.triangles.total, `${species}/${tier} lighter than high`);
+      assert.equal(lo.partCount, hi.partCount);
+      for (const axis of ['x', 'y', 'z']) {
+        for (const end of ['min', 'max']) {
+          const d = lo.body.boundingBox[end][axis] - hi.body.boundingBox[end][axis];
+          // coarser tiers may only shrink (polygonal ellipsoids cut corners), so the
+          // high-tier swept envelope stays conservative for every tier.
+          assert.ok(end === 'max' ? d <= 0.02 : d >= -0.02, `${species}/${tier} ${end}.${axis} sticks out of the high silhouette`);
+          assert.ok(Math.abs(d) < 0.15, `${species}/${tier} ${end}.${axis} drifts from high`);
+        }
+      }
+      const usedParts = new Set(Array.from(lo.body.attributes.aPart.array));
+      for (let p = 0; p < lo.partCount; p++) assert.ok(usedParts.has(p), `${species}/${tier}: part ${p} has geometry`);
+      lo.body.dispose(); lo.accent.dispose();
+    }
+    hi.body.dispose(); hi.accent.dispose();
+  }
+});
+
+test('rig geometry has smooth normals and vertex colours, no NaNs', () => {
+  for (const species of SPECIES_IDS) {
+    const rig = buildSpeciesRig(species, colorsOf(species), 'medium');
+    for (const geo of [rig.body, rig.accent]) {
+      assert.ok(geo.attributes.normal, `${species}: normals`);
+      for (const name of ['position', 'normal', 'color']) {
+        for (const x of geo.attributes[name].array) assert.ok(Number.isFinite(x), `${species}: non-finite ${name}`);
+      }
+    }
+    rig.body.dispose(); rig.accent.dispose();
+  }
 });
 
 test('silhouette drift guard: rig bounding boxes stay close to legacy cadets', () => {

@@ -165,7 +165,7 @@ function geometryMetrics(species) {
       - hind.reduce((sum, part) => sum + part.pivot[2], 0) / hind.length) * CADET_SCALE : null;
   const overall = boundsForVertices(rig.body);
   const stanceValues = legs.map((leg) => leg.stancePairWidthWorld).filter((value) => value !== null);
-  const anchors = rigData.PROPORTION_ANCHORS?.[species];
+  const anchors = null;
   let semanticCore = null;
   if (anchors?.body) {
     // The builder contract places the closed body volume first. Measure that
@@ -218,7 +218,7 @@ function geometryMetrics(species) {
       selection: 'heuristic: largest connected boundsVolume component tagged torso; not a semantic anchor' },
     semanticCore,
     connectedComponents: bodyComponents.map((component) => publicComponent(component, rig.body, species, colors[species])),
-    proportionAnchors: rigData.PROPORTION_ANCHORS?.[species] || null,
+    proportionAnchors: null, // PROPORTION_ANCHORS was removed from animal-rig-data; v2 models need no anchors
     strideRef: GAITS[species].strideRef,
   };
   rig.body.dispose(); rig.accent.dispose();
