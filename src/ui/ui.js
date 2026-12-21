@@ -344,9 +344,6 @@ export class UI {
       button.type = 'button';
       button.className = `chapter-tab${active ? ' active' : ''}${chapterLocked ? ' locked' : ''}`;
       button.setAttribute('aria-pressed', String(active));
-      const starAria = earnedStars > 0 ? `, ${t('select.stars', { count: earnedStars })}` : '';
-      const lockedAria = chapterLocked ? ` — ${t('select.chapterLocked')}` : '';
-      button.setAttribute('aria-label', `${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })} (${done}/${levels.length}${starAria})${lockedAria}`);
 
       const accent = document.createElement('span');
       accent.className = 'chapter-tab-biome';
@@ -365,7 +362,14 @@ export class UI {
       const progress = document.createElement('small');
       progress.className = 'chapter-tab-meta';
       progress.textContent = earnedStars > 0 ? `${done}/${levels.length} · ★${earnedStars}` : `${done}/${levels.length}`;
-      button.append(progress);
+      // Extra context for screen readers AFTER the visible text, so the
+      // accessible name still starts with what is on screen (WCAG 2.5.3).
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      const starText = earnedStars > 0 ? `, ${t('select.stars', { count: earnedStars })}` : '';
+      const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
+      sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
+      button.append(progress, sr);
 
       button.addEventListener('click', () => {
         this.activeChapter = chapter;
@@ -387,9 +391,6 @@ export class UI {
     button.type = 'button';
     button.className = `level-button${locked ? ' locked' : ''}${done ? ' done' : ''}${current && !locked ? ' current' : ''}`;
     button.disabled = locked;
-    const statusAria = locked ? ` — ${t('select.locked', { number: index })}` : done ? ` — ${t('select.completed')}` : current ? ` — ${t('select.current')}` : '';
-    const starsAria = locked ? '' : ` — ${t('select.stars', { count })}`;
-    button.setAttribute('aria-label', `${level.id}. ${levelName(level.id)}${statusAria}${starsAria}`);
     if (!locked) {
       const biome = biomeForLevel(level);
       const strip = document.createElement('span');
@@ -417,6 +418,13 @@ export class UI {
     starRow.className = 'level-stars';
     starRow.innerHTML = [1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('');
     button.append(starRow);
+    const sr = document.createElement('span');
+    sr.className = 'sr-only';
+    const status = locked
+      ? `${level.id} — ${t('select.locked', { number: index })}`
+      : `${done ? ` — ${t('select.completed')}` : ''} — ${t('select.stars', { count })}`;
+    sr.textContent = status;
+    button.append(sr);
     if (!locked) button.addEventListener('click', () => this.callbacks.onSelectLevel(index));
     return button;
   }

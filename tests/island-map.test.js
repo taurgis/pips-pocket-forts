@@ -113,7 +113,9 @@ test('UI Island Map renders 10 themed chapter pills, muted selectable locked cha
       assert.ok(pills[i].className.includes('locked'), `chapter ${i + 1} is locked`);
       assert.equal(pills[i].disabled, false, `chapter ${i + 1} remains selectable`);
       assert.match(pills[i].querySelector('.chapter-tab-title').innerHTML, /#icon-lock/);
-      assert.match(pills[i].getAttribute('aria-label'), /Locked/);
+      // Name comes from visible text + .sr-only (WCAG 2.5.3, PR #69), not aria-label.
+      assert.equal(pills[i].getAttribute('aria-label'), null);
+      assert.match(pills[i].querySelector('.sr-only').textContent, /Locked/);
     }
 
     // On active chapter, jump-to-current button is hidden.
@@ -126,7 +128,7 @@ test('UI Island Map renders 10 themed chapter pills, muted selectable locked cha
     assert.equal(firstTile.querySelector('.level-index').textContent, '01');
     assert.equal(firstTile.querySelector('.level-name').textContent, 'Sunny Start');
     assert.ok(firstTile.querySelector('.level-stars'));
-    assert.ok(!firstTile.getAttribute('aria-label').includes('Difficulty'));
+    assert.ok(!firstTile.querySelector('.sr-only').textContent.includes('Difficulty'));
     // No 10-dot meter (<i> elements) or 8px family label on unlocked tiles.
     const allDescendants = [];
     const collect = (node) => {
