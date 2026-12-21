@@ -36,7 +36,9 @@ export default defineConfig({
         id: './',
         name: "Pip's Pocket Forts",
         short_name: 'Pocket Forts',
-        description: 'A tiny, tactile 3D tactics adventure for big little thinkers. Play offline, anywhere.',
+        lang: 'en', // copy below is English, the fallback of the 16 runtime languages
+        dir: 'ltr',
+        description: 'Pip’s Pocket Forts: a colourful 3D strategy adventure for young thinkers. Plays offline on phone, tablet and computer.',
         start_url: './',
         scope: './',
         display: 'standalone',
@@ -44,18 +46,61 @@ export default defineConfig({
         orientation: 'any',
         background_color: '#173f45',
         theme_color: '#173f45',
+        prefer_related_applications: false,
+        launch_handler: {
+          client_mode: ['focus-existing', 'auto'],
+        },
         categories: ['games', 'education', 'kids'],
         icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: 'icons/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        screenshots: [
+          {
+            src: 'screenshots/gameplay-desktop.png',
+            sizes: '1024x640',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: '3D island battle with winding paths and marching animals',
+          },
+          {
+            src: 'screenshots/menu-desktop.png',
+            sizes: '1024x640',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Main menu with Pip the fox and a living 3D island',
+          },
+          {
+            src: 'screenshots/gameplay-mobile.png',
+            sizes: '528x1024',
+            type: 'image/png',
+            form_factor: 'narrow',
+            label: 'Portrait play with thumb-friendly controls',
+          },
+        ],
+        shortcuts: [
+          {
+            name: 'Play now',
+            short_name: 'Play',
+            description: 'Jump straight into the current island',
+            url: './?action=play',
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Island map',
+            short_name: 'Map',
+            description: 'Open the island map and pick an island',
+            url: './?action=map',
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
         ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}'],
-        // iOS launch images and install icons are only fetched at install time.
-        globIgnores: ['**/node_modules/**/*', '**/splash/**', '**/icons/**'],
+        // iOS launch images, install icons and store screenshots are only fetched at install time.
+        globIgnores: ['**/node_modules/**/*', '**/splash/**', '**/icons/**', '**/screenshots/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
