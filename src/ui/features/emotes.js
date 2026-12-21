@@ -23,7 +23,7 @@ export function createFeature(ctx) {
     bubble.innerHTML = STAR + HEART;
     el.appendChild(bubble);
     ctx.layer.appendChild(el);
-    pool.push({ el, id: null, x: NaN, y: NaN });
+    pool.push({ el, id: null, x: NaN, y: NaN, visible: true });
   }
   let clock = 0;
 
@@ -60,7 +60,11 @@ export function createFeature(ctx) {
       for (const item of pool) {
         if (item.id === null) continue;
         const point = ctx.fortScreen(item.id);
-        item.el.style.visibility = point.visible ? '' : 'hidden';
+        const visible = Boolean(point.visible);
+        if (visible !== item.visible) {
+          item.visible = visible;
+          item.el.style.visibility = visible ? '' : 'hidden';
+        }
         if (point.x !== item.x || point.y !== item.y) {
           item.x = point.x;
           item.y = point.y;
