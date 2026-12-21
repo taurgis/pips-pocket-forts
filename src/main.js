@@ -24,7 +24,8 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
-import { loadStore, saveStore } from './platform/store.js';
+import { loadStore, saveStore, resetProgress } from './platform/store.js';
+import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, detectBrowserLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
 import { SpeechGuide } from './audio/speech.js';
@@ -75,6 +76,12 @@ let resultData = null;
 let mapOrigin = 'menu';
 let battleStats = { captures: 0, towersLost: 0 };
 let captureStreak = 0;
+// Grown-ups corner bookkeeping (session only): kind lose screen + play-time tick.
+const lossCounts = new Map();
+let easierLevelId = null;
+let battleEasy = false;
+let playClock = 0;
+let playSaveTicks = 0;
 let lastCaptureTime = -10;
 let tierToastCooldown = new Map();
 let lastComebackTime = -30;
@@ -155,11 +162,16 @@ function showMenu() {
 
 function startLevel(index) {
   if (index < 0 || index >= LEVELS.length || index + 1 > store.unlocked) return;
+  // Today's play time is used up: a kind rest screen instead of a new island.
+  if (limitReached(store)) { ui.showRest(); return; }
   currentLevelIndex = index;
   const level = LEVELS[index];
+  if (easierLevelId !== level.id) easierLevelId = null;
+  battleEasy = easierLevelId === level.id;
   game = createGame(level);
   ai = createAdaptiveAI({ seed: level.id * 1009 + store.playerModel.battles * 97 });
-  difficulty = getDifficulty(store.playerModel, store.aiMode);
+  // An "easier try" only slows the computer's thinking (relaxed mode); it never changes troops.
+  difficulty = getDifficulty(store.playerModel, battleEasy ? 'relaxed' : store.aiMode);
   battleStats = { captures: 0, towersLost: 0 };
   captureStreak = 0;
   lastCaptureTime = -10;
@@ -278,12 +290,19 @@ function finishBattle(won) {
   const previousSkill = store.playerModel.skill;
   const previousBest = Number(store.stars[level.id]) || 0;
   const earnedStars = calculateStars(won);
-  store.playerModel = updatePlayerModel(store.playerModel, {
-    won,
-    duration: game.time,
-    captures: battleStats.captures,
-    towersLost: battleStats.towersLost,
-  });
+  // An easier try is a rest, not a measurement: it must not inflate the skill estimate.
+  if (!battleEasy) {
+    store.playerModel = updatePlayerModel(store.playerModel, {
+      won,
+      duration: game.time,
+      captures: battleStats.captures,
+      towersLost: battleStats.towersLost,
+    });
+  }
+  const losses = won ? 0 : (lossCounts.get(level.id) || 0) + 1;
+  if (won) { lossCounts.delete(level.id); easierLevelId = null; } else lossCounts.set(level.id, losses);
+  registerIsland(store);
+  const rest = restKind(store);
   if (won) {
     if (!store.beaten.includes(level.id)) store.beaten.push(level.id);
     store.unlocked = Math.max(store.unlocked, Math.min(LEVELS.length, currentLevelIndex + 2));
@@ -304,6 +323,10 @@ function finishBattle(won) {
     newBest: won && earnedStars > previousBest,
     skillDelta: store.playerModel.skill - previousSkill,
     hasNext: currentLevelIndex < LEVELS.length - 1,
+    towersLost: battleStats.towersLost,
+    losses,
+    canEase: !won && losses >= 3 && store.aiMode !== 'relaxed' && !battleEasy,
+    rest,
   };
   resultDelay = won ? 1.25 : 0.85;
   paused = true;
@@ -459,8 +482,30 @@ const callbacks = {
     if (store.muted) stopGuide();
     if (!store.muted) audio.ensure();
     audio.setMuted(store.muted);
+    if (!store.muted) audio.capture(1); // short friendly chirp: the tap itself is the gesture
     save();
     ui.refresh();
+  },
+  onSetting: (key, value) => {
+    if (key === 'limitMin' || key === 'breakEvery') store.parental = { ...store.parental, [key]: value };
+    else if (key === 'readAloud' || key === 'soundInvited') store[key] = Boolean(value);
+    else return;
+    save();
+    ui.refresh();
+  },
+  onSave: save,
+  onExtendTime: () => { grantExtraTime(store); save(); },
+  onResetProgress: () => {
+    resetProgress(store);
+    lossCounts.clear();
+    easierLevelId = null;
+    save();
+    showMenu();
+  },
+  onEasierTry: () => {
+    easierLevelId = LEVELS[currentLevelIndex].id;
+    startLevel(currentLevelIndex);
+    ui.showToast(t('toast.easierOn'), 2800, 'success');
   },
   onLocale: (locale) => {
     stopGuide();
@@ -531,6 +576,17 @@ function advanceDemoSwitch(dt) {
   }
 }
 
+/** Count real play time per local day (no network); never interrupts a battle. */
+function trackPlayTime(dt) {
+  playClock += Math.min(dt, 0.25);
+  if (playClock < 1) return;
+  const crossed = addPlayTime(store, playClock);
+  playClock = 0;
+  if (crossed) ui.showToast(t('rest.limitToast'), 4200);
+  playSaveTicks += 1;
+  if (playSaveTicks >= 15) { playSaveTicks = 0; save(); }
+}
+
 function frame(dt, elapsed) {
   quality.sample(dt);
   if (state === 'game' && game) {
@@ -547,6 +603,7 @@ function frame(dt, elapsed) {
       }
       if (loops === 6) accumulator = 0;
     }
+    if (!paused && game.phase === 'playing') trackPlayTime(dt);
     finishRenderFrame(gameView, accumulator, DT);
     gameView.renderArrived = !paused && game.phase === 'playing';
     if (resultDelay >= 0) {
@@ -665,7 +722,7 @@ async function boot() {
   engine.resize();
   window.addEventListener('pointerdown', () => audio.ensure(), { passive: true });
   window.addEventListener('keydown', () => audio.ensure());
-  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'game') pauseGame(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
   motionQuery.addEventListener('change', applyMotion);
   window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
   try { await document.fonts.ready; } catch { /* System fallbacks remain usable. */ }

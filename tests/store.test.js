@@ -184,3 +184,53 @@ test('sound is off by default and only a player-chosen setting is remembered', (
   assert.equal(again.muted, false, 'player turned sound on: remembered');
   assert.equal(again.soundChosen, true);
 });
+
+test('grown-ups settings are sanitised and survive a round trip', () => {
+  installStorage();
+  const s = loadStore();
+  assert.deepEqual(s.parental, { limitMin: 0, breakEvery: 0 });
+  assert.equal(s.readAloud, true);
+  assert.equal(s.soundInvited, false);
+  s.parental = { limitMin: 30, breakEvery: 5 };
+  s.soundInvited = true;
+  s.playToday = { day: '2026-12-21', seconds: 61, bonus: 15, islands: 2, sinceBreak: 1 };
+  assert.ok(saveStore(s));
+  const back = loadStore();
+  assert.deepEqual(back.parental, { limitMin: 30, breakEvery: 5 });
+  assert.equal(back.soundInvited, true);
+  assert.deepEqual(back.playToday, { day: '2026-12-21', seconds: 61, bonus: 15, islands: 2, sinceBreak: 1 });
+});
+
+test('garbage parental / play-time fields fall back to safe defaults', () => {
+  installStorage();
+  globalThis.localStorage.setItem(MAIN, JSON.stringify({
+    parental: { limitMin: 9999, breakEvery: 'x' },
+    playToday: { day: 'yesterday', seconds: -5, bonus: Infinity, islands: 1.9, sinceBreak: 'a' },
+    readAloud: 'no',
+  }));
+  const s = loadStore();
+  assert.deepEqual(s.parental, { limitMin: 0, breakEvery: 0 });
+  assert.deepEqual(s.playToday, { day: '', seconds: 0, bonus: 0, islands: 1, sinceBreak: 0 });
+  assert.equal(s.readAloud, true);
+});
+
+test('old saves without the new fields load with defaults', () => {
+  installStorage();
+  globalThis.localStorage.setItem(MAIN, JSON.stringify({ unlocked: 3, beaten: [1, 2] }));
+  const s = loadStore();
+  assert.equal(s.unlocked, 3);
+  assert.deepEqual(s.parental, { limitMin: 0, breakEvery: 0 });
+});
+
+test('resetProgress wipes islands but keeps grown-ups settings', async () => {
+  installStorage();
+  const { resetProgress } = await import('../src/platform/store.js');
+  const s = loadStore();
+  s.unlocked = 9; s.beaten = [1, 2, 3]; s.stars = { 1: 3 }; s.parental.limitMin = 45; s.locale = 'fr';
+  resetProgress(s);
+  assert.equal(s.unlocked, 1);
+  assert.deepEqual(s.beaten, []);
+  assert.deepEqual(s.stars, {});
+  assert.equal(s.parental.limitMin, 45);
+  assert.equal(s.locale, 'fr');
+});

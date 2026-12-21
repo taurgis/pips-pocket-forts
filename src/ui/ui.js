@@ -7,6 +7,17 @@
 import { applyTranslations, getLocale, levelName, t, formatTime, LOCALES } from './i18n.js';
 import { LEVELS, CHAPTER_COUNT, DIFFICULTY_MAX, chapterOf, levelsOfChapter } from '../levels/index.js';
 import { biomeForLevel } from '../render/biomes/biome-variants.js';
+import { exportSave, importSave } from '../platform/store.js';
+import { LIMIT_CHOICES, BREAK_CHOICES, EXTRA_MINUTES, minutesToday } from '../platform/play-limits.js';
+import { numberWords } from './number-words.js';
+import {
+  makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft, GATE_MAX_DIGITS,
+} from './parental-gate.js';
+import { pickLoseTip } from './lose-tip.js';
+
+const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
+const RESTART_HOLD_MS = 800;
+const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const icon = (name, className = '') => `<svg class="icon ${className}" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
 const pip = (className = '') => `<svg class="pip-avatar ${className}" aria-hidden="true"><use href="#pip-fox"/></svg>`;
@@ -32,6 +43,13 @@ export class UI {
     this.coachKey = 'coach.drag';
     this.activeChapter = null;
     this.elements = {};
+    this.gate = createGateState();
+    this.gateInput = '';
+    this.gateOpen = false; // true once a grown-up solved the gate, until the modal closes
+    this.gateTimer = null;
+    this.inviteEl = null;
+    this.inviteTimer = null;
+    this.renderedType = null;
     const elementIds = [
       'menu', 'level-select', 'game-hud', 'game-bottom',
       'modal', 'modal-card', 'level-grid', 'level-dots',
@@ -54,7 +72,13 @@ export class UI {
     on('open-map', 'click', () => this.callbacks.onMap('menu'));
     on('map-back', 'click', () => this.callbacks.onMapBack());
     on('pause-button', 'click', () => this.callbacks.onPause());
-    on('restart-button', 'click', () => this.callbacks.onRestart());
+    this.bindRestartHold(document.getElementById('restart-button'));
+    on('camera-toggle', 'click', () => {
+      const controls = document.getElementById('camera-controls');
+      const open = !controls.classList.contains('open');
+      controls.classList.toggle('open', open);
+      document.getElementById('camera-toggle').setAttribute('aria-expanded', String(open));
+    });
     on('settings-button', 'click', () => this.callbacks.onSettings());
     on('menu-settings', 'click', () => this.callbacks.onSettings());
     on('menu-sound', 'click', () => this.callbacks.onToggleSound());
@@ -65,6 +89,37 @@ export class UI {
     document.addEventListener('keydown', (event) => this.keyDown(event));
   }
 
+  /**
+   * The HUD restart button only restarts when HELD (no accidental restarts
+   * in the middle of a battle). A quick tap just explains what to do.
+   */
+  bindRestartHold(button) {
+    let timer = null;
+    let fired = false;
+    const cancel = () => { clearTimeout(timer); timer = null; button.classList.remove('holding'); };
+    const start = () => {
+      if (timer) return;
+      fired = false;
+      button.classList.add('holding');
+      timer = setTimeout(() => {
+        timer = null;
+        fired = true;
+        button.classList.remove('holding');
+        this.callbacks.onRestart();
+      }, RESTART_HOLD_MS);
+    };
+    button.addEventListener('pointerdown', (event) => { if (event.button === 0 || event.pointerType === 'touch') start(); });
+    for (const name of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) button.addEventListener(name, cancel);
+    button.addEventListener('keydown', (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) { event.preventDefault(); start(); }
+    });
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    button.addEventListener('click', () => {
+      if (fired) { fired = false; return; }
+      this.showToast(t('toast.holdRestart'), 2200);
+    });
+  }
+
   keyDown(event) {
     if (!this.modalType) return;
     if (event.key === 'Escape') {
@@ -72,8 +127,13 @@ export class UI {
       this.callbacks.onEscape(this.modalType);
       return;
     }
+    if (this.modalType === 'gate' && !(event.target instanceof HTMLTextAreaElement)) {
+      if (/^\d$/.test(event.key)) { event.preventDefault(); this.gatePress(event.key); return; }
+      if (event.key === 'Backspace') { event.preventDefault(); this.gatePress('erase'); return; }
+      if (event.key === 'Enter' && event.target === document.body) { event.preventDefault(); this.gatePress('ok'); return; }
+    }
     if (event.key !== 'Tab') return;
-    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled), [href], [tabindex="0"]')];
+    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled), [href], textarea, [tabindex="0"]')];
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -85,6 +145,8 @@ export class UI {
     applyTranslations(document);
     document.querySelectorAll('[data-locale]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.locale === getLocale())));
     this.setSound(this.store.muted);
+    for (const id of ['menu-read', 'coach-read']) document.getElementById(id)?.classList.toggle('is-hidden', !this.store.readAloud);
+    if (this.store.soundChosen) this.hideSoundInvite();
     document.querySelectorAll('[data-camera], .hud-button, .icon-button:not(.labeled)').forEach((button) => {
       const label = button.getAttribute('aria-label');
       if (label) button.title = label;
@@ -137,6 +199,7 @@ export class UI {
     this.elements['game-bottom'].classList.add('is-hidden');
     document.body.dataset.screen = 'menu';
     this.updateMenu();
+    this.maybeInviteSound();
   }
 
   showGame(level) {
@@ -145,6 +208,7 @@ export class UI {
     this.elements['level-select'].classList.add('is-hidden');
     this.elements['game-hud'].classList.remove('is-hidden');
     this.elements['game-bottom'].classList.remove('is-hidden');
+    this.hideSoundInvite();
     document.body.dataset.screen = 'game';
     this.setLevel(level);
     this.setCoach('coach.drag');
@@ -156,6 +220,7 @@ export class UI {
     this.elements['game-hud'].classList.add('is-hidden');
     this.elements['game-bottom'].classList.add('is-hidden');
     this.elements['level-select'].classList.remove('is-hidden');
+    this.hideSoundInvite();
     document.body.dataset.screen = 'map';
     // Open the map on the chapter holding the next playable level.
     const currentIndex = Math.min(this.store.unlocked, LEVELS.length) - 1;
@@ -336,12 +401,45 @@ export class UI {
     }
   }
 
+  /**
+   * One-time friendly invitation to turn sound on (sound is off by default).
+   * Never plays anything by itself: the sound only starts when the child taps.
+   */
+  maybeInviteSound() {
+    if (this.store.soundChosen || this.store.soundInvited || this.inviteEl) return;
+    const anchor = document.getElementById('menu-sound');
+    const rect = anchor.getBoundingClientRect();
+    if (!rect.width) return;
+    const bubble = document.createElement('button');
+    bubble.type = 'button';
+    bubble.className = 'sound-invite';
+    bubble.innerHTML = `${icon('sound')}<span>${t('soundInvite.text')}</span>`;
+    bubble.onclick = () => this.callbacks.onToggleSound();
+    this.elements.menu.append(bubble);
+    const width = bubble.offsetWidth;
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width + 8));
+    bubble.style.left = `${left}px`;
+    bubble.style.top = `${rect.bottom + 12}px`;
+    bubble.style.setProperty('--tail', `${Math.max(14, Math.min(width - 14, rect.left + rect.width / 2 - left))}px`);
+    anchor.classList.add('invite-wiggle');
+    this.inviteEl = bubble;
+    this.inviteTimer = setTimeout(() => this.hideSoundInvite(), 15000);
+    this.callbacks.onSetting('soundInvited', true);
+  }
+
+  hideSoundInvite() {
+    clearTimeout(this.inviteTimer);
+    this.inviteEl?.remove();
+    this.inviteEl = null;
+    document.getElementById('menu-sound')?.classList.remove('invite-wiggle');
+  }
+
   setInstallHandler(handler) {
     this.installHandler = handler || null;
     const button = this.elements['install-button'];
     button.classList.toggle('is-hidden', !handler);
     button.onclick = this.installHandler;
-    if (this.modalType === 'settings') this.renderModal(false);
+    if (this.modalType === 'settings' || this.modalType === 'grownups') this.renderModal(false);
   }
 
   showToast(text, duration = 1800, tone = 'info') {
@@ -397,6 +495,10 @@ export class UI {
     this.elements.modal.classList.add('is-hidden');
     this.modalType = null;
     this.modalData = null;
+    this.gateOpen = false; // leaving the modal always closes the grown-ups corner
+    this.gateInput = '';
+    clearInterval(this.gateTimer);
+    this.renderedType = null;
     if (restoreFocus && this.lastFocus?.isConnected) this.lastFocus.focus();
   }
 
@@ -411,15 +513,40 @@ export class UI {
   showSettings() { this.openModal('settings'); }
   showResult(data) { this.openModal('result', data); }
   showInstallGuide() { this.openModal('install-guide'); }
+  /** Kind "Pip is tired" screen shown instead of starting an island once today's limit is used up. */
+  showRest() { this.openModal('rest', { origin: 'start' }); }
+
+  /** Switch the open modal to another page without closing it. */
+  goto(type, data = {}) {
+    clearInterval(this.gateTimer);
+    this.modalType = type;
+    this.modalData = data;
+    this.renderModal();
+  }
+
+  /** Ask the grown-up check; `next` is 'grownups' | 'reset' | 'extend'. */
+  openGate(next, back = null) {
+    this.gateInput = '';
+    this.goto('gate', { next, back, challenge: makeChallenge() });
+  }
 
   renderModal(restoreFocus = true) {
     if (!this.modalType) return;
     const card = this.elements['modal-card'];
+    const keepScroll = this.renderedType === this.modalType ? card.scrollTop : 0;
+    const active = document.activeElement;
+    const focusKey = card.contains(active) ? (active.id || active.dataset?.fk || '') : '';
+    if (this.modalType !== 'gate') clearInterval(this.gateTimer);
+    if (this.gateOpen === false && ['grownups', 'about', 'reset'].includes(this.modalType)) {
+      this.modalType = 'gate';
+      this.modalData = { next: 'grownups', back: null, challenge: makeChallenge() };
+    }
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><div class="how-steps">${[1, 2, 3].map((step) => `<div class="how-step has-visual"><span class="step-number">${step}</span><div><h3>${t(`how.step${step}Title`)}</h3><p>${t(`how.step${step}Text`)}</p></div>${howIllustration(step)}</div>`).join('')}</div><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
       card.querySelector('#how-done').onclick = () => this.closeModal();
       card.querySelector('#how-read').onclick = () => this.callbacks.onRead();
+      if (!this.store.readAloud) card.querySelector('#how-read').classList.add('is-hidden');
     } else if (this.modalType === 'pause') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('pause.title')}</h2><p>${t('pause.subtitle')}</p><div class="modal-actions"><button id="pause-resume" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="pause-settings" class="secondary-button" type="button">${icon('settings')}${t('hud.settings')}</button><button id="pause-restart" class="secondary-button" type="button">${icon('restart')}${t('pause.restart')}</button><button id="pause-map" class="secondary-button" type="button">${icon('map')}${t('pause.map')}</button><button id="pause-menu" class="secondary-button" type="button">${t('pause.menu')}</button></div>`;
       card.querySelector('#pause-resume').onclick = () => this.closeModal();
@@ -431,50 +558,262 @@ export class UI {
       this.renderSettings(card, close);
     } else if (this.modalType === 'result') {
       this.renderResult(card);
+    } else if (this.modalType === 'gate') {
+      this.renderGate(card, close);
+    } else if (this.modalType === 'grownups') {
+      this.renderGrownups(card, close);
+    } else if (this.modalType === 'about') {
+      this.renderAbout(card);
+    } else if (this.modalType === 'reset') {
+      this.renderReset(card);
+    } else if (this.modalType === 'rest') {
+      this.renderRest(card);
     } else if (this.modalType === 'install-guide') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">PWA</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
     }
     card.querySelectorAll('[data-modal-close]').forEach((button) => { button.onclick = () => this.closeModal(); });
+    this.renderedType = this.modalType;
+    card.scrollTop = keepScroll;
     if (restoreFocus) requestAnimationFrame(() => {
-      const target = card.querySelector('.primary-button') || card.querySelector('button');
-      target?.focus();
+      // Long pages (grown-ups corner) start at the top: focus the first control, not the last button.
+      const target = this.modalType === 'grownups' ? card.querySelector('.modal-close') : (card.querySelector('.primary-button') || card.querySelector('button'));
+      target?.focus({ preventScroll: true });
     });
+    else if (focusKey) {
+      const again = card.querySelector(`[id="${focusKey}"], [data-fk="${focusKey}"]`);
+      again?.focus({ preventScroll: true });
+    }
   }
 
+  /** Quick settings for everyone: language, sound, calm motion. Grown-up things live behind the gate. */
   renderSettings(card, close) {
-    const stats = this.callbacks.getQualityStats();
-    const localeButtons = LOCALES.map((locale) => `<button type="button" data-setting-locale="${locale.id}" class="${getLocale() === locale.id ? 'active' : ''}" aria-pressed="${getLocale() === locale.id}">${locale.name}</button>`).join('');
-    const aiButtons = [['auto', 'settings.auto'], ['relaxed', 'settings.relaxed'], ['tactician', 'settings.tactician']].map(([mode, key]) => `<button type="button" data-ai-mode="${mode}" class="${this.store.aiMode === mode ? 'active' : ''}" aria-pressed="${this.store.aiMode === mode}">${t(key)}</button>`).join('');
-    const qualityButtons = [['auto', 'settings.auto'], ['high', 'settings.high'], ['balanced', 'settings.balanced'], ['battery', 'settings.battery']].map(([mode, key]) => `<button type="button" data-quality-mode="${mode}" class="${this.store.qualityMode === mode ? 'active' : ''}" aria-pressed="${this.store.qualityMode === mode}">${t(key)}</button>`).join('');
+    const localeButtons = LOCALES.map((locale) => `<button type="button" data-setting-locale="${locale.id}" data-fk="loc-${locale.id}" class="${getLocale() === locale.id ? 'active' : ''}" aria-pressed="${getLocale() === locale.id}">${locale.name}</button>`).join('');
     card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-list">
       <div class="setting-row"><span class="setting-label">${t('settings.language')}</span><div class="segmented">${localeButtons}</div></div>
-      ${this.installHandler ? `<div class="setting-row"><span class="setting-label">PWA</span><button id="settings-install" class="secondary-button" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}
-      <div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
-      <div class="setting-row"><span class="setting-label">${t('settings.quality')}</span><div class="segmented">${qualityButtons}</div><span class="performance-badge">${t('settings.performance', { quality: t(`quality.${stats.tier}`), fps: stats.fps })}</span></div>
-      <div class="setting-row"><span class="setting-label">${t('settings.motion')}</span><button id="motion-switch" class="switch" type="button" role="switch" aria-checked="${this.store.reducedMotion}" aria-label="${t('settings.motion')}"></button><p class="setting-help">${t('settings.motionHelp')}</p></div>
       <div class="setting-row"><span class="setting-label">${t('settings.sound')}</span><button id="sound-switch" class="switch" type="button" role="switch" aria-checked="${!this.store.muted}" aria-label="${t('settings.sound')}"></button></div>
-      </div><p class="setting-help settings-credits"><a href="THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">${t('settings.credits')}</a></p><div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
+      <div class="setting-row"><span class="setting-label">${t('settings.motion')}</span><button id="motion-switch" class="switch" type="button" role="switch" aria-checked="${this.store.reducedMotion}" aria-label="${t('settings.motion')}"></button><p class="setting-help">${t('settings.motionHelp')}</p></div>
+      <div class="setting-row"><button id="open-grownups" class="secondary-button grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button></div>
+      </div><div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelectorAll('[data-setting-locale]').forEach((button) => { button.onclick = () => this.callbacks.onLocale(button.dataset.settingLocale); });
-    card.querySelectorAll('[data-ai-mode]').forEach((button) => { button.onclick = () => this.callbacks.onAIMode(button.dataset.aiMode); });
-    card.querySelectorAll('[data-quality-mode]').forEach((button) => { button.onclick = () => this.callbacks.onQualityMode(button.dataset.qualityMode); });
     card.querySelector('#motion-switch').onclick = () => this.callbacks.onReducedMotion(!this.store.reducedMotion);
     card.querySelector('#sound-switch').onclick = () => this.callbacks.onToggleSound();
+    card.querySelector('#open-grownups').onclick = () => this.openGate('grownups', { type: 'settings', data: {} });
+    card.querySelector('#settings-done').onclick = () => this.closeModal();
+  }
+
+  /** Parental gate: a randomised sum or times-table question in words, with a 44px+ keypad. */
+  renderGate(card, close) {
+    const data = this.modalData;
+    const { words, kind } = challengeWords(data.challenge, getLocale());
+    const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'erase', 0, 'ok'].map((key) => {
+      if (key === 'erase') return `<button type="button" class="gate-key gate-key--erase" data-gate="erase" aria-label="${t('gate.erase')}">${icon('back')}</button>`;
+      if (key === 'ok') return `<button type="button" class="gate-key gate-key--ok" data-gate="ok" aria-label="${t('gate.ok')}">${icon('check')}</button>`;
+      return `<button type="button" class="gate-key" data-gate="${key}" aria-label="${numberWords(key, getLocale())}">${key}</button>`;
+    }).join('');
+    card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('gate.title')}</h2><p>${t('gate.hint')}</p>
+      <div class="gate-question"><small>${t(kind === 'type' ? 'gate.askType' : 'gate.askMath')}</small><strong>${words}${kind === 'type' ? '' : ' = ?'}</strong></div>
+      <div id="gate-display" class="gate-display" role="status" aria-label="${t('gate.answer')}" aria-live="polite"></div>
+      <div class="gate-pad" role="group" aria-label="${t('gate.answer')}">${keys}</div>
+      <p id="gate-message" class="gate-message" role="alert"></p>
+      <div class="modal-actions"><button id="gate-cancel" class="secondary-button" type="button">${icon('back')}${t('gate.cancel')}</button></div>`;
+    card.querySelectorAll('[data-gate]').forEach((button) => { button.onclick = () => this.gatePress(button.dataset.gate); });
+    card.querySelector('#gate-cancel').onclick = () => {
+      if (data.back) this.goto(data.back.type, data.back.data);
+      else this.closeModal();
+    };
+    this.updateGateDisplay();
+    this.syncGateLock();
+  }
+
+  updateGateDisplay() {
+    const display = document.getElementById('gate-display');
+    if (display) display.textContent = this.gateInput || '?';
+  }
+
+  /** Disable the keypad and show a countdown while the cooldown runs. */
+  syncGateLock() {
+    clearInterval(this.gateTimer);
+    const card = this.elements['modal-card'];
+    const message = card.querySelector('#gate-message');
+    if (!message) return;
+    const apply = () => {
+      const left = lockSecondsLeft(this.gate, Date.now());
+      card.querySelectorAll('[data-gate]').forEach((button) => { button.disabled = left > 0; });
+      if (left > 0) message.textContent = t('gate.locked', { seconds: left });
+      else if (message.dataset.locked === '1') { message.textContent = ''; message.dataset.locked = ''; }
+      message.dataset.locked = left > 0 ? '1' : '';
+      if (left <= 0) clearInterval(this.gateTimer);
+    };
+    apply();
+    if (lockSecondsLeft(this.gate, Date.now()) > 0) this.gateTimer = setInterval(apply, 500);
+  }
+
+  gatePress(key) {
+    if (this.modalType !== 'gate' || lockSecondsLeft(this.gate, Date.now()) > 0) return;
+    if (key === 'erase') this.gateInput = this.gateInput.slice(0, -1);
+    else if (key === 'ok') { this.gateSubmit(); return; }
+    else if (this.gateInput.length < GATE_MAX_DIGITS) this.gateInput += key;
+    this.updateGateDisplay();
+  }
+
+  gateSubmit() {
+    const data = this.modalData;
+    if (!this.gateInput) return;
+    const ok = isCorrect(data.challenge, this.gateInput);
+    const result = registerAttempt(this.gate, ok, Date.now());
+    this.gate = result.state;
+    if (ok) {
+      this.gateOpen = true;
+      this.gateInput = '';
+      if (data.next === 'extend') {
+        this.callbacks.onExtendTime();
+        this.showToast(t('rest.added', { count: EXTRA_MINUTES }), 2600, 'success');
+        if (data.back?.type === 'result') this.goto('result', { ...data.back.data, rest: null });
+        else this.closeModal();
+      } else if (data.next === 'reset') this.goto('reset');
+      else this.goto('grownups');
+      return;
+    }
+    // Calm failure: a new question, no scolding, short cooldown after three misses.
+    this.gateInput = '';
+    this.modalData = { ...data, challenge: makeChallenge() };
+    const lockedNow = result.locked;
+    this.renderModal(false);
+    const message = this.elements['modal-card'].querySelector('#gate-message');
+    if (message && !lockedNow) message.textContent = t('gate.wrong', { count: result.triesLeft });
+    else this.syncGateLock();
+  }
+
+  renderGrownups(card, close) {
+    const p = this.store.parental || { limitMin: 0, breakEvery: 0 };
+    const seg = (group, choices, current, label, action) => `<div class="segmented">${choices.map((value) => `<button type="button" data-fk="${group}-${value}" data-${action}="${value}" class="${current === value ? 'active' : ''}" aria-pressed="${current === value}">${label(value)}</button>`).join('')}</div>`;
+    const aiButtons = [['auto', 'settings.auto'], ['relaxed', 'settings.relaxed'], ['tactician', 'settings.tactician']].map(([mode, key]) => `<button type="button" data-fk="ai-${mode}" data-ai-mode="${mode}" class="${this.store.aiMode === mode ? 'active' : ''}" aria-pressed="${this.store.aiMode === mode}">${t(key)}</button>`).join('');
+    const qualityButtons = [['auto', 'settings.auto'], ['high', 'settings.high'], ['balanced', 'settings.balanced'], ['battery', 'settings.battery']].map(([mode, key]) => `<button type="button" data-fk="q-${mode}" data-quality-mode="${mode}" class="${this.store.qualityMode === mode ? 'active' : ''}" aria-pressed="${this.store.qualityMode === mode}">${t(key)}</button>`).join('');
+    const stats = this.callbacks.getQualityStats();
+    card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.title')}</h2><p>${t('grownups.intro')}</p>
+      <section class="corner-section" aria-labelledby="gs-time"><h3 id="gs-time">${t('grownups.time')}</h3>
+        <div class="setting-row"><span class="setting-label">${t('grownups.limit')}</span>${seg('limit', LIMIT_CHOICES, p.limitMin, (v) => (v ? t('grownups.minutes', { count: v }) : t('grownups.off')), 'limit')}<p class="setting-help">${t('grownups.limitHelp', { extra: EXTRA_MINUTES })} ${t('grownups.today', { count: minutesToday(this.store) })}</p></div>
+        <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>
+      </section>
+      <section class="corner-section" aria-labelledby="gs-game"><h3 id="gs-game">${t('grownups.game')}</h3>
+        <div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
+        <div class="setting-row"><span class="setting-label">${t('settings.quality')}</span><div class="segmented">${qualityButtons}</div><span class="performance-badge">${t('settings.performance', { quality: t(`quality.${stats.tier}`), fps: stats.fps })}</span></div>
+        <div class="setting-row"><span class="setting-label">${t('settings.sound')}</span><button id="sound-switch" class="switch" type="button" role="switch" aria-checked="${!this.store.muted}" aria-label="${t('settings.sound')}"></button></div>
+        <div class="setting-row"><span class="setting-label">${t('grownups.readAloud')}</span><button id="read-switch" class="switch" type="button" role="switch" aria-checked="${this.store.readAloud}" aria-label="${t('grownups.readAloud')}"></button><p class="setting-help">${t('grownups.readAloudHelp')}</p></div>
+        ${this.installHandler ? `<div class="setting-row"><span class="setting-label">PWA</span><button id="settings-install" class="secondary-button" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}
+      </section>
+      <section class="corner-section" aria-labelledby="gs-saves"><h3 id="gs-saves">${t('grownups.saves')}</h3>
+        <div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
+        <div class="setting-row"><span class="setting-label">${t('grownups.importTitle')}</span><textarea id="import-text" class="save-text" rows="3" aria-label="${t('grownups.importTitle')}" placeholder="${t('grownups.importHelp')}"></textarea><p id="import-message" class="setting-help" role="status"></p><button id="import-go" class="secondary-button compact" type="button">${t('grownups.importButton')}</button></div>
+        <div class="setting-row"><span class="setting-label">${t('grownups.reset')}</span><p class="setting-help">${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>
+      </section>
+      <section class="corner-section" aria-labelledby="gs-about"><h3 id="gs-about">${t('grownups.about')}</h3>
+        <div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
+        <div class="setting-row support-row"><span class="setting-label">${t('grownups.support')}</span><p class="setting-help">${t('grownups.supportHelp')}</p><a class="secondary-button compact support-link" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">☕ ${t('grownups.supportButton')}</a></div>
+      </section>
+      <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
+    this.callbacks.onSave?.();
+    card.querySelector('#export-text').value = exportSave();
+    card.querySelectorAll('[data-limit]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('limitMin', Number(button.dataset.limit)); });
+    card.querySelectorAll('[data-break]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('breakEvery', Number(button.dataset.break)); });
+    card.querySelectorAll('[data-ai-mode]').forEach((button) => { button.onclick = () => this.callbacks.onAIMode(button.dataset.aiMode); });
+    card.querySelectorAll('[data-quality-mode]').forEach((button) => { button.onclick = () => this.callbacks.onQualityMode(button.dataset.qualityMode); });
+    card.querySelector('#sound-switch').onclick = () => this.callbacks.onToggleSound();
+    card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);
     const install = card.querySelector('#settings-install');
     if (install) install.onclick = () => this.installHandler?.();
-    card.querySelector('#settings-done').onclick = () => this.closeModal();
+    card.querySelector('#export-copy').onclick = async (event) => {
+      const button = event.currentTarget;
+      const area = card.querySelector('#export-text');
+      area.select();
+      let copied = false;
+      try {
+        if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(area.value); copied = true; }
+      } catch { copied = false; }
+      if (!copied) copied = document.execCommand('copy');
+      if (copied) button.textContent = t('grownups.copied');
+    };
+    card.querySelector('#import-go').onclick = () => {
+      const message = card.querySelector('#import-message');
+      if (importSave(card.querySelector('#import-text').value.trim())) {
+        message.textContent = t('grownups.importOk');
+        setTimeout(() => window.location.reload(), 900);
+      } else message.textContent = t('grownups.importBad');
+    };
+    card.querySelector('#reset-go').onclick = () => this.openGate('reset', { type: 'grownups', data: {} });
+    card.querySelector('#about-go').onclick = () => this.goto('about');
+    card.querySelector('#grownups-done').onclick = () => this.closeModal();
+  }
+
+  /** In-app "About & licences" page: short summary, privacy note, full text on demand. No exits for kids. */
+  renderAbout(card) {
+    card.innerHTML = `<button class="icon-button modal-close" type="button" id="about-back" aria-label="${t('grownups.back')}">${icon('back')}</button>${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('about.title')}</h2><p>${t('about.made')}</p>
+      <section class="corner-section"><h3>${t('about.privacyTitle')}</h3><ul class="about-list"><li>${t('about.p1')}</li><li>${t('about.p2')}</li><li>${t('about.p3')}</li></ul></section>
+      <section class="corner-section"><h3>${t('about.licences')}</h3><p class="setting-help">${t('about.licencesText')}</p><button id="licence-show" class="secondary-button compact" type="button">${t('about.showFull')}</button><pre id="licence-text" class="licence-text is-hidden" tabindex="0"></pre></section>
+      <div class="modal-actions"><button id="about-done" class="primary-button" type="button">${icon('back')}${t('grownups.back')}</button></div>`;
+    const back = () => this.goto('grownups');
+    card.querySelector('#about-back').onclick = back;
+    card.querySelector('#about-done').onclick = back;
+    card.querySelector('#licence-show').onclick = async (event) => {
+      const box = card.querySelector('#licence-text');
+      event.currentTarget.classList.add('is-hidden');
+      box.classList.remove('is-hidden');
+      box.textContent = t('about.loading');
+      try {
+        const response = await fetch('THIRD_PARTY_NOTICES.txt');
+        if (!response.ok) throw new Error(String(response.status));
+        box.textContent = await response.text();
+      } catch {
+        box.textContent = t('about.failed');
+      }
+    };
+  }
+
+  /** Second, deliberate confirmation before progress is deleted (the gate was the first). */
+  renderReset(card) {
+    card.innerHTML = `${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.resetAsk')}</h2><p>${t('grownups.resetText')}</p>
+      <div class="modal-actions"><button id="reset-no" class="primary-button" type="button">${t('grownups.resetNo')}</button><button id="reset-yes" class="secondary-button danger" type="button">${t('grownups.resetYes')}</button></div>`;
+    card.querySelector('#reset-no').onclick = () => this.goto('grownups');
+    card.querySelector('#reset-yes').onclick = () => {
+      this.callbacks.onResetProgress();
+      this.closeModal();
+      this.showToast(t('grownups.resetDone'), 2400, 'success');
+    };
+  }
+
+  /** "Pip is tired" screen: no shaming, a clear next step, a grown-up can add time. */
+  renderRest(card) {
+    card.innerHTML = `${pip('modal-hero pip-tired')}<span class="modal-kicker">Pip</span><h2 id="modal-title">${t('rest.title')}</h2><p>${t('rest.text')}</p>
+      <div class="modal-actions"><button id="rest-menu" class="primary-button" type="button">${t('rest.menu')}</button><button id="rest-more" class="secondary-button" type="button">${icon('lock')}${t('rest.more')}</button></div>`;
+    card.querySelector('#rest-menu').onclick = () => this.callbacks.onMenu();
+    card.querySelector('#rest-more').onclick = () => this.openGate('extend', { type: 'rest', data: this.modalData });
   }
 
   renderResult(card) {
     const data = this.modalData;
-    const title = t(data.won ? 'result.winTitle' : 'result.loseTitle');
-    const subtitle = t(data.won ? 'result.winSubtitle' : 'result.loseSubtitle');
+    const won = data.won;
+    const title = t(won ? 'result.winTitle' : 'result.loseTitle');
+    const subtitle = t(won ? 'result.winSubtitle' : 'result.loseSubtitle');
     const note = data.skillDelta > 0 ? t('result.aiUp') : data.skillDelta < 0 ? t('result.aiDown') : '';
-    card.innerHTML = `${pip('modal-hero')}<span class="modal-kicker">${data.won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p>${subtitle}</p>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${stars(data.stars)}<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${data.captures}</strong></div></div>${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}<div class="modal-actions">${data.won && data.hasNext ? `<button id="result-next" class="primary-button" type="button">${t('result.next')}${icon('arrow', 'button-arrow')}</button>` : ''}<button id="result-retry" class="${data.won && data.hasNext ? 'secondary-button' : 'primary-button'}" type="button">${icon('restart')}${t(data.won ? 'result.replay' : 'result.retry')}</button><button id="result-map" class="secondary-button" type="button">${icon('map')}${t('result.map')}</button></div>`;
-    const next = card.querySelector('#result-next');
-    if (next) next.onclick = () => this.callbacks.onNext();
-    card.querySelector('#result-retry').onclick = () => this.callbacks.onRestart();
-    card.querySelector('#result-map').onclick = () => this.callbacks.onMap('result');
+    const tip = won ? null : pickLoseTip(data);
+    const tipHtml = tip ? `<div class="lose-tip"><span class="lose-tip-icon">${icon(tip.icon)}</span><div><strong>${t('result.tipTitle')}</strong><span>${t(`result.tip${cap(tip.id)}`)}</span></div></div>` : '';
+    const stop = data.rest === 'limit';
+    const restHtml = data.rest ? `<div class="rest-note">${pip()}<span>${t(stop ? 'result.restTired' : 'result.restBreak')}</span></div>` : '';
+    const easier = !won && !stop && data.canEase ? `<button id="result-easier" class="secondary-button easier-button" type="button"><span><strong>${t('result.easier')}</strong><small>${t('result.easierHelp')}</small></span></button>` : '';
+    const nextHtml = won && data.hasNext ? `<button id="result-next" class="primary-button" type="button">${t('result.next')}${icon('arrow', 'button-arrow')}</button>` : '';
+    const retryClass = won && data.hasNext ? 'secondary-button' : 'primary-button';
+    const actions = stop
+      ? `<button id="result-menu" class="primary-button" type="button">${t('rest.menu')}</button><button id="result-more" class="secondary-button" type="button">${icon('lock')}${t('result.restMore')}</button>`
+      : `${nextHtml}<button id="result-retry" class="${retryClass}" type="button">${icon('restart')}${t(won ? 'result.replay' : 'result.retry')}</button>${easier}<button id="result-map" class="secondary-button" type="button">${icon('map')}${t('result.map')}</button>`;
+    card.innerHTML = `${pip(won ? 'modal-hero' : 'modal-hero pip-oops')}<span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p>${subtitle}</p>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}${tipHtml}<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${data.captures}</strong></div></div>${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions">${actions}</div>`;
+    const on = (id, handler) => { const el = card.querySelector(id); if (el) el.onclick = handler; };
+    on('#result-next', () => this.callbacks.onNext());
+    on('#result-retry', () => this.callbacks.onRestart());
+    on('#result-easier', () => this.callbacks.onEasierTry());
+    on('#result-map', () => this.callbacks.onMap('result'));
+    on('#result-menu', () => this.callbacks.onMenu());
+    on('#result-more', () => this.openGate('extend', { type: 'result', data }));
   }
 
   finishLoading() {
