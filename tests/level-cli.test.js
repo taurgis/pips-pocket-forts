@@ -173,7 +173,8 @@ test('check uses the profile cap, not --max-time, as the sim cap (regression: ca
   assert.ok(gated.body.results[0].profiles[0].reasons.some((reason) => reason.startsWith('over-time:')));
 
   // A passing check exits 0.
-  assert.equal(cli(['check', '--levels', '2', '--profiles', 'kid,casual']).status, 0);
+  // (casual now needs ~255 s on level 2: the computer keeps building while the one-line bot dawdles.)
+  assert.equal(cli(['check', '--levels', '2', '--profiles', 'kid,casual', '--max-time', '300']).status, 0);
 });
 
 test('sweep validates override paths with clean usage errors (regression: internal TypeError)', () => {

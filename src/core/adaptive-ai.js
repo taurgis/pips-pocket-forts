@@ -2,18 +2,47 @@
  * @file Utility-based, stream-legal adaptive opponent and AI director.
  *
  * The AI plays by the exact same rules as the player: the only game-state
- * mutation it performs is calling `engine.toggleStream`. Decisions are
- * deterministic for a given seed, level, difficulty, and timestep sequence.
+ * mutation it performs is calling `engine.toggleStream`, and it never receives
+ * extra troops, faster production or hidden information beyond the visible
+ * board. Decisions are deterministic for a given seed, level, difficulty and
+ * timestep sequence.
+ *
+ * How a think works (see docs/research/ai-dynamics.md):
+ *  1. Forecast: `project()` predicts every fort at arrival time
+ *     (troops now + production x time - incoming, with open streams and marching
+ *     groups), and an influence map scores hostile pressure per fort.
+ *  2. Defend: sever self-draining attacks, reinforce threatened forts only when
+ *     the help can arrive in time.
+ *  3. Maintain: recall empty / overkill / futile lines (no wasted troops).
+ *  4. Attack: score every target with a utility (prize + snipe opportunity -
+ *     troops spent - time - exposure), pick coordinated source sets, run up to
+ *     a few disjoint plans. Personalities weigh the terms differently.
+ *  5. Redistribute: move surplus from calm forts to the front line.
+ * Big coordinated attacks on the player are telegraphed: an `aiIntent` event
+ * (phase `gathering`) fires about 1.5 s before the streams open so the UI can hint.
  */
 import {
-  toggleStream, towerById, connected, canReach, hasStream, isEnemy, PLAYER, ENEMY_OWNERS,
+  toggleStream, towerById, canReach, hasStream, isEnemy, emit, streamRate, regrowthPerSecond,
+  PLAYER, NEUTRAL, ENEMY_OWNERS,
 } from './simulation.js';
+import {
+  buildContext, neighborsOf, pressureAt, project, hostileIncoming,
+  hostileStreamsAt, hopSeconds,
+} from './ai-forecast.js';
+import { personalityFor } from './ai-personality.js';
 
 const DEFAULT_CADENCE = 3;
 const DEFAULT_SEED = 0x51f15e;
-const BASE_RESERVE = 2; // Same for every difficulty: difficulty never changes troop rules.
+/** A think happens every `aiCadence * THINK_PER_CADENCE` seconds (scaled by difficulty and director). */
+const THINK_PER_CADENCE = 0.45;
 const MAX_DT = 60;
 const MAX_DECISIONS_PER_CALL = 4;
+/** Seconds between announcing a coordinated attack and opening its streams. */
+export const INTENT_DELAY = 1.5;
+const INTENT_LINGER = 1.2;
+const EMPTY = Object.freeze([]);
+const MAX_SIEGE_STEPS = 24;
+const OVERFLOW_TROOPS = 70;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -53,7 +82,10 @@ export function createAdaptiveAI(options) {
     owners = isEnemy(opts.owner) ? [opts.owner] : [];
   }
 
-  return { seed, rngState: seed, timer: 0, decisions: 0, owners };
+  return {
+    seed, rngState: seed, timer: 0, decisions: 0, owners,
+    clock: 0, personas: {}, pending: [], intent: null,
+  };
 }
 
 // Xorshift32: tiny, serializable, and reproducible across browsers and Node.
@@ -76,93 +108,66 @@ function cleanDifficulty(difficulty) {
   };
 }
 
-function buildContext(game) {
-  const towers = new Map();
-  const adjacency = new Map();
-  const streamsBySource = new Map();
-  for (const tower of game.towers) {
-    towers.set(tower.id, tower);
-    adjacency.set(tower.id, []);
-    streamsBySource.set(tower.id, []);
+// ---------------------------------------------------------------------------
+// Director: subtle, bounded dynamic difficulty. Changes tempo, noise and
+// coordination only; never troops, production or rules.
+// ---------------------------------------------------------------------------
+const NEUTRAL_DIRECTOR = Object.freeze({ cadenceMul: 1, noiseAdd: 0, coordAdd: 0, mode: 'neutral' });
+const DIRECTOR_MODES = Object.freeze({
+  'anti-rush': Object.freeze({ cadenceMul: 0.72, noiseAdd: 0, coordAdd: 0, mode: 'anti-rush' }),
+  comeback: Object.freeze({ cadenceMul: 1.45, noiseAdd: 0.15, coordAdd: -0.25, mode: 'comeback' }),
+  relief: Object.freeze({ cadenceMul: 1.25, noiseAdd: 0.08, coordAdd: -0.1, mode: 'relief' }),
+  pushback: Object.freeze({ cadenceMul: 0.82, noiseAdd: -0.05, coordAdd: 0.1, mode: 'pushback' }),
+  even: Object.freeze({ cadenceMul: 1, noiseAdd: 0, coordAdd: 0, mode: 'even' }),
+});
+
+// Chapter ramp: the first islands are a tutorial, so the computer thinks more slowly and
+// plays a little looser there. By chapter 4 the ramp is gone (same decision quality as the
+// difficulty settings say). `pressureGate` raises the utility an attack on a PLAYER fort must clear,
+// so early computers expand and defend but rarely start sieges. Only tempo / noise / coordination /
+// willingness to attack change; never troops. `yieldContested` (chapters 1-2) makes the computer
+// leave a neutral fort alone while the player is already marching on it, instead of a tug of war.
+const NO_RAMP = Object.freeze({ cadenceMul: 1, noiseAdd: 0, coordAdd: 0, pressureGate: 0, yieldContested: false });
+const CHAPTER_RAMP = Object.freeze([
+  NO_RAMP,
+  Object.freeze({ cadenceMul: 1.7, noiseAdd: 0.12, coordAdd: -0.2, pressureGate: 30, yieldContested: true }),
+  Object.freeze({ cadenceMul: 1.35, noiseAdd: 0.08, coordAdd: -0.12, pressureGate: 18, yieldContested: true }),
+  Object.freeze({ cadenceMul: 1.15, noiseAdd: 0.04, coordAdd: -0.05, pressureGate: 6, yieldContested: false }),
+]);
+
+/** Tempo / noise / coordination ramp for a campaign chapter (neutral outside chapters 1..3). */
+export function chapterRamp(chapter) {
+  return Number.isInteger(chapter) && chapter >= 1 && chapter < CHAPTER_RAMP.length ? CHAPTER_RAMP[chapter] : NO_RAMP;
+}
+
+/**
+ * In-match Adaptive AI Director (campaign levels only; synthetic unit tests keep
+ * the neutral director). Returns one of a few frozen presets, so calling it every
+ * frame allocates nothing. Bounds: cadenceMul 0.72..1.45, noiseAdd -0.05..0.15,
+ * coordAdd -0.25..0.1.
+ * It eases when the player is outnumbered and presses back when the player is
+ * well ahead; it never changes troop counts. Between-battle adaptation (loss and
+ * win streaks) lives in `getDifficulty` (player-model.js).
+ */
+export function computeDirectorState(game, ai) {
+  if (!game || typeof game.level?.chapter !== 'number') return NEUTRAL_DIRECTOR;
+  let playerTowers = 0;
+  let enemyTowers = 0;
+  for (const t of game.towers) {
+    if (t.owner === PLAYER) playerTowers++;
+    else if (isEnemy(t.owner)) enemyTowers++;
   }
-  for (const link of game.links) {
-    if (link.a === link.b || !towers.has(link.a) || !towers.has(link.b)) continue;
-    adjacency.get(link.a).push(link.b);
-    adjacency.get(link.b).push(link.a);
-  }
-  for (const list of adjacency.values()) list.sort();
-  for (const stream of game.streams) {
-    if (streamsBySource.has(stream.from)) streamsBySource.get(stream.from).push(stream);
-  }
-  for (const list of streamsBySource.values()) {
-    list.sort((a, b) => a.to < b.to ? -1 : a.to > b.to ? 1 : 0);
-  }
-  return { game, towers, adjacency, streamsBySource };
+  const playerRushed = ai && ai.decisions === 0 && game.streams.some((s) => s.owner === PLAYER);
+  if (playerRushed && playerTowers >= 1) return DIRECTOR_MODES['anti-rush'];
+  if (playerTowers === 1 && enemyTowers >= 2) return DIRECTOR_MODES.comeback;
+  if (playerTowers < enemyTowers) return DIRECTOR_MODES.relief;
+  if (playerTowers > enemyTowers + 1) return DIRECTOR_MODES.pushback;
+  return DIRECTOR_MODES.even;
 }
 
-function neighbors(context, id) {
-  return context.adjacency.get(id) || [];
-}
-
-function groupCount(group) {
-  return clamp(finiteOr(group.count, 0), 0, 10000);
-}
-
-// Every visible hostile group counts; prediction changes planning, not threat visibility.
-function threatsFor(context, owner) {
-  const threats = new Map();
-  for (const group of context.game.groups) {
-    const target = context.towers.get(group.to);
-    if (!target || target.owner !== owner || group.owner === owner) continue;
-    const count = groupCount(group);
-    if (count <= 0) continue;
-    const remaining = clamp(1 - finiteOr(group.progress, 0), 0, 1);
-    const previous = threats.get(target.id) || { count: 0, urgency: 0 };
-    previous.count = Math.min(10000, previous.count + count);
-    previous.urgency += count / (0.2 + remaining);
-    threats.set(target.id, previous);
-  }
-  return threats;
-}
-
-function sortedThreats(context, threats) {
-  return Array.from(threats.entries()).map(([id, threat]) => ({
-    tower: context.towers.get(id),
-    count: threat.count,
-    score: threat.count + threat.urgency * 0.25,
-  })).sort((a, b) => b.score - a.score || (a.tower.id < b.tower.id ? -1 : 1));
-}
-
-function predictedDefense(context, target, prediction) {
-  let arrivalDelta = 0;
-  for (const group of context.game.groups) {
-    if (group.to !== target.id) continue;
-    const count = groupCount(group);
-    arrivalDelta += group.owner === target.owner ? count : -count;
-  }
-  return clamp(finiteOr(target.troops, 0) + prediction * arrivalDelta, 0, 10000);
-}
-
-function hasOwnedStream(context, from, to, owner) {
-  return (context.streamsBySource.get(from) || []).some((stream) => (
-    stream.to === to && stream.owner === owner
-  ));
-}
-
-function availableFor(context, source, owner, targetId, prediction) {
-  const otherAttackLines = (context.streamsBySource.get(source.id) || []).filter((stream) => {
-    if (stream.owner !== owner || stream.to === targetId) return false;
-    const target = context.towers.get(stream.to);
-    return !target || target.owner !== owner;
-  }).length;
-  const committed = otherAttackLines * (1 + prediction);
-  return clamp(finiteOr(source.troops, 0) - BASE_RESERVE - committed, 0, 10000);
-}
-
-function maxLinesPerSource(coordination) {
-  return coordination >= 0.65 ? 2 : 1;
-}
-
+// ---------------------------------------------------------------------------
+// Small helpers over the context.
+// ---------------------------------------------------------------------------
 function recordToggle(game, actions, from, to, owner) {
   const result = toggleStream(game, from, to, owner);
   if (result) actions.push({ from, to, owner, action: result });
@@ -187,68 +192,64 @@ function severStream(game, actions, fromId, toId, owner) {
   return exists ? recordToggle(game, actions, fromId, toId, owner) : false;
 }
 
-// Defense has priority: stop one drain, then reinforce the visible threat from safe allies.
-function defendOwner(game, owner, difficulty, budget, actions) {
-  const context = buildContext(game);
-  const threats = threatsFor(context, owner);
-  const threatened = sortedThreats(context, threats);
-  const lineLimit = maxLinesPerSource(difficulty.coordination);
-  let used = 0;
-
-  for (const threat of threatened) {
-    if (used >= budget) break;
-    const target = threat.tower;
-    const outgoing = (context.streamsBySource.get(target.id) || []).filter((stream) => {
-      if (stream.owner !== owner) return false;
-      const destination = context.towers.get(stream.to);
-      return destination && destination.owner !== owner;
-    });
-    if (outgoing.length && severStream(game, actions, target.id, outgoing[0].to, owner)) used++;
-    if (used >= budget) break;
-
-    const helpers = neighbors(context, target.id).map((id) => context.towers.get(id)).filter((source) => {
-      if (!source || source.owner !== owner || threats.has(source.id)) return false;
-      // Require a real advantage before reinforcing: tiny sources otherwise repeatedly
-      // open, drain, get recalled, and reopen without changing the battle. A helper
-      // smaller than the fort it supports is better off regrowing for a counterpush.
-      const reinforcementThreshold = Math.max(6, finiteOr(target.troops, 0) + 4);
-      if (finiteOr(source.troops, 0) < reinforcementThreshold || availableFor(context, source, owner, target.id, difficulty.prediction) <= 0) return false;
-      if (hasOwnedStream(context, source.id, target.id, owner)) return false;
-      const lines = (context.streamsBySource.get(source.id) || []).filter((stream) => stream.owner === owner);
-      return lines.length < lineLimit;
-    }).sort((a, b) => b.troops - a.troops || (a.id < b.id ? -1 : 1));
-
-    const helperLimit = 1 + Math.floor(difficulty.coordination * 2);
-    let opened = 0;
-    for (const helper of helpers) {
-      if (opened >= helperLimit || used >= budget) break;
-      if (openStream(game, actions, helper.id, target.id, owner)) {
-        used++;
-        opened++;
-      }
-    }
-  }
-
-  // Pull empty sources and obsolete reinforcements back. Otherwise two capped forts
-  // can trade useless regrowth forever while their commanders wait for a better moment.
-  if (used < budget) {
-    const maintained = game.streams.slice().filter((stream) => stream.owner === owner).sort((a, b) => (
-      a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : 1
-    ));
-    for (const stream of maintained) {
-      if (used >= budget) break;
-      const source = towerById(game, stream.from);
-      const target = towerById(game, stream.to);
-      if (!source || !target || source.owner !== owner) continue;
-      const emptySource = finiteOr(source.troops, 0) <= 1;
-      const staleReinforcement = target.owner === owner && !threats.has(target.id)
-        && finiteOr(target.troops, 0) >= finiteOr(source.troops, 0) - 2;
-      if ((emptySource || staleReinforcement) && severStream(game, actions, stream.from, stream.to, owner)) used++;
-    }
-  }
-  return used;
+function personaFor(ai, game, owner) {
+  if (!ai.personas) ai.personas = {};
+  if (!ai.personas[owner]) ai.personas[owner] = personalityFor(game.level, owner);
+  return ai.personas[owner];
 }
 
+function attackLines(context, tower, owner, exceptTarget) {
+  let lines = 0;
+  for (const stream of context.outStreams.get(tower.id)) {
+    if (stream.owner !== owner || stream.to === exceptTarget) continue;
+    const target = context.towers.get(stream.to);
+    if (!target || target.owner !== owner) lines++;
+  }
+  return lines;
+}
+
+function ownLines(context, tower, owner) {
+  let lines = 0;
+  for (const stream of context.outStreams.get(tower.id)) if (stream.owner === owner) lines++;
+  return lines;
+}
+
+function hasOwnedStream(context, from, to, owner) {
+  for (const stream of context.outStreams.get(from)) {
+    if (stream.to === to && stream.owner === owner) return true;
+  }
+  return false;
+}
+
+function reservedByIntent(ai, owner) {
+  const ids = new Set();
+  if (ai.pending) {
+    for (const intent of ai.pending) {
+      if (intent.owner !== owner) continue;
+      for (const id of intent.sources) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+/** A fort is "under fire" when hostile troops are close enough to flip it soon. */
+function underFire(context, tower) {
+  const incoming = hostileIncoming(context, tower.id);
+  return incoming > 0 && finiteOr(tower.troops, 0) - incoming < 4;
+}
+
+/** Troops a source can spend on one more line: garrison minus a personality/exposure reserve. */
+function spareTroops(context, source, owner, persona, exceptTarget) {
+  const troops = finiteOr(source.troops, 0);
+  const reserve = Math.min(troops * 0.6, persona.reserve + persona.guard * pressureAt(context, source.id) * 0.4);
+  return Math.max(0, troops - reserve) / (1 + attackLines(context, source, owner, exceptTarget));
+}
+
+function maxLinesPerSource(coordination) {
+  return coordination >= 0.65 ? 2 : 1;
+}
+
+// Degree plus a removal test gives transparent chokepoint scores on these small graphs.
 function componentCount(context, ids, removed) {
   const seen = new Set();
   let components = 0;
@@ -259,7 +260,7 @@ function componentCount(context, ids, removed) {
     seen.add(id);
     while (stack.length) {
       const current = stack.pop();
-      for (const next of neighbors(context, current)) {
+      for (const next of neighborsOf(context, current)) {
         if (next !== removed && !seen.has(next)) {
           seen.add(next);
           stack.push(next);
@@ -270,214 +271,456 @@ function componentCount(context, ids, removed) {
   return components;
 }
 
-// Degree plus a removal test gives transparent chokepoint scores on these small graphs.
 function chokepointScores(context) {
   const ids = Array.from(context.towers.keys()).sort();
   const baseComponents = componentCount(context, ids, null);
   const scores = new Map();
   for (const id of ids) {
-    const degree = neighbors(context, id).length;
+    const degree = neighborsOf(context, id).length;
     const splitsGraph = componentCount(context, ids, id) > baseComponents;
     scores.set(id, (degree > 2 ? (degree - 2) * 8 : 0) + (splitsGraph ? 25 : 0));
   }
   return scores;
 }
 
-// Build attacks with enough force to make progress against predicted defenders and
-// regrowth. High coordination may combine sources; noise can reorder or defer, never cheat.
-function attackOwner(game, ai, owner, difficulty, budget, actions) {
-  if (budget <= 0) return 0;
-  const context = buildContext(game);
-  const threats = threatsFor(context, owner);
-  const chokepoints = chokepointScores(context);
-  const lineLimit = maxLinesPerSource(difficulty.coordination);
-  const sourceLimit = 1 + Math.floor(difficulty.coordination * 3);
-  const plans = [];
-  const targets = game.towers.slice().filter((target) => target.owner !== owner)
-    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-
-  for (const target of targets) {
-    const defense = predictedDefense(context, target, difficulty.prediction);
-    // A stream deals 1 troop/s against 0.5/s regrowth. Attacking within four
-    // defenders is therefore useful pressure, not a suicidal all-in order.
-    const requiredForce = Math.max(1, defense - 4) + (target.owner === PLAYER ? 1 : 0);
-    const existing = [];
-    const fresh = [];
-
-    for (const id of neighbors(context, target.id)) {
-      const source = context.towers.get(id);
-      if (!source || source.owner !== owner || threats.has(source.id)) continue;
-      const available = availableFor(context, source, owner, target.id, difficulty.prediction);
-      if (hasOwnedStream(context, source.id, target.id, owner)) {
-        existing.push({ source, available });
-        continue;
-      }
-      const lines = (context.streamsBySource.get(source.id) || [])
-        .filter((stream) => stream.owner === owner).length;
-      if (available > 0 && lines < lineLimit) fresh.push({ source, available });
-    }
-    // Allow enemy-owned Balloon Treehouses to launch occasional sky-drop raids
-    // once they have built a healthy garrison (>= 14 troops).
-    for (const source of game.towers) {
-      if (source.owner !== owner || source.special !== 'balloon' || source.id === target.id) continue;
-      if (threats.has(source.id) || finiteOr(source.troops, 0) < 14) continue;
-      if (connected(game, source.id, target.id)) continue;
-      const available = availableFor(context, source, owner, target.id, difficulty.prediction);
-      if (hasOwnedStream(context, source.id, target.id, owner)) {
-        existing.push({ source, available });
-        continue;
-      }
-      const lines = (context.streamsBySource.get(source.id) || [])
-        .filter((stream) => stream.owner === owner).length;
-      if (available > 0 && lines < lineLimit) fresh.push({ source, available });
-    }
-
-    let force = existing.reduce((sum, entry) => sum + entry.available, 0);
-    if (force > requiredForce) continue; // Already adequately attacked.
-    fresh.sort((a, b) => b.available - a.available || (a.source.id < b.source.id ? -1 : 1));
-    const selected = [];
-    for (const candidate of fresh) {
-      if (selected.length >= sourceLimit) break;
-      selected.push(candidate);
-      force += candidate.available;
-      if (force > requiredForce) break;
-    }
-    if (!selected.length || force <= requiredForce) continue;
-
-    const base = target.owner === 'neutral' ? 100 : target.owner === PLAYER ? 80 : 60;
-    let overextensionBonus = 0;
-    if (typeof game.level?.chapter === 'number' && target.owner === PLAYER) {
-      const outgoing = (context.streamsBySource.get(target.id) || []).some((s) => s.owner === PLAYER);
-      if (outgoing && finiteOr(target.troops, 0) <= 8) overextensionBonus = 24;
-    }
-    const utility = base + overextensionBonus + Math.min(50, (force - defense) * 1.5) - defense * 0.35
-      + (chokepoints.get(target.id) || 0);
-    const noise = difficulty.noise > 0 ? (random(ai) * 2 - 1) * difficulty.noise * 50 : 0;
-    plans.push({ target, selected, score: utility + noise });
+// ---------------------------------------------------------------------------
+// Defend: stop self-draining attacks on a threatened fort, reinforce when help can arrive.
+// ---------------------------------------------------------------------------
+function findThreatened(context, owner) {
+  const threatened = [];
+  for (const tower of context.game.towers) {
+    if (tower.owner !== owner) continue;
+    if (hostileIncoming(context, tower.id) <= 0 && hostileStreamsAt(context, tower.id) === 0) continue;
+    const forecast = project(context, tower.id, 6);
+    const margin = forecast.owner === owner ? forecast.troops : -forecast.troops;
+    if (margin >= 6) continue;
+    threatened.push({ tower, need: 6 - margin });
   }
+  threatened.sort((a, b) => b.need - a.need || (a.tower.id < b.tower.id ? -1 : 1));
+  return threatened;
+}
 
-  plans.sort((a, b) => b.score - a.score || (a.target.id < b.target.id ? -1 : 1));
-  const affordable = plans.filter((plan) => plan.selected.length <= budget);
-  if (!affordable.length) return 0;
-  let plan = affordable[0];
-  // Low-skill hesitation/suboptimal choice is seeded and never affects defense or legality.
-  if (difficulty.noise > 0 && random(ai) < difficulty.noise * 0.18) {
-    if (affordable.length < 2) return 0;
-    plan = affordable[1];
-  }
-
+function defendOwner(game, ai, owner, diff, persona, budget, actions) {
+  const context = buildContext(game, owner);
+  const threatened = findThreatened(context, owner);
+  if (!threatened.length) return 0;
+  const threatenedIds = new Set(threatened.map((entry) => entry.tower.id));
+  const lineLimit = maxLinesPerSource(diff.coordination);
+  const helperLimit = 1 + Math.floor(diff.coordination * 2) + (persona.reinforce > 1.3 ? 1 : 0);
   let used = 0;
-  for (const entry of plan.selected) {
-    if (openStream(game, actions, entry.source.id, plan.target.id, owner)) used++;
+
+  for (const { tower: target, need } of threatened) {
+    if (used >= budget) break;
+    for (const stream of context.outStreams.get(target.id)) {
+      if (used >= budget) break;
+      const destination = context.towers.get(stream.to);
+      if (stream.owner === owner && destination && destination.owner !== owner
+        && severStream(game, actions, target.id, stream.to, owner)) used++;
+    }
+    if (used >= budget) break;
+
+    const helpers = [];
+    for (const id of neighborsOf(context, target.id)) {
+      const helper = context.towers.get(id);
+      if (!helper || helper.owner !== owner || threatenedIds.has(helper.id)) continue;
+      if (hasOwnedStream(context, helper.id, target.id, owner)) continue;
+      if (ownLines(context, helper, owner) >= lineLimit) continue;
+      const needed = Math.max(5, finiteOr(target.troops, 0) + 2 - Math.floor(persona.reinforce));
+      if (finiteOr(helper.troops, 0) < needed) continue;
+      const spare = spareTroops(context, helper, owner, persona, target.id);
+      if (spare < 2) continue;
+      helpers.push({ helper, spare });
+    }
+    helpers.sort((a, b) => b.spare - a.spare || (a.helper.id < b.helper.id ? -1 : 1));
+
+    // Help only counts if it can arrive: a stream delivers ~1 troop/s after the travel time.
+    // A fort that cannot be held can still be retaken: troops arriving after it flips fight
+    // the (small) conquering garrison, so a larger 10 s window also counts.
+    let promised = 0;
+    let promisedLate = 0;
+    const picked = [];
+    for (const entry of helpers) {
+      if (picked.length >= helperLimit) break;
+      const travel = hopSeconds(context, entry.helper.id, target.id);
+      const rate = streamRate(game, entry.helper);
+      promised += Math.min(entry.spare, rate * Math.max(0, 6 - travel) + 1);
+      promisedLate += Math.min(entry.spare, rate * Math.max(0, 10 - travel) + 1);
+      picked.push(entry);
+      if (promised >= need) break;
+    }
+    const late = project(context, target.id, 10);
+    const retake = late.owner !== owner && promisedLate >= late.troops * 0.8;
+    if (promised < need * 0.45 && !retake) continue; // Hopeless: keep the troops for a counter-strike.
+    for (const entry of picked) {
+      if (used >= budget) break;
+      if (openStream(game, actions, entry.helper.id, target.id, owner)) used++;
+    }
   }
   return used;
 }
 
-// When no attack is needed, move a surplus garrison to a weaker linked ally.
-function reinforceOwner(game, owner, difficulty, budget, actions) {
-  if (budget <= 0) return 0;
-  const context = buildContext(game);
-  const threats = threatsFor(context, owner);
-  const chokepoints = chokepointScores(context);
-  const lineLimit = maxLinesPerSource(difficulty.coordination);
-  const candidates = [];
-
-  for (const source of game.towers) {
-    if (source.owner !== owner || threats.has(source.id)) continue;
-    const lines = (context.streamsBySource.get(source.id) || [])
-      .filter((stream) => stream.owner === owner).length;
-    if (lines >= lineLimit) continue;
-    for (const id of neighbors(context, source.id)) {
-      const target = context.towers.get(id);
-      if (!target || target.owner !== owner || threats.has(target.id)) continue;
-      if (hasOwnedStream(context, source.id, target.id, owner)) continue;
-      if (finiteOr(source.troops, 0) <= finiteOr(target.troops, 0) + 2) continue;
-      const available = availableFor(context, source, owner, target.id, difficulty.prediction);
-      if (available <= 0) continue;
-      candidates.push({
-        source,
-        target,
-        score: (source.troops - target.troops) * 2 + (chokepoints.get(target.id) || 0),
-      });
-    }
-  }
-
-  candidates.sort((a, b) => b.score - a.score || (
-    a.source.id < b.source.id ? -1 : a.source.id > b.source.id ? 1 : a.target.id < b.target.id ? -1 : 1
+// ---------------------------------------------------------------------------
+// Maintain: recall lines that waste troops.
+// ---------------------------------------------------------------------------
+function maintainOwner(game, owner, budget, actions) {
+  const context = buildContext(game, owner);
+  const maintained = game.streams.filter((stream) => stream.owner === owner).sort((a, b) => (
+    a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : a.to > b.to ? 1 : 0
   ));
-  if (!candidates.length) return 0;
-  const best = candidates[0];
-  return openStream(game, actions, best.source.id, best.target.id, owner) ? 1 : 0;
+  let used = 0;
+  for (const stream of maintained) {
+    if (used >= budget) break;
+    const source = context.towers.get(stream.from);
+    const target = context.towers.get(stream.to);
+    if (!source || !target || source.owner !== owner) continue;
+    const sourceTroops = finiteOr(source.troops, 0);
+    let sever = sourceTroops <= 1;
+    if (!sever && target.owner === owner) {
+      // Stale reinforcement, or a helper that is itself in danger.
+      const targetHot = hostileIncoming(context, target.id) > 0 || hostileStreamsAt(context, target.id) > 0;
+      sever = (!targetHot && finiteOr(target.troops, 0) >= sourceTroops - 2) || underFire(context, source);
+    } else if (!sever) {
+      // Overkill: what is already marching is enough to take the fort. Futile: the
+      // combined flow cannot outpace the fort's own regrowth, so the troops would only trickle away.
+      let marching = 0;
+      for (const group of context.incoming.get(target.id)) if (group.owner === owner) marching += group.count;
+      let flow = 0;
+      for (const line of context.inStreams.get(target.id)) {
+        const feeder = context.towers.get(line.from);
+        if (line.owner === owner && feeder) flow += streamRate(game, feeder);
+      }
+      const regrowth = target.owner === NEUTRAL ? 1 / (game.rules.neutralRegrowth || 2.6) : 1 / (game.rules.enemyRegrowth || 2);
+      const garrison = finiteOr(target.troops, 0);
+      const overkill = marching >= garrison + 2 + regrowth * 3;
+      const futile = garrison >= 3 && flow <= regrowth + 0.2 && target.owner !== PLAYER;
+      sever = overkill || futile;
+    }
+    if (sever && severStream(game, actions, stream.from, stream.to, owner)) used++;
+  }
+  return used;
 }
 
-function act(game, ai, difficulty) {
+// ---------------------------------------------------------------------------
+// Attack: utility of taking each fort, with siege-time forecasting.
+// ---------------------------------------------------------------------------
+function candidateSources(context, ai, owner, target, persona, lineLimit, reserved) {
+  const sources = [];
+  const seen = new Set();
+  const consider = (source) => {
+    if (!source || source.owner !== owner || source.id === target.id || seen.has(source.id)) return;
+    seen.add(source.id);
+    if (reserved.has(source.id) || underFire(context, source)) return;
+    if (hasOwnedStream(context, source.id, target.id, owner)) return;
+    if (ownLines(context, source, owner) >= lineLimit) return;
+    const spare = spareTroops(context, source, owner, persona, target.id);
+    if (spare < 1) return;
+    sources.push({
+      source,
+      spare,
+      travel: hopSeconds(context, source.id, target.id),
+      rate: streamRate(context.game, source),
+      grow: regrowthPerSecond(context.game, source) * 0.8, // the source keeps producing while it sends
+    });
+  };
+  for (const id of neighborsOf(context, target.id)) consider(context.towers.get(id));
+  for (const tower of context.game.towers) {
+    // Balloon Treehouses sky-drop onto any fort; they keep a healthy garrison first.
+    if (tower.owner === owner && tower.special === 'balloon' && finiteOr(tower.troops, 0) >= 10) consider(tower);
+  }
+  sources.sort((a, b) => b.spare - a.spare || (a.source.id < b.source.id ? -1 : 1));
+  return sources;
+}
+
+/** Smallest siege time (s) at which `count` of the sources out-deliver the forecast garrison. */
+function siege(context, owner, target, sources, count, persona, prediction) {
+  let firstArrival = Infinity;
+  for (let i = 0; i < count; i++) firstArrival = Math.min(firstArrival, sources[i].travel);
+  // A near-capped garrison wastes production, so it is willing to plan a longer siege.
+  let richest = 0;
+  for (let i = 0; i < count; i++) richest = Math.max(richest, finiteOr(sources[i].source.troops, 0));
+  const horizon = Math.max(persona.horizon + (richest >= OVERFLOW_TROOPS ? 10 : 0), firstArrival + 2);
+  const current = finiteOr(target.troops, 0);
+  const start = Math.ceil(firstArrival) + 1;
+  for (let step = 0; step < MAX_SIEGE_STEPS; step++) {
+    const t = start + step;
+    if (t > horizon) break;
+    let arrivals = 0;
+    for (let i = 0; i < count; i++) {
+      const entry = sources[i];
+      if (t <= entry.travel) continue;
+      arrivals += Math.min(entry.spare + entry.grow * t, entry.rate * (t - entry.travel) + 1);
+    }
+    if (arrivals <= 0) continue;
+    const forecast = project(context, target.id, t);
+    if (forecast.owner === owner) return null; // Already being won by lines in place.
+    // Prediction < 1 blends toward "what I see now": a weaker commander misjudges regrowth.
+    const estimate = current + prediction * (forecast.troops - current);
+    const need = Math.max(0, estimate) + 1;
+    if (arrivals > need) {
+      return { time: t, cost: Math.min(arrivals, need + count), arrivals, need };
+    }
+  }
+  return null;
+}
+
+function targetValue(context, target, persona, chokepoints) {
+  let value;
+  if (target.owner === NEUTRAL) value = 34 * persona.expand;
+  else if (target.owner === PLAYER) value = 52 * persona.pressure;
+  else value = 22 * persona.sibling;
+  if (target.special === 'balloon') value += 38 * persona.sky;
+  return value + (chokepoints.get(target.id) || 0) * 0.5;
+}
+
+function planUtility(context, ai, target, picks, result, persona, diff, chokepoints) {
+  const value = targetValue(context, target, persona, chokepoints);
+  let snipe;
+  if (target.owner === NEUTRAL) {
+    snipe = Math.max(0, 6 - result.time) * 0.8;
+  } else {
+    // A fort draining itself through its own streams is the best opportunity on the board.
+    const draining = context.outStreams.get(target.id).filter((s) => s.owner === target.owner).length;
+    snipe = persona.snipe * (Math.max(0, 9 - result.time) * 2.2 + draining * 7);
+  }
+  let spare = 0;
+  for (const entry of picks) spare += entry.spare;
+  let risk = 0;
+  for (const entry of picks) {
+    const used = result.cost * (entry.spare / Math.max(1, spare));
+    risk += pressureAt(context, entry.source.id) * (used / Math.max(1, finiteOr(entry.source.troops, 1)));
+  }
+  risk = persona.guard * risk * 0.35;
+  const leftover = Math.max(0, result.arrivals - result.need);
+  const exposure = persona.guard * 0.25 * Math.max(0, pressureAt(context, target.id) - leftover);
+  const noise = diff.noise > 0 ? (random(ai) * 2 - 1) * diff.noise * 16 : 0;
+  const coordination = picks.length > 1 ? 2 : 0;
+  // Use it or lose it: forts near the 99 cap stop producing, so spending them is nearly free.
+  let overflow = 0;
+  for (const entry of picks) overflow += Math.max(0, finiteOr(entry.source.troops, 0) - OVERFLOW_TROOPS) * 0.9;
+  return {
+    score: overflow + value + snipe - persona.cost * result.cost - result.time * 0.6 - risk - exposure + noise + coordination,
+    overflow,
+  };
+}
+
+function planAttacks(game, ai, owner, diff, persona, budget, actions) {
+  if (budget <= 0) return 0;
+  const context = buildContext(game, owner);
+  const chokepoints = chokepointScores(context);
+  const lineLimit = maxLinesPerSource(diff.coordination);
+  const sourceLimit = 1 + Math.floor(diff.coordination * 3);
+  const reserved = reservedByIntent(ai, owner);
+  const pendingTargets = new Set();
+  for (const intent of ai.pending) if (intent.owner === owner) pendingTargets.add(intent.target);
+
+  const plans = [];
+  for (const target of game.towers) {
+    if (target.owner === owner || pendingTargets.has(target.id)) continue;
+    if (diff.yieldContested && target.owner === NEUTRAL && hostileStreamsAt(context, target.id) > 0) continue;
+    const sources = candidateSources(context, ai, owner, target, persona, lineLimit, reserved);
+    if (!sources.length) continue;
+    let best = null;
+    const limit = Math.min(sourceLimit, sources.length);
+    for (let count = 1; count <= limit; count++) {
+      const result = siege(context, owner, target, sources, count, persona, diff.prediction);
+      if (!result) continue;
+      const picks = sources.slice(0, count);
+      const { score, overflow } = planUtility(context, ai, target, picks, result, persona, diff, chokepoints);
+      if (!best || score > best.score) best = { target, picks, result, score, overflow };
+    }
+    // The early-chapter gate (and any minimum) is relaxed by overflow: a capped fort must act.
+    const gate = persona.minUtility + (target.owner === PLAYER ? diff.pressureGate : 0);
+    if (best && best.score >= gate - best.overflow) plans.push(best);
+  }
+  plans.sort((a, b) => b.score - a.score || (a.target.id < b.target.id ? -1 : 1));
+  if (!plans.length) return 0;
+
+  // Low-skill hesitation is seeded and never affects defense or legality.
+  let start = 0;
+  if (diff.noise > 0 && plans.length > 1 && random(ai) < diff.noise * 0.15) start = 1;
+  const maxPlans = 1 + Math.floor(persona.plans) + (diff.coordination >= 0.5 ? 1 : 0);
+  const usedSources = new Set();
+  let executed = 0;
+  let used = 0;
+  for (let i = start; i < plans.length && executed < maxPlans; i++) {
+    const plan = plans[i];
+    if (plan.picks.length > budget - used) continue;
+    if (plan.picks.some((entry) => usedSources.has(entry.source.id))) continue;
+    if (shouldTelegraph(plan)) {
+      scheduleIntent(game, ai, owner, plan);
+    } else {
+      for (const entry of plan.picks) {
+        if (openStream(game, actions, entry.source.id, plan.target.id, owner)) used++;
+      }
+    }
+    for (const entry of plan.picks) usedSources.add(entry.source.id);
+    executed++;
+  }
+  return used;
+}
+
+// ---------------------------------------------------------------------------
+// Telegraphing: announce big coordinated attacks on the player.
+// ---------------------------------------------------------------------------
+function shouldTelegraph(plan) {
+  return plan.target.owner === PLAYER && (plan.picks.length >= 2 || plan.result.cost >= 14);
+}
+
+function scheduleIntent(game, ai, owner, plan) {
+  const intent = {
+    phase: 'gathering',
+    owner,
+    target: plan.target.id,
+    sources: plan.picks.map((entry) => entry.source.id),
+    strength: Math.round(plan.result.cost),
+    startedAt: ai.clock,
+    executeAt: ai.clock + INTENT_DELAY,
+    expireAt: ai.clock + INTENT_DELAY + INTENT_LINGER,
+  };
+  ai.pending.push(intent);
+  ai.intent = intent;
+  emit(game, 'aiIntent', publicIntent(intent, INTENT_DELAY));
+}
+
+function publicIntent(intent, delay) {
+  return {
+    phase: intent.phase,
+    owner: intent.owner,
+    target: intent.target,
+    sources: intent.sources.slice(),
+    strength: intent.strength,
+    delay,
+  };
+}
+
+function launchPending(game, ai, actions) {
+  const remaining = [];
+  for (const intent of ai.pending) {
+    if (ai.clock < intent.executeAt) {
+      remaining.push(intent);
+      continue;
+    }
+    const target = towerById(game, intent.target);
+    let opened = 0;
+    if (target && target.owner !== intent.owner) {
+      for (const id of intent.sources) {
+        const source = towerById(game, id);
+        if (source && source.owner === intent.owner && finiteOr(source.troops, 0) >= 2
+          && openStream(game, actions, id, intent.target, intent.owner)) opened++;
+      }
+    }
+    intent.phase = opened > 0 ? 'launch' : 'cancel';
+    emit(game, 'aiIntent', publicIntent(intent, 0));
+  }
+  ai.pending = remaining;
+}
+
+// ---------------------------------------------------------------------------
+// Redistribute: feed the front line from calm forts.
+// ---------------------------------------------------------------------------
+function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
+  if (budget <= 0) return 0;
+  const context = buildContext(game, owner);
+  const chokepoints = chokepointScores(context);
+  const reserved = reservedByIntent(ai, owner);
+  const lineLimit = maxLinesPerSource(diff.coordination);
+  let best = null;
+  for (const source of game.towers) {
+    if (source.owner !== owner || reserved.has(source.id) || underFire(context, source)) continue;
+    if (ownLines(context, source, owner) >= lineLimit) continue;
+    if (attackLines(context, source, owner, null) > 0) continue;
+    for (const id of neighborsOf(context, source.id)) {
+      const target = context.towers.get(id);
+      if (!target || target.owner !== owner || hasOwnedStream(context, source.id, target.id, owner)) continue;
+      if (finiteOr(source.troops, 0) <= finiteOr(target.troops, 0) + 4) continue;
+      // Never pour troops into a fort that is already lost: keep them for the counter-strike.
+      if (hostileIncoming(context, target.id) > 0 && project(context, target.id, 6).owner !== owner) continue;
+      if (spareTroops(context, source, owner, persona, target.id) < 2) continue;
+      const frontier = pressureAt(context, target.id) - pressureAt(context, source.id);
+      const gap = finiteOr(source.troops, 0) - finiteOr(target.troops, 0);
+      const score = (gap * 0.6 + Math.max(0, frontier) * 1.2 + (chokepoints.get(target.id) || 0) * 0.3) * persona.reinforce;
+      if (score < 4) continue;
+      if (!best || score > best.score || (score === best.score && (source.id + target.id) < (best.source.id + best.target.id))) {
+        best = { source, target, score };
+      }
+    }
+  }
+  return best && openStream(game, actions, best.source.id, best.target.id, owner) ? 1 : 0;
+}
+
+function thinkOwner(game, ai, owner, diff, actions) {
+  const persona = personaFor(ai, game, owner);
+  const budget = clamp(2 + Math.floor(diff.coordination * 3), 2, 5);
+  let used = defendOwner(game, ai, owner, diff, persona, budget, actions);
+  if (used < budget) used += maintainOwner(game, owner, budget - used, actions);
+  if (used < budget) used += planAttacks(game, ai, owner, diff, persona, budget - used, actions);
+  if (used < budget) used += redistributeOwner(game, ai, owner, diff, persona, budget - used, actions);
+  return used;
+}
+
+function actionsForDecision(game, ai, difficulty, director, ramp) {
+  const diff = {
+    noise: clamp(difficulty.noise + director.noiseAdd + ramp.noiseAdd, 0, 1),
+    coordination: clamp(difficulty.coordination + director.coordAdd + ramp.coordAdd, 0, 1),
+    prediction: difficulty.prediction,
+    pressureGate: ramp.pressureGate,
+    yieldContested: ramp.yieldContested,
+  };
   const actions = [];
   const restricted = Array.isArray(ai.owners);
   for (const owner of ENEMY_OWNERS) {
     if (restricted && !ai.owners.includes(owner)) continue;
     if (!game.towers.some((tower) => tower.owner === owner)) continue;
-    const budget = clamp(2 + Math.floor(difficulty.coordination * 3), 2, 5);
-    let used = defendOwner(game, owner, difficulty, budget, actions);
-    if (used < budget) used += attackOwner(game, ai, owner, difficulty, budget - used, actions);
-    if (used < budget) used += reinforceOwner(game, owner, difficulty, budget - used, actions);
+    thinkOwner(game, ai, owner, diff, actions);
   }
   return actions;
 }
 
 /**
- * In-match Adaptive AI Director (campaign levels only; synthetic unit tests
- * keep cadenceMul = 1.0). Prevents mindless opening rushes AND gives a trailing
- * player breathing room to mount an exciting, earned comeback.
- */
-export function computeDirectorState(game, ai) {
-  if (!game || typeof game.level?.chapter !== 'number') return { cadenceMul: 1, mode: 'neutral' };
-  let playerTowers = 0;
-  let enemyTowers = 0;
-  for (const t of game.towers) {
-    if (t.owner === PLAYER) playerTowers++;
-    else if (isEnemy(t.owner)) enemyTowers++;
-  }
-  const playerRushed = ai && ai.decisions === 0 && game.streams.some((s) => s.owner === PLAYER);
-  if (playerRushed && playerTowers >= 1) return { cadenceMul: 0.72, mode: 'anti-rush' };
-  if (playerTowers === 1 && enemyTowers >= 2) return { cadenceMul: 1.45, mode: 'comeback' };
-  if (playerTowers < enemyTowers) return { cadenceMul: 1.25, mode: 'relief' };
-  if (playerTowers > enemyTowers + 1) return { cadenceMul: 0.82, mode: 'pushback' };
-  return { cadenceMul: 1, mode: 'even' };
-}
-
-/**
  * Advance AI time and return actions performed: [{from,to,owner,action:'opened'|'severed'}].
- * Cadence is level.aiCadence * difficulty.cadenceScale * director.cadenceMul, with safe bounds and no stat changes.
+ * Think interval is level.aiCadence * 0.45 * difficulty.cadenceScale * director.cadenceMul
+ * (bounded 0.25..30 s). Allocation-free on frames that do not think.
+ * Announced attacks (`ai.intent`, event `aiIntent`) open their streams ~1.5 s after the announcement.
  */
 export function stepAdaptiveAI(game, ai, dt, difficulty) {
-  if (!game || !ai || game.phase !== 'playing') return [];
+  if (!game || !ai || game.phase !== 'playing') return EMPTY;
   const elapsed = finiteOr(dt, 0);
-  if (elapsed <= 0) return [];
-  const settings = cleanDifficulty(difficulty);
-  const rawCadence = finiteOr(game.level && game.level.aiCadence, DEFAULT_CADENCE);
-  const baseCadence = rawCadence > 0 ? clamp(rawCadence, 0.25, 30) : DEFAULT_CADENCE;
+  if (elapsed <= 0) return EMPTY;
   const director = computeDirectorState(game, ai);
-  const cadence = clamp(baseCadence * settings.cadenceScale * director.cadenceMul, 0.25, 30);
+  const scale = clamp(finiteOr(difficulty && difficulty.cadenceScale, 1), 0.5, 1.5);
+  const rawCadence = finiteOr(game.level && game.level.aiCadence, DEFAULT_CADENCE);
+  const baseCadence = (rawCadence > 0 ? clamp(rawCadence, 0.25, 30) : DEFAULT_CADENCE) * THINK_PER_CADENCE;
+  const ramp = chapterRamp(game.level && game.level.chapter);
+  const cadence = clamp(baseCadence * scale * director.cadenceMul * ramp.cadenceMul, 0.25, 30);
 
-  ai.timer = Math.max(0, finiteOr(ai.timer, 0)) + Math.min(elapsed, MAX_DT);
+  const step = Math.min(elapsed, MAX_DT);
+  ai.timer = Math.max(0, finiteOr(ai.timer, 0)) + step;
+  ai.clock = Math.max(0, finiteOr(ai.clock, 0)) + step;
+  if (!ai.pending) ai.pending = [];
+  if (!ai.personas) ai.personas = {};
+  if (!Object.prototype.hasOwnProperty.call(ai, 'owners')) ai.owners = null;
+  if (ai.intent && ai.clock >= ai.intent.expireAt) ai.intent = null;
+
+  let actions = EMPTY;
+  if (ai.pending.length && ai.clock >= ai.pending[0].executeAt) {
+    actions = [];
+    launchPending(game, ai, actions);
+  }
+  if (ai.timer < cadence) return actions;
+
   ai.rngState = finiteOr(ai.rngState, makeSeed(ai.seed)) >>> 0;
   ai.decisions = Math.max(0, Math.floor(finiteOr(ai.decisions, 0)));
-  if (!Object.prototype.hasOwnProperty.call(ai, 'owners')) ai.owners = null;
-
-  const actions = [];
+  const settings = cleanDifficulty(difficulty);
+  if (actions === EMPTY) actions = [];
   let decisions = 0;
   while (ai.timer >= cadence && decisions < MAX_DECISIONS_PER_CALL) {
     ai.timer -= cadence;
     ai.decisions = (ai.decisions + 1) % 1000000000;
-    actions.push(...actionsForDecision(game, ai, settings));
+    const made = actionsForDecision(game, ai, settings, director, ramp);
+    for (const action of made) actions.push(action);
     decisions++;
   }
   if (ai.timer >= cadence) ai.timer %= cadence; // Avoid a spiral after a very large dt.
   ai.timer = clamp(ai.timer, 0, cadence);
   return actions;
-}
-
-// Kept separate so each decision uses a fresh view after earlier colors have acted.
-function actionsForDecision(game, ai, difficulty) {
-  return act(game, ai, difficulty);
 }

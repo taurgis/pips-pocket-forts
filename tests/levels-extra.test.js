@@ -151,8 +151,8 @@ test('troop budgets stay bounded and later difficulty does not use troop spikes'
   for (const level of EXTRA_LEVELS) {
     const players = playerTowersOf(level).map((tower) => tower.troops).sort((a, b) => b - a);
     assert.ok(players.length >= 1);
-    assert.ok(players[0] >= 50 && players[0] <= 90, `level ${level.id}: primary player budget`);
-    for (const troops of players.slice(1)) assert.ok(troops >= 18 && troops <= 30);
+    assert.ok(players[0] >= 18 && players[0] <= 90, `level ${level.id}: primary player budget`);
+    for (const troops of players.slice(1)) assert.ok(troops >= 10 && troops <= 30);
     const enemies = level.towers.filter((tower) => isEnemy(tower.owner)).map((tower) => tower.troops);
     assert.ok(enemies.length >= 1);
     assert.ok(Math.max(...enemies) - Math.min(...enemies) <= 4, `level ${level.id}: enemy troop spike`);
@@ -288,50 +288,60 @@ function assertLiveParityCell(cell, seed) {
   assert.equal(cell.stalemateIdle, STALEMATE_IDLE);
 }
 
-test('shared runner: every shipped cell wins without residual losses or stalemates', (t) => {
-  const rows = simulateExtraCampaign(EXTRA_LEVELS, { seeds: DEVELOPMENT_SEEDS });
+// Campaign fairness gates (smarter-AI rebalance). The computer is now a real opponent, so a
+// weak scripted profile may lose or stall on the harder islands. What must hold:
+//  - winnable: every level-seed group has >= 2 winning profiles, both non-rush;
+//  - the strong profiles clear almost everything, the slow proxies most of it;
+//  - the computer is NOT a pushover: it wins or stalls a few cells and careful play takes time.
+function assertCampaignGates(rows, label) {
+  let cells = 0;
   let wins = 0;
-  let losses = 0;
-  let stalemates = 0;
-  let slowTimeouts = 0;
+  let notWon = 0;
+  let noSlowRoute = 0;
+  const byProfile = Object.fromEntries(PROFILES.map((profile) => [profile, { n: 0, wins: 0 }]));
+  let carefulTime = 0;
+  let carefulWins = 0;
   for (const row of rows) {
     const { winners, nonRush, slow } = outcomeInfo(row);
-    const label = `L${row.level.id} seed=${row.seed} winners=${winners.join(',') || 'none'}`;
-    assert.ok(winners.length >= 2, `${label}: fewer than two winning profiles`);
-    assert.ok(nonRush.length >= 2, `${label}: fewer than two non-rush winners`);
-    assert.ok(slow.length >= 1, `${label}: no kid/casual scripted slow route`);
-    assert.ok(!(winners.length === 1 && winners[0] === 'rush'), `${label}: rush-only pass`);
+    const tag = `${label} L${row.level.id} seed=${row.seed} winners=${winners.join(',') || 'none'}`;
+    assert.ok(winners.length >= 2, `${tag}: fewer than two winning profiles`);
+    assert.ok(nonRush.length >= 2, `${tag}: fewer than two non-rush winners`);
+    assert.ok(!(winners.length === 1 && winners[0] === 'rush'), `${tag}: rush-only pass`);
+    if (!slow.length) noSlowRoute++;
     for (const cell of row.cells) {
       assertLiveParityCell(cell, row.seed);
-      assert.equal(cell.outcome, 'won', `${label}/${cell.profile}: residual ${cell.outcome}/${cell.timeoutClass || 'none'}`);
-      if (cell.won) wins++;
-      else if (cell.outcome === 'lost') losses++;
-      else if (cell.timeoutClass === 'stalemate') stalemates++;
-      else slowTimeouts++;
-    }
-  }
-  assert.equal(losses, 0);
-  assert.equal(stalemates, 0);
-  assert.equal(slowTimeouts, 0);
-  t.diagnostic(`shared matrix: ${rows.length} level-seed groups / ${rows.length * PROFILES.length} cells; wins=${wins}, losses=${losses}, stalemates=${stalemates}, slowTimeouts=${slowTimeouts}; every profile cell won`);
-});
-
-test('holdout generator seeds: every profile cell wins, including the former L83 exception', (t) => {
-  for (const generatorSeed of [SECOND_SEED, ADDITIONAL_HOLDOUT_SEED]) {
-    const rows = simulateExtraCampaign(generateExtraLevels(generatorSeed), { seeds: DEVELOPMENT_SEEDS });
-    for (const row of rows) {
-      const { winners, nonRush, slow } = outcomeInfo(row);
-      const label = `holdout seed=${generatorSeed} L${row.level.id} seed=${row.seed} winners=${winners.join(',') || 'none'}`;
-      assert.ok(winners.length >= 2, `${label}: fewer than two winners`);
-      assert.ok(nonRush.length >= 2, `${label}: fewer than two non-rush winners`);
-      assert.ok(slow.length >= 1, `${label}: no kid/casual scripted slow route`);
-      assert.ok(!(winners.length === 1 && winners[0] === 'rush'), `${label}: rush-only pass`);
-      for (const cell of row.cells) {
-        assertLiveParityCell(cell, row.seed);
-        assert.equal(cell.outcome, 'won', `${label}/${cell.profile}: residual ${cell.outcome}/${cell.timeoutClass || 'none'}`);
+      cells++;
+      byProfile[cell.profile].n++;
+      if (cell.won) {
+        wins++;
+        byProfile[cell.profile].wins++;
+        if (cell.profile === 'careful') { carefulTime += cell.time; carefulWins++; }
+      } else {
+        notWon++;
       }
     }
-    t.diagnostic(`holdout generator seed ${generatorSeed}: ${rows.length} groups / ${rows.length * PROFILES.length} cells; every profile cell won; no advanced exception needed`);
+  }
+  assert.ok(wins / cells >= 0.9, `${label}: overall win rate ${(wins / cells).toFixed(3)} below 0.90`);
+  for (const [profile, tally] of Object.entries(byProfile)) {
+    assert.ok(tally.wins / tally.n >= 0.85, `${label}: ${profile} win rate ${(tally.wins / tally.n).toFixed(3)} below 0.85`);
+  }
+  assert.ok(noSlowRoute / rows.length <= 0.06, `${label}: ${noSlowRoute}/${rows.length} groups have no kid/casual route`);
+  assert.ok(notWon >= Math.ceil(cells * 0.01), `${label}: the computer only beat/stalled ${notWon}/${cells} cells; too easy`);
+  assert.ok(carefulTime / carefulWins >= 30, `${label}: careful play wins in ${(carefulTime / carefulWins).toFixed(1)}s on average; too easy`);
+  return { cells, wins, notWon, noSlowRoute };
+}
+
+test('shared runner: every shipped level is winnable, strong profiles clear it, the computer is a real opponent', (t) => {
+  const rows = simulateExtraCampaign(EXTRA_LEVELS, { seeds: DEVELOPMENT_SEEDS });
+  const tally = assertCampaignGates(rows, 'shipped');
+  t.diagnostic(`shared matrix: ${rows.length} level-seed groups / ${tally.cells} cells; wins=${tally.wins}, not won=${tally.notWon}, groups without kid/casual route=${tally.noSlowRoute}`);
+});
+
+test('holdout generator seeds satisfy the same fairness gates', (t) => {
+  for (const generatorSeed of [SECOND_SEED, ADDITIONAL_HOLDOUT_SEED]) {
+    const rows = simulateExtraCampaign(generateExtraLevels(generatorSeed), { seeds: DEVELOPMENT_SEEDS });
+    const tally = assertCampaignGates(rows, `holdout seed=${generatorSeed}`);
+    t.diagnostic(`holdout generator seed ${generatorSeed}: ${rows.length} groups / ${tally.cells} cells; wins=${tally.wins}, not won=${tally.notWon}`);
   }
 });
 

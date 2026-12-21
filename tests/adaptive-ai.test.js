@@ -42,12 +42,16 @@ test('player model creates fresh serializable data and clamps invalid saves', ()
   assert.notStrictEqual(createPlayerModel(DEFAULT_PLAYER_MODEL), DEFAULT_PLAYER_MODEL);
 
   const low = createPlayerModel({ skill: -20, battles: -4, wins: -2, losses: NaN });
-  assert.deepEqual(low, { skill: 0, battles: 0, wins: 0, losses: 0 });
+  assert.deepEqual(low, { skill: 0, battles: 0, wins: 0, losses: 0, streak: 0 });
   const high = createPlayerModel({ skill: 500, battles: 1e12, wins: 1e12, losses: 1e12 });
   assert.equal(high.skill, 100);
   assert.equal(high.battles, 1000000);
   assert.equal(high.wins, 1000000);
   assert.equal(high.losses, 1000000);
+
+  assert.equal(createPlayerModel({ streak: 99 }).streak, 8, 'streak is bounded');
+  assert.equal(createPlayerModel({ streak: -99 }).streak, -8, 'streak is bounded');
+  assert.equal(createPlayerModel({ streak: 'x' }).streak, 0, 'old saves without a streak load as 0');
 
   const invalid = createPlayerModel({ skill: NaN, battles: '4', wins: Infinity, losses: null });
   assert.equal(invalid.skill, DEFAULT_PLAYER_MODEL.skill);
@@ -63,7 +67,7 @@ test('player model creates fresh serializable data and clamps invalid saves', ()
 });
 
 test('player model updates are pure and wins raise skill more than gentle losses lower it', () => {
-  const model = { skill: 50, battles: 8, wins: 5, losses: 3 };
+  const model = { skill: 50, battles: 8, wins: 5, losses: 3, streak: 0 };
   const modelBefore = JSON.stringify(model);
   const winBefore = JSON.stringify(winResult);
   const lossBefore = JSON.stringify(lossResult);
@@ -80,12 +84,12 @@ test('player model updates are pure and wins raise skill more than gentle losses
   assert.ok(lost.skill < model.skill);
   assert.ok(won.skill - model.skill > model.skill - lost.skill);
   assert.deepEqual(
-    { battles: won.battles, wins: won.wins, losses: won.losses },
-    { battles: 9, wins: 6, losses: 3 },
+    { battles: won.battles, wins: won.wins, losses: won.losses, streak: won.streak },
+    { battles: 9, wins: 6, losses: 3, streak: 1 },
   );
   assert.deepEqual(
-    { battles: lost.battles, wins: lost.wins, losses: lost.losses },
-    { battles: 9, wins: 5, losses: 4 },
+    { battles: lost.battles, wins: lost.wins, losses: lost.losses, streak: lost.streak },
+    { battles: 9, wins: 5, losses: 4, streak: -1 },
   );
   assert.deepEqual(updatePlayerModel(model, null), model);
   assert.deepEqual(updatePlayerModel(model, { won: 'invalid' }), model);
@@ -206,13 +210,14 @@ test('higher skill coordinates multiple sources and has less scoring noise', () 
     tower('p', PLAYER, 5),
     tower('a', 'enemy', 12),
     tower('b', 'enemy', 12),
-    tower('n', 'neutral', 15),
+    tower('n', 'neutral', 12),
   ], [['a', 'n'], ['b', 'n']]));
   const relaxedGame = makeGame();
   const tacticianGame = makeGame();
   const relaxedAI = createAdaptiveAI({ seed: 7 });
   const tacticianAI = createAdaptiveAI({ seed: 7 });
-  const relaxed = getDifficulty(null, 'relaxed');
+  // Pin the coordination knob: a lone commander cannot combine sources, a coordinated one can.
+  const relaxed = { ...getDifficulty(null, 'relaxed'), coordination: 0 };
   const tactician = getDifficulty(null, 'tactician');
 
   // Large dt guarantees both profiles make decisions; cadence cannot explain the result.

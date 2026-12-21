@@ -42,7 +42,7 @@ To keep performance smooth on phones and tablets, the game avoids creating hundr
 
 ### 3. Deterministic AI & Comeback Balance
 - `src/core/player-model.js` tracks a gentle skill estimate (`0..100`) stored locally in `localStorage`.
-- `src/core/adaptive-ai.js` plays by the **exact same rules** as the player — it can only call `engine.toggleStream()`. It uses a seeded PRNG (Xorshift32), so identical seeds always replay identically.
+- `src/core/adaptive-ai.js` (with `ai-forecast.js`, `ai-personality.js`; see `docs/research/ai-dynamics.md`) plays by the **exact same rules** as the player — it can only call `engine.toggleStream()`. It uses a seeded PRNG (Xorshift32), so identical seeds always replay identically.
 - `computeDirectorState()` prevents unfair opening rushes and gives heavily outnumbered players breathing room for a comeback.
 
 ### 4. Local-Only Storage & Offline PWA
