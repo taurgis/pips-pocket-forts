@@ -11,6 +11,7 @@
 import { registerFeatureMessages } from '../i18n.js';
 import { INCOMING_CSS } from './incoming-css.js';
 import { MAX_BUBBLES, createBubbleTracker, scanThreats } from './incoming-logic.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('incoming', {
   nl: { bubble: 'Vijand komt eraan', sense: 'Pip voelt een aanval aankomen' },
@@ -20,14 +21,6 @@ registerFeatureMessages('incoming', {
 });
 
 const SCAN_EVERY = 0.3;
-
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
 
 export function createFeature(ctx) {
   injectStyle('pip-incoming-style', INCOMING_CSS);
@@ -42,7 +35,7 @@ export function createFeature(ctx) {
     mark.textContent = '!';
     el.appendChild(mark);
     ctx.layer.appendChild(el);
-    pool.push({ el, id: null, x: NaN, y: NaN });
+    pool.push({ el, id: null, x: NaN, y: NaN, visible: true });
   }
   const sensePool = [];
   for (let i = 0; i < MAX_BUBBLES; i++) {
@@ -50,7 +43,7 @@ export function createFeature(ctx) {
     el.className = 'pip-sense';
     el.setAttribute('role', 'status');
     ctx.layer.appendChild(el);
-    sensePool.push({ el, id: null, x: NaN, y: NaN });
+    sensePool.push({ el, id: null, x: NaN, y: NaN, visible: true });
   }
 
   const threats = new Set();
@@ -94,12 +87,16 @@ export function createFeature(ctx) {
   function positionSense(slot) {
     const point = ctx.fortScreen(slot.id);
     if (!point) return;
-    slot.el.style.visibility = point.visible ? '' : 'hidden';
+    const visible = Boolean(point.visible);
+    if (visible !== slot.visible) {
+      slot.visible = visible;
+      slot.el.style.visibility = visible ? '' : 'hidden';
+    }
     // Chip sits below the fort so it never collides with a "!" bubble.
     if (point.x !== slot.x || point.y !== slot.y) {
       slot.x = point.x;
       slot.y = point.y;
-      slot.el.style.transform = `translate(${point.x - (slot.el.offsetWidth || 0) / 2}px, ${point.y + 40}px)`;
+      slot.el.style.transform = `translate(${point.x}px, ${point.y + 40}px) translateX(-50%)`;
     }
   }
 
@@ -183,6 +180,16 @@ export function createFeature(ctx) {
         handleIntent(event);
       } else if (name === 'capture' && event?.by !== 'player') {
         clearTarget(event?.tower?.id);
+      } else if (name === 'locale') {
+        const bubbleLabel = ctx.t('features.incoming.bubble');
+        for (const slot of pool) slot.el.setAttribute('aria-label', bubbleLabel);
+        const senseText = ctx.t('features.incoming.sense');
+        for (const slot of sensePool) {
+          if (slot.id !== null) {
+            slot.el.textContent = senseText;
+            slot.x = NaN;
+          }
+        }
       }
     },
     update(dt) {
@@ -197,7 +204,11 @@ export function createFeature(ctx) {
       for (const slot of pool) {
         if (slot.id === null) continue;
         const point = ctx.fortScreen(slot.id);
-        slot.el.style.visibility = point.visible ? '' : 'hidden';
+        const visible = Boolean(point.visible);
+        if (visible !== slot.visible) {
+          slot.visible = visible;
+          slot.el.style.visibility = visible ? '' : 'hidden';
+        }
         place(slot.el, slot, point);
       }
       for (const slot of sensePool) {

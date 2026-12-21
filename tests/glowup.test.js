@@ -55,6 +55,222 @@ test('textures create and cache CanvasTexture instances per biome with DOM stub'
   tex.disposeTextureCache();
 });
 
+test('setTextureQuality scales anisotropy across tiers for new and cached textures and falls back safely', async () => {
+  installDomStub();
+  const tex = await import('../src/render/textures.js');
+  try {
+    tex.disposeTextureCache();
+
+    // Low tier: newly created textures start with anisotropy = 1 and userData.shared = true.
+    assert.equal(tex.setTextureQuality('low'), 1);
+    const surface = tex.createTerrainSurfaceTexture({ id: 'boss' });
+    const side = tex.createIslandSideTexture({ id: 'boss' });
+    const road = tex.createRoadTexture({ id: 'boss' });
+    const fort = tex.createFortBaseTexture();
+    const foliage = tex.createTreeFoliageTexture({ id: 'boss' });
+    for (const texture of [surface, side, road, fort, foliage]) {
+      assert.equal(texture.anisotropy, 1, 'low tier uses anisotropy = 1');
+      assert.equal(texture.userData.shared, true, 'cached texture is tagged shared');
+    }
+
+    // Medium tier: updates existing cached textures (and bumps version via needsUpdate) + new ones.
+    const prevVersion = foliage.version;
+    assert.equal(tex.setTextureQuality('medium'), 4);
+    assert.equal(foliage.anisotropy, 4, 'cached texture updates to anisotropy = 4 (Balanced look unchanged)');
+    assert.ok(foliage.version > prevVersion, 'cached texture marks needsUpdate on tier change');
+    const medSurface = tex.createTerrainSurfaceTexture({ id: 'desert' });
+    assert.equal(medSurface.anisotropy, 4, 'new medium-tier texture uses anisotropy = 4');
+
+    // High tier: updates cached and new textures to anisotropy = 4.
+    assert.equal(tex.setTextureQuality('high'), 4);
+    assert.equal(foliage.anisotropy, 4);
+    assert.equal(medSurface.anisotropy, 4);
+
+    // Unknown or missing tier falls back safely to 4 without throwing.
+    assert.equal(tex.setTextureQuality('low'), 1);
+    assert.equal(tex.setTextureQuality('ultra'), 4);
+    assert.equal(foliage.anisotropy, 4);
+    assert.equal(tex.setTextureQuality('low'), 1);
+    assert.equal(tex.setTextureQuality(undefined), 4);
+    assert.equal(foliage.anisotropy, 4);
+  } finally {
+    tex.setTextureQuality('high');
+    tex.disposeTextureCache();
+  }
+});
+
+test('disposeObject skips shared cached textures while BoardScene.dispose releases textureCache', async () => {
+  installDomStub();
+  const tex = await import('../src/render/textures.js');
+  const { disposeObject } = await import('../src/engine/Entity.js');
+  const { BoardScene } = await import('../src/render/board/BoardScene.js');
+  const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+
+  try {
+    tex.disposeTextureCache();
+    tex.setTextureQuality('high');
+
+    // 1. Unit check: disposeObject skips shared cached textures and disposes unshared ones.
+    const cachedFoliage = tex.createTreeFoliageTexture({ id: 'boss' });
+    const unsharedTex = new THREE.CanvasTexture(document.createElement('canvas'));
+    let cachedDisposed = 0;
+    let unsharedDisposed = 0;
+    cachedFoliage.addEventListener('dispose', () => { cachedDisposed += 1; });
+    unsharedTex.addEventListener('dispose', () => { unsharedDisposed += 1; });
+
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ map: cachedFoliage }),
+    ));
+    group.add(new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ map: unsharedTex }),
+    ));
+    disposeObject(group);
+    assert.equal(cachedDisposed, 0, 'disposeObject must not dispose shared cached textures');
+    assert.equal(unsharedDisposed, 1, 'disposeObject still disposes unshared textures');
+
+    // 2. Integration check: BoardScene preserves cached textures across level transitions,
+    //    applies tier anisotropy, and disposes the cache on BoardScene.dispose().
+    tex.disposeTextureCache();
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#b9e3d7');
+    scene.fog = new THREE.Fog('#b9e3d7', 32, 68);
+    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
+    const engine = { scene, camera, setEnvironment(c) { scene.background.set(c); scene.fog.color.set(c); } };
+
+    const board = new BoardScene(engine, QUALITY_PRESETS.low);
+    const level = {
+      id: 175,
+      name: 'Volcano Test',
+      biome: 'boss',
+      aiCadence: 8,
+      towers: [
+        { id: 'p1', x: 0.25, y: 0.5, owner: 'player', troops: 20 },
+        { id: 'e1', x: 0.75, y: 0.5, owner: 'enemy', troops: 10 },
+      ],
+      links: [['p1', 'e1']],
+    };
+    board.loadLevel(level, QUALITY_PRESETS.low);
+
+    const foliage = board.treeCrowns.material.map;
+    assert.ok(foliage instanceof THREE.CanvasTexture);
+    assert.equal(foliage.anisotropy, 1, 'low-tier loadLevel sets anisotropy = 1');
+    assert.equal(foliage.userData.shared, true);
+
+    let boardFoliageDisposed = 0;
+    foliage.addEventListener('dispose', () => { boardFoliageDisposed += 1; });
+
+    board.clearLevel();
+    assert.equal(boardFoliageDisposed, 0, 'clearLevel must not prematurely dispose cached textures');
+
+    board.loadLevel(level, QUALITY_PRESETS.low);
+    assert.equal(board.treeCrowns.material.map, foliage, 'subsequent level reuses intact cached texture');
+    assert.equal(boardFoliageDisposed, 0);
+
+    board.setQuality(QUALITY_PRESETS.medium);
+    assert.equal(foliage.anisotropy, 4, 'setQuality updates cached texture anisotropy');
+
+    board.dispose();
+    assert.equal(boardFoliageDisposed, 1, 'BoardScene.dispose releases cached textures');
+    assert.notEqual(
+      tex.createTreeFoliageTexture({ id: 'boss' }),
+      foliage,
+      'textureCache is cleared after BoardScene.dispose',
+    );
+  } finally {
+    tex.setTextureQuality('high');
+    tex.disposeTextureCache();
+  }
+
+  // Repeated disposeTextureCache calls without DOM remain safe no-ops.
+  const prevDoc = globalThis.document;
+  delete globalThis.document;
+  try {
+    assert.doesNotThrow(() => {
+      tex.disposeTextureCache();
+      tex.disposeTextureCache();
+    });
+  } finally {
+    if (prevDoc !== undefined) globalThis.document = prevDoc;
+  }
+});
+
+test('createTerrain with island caches zero terrain textures while fallback without island keeps both', async () => {
+  const tex = await import('../src/render/textures.js');
+  const { createTerrain } = await import('../src/render/biomes/biome-geometry.js');
+  const { BIOME_VARIANTS } = await import('../src/render/biomes/biome-variants.js');
+  const { seededRandom } = await import('../src/render/canvas-textures.js');
+  const { QUALITY_PRESETS } = await import('../src/render/QualityManager.js');
+  const { disposeObject } = await import('../src/engine/Entity.js');
+
+  let canvasCount = 0;
+  globalThis.document = {
+    createElement: (tag) => {
+      if (tag === 'canvas') canvasCount += 1;
+      return { width: 0, height: 0, style: {}, getContext: () => makeStubContext() };
+    },
+  };
+
+  try {
+    tex.disposeTextureCache();
+    const islandStub = {
+      center: { x: 0, z: 0 },
+      contains: () => true,
+      heightAt: () => 0.13,
+      anchor: () => ({ x: 0, z: -4 }),
+      inset: () => 2,
+      rimPoint: () => ({ x: 4, z: 0 }),
+      mask: { clears: () => true, roadDistance: () => 10, fortDistance: () => 10 },
+    };
+
+    for (const [style, biomeId] of [
+      ['volcano', 'boss'],
+      ['forest', 'forest'],
+      ['desert', 'desert'],
+      ['tech', 'neon'],
+      ['crescent', 'night'],
+      ['coast', 'coast'],
+      ['geode', 'crystal'],
+    ]) {
+      const group = createTerrain(style, {
+        random: seededRandom(42),
+        level: { id: 175, towers: [], links: [] },
+        biome: BIOME_VARIANTS[biomeId],
+        worldWidth: 13,
+        worldDepth: 10.5,
+        positions: new Map(),
+        preset: QUALITY_PRESETS.low,
+        island: islandStub,
+      });
+      disposeObject(group);
+    }
+    assert.equal(canvasCount, 0, 'createTerrain with island must allocate zero terrain textures');
+
+    // Fallback without island still creates and attaches both terrain surface and side textures.
+    const fallbackGroup = createTerrain('volcano', {
+      random: seededRandom(42),
+      level: { id: 175, towers: [], links: [] },
+      biome: BIOME_VARIANTS.boss,
+      worldWidth: 13,
+      worldDepth: 10.5,
+      positions: new Map(),
+      preset: QUALITY_PRESETS.low,
+    });
+    const attachedMaps = new Set();
+    fallbackGroup.traverse((obj) => {
+      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (const m of mats) if (m.map) attachedMaps.add(m.map);
+    });
+    assert.equal(canvasCount, 2, 'fallback terrain without island allocates surface + side textures');
+    assert.equal(attachedMaps.size, 2, 'fallback terrain attaches both surface and side textures');
+    disposeObject(fallbackGroup);
+  } finally {
+    tex.disposeTextureCache();
+  }
+});
+
 test('PathBatch animates uTime and preserves exact instance counts with elapsed/reducedMotion', async () => {
   installDomStub();
   const { PathBatch } = await import('../src/render/board/PathBatch.js');
@@ -149,12 +365,35 @@ test('BoardScene capture triggers shockwave ring without affecting ParticleBudge
   board.dispose();
 });
 
-test('PWA module supports standalone check and iOS Safari guide fallback', () => {
+test('PWA module supports standalone check and iOS Safari guide fallback', async () => {
+  const { isStandaloneMode, isIOSSafari, initPWA } = await import('../src/platform/pwa-core.js');
+  assert.equal(isStandaloneMode({ navigator: { standalone: true } }), true);
+  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' } }), true);
+
+  let iosGuideOpened = 0;
+  let installTrigger = null;
+  initPWA(
+    {
+      onInstall: (trigger) => { installTrigger = trigger; },
+      onIOSInstall: () => { iosGuideOpened += 1; },
+    },
+    {
+      registerSW: () => async () => {},
+      win: {
+        navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' },
+        addEventListener() {},
+      },
+      doc: { visibilityState: 'visible', addEventListener() {} },
+    },
+  );
+  assert.equal(typeof installTrigger, 'function');
+  installTrigger();
+  assert.equal(iosGuideOpened, 1);
+
   const pwaSource = readFileSync(new URL('../src/platform/pwa.js', import.meta.url), 'utf8');
-  assert.match(pwaSource, /export function isStandaloneMode/);
-  assert.match(pwaSource, /export function isIOSSafari/);
-  assert.match(pwaSource, /onIOSInstall/);
-  assert.match(pwaSource, /onInstalled/);
+  assert.match(pwaSource, /isStandaloneMode/);
+  assert.match(pwaSource, /isIOSSafari/);
+  assert.match(pwaSource, /export function initPWA/);
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /#install-button\s*\{\s*display:\s*none\s*!important;/);
 });
@@ -182,7 +421,7 @@ test('LabelBatch places labels tightly hugging their own hut rect', async () => 
   batch.dispose();
 });
 
-test('GameInput allows panning from a neutral/enemy fort and supports magnetic drop-assist', async () => {
+test('GameInput never pans from a fort that is not yours yet (friendly hint instead) and supports magnetic drop-assist', async () => {
   const { GameInput } = await import('../src/input/GameInput.js');
   const { createGame, PLAYER, NEUTRAL, ENEMY } = await import('../src/core/simulation.js');
   const target = new EventTarget();
@@ -239,18 +478,27 @@ test('GameInput allows panning from a neutral/enemy fort and supports magnetic d
     board,
     getGame: () => game,
     onAction: (r, from, to) => actions.push([r, from, to]),
+    onNotYours: (id) => hints.push(id),
   });
+  const hints = [];
   input.enabled = true;
 
-  // 1. Dragging starting on a neutral fort pans smoothly instead of swallowing the drag.
+  // 1. Dragging from a neutral fort (players are often a moment early, while it is
+  //    still being captured) never slides the map away; it shows a hint instead.
   hitQueue.push('n1');
   canvas.dispatch('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 200, clientY: 200 });
-  assert.equal(input.gesture?.type, 'pan');
+  assert.equal(input.gesture?.type, 'hold');
   for (const x of [210, 220, 230]) {
     canvas.dispatch('pointermove', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: 200 });
   }
   canvas.dispatch('pointerup', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 230, clientY: 200 });
-  assert.ok(pans.length >= 2, 'dragging on neutral fort pans the camera');
+  assert.equal(pans.length, 0, 'a press on a fort that is not yours never pans');
+  assert.deepEqual(hints, ['n1'], 'the drag gets a friendly "not yours yet" hint');
+  // A plain tap on it gives no hint.
+  hitQueue.push('e1');
+  canvas.dispatch('pointerdown', { pointerId: 3, pointerType: 'mouse', button: 0, clientX: 600, clientY: 200 });
+  canvas.dispatch('pointerup', { pointerId: 3, pointerType: 'mouse', button: 0, clientX: 601, clientY: 200 });
+  assert.deepEqual(hints, ['n1']);
 
   // 2. Magnetic drop-assist opens stream even if finger slips slightly off n1 on release.
   hitQueue.push('p1', null);
@@ -636,17 +884,29 @@ test('adaptive AI Director wakes up against rushes, eases when player is cornere
       { id: 'n1', x: 0.5, y: 0, owner: 'neutral', troops: 4 },
       { id: 'e1', x: 1, y: 0, owner: ENEMY, troops: 10 },
     ],
-    links: [['p1', 'n1'], ['n1', 'e1']],
+    links: [['p1', 'n1'], ['p1', 'e1'], ['n1', 'e1']],
   });
   const ai = createAdaptiveAI({ seed: 7 });
+  // Before any player move the director is even.
+  assert.equal(computeDirectorState(gRush, ai).mode, 'even');
+  // Any first player stream (also an early neutral grab) wakes the computer up:
+  // it must answer at once rather than idle while the child expands.
   toggleStream(gRush, 'p1', 'n1', PLAYER);
+  assert.equal(computeDirectorState(gRush, ai).mode, 'anti-rush');
+
+  // Opening a stream directly at an enemy fort keeps anti-rush.
+  toggleStream(gRush, 'p1', 'e1', PLAYER);
   const rushDir = computeDirectorState(gRush, ai);
   assert.equal(rushDir.mode, 'anti-rush');
   assert.equal(rushDir.cadenceMul, 0.72);
 
-  // Cornered player gets comeback breathing room
+  // One strong player fort (20 troops) vs two weak enemy forts (14 troops) stays even.
   gRush.towers[1].owner = ENEMY;
   ai.decisions = 1;
+  assert.equal(computeDirectorState(gRush, ai).mode, 'even');
+
+  // Cornered player trailing in both forts and troops gets comeback breathing room.
+  gRush.towers[0].troops = 5;
   const cbDir = computeDirectorState(gRush, ai);
   assert.equal(cbDir.mode, 'comeback');
   assert.equal(cbDir.cadenceMul, 1.45);
