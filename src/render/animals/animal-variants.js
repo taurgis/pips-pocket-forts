@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CADET_SCALE } from './animal-rig-data.js';
+import { FORT_MAX_PULSE } from './cadet-spatial.js';
 
 /**
  * Animal/habitat variation for Pip's Pocket Forts.
@@ -60,18 +62,14 @@ const FLOWER_YELLOW = '#ffe066';
 
 /**
  * Habitat size contract (full architectures replace the fort superstructure):
- * raw horizontal radius <= HABITAT_RADIUS_BUDGET, placed centered on the fort
- * at scale 1 with a uniform capture-pulse up to HABITAT_MAX_SCALE, so the
- * placed extent (radius * HABITAT_MAX_SCALE <= 0.99) stays inside
- * FORT_CLEARANCE_RADIUS (1.02, cadet-spatial.js) and the cadet clearance
- * guarantee keeps covering every habitat. Pinned in tests/fort-habitats.test.js
- * and tests/cadet-clipping.test.js.
+ * raw horizontal radius <= HABITAT_RADIUS_BUDGET (0.85, cadet-spatial.js),
+ * placed centered on the fort at scale 1 with a uniform capture-pulse up to
+ * FORT_MAX_PULSE (1.16, cadet-spatial.js), so the placed extent
+ * (radius * FORT_MAX_PULSE <= 0.99) stays inside FORT_CLEARANCE_RADIUS
+ * (1.02, cadet-spatial.js) and the cadet clearance guarantee keeps covering
+ * every habitat. Pinned in tests/fort-habitats.test.js and
+ * tests/cadet-clipping.test.js.
  */
-export const HABITAT_RADIUS_BUDGET = 0.85;
-export const HABITAT_MAX_SCALE = 1.16; // matches FortBatch's capture spring max (1 + 0.16)
-
-/** Uniform scale applied to cadet geometry (design units -> world units). */
-export const CADET_SCALE = 1.5;
 
 export const ANIMAL_VARIANTS = Object.freeze([
   Object.freeze({
@@ -530,7 +528,7 @@ function treehouseHabitat(v) {
   return { structure, accent };
 }
 
-function cottageHabitat(v) {
+function cottageHabitat() {
   const structure = merge([
     // shaded stone base strip + warm cream plaster walls (open-ended saves hidden cap tris)
     shadedPart(new THREE.CylinderGeometry(0.62, 0.66, 0.14, 8, 1, true), STONE_DARK, STONE, { y: 0.07, ry: Math.PI / 8 }),
@@ -783,14 +781,14 @@ export function createHabitatMaterial() {
 // ---------------------------------------------------------------------------
 // Clearance metadata interface (explicit contract with cadet-spatial.js)
 // ---------------------------------------------------------------------------
-// cadet-spatial.js owns the clipping fix and mirrors HABITAT_RADIUS_BUDGET /
-// HABITAT_MAX_SCALE above (as HABITAT_RADIUS_BUDGET / FORT_MAX_PULSE). The
-// wiring lives on the CadetBatch side (owned by the clipping agent):
+// cadet-spatial.js owns the clipping fix and the canonical spatial constants
+// (HABITAT_RADIUS_BUDGET / FORT_MAX_PULSE). The wiring lives on the CadetBatch
+// side (owned by the clipping agent):
 // CadetBatch.ensureClearanceSources() builds createHabitatGeometries() for all
 // five variants, derives height-banded circles with deriveHabitatBands() and
 // installs them via configureClearanceSources({ habitatCirclesFor, topYFor }).
-// This module stays pure (no import of cadet-spatial.js, which mirrors these
-// constants to avoid an import cycle). Until that wiring runs, cadet-spatial
+// cadet-spatial.js stays pure (zero project imports, so importing
+// FORT_MAX_PULSE here creates no cycle). Until that wiring runs, cadet-spatial
 // falls back to a conservative centered circle (r = budget * max pulse, full
 // height range) that already covers every habitat built here — both paths are
 // verified in tests/fort-habitats.test.js. registerHabitatCircles(variantId,
@@ -802,7 +800,7 @@ let clearanceReportCache = null;
  * Measure every habitat architecture once and return the frozen clearance
  * report: per variant { index, id, pair, rawRadius, topY, maxScale,
  * placedRadius }. rawRadius is the max horizontal vertex radius over
- * structure+accent; placedRadius = rawRadius * HABITAT_MAX_SCALE must stay
+ * structure+accent; placedRadius = rawRadius * FORT_MAX_PULSE must stay
  * inside FORT_CLEARANCE_RADIUS (1.02, cadet-spatial.js) so the cadet clearance
  * guarantee keeps covering every habitat at the maximum capture pulse.
  * Geometries are measured and disposed; the frozen report is cached. This is
@@ -827,8 +825,8 @@ export function habitatClearanceReport() {
       pair: variant.pair,
       rawRadius,
       topY: structure.boundingBox.max.y,
-      maxScale: HABITAT_MAX_SCALE,
-      placedRadius: rawRadius * HABITAT_MAX_SCALE,
+      maxScale: FORT_MAX_PULSE,
+      placedRadius: rawRadius * FORT_MAX_PULSE,
     });
     structure.dispose();
     accent.dispose();

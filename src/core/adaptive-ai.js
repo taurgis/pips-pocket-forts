@@ -23,10 +23,10 @@
  */
 import {
   toggleStream, towerById, canReach, hasStream, isEnemy, emit, streamRate, regrowthPerSecond,
-  PLAYER, NEUTRAL, ENEMY_OWNERS,
+  MAX_TROOPS, summarizeForces, PLAYER, NEUTRAL, ENEMY_OWNERS,
 } from './simulation.js';
 import {
-  buildContext, neighborsOf, pressureAt, project, hostileIncoming,
+  buildContext, refreshContextStreams, neighborsOf, pressureAt, project, hostileIncoming,
   hostileStreamsAt, hopSeconds,
 } from './ai-forecast.js';
 import { personalityFor } from './ai-personality.js';
@@ -153,17 +153,15 @@ export function chapterRamp(chapter) {
  */
 export function computeDirectorState(game, ai) {
   if (!game || typeof game.level?.chapter !== 'number') return NEUTRAL_DIRECTOR;
-  let playerTowers = 0;
-  let enemyTowers = 0;
-  for (const t of game.towers) {
-    if (t.owner === PLAYER) playerTowers++;
-    else if (isEnemy(t.owner)) enemyTowers++;
-  }
-  const playerRushed = ai && ai.decisions === 0 && game.streams.some((s) => s.owner === PLAYER);
-  if (playerRushed && playerTowers >= 1) return DIRECTOR_MODES['anti-rush'];
-  if (playerTowers === 1 && enemyTowers >= 2) return DIRECTOR_MODES.comeback;
-  if (playerTowers < enemyTowers) return DIRECTOR_MODES.relief;
-  if (playerTowers > enemyTowers + 1) return DIRECTOR_MODES.pushback;
+  const { playerTowers, enemyTowers, playerTroops, enemyTroops } = summarizeForces(game);
+  // Any player stream before the AI's first decision counts as a rush (also an
+  // early grab of a neutral fort): the AI must answer at once, never idle.
+  const playerRushed = Boolean(ai && ai.decisions === 0 && playerTowers >= 1
+    && game.streams?.some((stream) => stream.owner === PLAYER));
+  if (playerRushed) return DIRECTOR_MODES['anti-rush'];
+  if (playerTowers === 1 && enemyTowers >= 2 && playerTroops < enemyTroops) return DIRECTOR_MODES.comeback;
+  if (playerTowers < enemyTowers && playerTroops < enemyTroops) return DIRECTOR_MODES.relief;
+  if (playerTowers > enemyTowers + 1 && playerTroops > enemyTroops) return DIRECTOR_MODES.pushback;
   return DIRECTOR_MODES.even;
 }
 
@@ -308,7 +306,18 @@ function componentCount(context, ids, removed) {
   return components;
 }
 
-function chokepointScores(context) {
+const chokepointCache = new WeakMap();
+
+/** Static chokepoint scores per fort, cached per battle and guarded against board mutation. */
+export function chokepointScores(context) {
+  const game = context.game;
+  const towerCount = game.towers.length;
+  const linkCount = game.links.length;
+  let cached = chokepointCache.get(game);
+  if (cached && cached.towerCount === towerCount && cached.linkCount === linkCount
+    && cached.towersRef === game.towers && cached.linksRef === game.links) {
+    return cached.scores;
+  }
   const ids = Array.from(context.towers.keys()).sort();
   const baseComponents = componentCount(context, ids, null);
   const scores = new Map();
@@ -317,6 +326,8 @@ function chokepointScores(context) {
     const splitsGraph = componentCount(context, ids, id) > baseComponents;
     scores.set(id, (degree > 2 ? (degree - 2) * 8 : 0) + (splitsGraph ? 25 : 0));
   }
+  cached = { towerCount, linkCount, towersRef: game.towers, linksRef: game.links, scores };
+  chokepointCache.set(game, cached);
   return scores;
 }
 
@@ -344,8 +355,8 @@ function findThreatened(context, ai, owner, diff) {
   return threatened;
 }
 
-function defendOwner(game, ai, owner, diff, persona, budget, actions) {
-  const context = buildContext(game, owner);
+function defendOwner(context, ai, diff, persona, budget, actions) {
+  const { game, owner } = context;
   const threatened = findThreatened(context, ai, owner, diff);
   if (!threatened.length) return 0;
   const threatenedIds = new Set(threatened.map((entry) => entry.tower.id));
@@ -370,18 +381,24 @@ function defendOwner(game, ai, owner, diff, persona, budget, actions) {
     if (diff.noise > 0 && random(ai) < hesitateProb) continue;
 
     const helpers = [];
-    for (const id of neighborsOf(context, target.id)) {
-      const helper = context.towers.get(id);
-      if (!helper || helper.owner !== owner || threatenedIds.has(helper.id)) continue;
-      if (hasOwnedStream(context, helper.id, target.id, owner)) continue;
+    const seen = new Set();
+    const considerHelper = (helper) => {
+      if (!helper || helper.owner !== owner || helper.id === target.id || seen.has(helper.id)) return;
+      seen.add(helper.id);
+      if (threatenedIds.has(helper.id)) return;
+      if (hasOwnedStream(context, helper.id, target.id, owner)
+        || hasOwnedStream(context, target.id, helper.id, owner)) return;
       const lineLimit = maxLinesPerSource(diff.coordination, context, helper, persona, target.owner);
-      if (ownLines(context, helper, owner) >= lineLimit) continue;
-      const needed = Math.max(5, finiteOr(target.troops, 0) + 2 - Math.floor(persona.reinforce));
-      if (finiteOr(helper.troops, 0) < needed) continue;
+      if (ownLines(context, helper, owner) >= lineLimit) return;
+      if (finiteOr(helper.troops, 0) < 5) return;
       const spare = spareTroops(context, helper, owner, persona, target.id, target.owner, diff);
-      if (spare < 2) continue;
+      if (spare < 2) return;
       const score = spare + (diff.noise > 0 ? (random(ai) * 2 - 1) * diff.noise * 12 : 0);
       helpers.push({ helper, spare, score });
+    };
+    for (const id of neighborsOf(context, target.id)) considerHelper(context.towers.get(id));
+    for (const tower of context.game.towers) {
+      if (tower.owner === owner && tower.special === 'balloon' && finiteOr(tower.troops, 0) >= 10) considerHelper(tower);
     }
     helpers.sort((a, b) => b.score - a.score || (a.helper.id < b.helper.id ? -1 : 1));
 
@@ -424,8 +441,8 @@ function trimPriority(context, stream, owner) {
   return 100 + finiteOr(target.troops, 0);
 }
 
-function maintainOwner(game, ai, owner, diff, persona, budget, actions) {
-  const context = buildContext(game, owner);
+function maintainOwner(context, ai, diff, persona, budget, actions) {
+  const { game, owner } = context;
   const maintained = game.streams.filter((stream) => stream.owner === owner).sort((a, b) => (
     a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : a.to > b.to ? 1 : 0
   ));
@@ -484,9 +501,12 @@ function maintainOwner(game, ai, owner, diff, persona, budget, actions) {
       discretionary = true;
     }
     if (!sever && target.owner === owner) {
-      // Stale reinforcement, or a helper that is itself in danger.
+      // Stale reinforcement, capped target, or a helper that is itself in danger.
+      const targetTroops = finiteOr(target.troops, 0);
       const targetHot = hostileIncoming(context, target.id) > 0 || hostileStreamsAt(context, target.id) > 0;
-      sever = (!targetHot && finiteOr(target.troops, 0) >= sourceTroops - 2) || underFire(context, source);
+      sever = targetTroops >= MAX_TROOPS
+        || (!targetHot && targetTroops >= sourceTroops - 2)
+        || underFire(context, source);
     } else if (!sever) {
       // Overkill: what is already marching is enough to take the fort. Futile: the
       // combined flow cannot outpace the fort's own regrowth (or reinforcements at high prediction).
@@ -626,10 +646,9 @@ function planUtility(context, ai, target, picks, result, persona, diff, chokepoi
   };
 }
 
-function planAttacks(game, ai, owner, diff, persona, budget, actions) {
+function planAttacks(context, ai, diff, persona, budget, actions, chokepoints) {
   if (budget <= 0) return 0;
-  const context = buildContext(game, owner);
-  const chokepoints = chokepointScores(context);
+  const { game, owner } = context;
   const sourceLimit = 1 + Math.floor(diff.coordination * 3);
   const reserved = reservedByIntent(ai, owner);
   const pendingTargets = new Set();
@@ -749,10 +768,9 @@ function launchPending(game, ai, difficulty, director, ramp, actions) {
 // ---------------------------------------------------------------------------
 // Redistribute: feed the front line from calm forts.
 // ---------------------------------------------------------------------------
-function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
+function redistributeOwner(context, ai, diff, persona, budget, actions, chokepoints) {
   if (budget <= 0) return 0;
-  const context = buildContext(game, owner);
-  const chokepoints = chokepointScores(context);
+  const { game, owner } = context;
   const reserved = reservedByIntent(ai, owner);
   const minGap = 2 + Math.round((1 - diff.coordination) * 6);
   const minScore = 3 + (1 - diff.coordination) * 5;
@@ -766,7 +784,9 @@ function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
     if (ownLines(context, source, owner) >= lineLimit) continue;
     for (const id of neighborsOf(context, source.id)) {
       const target = context.towers.get(id);
-      if (!target || target.owner !== owner || hasOwnedStream(context, source.id, target.id, owner)) continue;
+      if (!target || target.owner !== owner
+        || hasOwnedStream(context, source.id, target.id, owner)
+        || hasOwnedStream(context, target.id, source.id, owner)) continue;
       if (finiteOr(source.troops, 0) <= finiteOr(target.troops, 0) + minGap) continue;
       // Never pour troops into a fort that is already lost: keep them for the counter-strike.
       if (hostileIncoming(context, target.id) > 0 && project(context, target.id, checkHorizon).owner !== owner) continue;
@@ -789,10 +809,24 @@ function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
 function thinkOwner(game, ai, owner, diff, actions) {
   const persona = personaFor(ai, game, owner);
   const budget = clamp(2 + Math.floor(diff.coordination * 3), 2, 5);
-  let used = defendOwner(game, ai, owner, diff, persona, budget, actions);
-  if (used < budget) used += maintainOwner(game, ai, owner, diff, persona, budget - used, actions);
-  if (used < budget) used += planAttacks(game, ai, owner, diff, persona, budget - used, actions);
-  if (used < budget) used += redistributeOwner(game, ai, owner, diff, persona, budget - used, actions);
+  const context = buildContext(game, owner);
+
+  let used = defendOwner(context, ai, diff, persona, budget, actions);
+  if (used >= budget) return used;
+  if (used > 0) refreshContextStreams(context);
+
+  const maintained = maintainOwner(context, ai, diff, persona, budget - used, actions);
+  used += maintained;
+  if (used >= budget) return used;
+  if (maintained > 0) refreshContextStreams(context);
+
+  const chokepoints = chokepointScores(context);
+  const attacked = planAttacks(context, ai, diff, persona, budget - used, actions, chokepoints);
+  used += attacked;
+  if (used >= budget) return used;
+  if (attacked > 0) refreshContextStreams(context);
+
+  used += redistributeOwner(context, ai, diff, persona, budget - used, actions, chokepoints);
   return used;
 }
 
@@ -832,7 +866,7 @@ export function stepAdaptiveAI(game, ai, dt, difficulty) {
   const cadence = clamp(baseCadence * scale * director.cadenceMul * ramp.cadenceMul, 0.25, 30);
 
   const step = Math.min(elapsed, MAX_DT);
-  ai.timer = Math.max(0, finiteOr(ai.timer, 0)) + step;
+  ai.timer = Math.max(0, finiteOr(ai.timer, 0)) + step / cadence;
   ai.clock = Math.max(0, finiteOr(ai.clock, 0)) + step;
   if (!ai.pending) ai.pending = [];
   if (!ai.personas) ai.personas = {};
@@ -844,21 +878,21 @@ export function stepAdaptiveAI(game, ai, dt, difficulty) {
     actions = [];
     launchPending(game, ai, difficulty, director, ramp, actions);
   }
-  if (ai.timer < cadence) return actions;
+  if (ai.timer < 1) return actions;
 
   ai.rngState = finiteOr(ai.rngState, makeSeed(ai.seed)) >>> 0;
   ai.decisions = Math.max(0, Math.floor(finiteOr(ai.decisions, 0)));
   const settings = cleanDifficulty(difficulty);
   if (actions === EMPTY) actions = [];
   let decisions = 0;
-  while (ai.timer >= cadence && decisions < MAX_DECISIONS_PER_CALL) {
-    ai.timer -= cadence;
+  while (ai.timer >= 1 && decisions < MAX_DECISIONS_PER_CALL) {
+    ai.timer -= 1;
     ai.decisions = (ai.decisions + 1) % 1000000000;
     const made = actionsForDecision(game, ai, settings, director, ramp);
     for (const action of made) actions.push(action);
     decisions++;
   }
-  if (ai.timer >= cadence) ai.timer %= cadence; // Avoid a spiral after a very large dt.
-  ai.timer = clamp(ai.timer, 0, cadence);
+  if (ai.timer >= 1) ai.timer %= 1; // Avoid a spiral after a very large dt.
+  if (ai.timer < 0 || ai.timer >= 1) ai.timer = 0;
   return actions;
 }

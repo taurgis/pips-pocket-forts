@@ -149,12 +149,35 @@ test('BoardScene capture triggers shockwave ring without affecting ParticleBudge
   board.dispose();
 });
 
-test('PWA module supports standalone check and iOS Safari guide fallback', () => {
+test('PWA module supports standalone check and iOS Safari guide fallback', async () => {
+  const { isStandaloneMode, isIOSSafari, initPWA } = await import('../src/platform/pwa-core.js');
+  assert.equal(isStandaloneMode({ navigator: { standalone: true } }), true);
+  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' } }), true);
+
+  let iosGuideOpened = 0;
+  let installTrigger = null;
+  initPWA(
+    {
+      onInstall: (trigger) => { installTrigger = trigger; },
+      onIOSInstall: () => { iosGuideOpened += 1; },
+    },
+    {
+      registerSW: () => async () => {},
+      win: {
+        navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' },
+        addEventListener() {},
+      },
+      doc: { visibilityState: 'visible', addEventListener() {} },
+    },
+  );
+  assert.equal(typeof installTrigger, 'function');
+  installTrigger();
+  assert.equal(iosGuideOpened, 1);
+
   const pwaSource = readFileSync(new URL('../src/platform/pwa.js', import.meta.url), 'utf8');
-  assert.match(pwaSource, /export function isStandaloneMode/);
-  assert.match(pwaSource, /export function isIOSSafari/);
-  assert.match(pwaSource, /onIOSInstall/);
-  assert.match(pwaSource, /onInstalled/);
+  assert.match(pwaSource, /isStandaloneMode/);
+  assert.match(pwaSource, /isIOSSafari/);
+  assert.match(pwaSource, /export function initPWA/);
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /#install-button\s*\{\s*display:\s*none\s*!important;/);
 });
@@ -182,7 +205,7 @@ test('LabelBatch places labels tightly hugging their own hut rect', async () => 
   batch.dispose();
 });
 
-test('GameInput allows panning from a neutral/enemy fort and supports magnetic drop-assist', async () => {
+test('GameInput never pans from a fort that is not yours yet (friendly hint instead) and supports magnetic drop-assist', async () => {
   const { GameInput } = await import('../src/input/GameInput.js');
   const { createGame, PLAYER, NEUTRAL, ENEMY } = await import('../src/core/simulation.js');
   const target = new EventTarget();
@@ -239,18 +262,27 @@ test('GameInput allows panning from a neutral/enemy fort and supports magnetic d
     board,
     getGame: () => game,
     onAction: (r, from, to) => actions.push([r, from, to]),
+    onNotYours: (id) => hints.push(id),
   });
+  const hints = [];
   input.enabled = true;
 
-  // 1. Dragging starting on a neutral fort pans smoothly instead of swallowing the drag.
+  // 1. Dragging from a neutral fort (players are often a moment early, while it is
+  //    still being captured) never slides the map away; it shows a hint instead.
   hitQueue.push('n1');
   canvas.dispatch('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 200, clientY: 200 });
-  assert.equal(input.gesture?.type, 'pan');
+  assert.equal(input.gesture?.type, 'hold');
   for (const x of [210, 220, 230]) {
     canvas.dispatch('pointermove', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: 200 });
   }
   canvas.dispatch('pointerup', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 230, clientY: 200 });
-  assert.ok(pans.length >= 2, 'dragging on neutral fort pans the camera');
+  assert.equal(pans.length, 0, 'a press on a fort that is not yours never pans');
+  assert.deepEqual(hints, ['n1'], 'the drag gets a friendly "not yours yet" hint');
+  // A plain tap on it gives no hint.
+  hitQueue.push('e1');
+  canvas.dispatch('pointerdown', { pointerId: 3, pointerType: 'mouse', button: 0, clientX: 600, clientY: 200 });
+  canvas.dispatch('pointerup', { pointerId: 3, pointerType: 'mouse', button: 0, clientX: 601, clientY: 200 });
+  assert.deepEqual(hints, ['n1']);
 
   // 2. Magnetic drop-assist opens stream even if finger slips slightly off n1 on release.
   hitQueue.push('p1', null);
@@ -636,17 +668,29 @@ test('adaptive AI Director wakes up against rushes, eases when player is cornere
       { id: 'n1', x: 0.5, y: 0, owner: 'neutral', troops: 4 },
       { id: 'e1', x: 1, y: 0, owner: ENEMY, troops: 10 },
     ],
-    links: [['p1', 'n1'], ['n1', 'e1']],
+    links: [['p1', 'n1'], ['p1', 'e1'], ['n1', 'e1']],
   });
   const ai = createAdaptiveAI({ seed: 7 });
+  // Before any player move the director is even.
+  assert.equal(computeDirectorState(gRush, ai).mode, 'even');
+  // Any first player stream (also an early neutral grab) wakes the computer up:
+  // it must answer at once rather than idle while the child expands.
   toggleStream(gRush, 'p1', 'n1', PLAYER);
+  assert.equal(computeDirectorState(gRush, ai).mode, 'anti-rush');
+
+  // Opening a stream directly at an enemy fort keeps anti-rush.
+  toggleStream(gRush, 'p1', 'e1', PLAYER);
   const rushDir = computeDirectorState(gRush, ai);
   assert.equal(rushDir.mode, 'anti-rush');
   assert.equal(rushDir.cadenceMul, 0.72);
 
-  // Cornered player gets comeback breathing room
+  // One strong player fort (20 troops) vs two weak enemy forts (14 troops) stays even.
   gRush.towers[1].owner = ENEMY;
   ai.decisions = 1;
+  assert.equal(computeDirectorState(gRush, ai).mode, 'even');
+
+  // Cornered player trailing in both forts and troops gets comeback breathing room.
+  gRush.towers[0].troops = 5;
   const cbDir = computeDirectorState(gRush, ai);
   assert.equal(cbDir.mode, 'comeback');
   assert.equal(cbDir.cadenceMul, 1.45);
