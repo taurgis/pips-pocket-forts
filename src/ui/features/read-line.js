@@ -6,10 +6,12 @@
  * switch (`store.readAloud`). Presentation only.
  */
 
-const CSS = `
-.line-read { width: 40px; height: 40px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
+export const READ_LINE_CSS = `
+.line-read { width: 44px; height: 44px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
 .line-read .icon { width: 22px; height: 22px; }
-.line-read-btn { pointer-events: auto; width: 34px; height: 34px; min-width: 34px; margin: -4px -8px -4px 2px; padding: 0; border: 2px solid #173f45; border-radius: 12px; background: #fff; color: #173f45; display: inline-flex; align-items: center; justify-content: center; }
+.line-read-btn { pointer-events: auto; width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex: none; margin: -2px -6px -2px 4px; padding: 0; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.75), 0 3px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; font-family: var(--body); }
+.line-read-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.line-read-btn:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 7px var(--yellow); }
 .line-read-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .gh-root:not(.gh-on) .line-read-btn, .gh-root.gh-off .line-read-btn, .line-read-btn[hidden] { pointer-events: none; }
 .line-read-btn[hidden] { display: none; }
@@ -19,7 +21,7 @@ const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l
 
 export function createFeature(ctx) {
   const style = document.createElement('style');
-  style.textContent = CSS;
+  style.textContent = READ_LINE_CSS;
   document.head.appendChild(style);
   let button = null;
   let caption = null;

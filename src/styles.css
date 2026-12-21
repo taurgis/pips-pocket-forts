@@ -10,6 +10,11 @@
   --lavender: #8766e0;
   --mint: #83cfa0;
   --neutral: #a7b8b4;
+  --status-success: #14532d;
+  --status-warning: #92400e;
+  --status-info: #1e3a8a;
+  --warm-card: #fff4cf;
+  --muted-ring: #6b7280;
   --display: 'Bricolage Grotesque Variable', 'Arial Rounded MT Bold', sans-serif;
   --body: 'Manrope Variable', system-ui, sans-serif;
 }
@@ -175,6 +180,8 @@ body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto;
 .modal-backdrop { position: absolute; inset: 0; background: rgba(13,45,50,.6); }
 .modal-card { position: relative; width: min(530px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 28px; border: 3px solid var(--ink); border-radius: 28px; background: var(--cream); box-shadow: 0 8px 0 var(--ink); animation: modal-pop .26s cubic-bezier(.2,.9,.3,1.2); }
 .modal-close { position: absolute; z-index: 2; top: 14px; inset-inline-end: 14px; width: 44px; height: 44px; }
+.feature-dialog { z-index: 40; }
+.feature-dialog.is-calm .modal-card { animation: none; }
 .modal-hero { width: 88px; height: 88px; display: block; margin: -4px auto 4px; }
 .modal-kicker { display: block; color: var(--teal-dark); font-size: 10px; font-weight: 900; letter-spacing: 2px; text-align: center; text-transform: uppercase; }
 .modal-card h2 { margin: 7px 0 10px; padding: 0 20px; font-family: var(--display); font-size: 36px; font-weight: 850; letter-spacing: -1.2px; line-height: 1.05; text-align: center; }
@@ -532,8 +539,7 @@ body:not([data-screen='game']) .feature-layer { display: none; }
 @keyframes pip-oops { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(-3deg) translateY(-3px); } }
 #restart-button { position: relative; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #restart-button .icon { position: relative; }
-#restart-button.holding::before { content: ''; position: absolute; inset: 0; background: rgba(255,111,97,.6); transform-origin: bottom; animation: hold-fill .8s linear forwards; }
-@keyframes hold-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+#restart-button.holding::before { content: ''; position: absolute; inset: 0; background: rgba(255,111,97,.6); transform-origin: bottom; transform: scaleY(var(--hold-progress, 0)); }
 .sound-invite { position: fixed; z-index: 8; min-height: 48px; max-width: min(250px, calc(100vw - 16px)); padding: 12px 14px; display: flex; align-items: center; gap: 10px; border: 2.5px solid var(--ink); border-radius: 18px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); color: var(--ink); font-size: 13px; font-weight: 800; line-height: 1.35; text-align: start; animation: invite-pop .4s cubic-bezier(.2,.9,.3,1.3); }
 .sound-invite::before { content: ''; position: absolute; z-index: 1; top: -11px; left: var(--tail, 30px); width: 16px; height: 16px; margin-left: -8px; transform: rotate(45deg); border-top: 2.5px solid var(--ink); border-left: 2.5px solid var(--ink); background: var(--paper); }
 .sound-invite .icon { color: var(--teal-dark); }

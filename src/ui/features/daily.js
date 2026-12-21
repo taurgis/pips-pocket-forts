@@ -13,6 +13,7 @@
 import { registerFeatureMessages, getLocale } from '../i18n.js';
 import { generateDaily, bandForUnlocked } from '../../levels/daily.js';
 import { calendarEntries, dayLabel, badgeSvg, playedKey } from './daily-logic.js';
+import { openFeatureDialog } from './dialog-shell.js';
 
 export const MESSAGES = {
   en: {
@@ -43,29 +44,18 @@ export const MESSAGES = {
 
 registerFeatureMessages('daily', MESSAGES);
 
-const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
-
 /** @param {import('./index.js').FeatureContext} ctx */
 export function createFeature(ctx) {
   import('./daily.css').catch(() => {});
   const text = (key, vars) => ctx.t(`features.daily.${key}`, vars);
   const played = new Set(); // won this session only; never saved
-  let overlay = null;
-  let opener = null;
+  let dialog = null;
   let menuButton = null;
   let hudObserver = null;
 
   function closeSheet() {
-    if (!overlay) return;
-    overlay.remove();
-    overlay = null;
-    document.removeEventListener('keydown', onKey, true);
-    opener?.focus?.();
-    opener = null;
-  }
-
-  function onKey(event) {
-    if (overlay && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSheet(); }
+    if (!dialog) return;
+    dialog.close();
   }
 
   function playDay(dayIndex) {
@@ -77,36 +67,32 @@ export function createFeature(ctx) {
   }
 
   function openSheet() {
-    if (overlay) return;
-    opener = document.activeElement;
+    if (dialog) return;
     const locale = getLocale();
     const entries = calendarEntries(new Date(), ctx.store.unlocked, played);
-    overlay = document.createElement('div');
-    overlay.className = `pd-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', text('title'));
     const items = entries.map((entry) => {
       const date = dayLabel(entry.dayIndex, locale);
       const title = entry.today ? text('today') : date;
       const sub = entry.played ? text('played') : (entry.today ? date : text('play'));
       return `<li><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}" aria-label="${title}, ${date}${entry.played ? `, ${text('played')}` : ''}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong><small>${sub}</small></span></button></li>`;
     }).join('');
-    overlay.innerHTML = `<div class="pd-backdrop" data-pd-close></div>
-      <section class="pd-sheet">
-        <header class="pd-head"><h2>${text('title')}</h2><button type="button" class="pd-close" data-pd-close aria-label="${text('close')}">${CLOSE_ICON}</button></header>
+    dialog = openFeatureDialog({
+      label: text('title'),
+      closeLabel: text('close'),
+      overlayClass: 'pd-overlay',
+      cardClass: 'pd-sheet',
+      calm: ctx.calmMotion(),
+      initialFocus: '.pd-day',
+      onClose: () => { dialog = null; },
+      contentHtml: `<header class="pd-head"><h2>${text('title')}</h2></header>
         <p class="pd-note">${text('note')}</p>
-        <ul class="pd-list">${items}</ul>
-      </section>`;
-    overlay.addEventListener('click', (event) => {
-      const target = event.target.closest?.('button, [data-pd-close]');
-      if (!target) return;
-      if (target.hasAttribute('data-pd-close')) closeSheet();
-      else if (target.dataset.day) playDay(Number(target.dataset.day));
+        <ul class="pd-list">${items}</ul>`,
     });
-    document.body.appendChild(overlay);
-    document.addEventListener('keydown', onKey, true);
-    overlay.querySelector('.pd-day').focus();
+    dialog.card.addEventListener('click', (event) => {
+      const target = event.target.closest?.('button[data-day]');
+      if (target?.dataset.day) playDay(Number(target.dataset.day));
+    });
+    dialog.focusInitial();
   }
 
   // Narrow phones: the top bar is already full, so the button becomes a slim pill under the map card.
