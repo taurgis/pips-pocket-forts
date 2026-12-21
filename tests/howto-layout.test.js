@@ -68,6 +68,6 @@ test('the coach box steps aside while the ghost-hand caption shows', () => {
 });
 
 test('phones: primary menu action sits low and dialogs are bottom sheets (thumb zone)', () => {
-  assert.match(css, /@media \(max-width: 700px\) and \(min-height: 760px\) and \(orientation: portrait\) \{\n\s+\.menu-copy \{ bottom: 0;/);
+  assert.match(css, /@media \(max-width: 700px\) and \(min-height: 760px\) and \(orientation: portrait\) \{\n\s+\.menu-copy \{ flex: 1 0 auto; display: flex; flex-direction: column; \}/);
   assert.match(css, /\.modal \{ align-items: end;/);
 });

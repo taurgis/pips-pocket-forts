@@ -74,7 +74,8 @@ test('grown-ups corner: five sections as sidebar/tab nav, danger zone separated,
   assert.match(ui, /grownups\.resetAsk/);
 });
 
-test('phone menu top bar: language picker and install fold away so the gear is never clipped', () => {
-  assert.match(css, /\.topbar-actions \.lang-entry--bar, #install-button \{ display: none; \}/);
+test('phone menu top bar: controls wrap cleanly so language picker, install and gear stay reachable', () => {
+  assert.doesNotMatch(css, /\.topbar-actions \.lang-entry--bar, #install-button \{ display: none; \}/);
+  assert.match(css, /\.topbar-actions \{[^}]*flex-wrap: wrap;/);
   assert.match(html, /id="menu-settings"/);
 });
