@@ -13,6 +13,7 @@ import { MEDAL_CSS, medalMiniSVG, medalReveal, medalSVG, medalTier } from './med
 import { registerFeatureMessages } from '../i18n.js';
 import { assignGoal, createGoalTracker, awardMedal } from '../../core/goals.js';
 import { GOALS_CSS } from './goals-css.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('goals', {
   nl: {
@@ -69,14 +70,6 @@ function captionKey(goal) { return goal.type === 'use' ? `use_${goal.kind}` : go
 function clock(seconds) {
   const s = Math.max(0, Math.ceil(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
 }
 
 export function createFeature(ctx) {

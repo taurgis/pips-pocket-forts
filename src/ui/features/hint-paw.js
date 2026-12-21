@@ -8,6 +8,7 @@
 import { registerFeatureMessages } from '../i18n.js';
 import { HINT_PAW_CSS } from './hint-paw-css.js';
 import { createOfferTracker, suggestMove } from './hint-paw-logic.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('hintPaw', {
   nl: { label: 'Pips pootje: laat een tip zien', move: 'Probeer deze zet!', wait: 'Wacht op meer troepen' },
@@ -18,14 +19,6 @@ registerFeatureMessages('hintPaw', {
 
 const SHOW_SECONDS = 6;
 const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
 
 export function createFeature(ctx) {
   injectStyle('pip-paw-style', HINT_PAW_CSS);

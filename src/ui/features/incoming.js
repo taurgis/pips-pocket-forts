@@ -10,6 +10,7 @@
 import { registerFeatureMessages } from '../i18n.js';
 import { INCOMING_CSS } from './incoming-css.js';
 import { MAX_BUBBLES, createBubbleTracker, scanThreats } from './incoming-logic.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('incoming', {
   nl: { bubble: 'Vijand komt eraan', sense: 'Pip voelt een aanval aankomen' },
@@ -19,14 +20,6 @@ registerFeatureMessages('incoming', {
 });
 
 const SCAN_EVERY = 0.3;
-
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
 
 export function createFeature(ctx) {
   injectStyle('pip-incoming-style', INCOMING_CSS);

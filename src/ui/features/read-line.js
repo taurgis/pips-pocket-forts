@@ -6,6 +6,8 @@
  * switch (`store.readAloud`). Presentation only.
  */
 
+import { injectStyle } from './inject-style.js';
+
 const CSS = `
 .line-read { width: 40px; height: 40px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
 .line-read .icon { width: 22px; height: 22px; }
@@ -18,9 +20,7 @@ const CSS = `
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 4V6l-4 4zm10-1c1 1 1 5 0 6m2-8c2 2 2 8 0 10"/></svg>';
 
 export function createFeature(ctx) {
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  document.head.appendChild(style);
+  injectStyle('pip-read-line-style', CSS);
   let button = null;
   let caption = null;
 

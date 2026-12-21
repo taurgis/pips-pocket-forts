@@ -10,6 +10,7 @@
 import { registerFeatureMessages } from '../i18n.js';
 import { PLAN_CSS } from './plan-mode-css.js';
 import { MAX_QUEUED, createPlanQueue } from './plan-logic.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('plan', {
   nl: { think: 'Denktijd: zet de tijd stil', resume: 'Verder spelen', banner: 'Denktijd, de tijd staat stil', queued: 'Klaar: {n}' },
@@ -21,14 +22,6 @@ registerFeatureMessages('plan', {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const GLASS = '<svg class="t-glass" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 3 6.5 5 9-2 2.5-5 4-5 9M17 3c0 5-3 6.5-5 9 2 2.5 5 4 5 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19c.8-1.6 2-2.4 3-2.4s2.2.8 3 2.4z" fill="currentColor"/></svg>';
 const PLAY = '<svg class="t-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
 
 export function createFeature(ctx) {
   injectStyle('pip-think-style', PLAN_CSS);
