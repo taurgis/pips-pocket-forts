@@ -183,7 +183,7 @@ export class BalloonFlightBatch {
     this.cargo.name = 'Balloon baskets';
     for (const mesh of [this.envelope, this.cargo]) { mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 6; }
     this.envelope.setColorAt(0, this.color.set('#ffffff')); // allocate instanceColor
-    this.hull = createOutlineHull(this.envelope, createOutlineMaterial({ thickness: 0.028 }));
+    this.hull = createOutlineHull(this.envelope, createOutlineMaterial({ thickness: 0.016 }));
     this.hull.visible = false;
 
     this.shadowFade = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);

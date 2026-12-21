@@ -199,7 +199,7 @@ export class FortBatch {
       }),
       contact: new THREE.MeshBasicMaterial({ map: makeContactTexture(), transparent: true, depthWrite: false, opacity: 0.72, toneMapped: false }),
       glow: makeGlowMaterial(),
-      outline: createOutlineMaterial({ thickness: 0.05 }),
+      outline: createOutlineMaterial({ thickness: 0.026 }),
       habitatStructure: habitatMaterials.structure,
       habitatAccent: habitatMaterials.accent,
     };

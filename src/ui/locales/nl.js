@@ -66,7 +66,7 @@ export const nl = {
   settings: {
     title: 'Instellingen voor ouders', language: 'Taal', ai: 'Computertegenstander', auto: 'Automatisch', relaxed: 'Rustig', tactician: 'Slim',
     aiHelp: 'Automatisch past tussen gevechten aan. De computer krijgt nooit extra troepen.', quality: 'Grafische kwaliteit', high: 'Hoog', balanced: 'Gebalanceerd', battery: 'Batterijbesparing',
-    performance: 'Nu: {quality} · {fps} fps', motion: 'Rustige beweging', motionHelp: 'Zet camerabeweging en confetti uit.', sound: 'Geluid & muziek', close: 'Klaar',
+    performance: 'Nu: {quality} · {fps} fps', motion: 'Rustige beweging', motionHelp: 'Zet camerabeweging en confetti uit.', sound: 'Geluid & muziek', close: 'Klaar', credits: 'Opensourcelicenties',
   },
   how: {
     title: 'Drie kleine stapjes', step1Title: 'Kies blauw', step1Text: 'Begin bij een van jouw blauwe fortjes.', step2Title: 'Teken een pad', step2Text: 'Sleep naar een buur of tik op beide fortjes.',

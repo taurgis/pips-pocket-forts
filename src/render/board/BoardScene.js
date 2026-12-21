@@ -43,7 +43,7 @@ const MAX_ZOOM = 3;
 const PAN_MARGIN = 3.5;
 const RESET_TWEEN_SECONDS = 0.32;
 
-// Spacious diorama dimensions tuned for airy Tower War / Mushroom Wars spacing.
+// Spacious diorama dimensions tuned for airy, readable conquest-board spacing.
 export const LANDSCAPE_WIDTH = 16.5;
 export const LANDSCAPE_DEPTH = 13.0;
 export const PORTRAIT_WIDTH = 13.0;

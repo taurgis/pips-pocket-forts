@@ -66,7 +66,7 @@ export const fr = {
   settings: {
     title: 'Réglages parents', language: 'Langue', ai: 'Adversaire ordinateur', auto: 'Auto', relaxed: 'Doux', tactician: 'Malin',
     aiHelp: 'Le mode Auto s’ajuste entre les parties. L’ordinateur ne reçoit jamais de troupes en plus.', quality: 'Graphismes', high: 'Élevés', balanced: 'Équilibrés', battery: 'Économie d’énergie',
-    performance: 'Actuel : {quality} · {fps} im/s', motion: 'Mouvement calme', motionHelp: 'Désactive la caméra et les confettis.', sound: 'Son et musique', close: 'Terminé',
+    performance: 'Actuel : {quality} · {fps} im/s', motion: 'Mouvement calme', motionHelp: 'Désactive la caméra et les confettis.', sound: 'Son et musique', close: 'Terminé', credits: 'Licences open source',
   },
   how: {
     title: 'Trois petits pas', step1Title: 'Choisis le bleu', step1Text: 'Commence sur l’un de tes forts bleus.', step2Title: 'Trace un chemin', step2Text: 'Glisse vers un voisin ou touche les deux forts.',

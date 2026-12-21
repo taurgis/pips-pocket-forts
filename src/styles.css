@@ -439,3 +439,7 @@ body[data-screen='game'] .update-banner { display: none; }
 .scene-fade { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: var(--bg, #f7f2e8); opacity: 0; transition: opacity .7s ease; }
 body.scene-fading .scene-fade { opacity: 1; }
 body[data-screen='game'] .scene-fade { display: none; }
+
+/* Small open-source licences link at the bottom of the grown-up settings. */
+.settings-credits { margin-top: 14px; text-align: center; }
+.settings-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

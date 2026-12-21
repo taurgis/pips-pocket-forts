@@ -66,7 +66,7 @@ import { ENVELOPE_DATA } from './animal-envelope-data.js';
  *            onPose?: (pose, root, variant) => void (read-only observation hook) }
  */
 /** Outline thickness in rig units (instances are scaled by pose.scale). */
-const OUTLINE_THICKNESS = 0.06;
+const OUTLINE_THICKNESS = 0.032; // thin soft-toy seam, not a comic-book stroke
 
 /** Render tier → animal tessellation tier (one step cheaper; see setQuality). */
 const ANIMAL_GEOMETRY_TIER = { low: 'low', medium: 'low', high: 'medium' };

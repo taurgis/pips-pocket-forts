@@ -66,7 +66,7 @@ export const en = {
   settings: {
     title: 'Grown-up settings', language: 'Language', ai: 'Computer opponent', auto: 'Auto', relaxed: 'Gentle', tactician: 'Tricky',
     aiHelp: 'Auto adjusts between battles. The computer never gets extra troops.', quality: 'Graphics', high: 'High', balanced: 'Balanced', battery: 'Battery saver',
-    performance: 'Now: {quality} · {fps} fps', motion: 'Calm motion', motionHelp: 'Turns off camera drift and confetti.', sound: 'Sound & music', close: 'Done',
+    performance: 'Now: {quality} · {fps} fps', motion: 'Calm motion', motionHelp: 'Turns off camera drift and confetti.', sound: 'Sound & music', close: 'Done', credits: 'Open-source licences',
   },
   how: {
     title: 'Three little steps', step1Title: 'Pick blue', step1Text: 'Start on one of your blue forts.', step2Title: 'Draw a path', step2Text: 'Drag to a neighbor, or tap both forts.',

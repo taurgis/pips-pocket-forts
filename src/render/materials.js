@@ -19,8 +19,8 @@
 
 import { InstancedMesh, ShaderMaterial, BackSide, ShaderChunk, Color } from 'three';
 
-/** Navy ink used for outlines (matches the shared palette ink). */
-const OUTLINE_INK = '#173f45';
+/** Soft teal ink for outlines: a shade lighter than the palette ink so the line reads as a seam, not a heavy stroke. */
+const OUTLINE_INK = '#2e5a5f';
 
 /** Lighting ramp: [shadow, mid, lit] strengths and the dot(N, L) thresholds between them. */
 const TOON_RAMP = Object.freeze({ levels: [0.0, 0.52, 1.0], edges: [0.16, 0.58], softness: 0.05 });

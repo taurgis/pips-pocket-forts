@@ -66,7 +66,7 @@ export const de = {
   settings: {
     title: 'Eltern-Einstellungen', language: 'Sprache', ai: 'Computer-Gegner', auto: 'Automatisch', relaxed: 'Sanft', tactician: 'Knifflig',
     aiHelp: 'Automatisch passt sich zwischen den Runden an. Der Computer bekommt nie extra Truppen.', quality: 'Grafik', high: 'Hoch', balanced: 'Ausgewogen', battery: 'Energiesparen',
-    performance: 'Jetzt: {quality} · {fps} fps', motion: 'Ruhige Bewegung', motionHelp: 'Schaltet Kamerafahrt und Konfetti aus.', sound: 'Ton & Musik', close: 'Fertig',
+    performance: 'Jetzt: {quality} · {fps} fps', motion: 'Ruhige Bewegung', motionHelp: 'Schaltet Kamerafahrt und Konfetti aus.', sound: 'Ton & Musik', close: 'Fertig', credits: 'Open-Source-Lizenzen',
   },
   how: {
     title: 'Drei kleine Schritte', step1Title: 'Wähle Blau', step1Text: 'Beginne auf einem deiner blauen Forts.', step2Title: 'Zeichne einen Weg', step2Text: 'Ziehe zu einem Nachbarn oder tippe beide Forts an.',
