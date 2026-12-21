@@ -34,7 +34,11 @@ import { buildRoadNetwork } from './road-curves.js';
 import { applyRiverBridges } from './road-grade.js';
 import { hillPalette, tunnelSites } from './tunnel-hill.js';
 import { BalloonFortBatch } from './BalloonFort.js';
-import { createTreeFoliageTexture } from '../textures.js';
+import {
+  createTreeFoliageTexture,
+  disposeTextureCache,
+  setTextureQuality,
+} from '../textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -504,6 +508,7 @@ export class BoardScene {
     this.level = level;
     this.linkObjects = level.links.map(([a, b]) => ({ a, b }));
     this.preset = preset;
+    setTextureQuality(preset?.tier);
     // Keep the shared budget tier in sync before Effects is constructed below.
     if (!this.particleBudget || this.particleBudget.tier !== preset.tier) {
       this.particleBudget = new ParticleBudget(preset);
@@ -762,6 +767,7 @@ export class BoardScene {
       throw new Error(`ParticleBudget tier ${budget.tier} does not match preset tier ${preset.tier}`);
     }
     this.preset = preset;
+    setTextureQuality(preset?.tier);
     // Choose the caller-owned budget BEFORE effects.setQuality: the provided
     // one, the current one when the tier is unchanged, or a fresh one on a tier
     // change — so Effects never falls back to its legacy self-budget path.
@@ -2339,6 +2345,7 @@ export class BoardScene {
   dispose() {
     this.clearLevel();
     disposeObject(this.dragGroup);
+    disposeTextureCache();
     this.root.removeFromParent();
     this.engine.scene.remove(this.hemi, this.sun, this.fill, this.accent);
   }

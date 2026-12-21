@@ -48,7 +48,9 @@ export function disposeObject(root) {
     const list = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
     for (const material of list) {
       materials.add(material);
-      for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+      for (const value of Object.values(material)) {
+        if (value?.isTexture && value.userData?.shared !== true) textures.add(value);
+      }
     }
   });
   geometries.forEach((item) => item.dispose());
