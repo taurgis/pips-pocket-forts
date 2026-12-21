@@ -248,8 +248,8 @@ body.calm-motion .how-arrow { display: block; }
 .segmented button { min-height: 54px; padding: 8px 13px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); font-size: 12px; font-weight: 850; }
 .segmented button.active { color: #fff; background: var(--teal-dark); box-shadow: 0 3px 0 var(--ink); }
 .performance-badge { display: inline-block; margin-top: 9px; padding: 6px 9px; border-radius: 8px; color: var(--ink-soft); background: #e7e3da; font-size: 11px; font-weight: 800; }
-.switch { position: relative; width: 62px; height: 38px; padding: 0; border: 2px solid var(--ink); border-radius: 99px; background: #d7dcd7; }
-.switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); transition: transform .15s ease; }
+.switch { position: relative; width: 68px; height: 44px; padding: 0; border: 2px solid var(--ink); border-radius: 99px; background: #d7dcd7; }
+.switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); transition: transform .15s ease; }
 .switch[aria-checked='true'] { background: var(--teal); }
 .switch[aria-checked='true']::after { transform: translateX(24px); }
 .result-stars { height: 58px; margin: 12px 0 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -305,7 +305,7 @@ body.calm-motion .how-arrow { display: block; }
   .brand-mark { width: 40px; height: 40px; }
   .brand strong { font-size: 14px; }
   .brand span { font-size: 9px; }
-  .topbar-actions { width: 100%; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+  .topbar-actions { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .topbar-actions .icon-button { width: 46px; height: 46px; flex: none; }
   #install-button { width: 46px; height: 46px; padding: 0; }
   #install-button span { display: none; }
@@ -338,7 +338,7 @@ body.calm-motion .how-arrow { display: block; }
   .level-button .level-name { font-size: 10px; }
   .map-legend { flex-wrap: wrap; gap: 12px 20px; }
   .game-hud { padding: max(10px, env(safe-area-inset-top)) 10px 0; grid-template-columns: auto 1fr auto; gap: 8px; }
-  .hud-group { gap: 6px; }
+  .hud-group { gap: 8px; }
   .hud-button { width: 50px; height: 50px; border-radius: 14px; }
   .optional-hud { display: none; }
   .mission-pill { min-width: 0; width: 100%; max-width: 230px; margin: 0 auto; padding: 6px 10px 7px; border-radius: 15px; }
@@ -349,7 +349,7 @@ body.calm-motion .how-arrow { display: block; }
   .score-chip .legend-dot { width: 8px; height: 8px; }
   .score-chip b { font-size: 12px; }
   .game-bottom { padding: 0 10px max(10px, env(safe-area-inset-bottom)); }
-  #camera-controls { right: max(8px, env(safe-area-inset-right)); gap: 6px; padding: 5px; border-radius: 18px; }
+  #camera-controls { right: max(8px, env(safe-area-inset-right)); gap: 8px; padding: 5px; border-radius: 18px; }
   .camera-button { width: 48px; height: 48px; border-radius: 13px; }
   .coach-card { min-height: 70px; padding: 7px 8px; border-radius: 19px; }
   .coach-card .pip-avatar { width: 50px; height: 50px; }
@@ -422,7 +422,8 @@ body.calm-motion .how-arrow { display: block; }
   .feature-row, .level-dots { display: none; }
   .game-hud { padding-top: 8px; }
   .game-bottom { padding-bottom: 8px; }
-  #camera-controls { gap: 5px; padding: 4px; border-radius: 16px; }
+  #camera-controls { gap: 8px; padding: 4px; border-radius: 16px; }
+  body[data-screen='game'] #camera-controls.open { display: grid; grid-template-columns: repeat(2, 44px); }
   .camera-button { width: 44px; height: 44px; border-radius: 12px; }
   .camera-button .icon { width: 20px; height: 20px; }
   .coach-card { width: min(520px, 75vw); min-height: 58px; }
@@ -643,7 +644,7 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
   .brand { min-width: 0; flex: 0 1 auto; }
   .topbar-actions { justify-content: flex-end; gap: 8px; }
   .menu-topbar { flex-wrap: nowrap; }
-  .topbar-actions { width: auto; flex: none; flex-wrap: nowrap; gap: 6px; }
+  .topbar-actions { width: auto; flex: none; flex-wrap: nowrap; gap: 8px; }
   .topbar-actions .icon-button { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .tile-switch { transition: none; } }

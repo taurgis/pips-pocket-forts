@@ -45,7 +45,7 @@ const INTERACTIVE = [
   '.lang-entry--bar', '.lang-entry--card', '.lang-tile', '.icon-button', '.hud-button', '.camera-button',
   '.primary-button', '.secondary-button', '.segmented button', '.modal-close',
   '.map-card', '.level-button', '#play-button', '.topbar-actions .icon-button',
-  '.coach-card .icon-button', '.gate-key', '.camera-toggle',
+  '.coach-card .icon-button', '.gate-key', '.camera-toggle', '.switch',
 ];
 
 test('no interactive target drops below the 44px WCAG 2.5.5 floor in any media query', () => {
@@ -88,4 +88,30 @@ test('standard buttons meet the 64px tier on desktop', () => {
   const hud = rules.find((rule) => rule.selector === '.hud-button' && rule.media.length === 0);
   assert.ok(hud, 'base .hud-button rule exists');
   assert.ok(pxValues(hud.body, 'width').every((px) => px >= 64), 'desktop .hud-button width >= 64');
+});
+
+test('read-line feature CSS keeps .line-read and .line-read-btn at least 44px', () => {
+  const source = readFileSync(new URL('../src/ui/features/read-line.js', import.meta.url), 'utf8');
+  const match = source.match(/const CSS = `([\s\S]*?)`;/);
+  assert.ok(match, 'inline CSS template exists in read-line.js');
+  const featureRules = parseRules(match[1]);
+  const props = ['width', 'height', 'min-width', 'min-height'];
+  for (const selector of ['.line-read', '.line-read-btn']) {
+    const matched = featureRules.filter((rule) => rule.selector.split(',').map((s) => s.trim()).includes(selector));
+    const sizes = matched.flatMap((rule) => props.flatMap((prop) => pxValues(rule.body, prop).map((px) => ({ px, prop }))));
+    assert.ok(sizes.length > 0, `${selector} has at least one sized rule in read-line.js`);
+    for (const { px, prop } of sizes) {
+      assert.ok(px >= 44, `${selector} ${prop} is ${px}px (>= 44 required)`);
+    }
+  }
+});
+
+test('mobile control groups keep gap values of at least 8px', () => {
+  for (const selector of ['.topbar-actions', '.hud-group', '#camera-controls']) {
+    const gaps = rulesFor(selector).flatMap((rule) => pxValues(rule.body, 'gap').map((px) => ({ px, media: rule.media })));
+    assert.ok(gaps.length > 0, `${selector} declares at least one gap rule`);
+    for (const { px, media } of gaps) {
+      assert.ok(px >= 8, `${selector} gap is ${px}px (>= 8 required)${media.length ? ` in ${media.join(' / ')}` : ''}`);
+    }
+  }
 });
