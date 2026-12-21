@@ -25,7 +25,8 @@ installDomStub();
 
 const { BoardScene } = await import('../src/render/board/BoardScene.js');
 const { QUALITY_PRESETS, ParticleBudget } = await import('../src/render/QualityManager.js');
-const { BIOME_VARIANTS, WEATHER_BUDGETS } = await import('../src/render/biomes/biome-variants.js');
+const { BIOME_IDS, BIOME_VARIANTS, WEATHER_BUDGETS, biomeForLevel } = await import('../src/render/biomes/biome-variants.js');
+const { LEVELS } = await import('../src/levels/index.js');
 const { createGame, toggleStream, step } = await import('../src/core/simulation.js');
 const { variantIndexFor, ANIMAL_VARIANTS } = await import('../src/render/animals/animal-variants.js');
 
@@ -453,6 +454,19 @@ test('articulated cadet batch can fall back to the legacy CadetBatch', () => {
   board.dispose();
 });
 
+test('every tier keeps the articulated animals, so units never change look mid-game', () => {
+  const { board } = makeBoard();
+  const level = makeLevel(4);
+  for (const tier of ['low', 'medium', 'high']) {
+    board.loadLevel(level, QUALITY_PRESETS[tier]);
+    assert.equal(board.cadetBatch.constructor.name, 'ArticulatedCadetBatch', `${tier} tier uses ArticulatedCadetBatch`);
+  }
+  const batch = board.cadetBatch;
+  board.setQuality(QUALITY_PRESETS.low);
+  assert.equal(board.cadetBatch, batch, 'switching to low keeps the same batch instance');
+  board.dispose();
+});
+
 test('forest and desert are full worlds with signature terrain, features and weather', () => {
   const { board } = makeBoard();
   const load = (id) => board.loadLevel(makeLevel(id), QUALITY_PRESETS.high);
@@ -588,11 +602,17 @@ test('high-tech world has modular stack, conduits, hologram and geometric skylin
   board.setQuality(QUALITY_PRESETS.low);
   const byId = Object.fromEntries(board.featureSystems.map((system) => [system.id, system]));
   assert.equal(byId['skyline-towers'].group.visible, false, 'skyline is medium-gated');
-  assert.equal(byId['circuit-stack'].group.visible, true);
+  assert.equal(byId['circuit-stack'].group.visible, true, 'circuit-stack landmark stays visible on low');
+  assert.equal(byId.conduits.group.visible, false, 'conduits are medium-gated');
+  assert.equal(byId['hologram-card'].group.visible, false, 'hologram-card is medium-gated');
+  board.setQuality(QUALITY_PRESETS.medium);
+  assert.equal(byId['skyline-towers'].group.visible, true);
   assert.equal(byId.conduits.group.visible, true);
   assert.equal(byId['hologram-card'].group.visible, true);
   board.setQuality(QUALITY_PRESETS.high);
   assert.equal(byId['skyline-towers'].group.visible, true);
+  assert.equal(byId.conduits.group.visible, true);
+  assert.equal(byId['hologram-card'].group.visible, true);
 
   // Updaters are allocation-free and reduced-motion aware across all systems.
   const game = createGame(makeLevel(6));
@@ -744,4 +764,94 @@ test('BoardScene constructor creates its own budget when the caller passes none'
     'constructor rejects a mismatched caller budget',
   );
   board.dispose();
+});
+
+function countVisibleDrawCalls(root) {
+  let draws = 0;
+  const walk = (obj) => {
+    if (!obj.visible) return;
+    if (obj.isMesh || obj.isLine || obj.isPoints || obj.isSprite) {
+      if (obj.isInstancedMesh) {
+        if (obj.count > 0) draws += 1;
+      } else {
+        draws += 1;
+      }
+    }
+    for (const child of obj.children) walk(child);
+  };
+  walk(root);
+  return draws;
+}
+
+test('low tier stays within 40 visible draw calls across all 12 late-campaign biomes and restores scenery on medium/high', () => {
+  const { board, engine } = makeBoard(QUALITY_PRESETS.low);
+  const movedFeatures = new Set(['conduits', 'hologram-card', 'lava-channel', 'fireflies']);
+  const lateByBiome = new Map();
+  for (const level of LEVELS) lateByBiome.set(biomeForLevel(level).id, level);
+  const samples = BIOME_IDS.map((biomeId) => lateByBiome.get(biomeId)).filter(Boolean);
+  assert.equal(samples.length, 12, 'covers all 12 biomes');
+  const level175 = LEVELS.find((l) => l.id === 175);
+  if (level175 && !samples.some((l) => l.id === 175)) samples.push(level175);
+
+  for (const level of samples) {
+    const biomeId = biomeForLevel(level).id;
+    board.loadLevel(level, QUALITY_PRESETS.low);
+    const game = createGame(level);
+    for (const [a, b] of level.links) {
+      const ta = game.towers.find((t) => t.id === a);
+      const tb = game.towers.find((t) => t.id === b);
+      if (ta && ta.owner === 'player') toggleStream(game, a, b);
+      else if (tb && tb.owner === 'player') toggleStream(game, b, a);
+    }
+    for (let i = 0; i < 90; i++) step(game, 1 / 60);
+    board.capture(level.towers[0].id, 'player', true);
+    board.celebrate();
+    board.update(1 / 60, 1.5, game, {});
+
+    const draws = countVisibleDrawCalls(engine.scene);
+    assert.ok(draws <= 40, `level ${level.id} (${biomeId}) low tier drew ${draws} calls (> 40)`);
+
+    assert.equal(board.skyDome?.visible, false, `${biomeId}: skyDome hidden on low`);
+    assert.notEqual(board.haloMesh?.visible, true, `${biomeId}: haloMesh hidden (or never built) on low`);
+    assert.equal(board.accentMesh?.visible, false, `${biomeId}: accentMesh hidden on low`);
+    if (board.propGroup) assert.equal(board.propGroup.visible, false, `${biomeId}: propGroup hidden on low`);
+    if (board.groundCoverMesh) assert.equal(board.groundCoverMesh.visible, false, `${biomeId}: groundCoverMesh hidden on low`);
+    for (const system of board.featureSystems) {
+      if (movedFeatures.has(system.id)) {
+        assert.equal(system.group.visible, false, `${biomeId}: ${system.id} hidden on low`);
+      }
+    }
+
+    for (const tier of ['medium', 'high']) {
+      board.setQuality(QUALITY_PRESETS[tier]);
+      assert.equal(board.skyDome?.visible, true, `${biomeId}: skyDome restored on ${tier}`);
+      assert.equal(board.haloMesh?.visible, true, `${biomeId}: haloMesh restored on ${tier}`);
+      assert.equal(board.accentMesh?.visible, true, `${biomeId}: accentMesh restored on ${tier}`);
+      if (board.propGroup) assert.equal(board.propGroup.visible, true, `${biomeId}: propGroup restored on ${tier}`);
+      if (board.groundCoverMesh) assert.equal(board.groundCoverMesh.visible, true, `${biomeId}: groundCoverMesh restored on ${tier}`);
+      for (const system of board.featureSystems) {
+        if (movedFeatures.has(system.id)) {
+          assert.equal(system.group.visible, true, `${biomeId}: ${system.id} restored on ${tier}`);
+        }
+      }
+    }
+  }
+  board.dispose();
+});
+
+test('FEATURE_MIN_TIERS matches the minTier each feature builder returns (no eager build on low)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/render/biomes/biome-features.js', import.meta.url), 'utf8');
+  const lowBuilders = new Set();
+  let fn = null;
+  for (const line of src.split('\n')) {
+    const m = line.match(/^(?:export )?function (build\w+)\(/);
+    if (m) fn = m[1];
+    if (fn && /minTier: 'low'/.test(line)) lowBuilders.add(fn);
+  }
+  const table = src.match(/const FEATURE_MIN_TIERS = Object\.freeze\(\{([\s\S]*?)\}\);/)[1];
+  const builders = Object.fromEntries([...src.matchAll(/^\s*'?([a-z-]+)'?: (build\w+),$/gm)].map((m) => [m[1], m[2]]));
+  const tableLow = [...table.matchAll(/'?([a-z-]+)'?: 'low'/g)].map((m) => m[1]).sort();
+  const builderLow = Object.keys(builders).filter((id) => lowBuilders.has(builders[id])).sort();
+  assert.deepEqual(tableLow, builderLow);
 });

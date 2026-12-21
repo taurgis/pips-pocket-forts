@@ -65,7 +65,13 @@ test('grown-ups corner: five sections as sidebar/tab nav, danger zone separated,
   const corner = ui.slice(start, end);
   for (const id of ['time', 'game', 'saves', 'access', 'about']) assert.match(corner, new RegExp(`\\['${id}', '`));
   assert.match(corner, /data-corner-tab/);
-  assert.match(corner, /aria-current="page"/);
+  assert.match(corner, /role="tablist"/);
+  assert.match(corner, /role="tab"/);
+  assert.match(corner, /role="tabpanel"/);
+  assert.match(corner, /aria-selected="/);
+  assert.match(corner, /aria-controls="pane-/);
+  assert.match(corner, /aria-labelledby="corner-tab-/);
+  assert.match(corner, /bindTablist\(/);
   assert.match(corner.slice(corner.indexOf('class="danger-zone"')), /id="reset-go"/);
   assert.ok(corner.indexOf('id="export-text"') < corner.indexOf('class="danger-zone"'), 'danger zone comes last in the saves pane');
   assert.match(css, /@media \(min-width: 900px\) \{\s*\.corner-shell \{ grid-template-columns: 220px 1fr;/);
@@ -77,4 +83,18 @@ test('grown-ups corner: five sections as sidebar/tab nav, danger zone separated,
 test('phone menu top bar: language picker and install fold away so the gear is never clipped', () => {
   assert.match(css, /\.topbar-actions \.lang-entry--bar, #install-button \{ display: none; \}/);
   assert.match(html, /id="menu-settings"/);
+});
+
+test('saves pane uses live export, shows storage notice, manual copy status, and safe restore lock', () => {
+  const start = ui.indexOf('renderGrownups(card, close) {');
+  const end = ui.indexOf('renderAbout(card) {');
+  const corner = ui.slice(start, end);
+  assert.match(corner, /id="storage-status-note"/);
+  assert.match(corner, /exportSave\(this\.store\)/);
+  assert.match(corner, /id="export-message"[^>]*role="status"/);
+  assert.match(corner, /grownups\.copyManual/);
+  assert.match(corner, /importSaveDetailed\(/);
+  assert.match(corner, /grownups\.importStorageFailed/);
+  assert.match(corner, /button\.disabled = true/);
+  assert.match(corner, /onBeforeRestoreReload/);
 });

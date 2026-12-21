@@ -11,11 +11,11 @@ import './polyfills.js';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
 import './styles.css';
-import { LEVELS } from './levels/index.js';
+import { LEVEL_COUNT, ORIGINAL_LEVELS, getLevel } from './levels/catalog.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
 import { policy as runPlayerBot } from './core/level-runner.js';
-import { updatePlayerModel, getDifficulty } from './core/player-model.js';
+import { updatePlayerModel, getDifficulty, shouldUpdatePlayerModel } from './core/player-model.js';
 import { Engine } from './render/Engine.js';
 import { QualityManager, detectInitialTier, ParticleBudget } from './render/QualityManager.js';
 import { classifyDevice } from './platform/device-class.js';
@@ -25,12 +25,22 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
-import { loadStore, saveStore, resetProgress } from './platform/store.js';
+import { focusScreen } from './ui/focus-manager.js';
+import {
+  createMenuDemoState,
+  setMenuDemoPaused as applyMenuDemoPaused,
+  syncMenuDemoCalmMotion,
+  shouldStepMenuDemo,
+} from './ui/menu-demo-state.js';
+import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
+import { createBackNavigation } from './platform/back-navigation.js';
 import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
+import { initLaunchRouting } from './platform/launch-routing.js';
+import { crashReportsAvailable, setCrashReports, watchForCrashes } from './platform/crash-reports.js';
 import {
   createRenderView,
   resetRenderView,
@@ -42,9 +52,17 @@ import {
 const DT = 1 / 60;
 const canvas = document.getElementById('game-canvas');
 const store = loadStore();
+// Opt-in crash reports: nothing loads or is sent unless a grown-up turned it on.
+setCrashReports(store.crashReports);
+if (typeof window !== 'undefined') window.addEventListener('online', () => setCrashReports(store.crashReports));
+const initialLoadInfo = getLastLoadInfo();
+let storageHealth = getStorageHealth();
+let saveWarningShown = false;
+let saveLocked = false;
 // The player's own choice wins; otherwise follow the device language.
 setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
+audio.setVolumes(store.volumes);
 const reader = new LineReader();
 let localeRequest = 0;
 /** Read-aloud is offered only when the device has a voice for the current language. */
@@ -67,9 +85,10 @@ let difficulty = getDifficulty(store.playerModel, store.aiMode);
 let currentLevelIndex = 0;
 // Island of the day (features/daily.js): a custom level outside the campaign; null = campaign.
 let dailyLevel = null;
-const activeLevel = () => dailyLevel || LEVELS[currentLevelIndex];
+const activeLevel = () => dailyLevel || getLevel(currentLevelIndex + 1);
 let state = 'menu';
 let paused = false;
+let contextLostPaused = false;
 /** "Think time" (features/plan-mode.js): sim + AI frozen, board still interactive. */
 let planFrozen = false;
 let planIntercept = null;
@@ -84,6 +103,9 @@ let idleHintShown = false;
 let resultDelay = -1;
 let resultData = null;
 let mapOrigin = 'menu';
+let mapOpener = null;
+let unregisterMapBack = null;
+const backNav = createBackNavigation();
 let battleStats = { captures: 0, towersLost: 0 };
 let captureStreak = 0;
 // Grown-ups corner bookkeeping (session only): kind lose screen + play-time tick.
@@ -99,7 +121,20 @@ let postFXPromise = null;
 // One caller-owned allocation per quality tier, shared by weather and effects.
 let particleBudget = null;
 
-function save() { saveStore(store); }
+function save() {
+  if (saveLocked) return false;
+  const ok = saveStore(store);
+  storageHealth = getStorageHealth();
+  if (ok) {
+    saveWarningShown = false;
+    return true;
+  }
+  if (!saveWarningShown) {
+    saveWarningShown = true;
+    ui?.showToast(t('toast.saveSessionOnly'), 4200);
+  }
+  return false;
+}
 function stopGuide() { reader.cancel(); audio.setDucked(false); }
 
 // Keep the attract screen in daylight: a dark biome fights the light menu copy
@@ -107,17 +142,34 @@ function stopGuide() { reader.cancel(); audio.setDucked(false); }
 // The campaign itself still rotates through every biome, including night.
 // Menu attract mode: a random, richer island where a player bot battles the
 // real adaptive AI with the exact same rules as a campaign battle.
-const DEMO_POOL = LEVELS.filter((level) => level.id > 20 && level.towers.length >= 7);
+const DEMO_POOL = ORIGINAL_LEVELS.filter((level) => level.id > 20 && level.towers.length >= 7);
 const DEMO_MAX_SECONDS = 90;
 const DEMO_HOLD_SECONDS = 3.5; // linger on the finished battle
 const DEMO_FADE_SECONDS = 0.7; // matches the #scene-fade CSS transition
-let demoSwitch = null;
+const menuDemo = createMenuDemoState(calmMotion());
 const DEMO_BOT = { profile: 'aggressive', thinkEvery: 0.6 };
 const DEMO_DIFFICULTY = { cadenceScale: 1, noise: 0.3, coordination: 0.45, prediction: 0.45 };
 
+let demoCount = 0;
+
+/**
+ * The first demo uses the authored islands only (no procedural generation on
+ * the boot path). Later demos, during a scene fade, may pick any chapter, so
+ * the menu shows bridges, tunnels and balloon forts again (a few ms each).
+ */
+function pickDemoLevel() {
+  if (demoCount++ > 0) {
+    for (let tries = 0; tries < 6; tries++) {
+      const level = getLevel(21 + Math.floor(Math.random() * (LEVEL_COUNT - 20)));
+      if (level && level.towers.length >= 7) return level;
+    }
+  }
+  const pool = DEMO_POOL.length ? DEMO_POOL : ORIGINAL_LEVELS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 function createDemo() {
-  const pool = DEMO_POOL.length ? DEMO_POOL : LEVELS;
-  const level = pool[Math.floor(Math.random() * pool.length)];
+  const level = pickDemoLevel();
   const demoGame = createGame(level);
   demoGame.demoAI = createAdaptiveAI({ seed: Math.floor(Math.random() * 1e9) });
   demoGame.demoBotTimer = DEMO_BOT.thinkEvery; // first move right away
@@ -134,25 +186,53 @@ function stepDemoOpponents(demoGame) {
   stepAdaptiveAI(demoGame, demoGame.demoAI, DT, DEMO_DIFFICULTY);
 }
 
+function syncMenuMotion() {
+  if (state !== 'menu') return;
+  if (menuDemo.paused) {
+    engine?.suspend('menu-calm');
+    engine?.renderOnce();
+  } else {
+    engine?.resume('menu-calm');
+  }
+}
+
+function syncDemoPauseUI(result) {
+  if (result.paused) demoAccumulator = 0;
+  if (result.clearedFade) document.body.classList.remove('scene-fading');
+  ui?.setDemoPaused(result.paused);
+  syncMenuMotion();
+}
+
+function setMenuDemoPaused(nextPaused) {
+  syncDemoPauseUI(applyMenuDemoPaused(menuDemo, nextPaused));
+}
+
 function applyMotion() {
   const calm = calmMotion();
   document.body.classList.toggle('calm-motion', calm);
   board?.setReducedMotion(calm);
   audio.setCalm(calm);
+  syncDemoPauseUI(syncMenuDemoCalmMotion(menuDemo, calm));
+  if (engine?.isSuspended && (state !== 'menu' || !menuDemo.paused)) {
+    engine.renderOnce();
+  }
 }
 
-function showMenu() {
+function showMenu(focusTarget = null) {
   features.emit('menu');
   state = 'menu';
   paused = false;
   resultDelay = -1;
   resultData = null;
   game = null;
+  unregisterMapBack = null;
+  backNav.clear();
   input?.reset();
   if (input) input.enabled = false;
   stopGuide();
   demo = createDemo();
-  demoSwitch = null;
+  menuDemo.demoSwitch = null;
+  menuDemo.elapsed = 0;
   document.body.classList.remove('scene-fading');
   demoAccumulator = 0;
   resetRenderView(gameView);
@@ -165,18 +245,42 @@ function showMenu() {
     board.setMode('menu');
     board.setReducedMotion(calmMotion());
   }
-  ui.showMenu();
+  ui.setDemoPaused(menuDemo.paused);
+  ui.showMenu(focusTarget);
   audio.setMood('menu');
   audio.setPaused(false);
+  if (menuDemo.paused) {
+    engine?.suspend('menu-calm');
+    engine?.resume('map');
+    engine?.resume('modal');
+    engine?.renderOnce();
+  } else {
+    engine?.resume('menu-calm');
+    engine?.resume('map');
+    engine?.resume('modal');
+  }
+}
+
+function pushGameBackEntry() {
+  backNav.push('game', () => {
+    if (state !== 'game' || !game) return;
+    // Keep the active battle represented on the stack beneath Pause so resuming
+    // stays protected against another accidental back gesture.
+    pushGameBackEntry();
+    if (!paused && game.phase === 'playing') pauseGame();
+  });
 }
 
 function startLevel(index, custom = null) {
-  if (!custom && (index < 0 || index >= LEVELS.length || index + 1 > store.unlocked)) return;
+  if (!custom && (index < 0 || index >= LEVEL_COUNT || index + 1 > store.unlocked)) return;
   // Today's play time is used up: a kind rest screen instead of a new island.
   if (limitReached(store)) { ui.showRest(); return; }
+  unregisterMapBack = null;
+  backNav.clear();
+  pushGameBackEntry();
   dailyLevel = custom;
   if (!custom) currentLevelIndex = index;
-  const level = custom || LEVELS[index];
+  const level = custom || getLevel(index + 1);
   if (easierLevelId !== level.id) easierLevelId = null;
   battleEasy = easierLevelId === level.id;
   game = createGame(level);
@@ -209,21 +313,36 @@ function startLevel(index, custom = null) {
   audio.setTheme(themeForBiome(biomeForLevel(level).id));
   audio.setMood('battle');
   audio.setPaused(false);
+  engine?.resume('map');
+  engine?.resume('modal');
+  engine?.resume('menu-calm');
   canvas.focus({ preventScroll: true });
   idleWholeSeconds = 0;
   features.emit('levelStart', { level, game, index });
 }
 
 function attachBattleEvents(battle) {
+  battle.aiIntents = new Map();
   for (const name of ['capture', 'send', 'stream', 'clash', 'tierUp']) {
     on(battle, name, (event) => features.emit(name, event));
   }
   // Telegraphed AI attacks (adaptive-ai emits phase gathering → launch/cancel):
-  // mirror the live one on the game so UI features can read it every frame.
+  // track active intents by owner:target and forward directly to UI features.
   on(battle, 'aiIntent', (event) => {
-    battle.aiIntent = event.phase === 'gathering'
-      ? { type: 'gathering', targetId: event.target, owner: event.owner, eta: event.delay }
-      : null;
+    const key = `${event.owner}:${event.target}`;
+    if (event.phase === 'gathering') {
+      battle.aiIntents.set(key, {
+        type: 'gathering',
+        targetId: event.target,
+        owner: event.owner,
+        sources: event.sources,
+        strength: event.strength,
+        eta: event.delay,
+      });
+    } else {
+      battle.aiIntents.delete(key);
+    }
+    features.emit('aiIntent', event);
   });
   on(battle, 'capture', (event) => {
     const byPlayer = event.by === 'player';
@@ -302,13 +421,15 @@ function finishBattle(won) {
   const previousSkill = store.playerModel.skill;
   const previousBest = Number(store.stars[level.id]) || 0;
   const earnedStars = daily ? 0 : calculateStars(won);
-  // An easier try is a rest, not a measurement: it must not inflate the skill estimate.
-  if (!battleEasy && !daily) {
+  const alreadyBeaten = store.beaten.includes(level.id);
+  // Only Auto-mode campaign battles (excluding easier tries, daily free-play, and replay wins) update skill.
+  if (shouldUpdatePlayerModel({ aiMode: store.aiMode, battleEasy, daily, won, alreadyBeaten })) {
     store.playerModel = updatePlayerModel(store.playerModel, {
       won,
       duration: game.time,
       captures: battleStats.captures,
       towersLost: battleStats.towersLost,
+      chapter: level.chapter,
     });
   }
   const losses = won ? 0 : (lossCounts.get(level.id) || 0) + 1;
@@ -318,7 +439,7 @@ function finishBattle(won) {
   if (won) {
     if (!daily) {
       if (!store.beaten.includes(level.id)) store.beaten.push(level.id);
-      store.unlocked = Math.max(store.unlocked, Math.min(LEVELS.length, currentLevelIndex + 2));
+      store.unlocked = Math.max(store.unlocked, Math.min(LEVEL_COUNT, currentLevelIndex + 2));
       store.stars[level.id] = Math.max(previousBest, earnedStars);
     }
     audio.win();
@@ -336,7 +457,7 @@ function finishBattle(won) {
     captures: battleStats.captures,
     newBest: won && !daily && earnedStars > previousBest,
     skillDelta: store.playerModel.skill - previousSkill,
-    hasNext: !daily && currentLevelIndex < LEVELS.length - 1,
+    hasNext: !daily && currentLevelIndex < LEVEL_COUNT - 1,
     towersLost: battleStats.towersLost,
     losses,
     canEase: !won && losses >= 3 && store.aiMode !== 'relaxed' && !battleEasy,
@@ -355,6 +476,7 @@ function showResult() {
   features.emit('levelEnd', { result: resultData });
   resultDelay = -1;
   audio.setPaused(true);
+  engine?.suspend('modal');
 }
 
 function pauseGame() {
@@ -365,6 +487,7 @@ function pauseGame() {
   audio.setPaused(true);
   stopGuide();
   ui.showPause();
+  engine?.suspend('modal');
   features.emit('pause');
 }
 
@@ -377,21 +500,34 @@ function openSettings() {
   } else paused = true;
   stopGuide();
   ui.showSettings();
+  engine?.suspend('modal');
 }
 
 function openMap(origin = 'menu') {
   mapOrigin = origin;
+  const menuEl = document.getElementById('menu');
+  const active = document.activeElement;
+  mapOpener = origin === 'menu'
+    ? (active && menuEl?.contains(active) ? active : document.getElementById('open-map'))
+    : null;
   state = 'map';
   paused = true;
   input.enabled = false;
   input.reset();
   stopGuide();
   audio.setPaused(true);
+  engine?.suspend('map');
+  engine?.resume('modal');
   ui.showLevelSelect();
+  if (origin !== 'game') backNav.clear();
+  unregisterMapBack = backNav.push('map', () => closeMap({ fromBack: true }));
 }
 
-function closeMap() {
+function closeMap({ fromBack = false } = {}) {
+  const unreg = unregisterMapBack;
+  unregisterMapBack = null;
   if ((mapOrigin === 'game' || mapOrigin === 'result') && game && mapOrigin === 'game') {
+    if (!fromBack) unreg?.();
     state = 'game';
     paused = false;
     board.setMode('game');
@@ -400,7 +536,14 @@ function closeMap() {
     input.enabled = game.phase === 'playing';
     audio.setMood('battle');
     audio.setPaused(false);
-  } else showMenu();
+    focusScreen(canvas, { preventScroll: true });
+    engine?.resume('map');
+  } else {
+    const returnFocus = (mapOrigin === 'menu' && mapOpener?.isConnected)
+      ? mapOpener
+      : document.getElementById('open-map');
+    showMenu(returnFocus);
+  }
 }
 
 /** Read one line aloud with the device voice (per-line read-aloud); no line = the how-to text. */
@@ -415,14 +558,18 @@ function readGuide(line) {
       input.reset();
       audio.setPaused(true);
       ui.showHow();
+      engine?.suspend('modal');
     }
     text = [t('how.title'), ...[1, 2, 3].map((step) => `${t(`how.step${step}Title`)}. ${t(`how.step${step}Text`)}`), t('how.stop')].join(' ');
   }
   audio.ensure();
   audio.setDucked(true);
-  if (!reader.speak(text, getLocale(), { onEnd: () => audio.setDucked(false) })) {
+  const onUnavailable = () => {
     audio.setDucked(false);
     ui.showToast(t('toast.speech'));
+  };
+  if (!reader.speak(text, getLocale(), { onEnd: () => audio.setDucked(false), onUnavailable })) {
+    onUnavailable();
   }
 }
 
@@ -464,11 +611,12 @@ function syncPostFX(preset) {
     const high = quality ? quality.tier === 'high' : preset.tier === 'high';
     effects.enabled = high;
     if (high) effects.setSize(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
+    if (engine?.isSuspended) engine.renderOnce();
   });
 }
 
 const callbacks = {
-  onPlay: () => startLevel(Math.min(store.unlocked, LEVELS.length) - 1),
+  onPlay: () => startLevel(Math.min(store.unlocked, LEVEL_COUNT) - 1),
   onSelectLevel: startLevel,
   onRestart: () => startLevel(currentLevelIndex, dailyLevel),
   onNext: () => startLevel(currentLevelIndex + 1),
@@ -476,7 +624,10 @@ const callbacks = {
   onSettings: openSettings,
   onMap: openMap,
   onMapBack: closeMap,
-  onMenu: showMenu,
+  onMenu: () => showMenu(),
+  onModalOpened: () => {
+    engine?.suspend('modal');
+  },
   onModalClosed: () => {
     stopGuide();
     paused = false;
@@ -487,29 +638,45 @@ const callbacks = {
       canvas.focus({ preventScroll: true });
       features.emit('resume');
     }
+    engine?.resume('modal');
   },
   onEscape: (type) => {
     if (type === 'result') openMap('result');
     else ui.closeModal();
   },
+  onVolume: (key, level) => {
+    if (!['master', 'music', 'sfx'].includes(key)) return;
+    store.volumes = { ...store.volumes, [key]: Math.min(10, Math.max(0, Math.round(level))) };
+    audio.setVolumes(store.volumes);
+    if (key !== 'music' && !store.muted) { audio.ensure(); audio.click(); } // hear the new level; the bed already plays music
+    save();
+  },
   onToggleSound: () => {
     store.muted = !store.muted;
     store.soundChosen = true;
     if (store.muted) stopGuide();
-    if (!store.muted) audio.ensure();
     audio.setMuted(store.muted);
-    if (!store.muted) { audio.capture(1); audio.pipSay(t('soundInvite.text'), 'ask'); } // short friendly chirp: the tap itself is the gesture
+    if (!store.muted) { audio.ensure(); audio.capture(1); audio.pipSay(t('soundInvite.text'), 'ask'); } // short friendly chirp: the tap itself is the gesture
     save();
     ui.refresh();
   },
+  onToggleDemoPause: () => setMenuDemoPaused(!menuDemo.paused),
+  crashReportsAvailable,
   onSetting: (key, value) => {
     if (key === 'limitMin' || key === 'breakEvery') store.parental = { ...store.parental, [key]: value };
-    else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded') store[key] = Boolean(value);
+    else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded' || key === 'crashReports') store[key] = Boolean(value);
     else return;
     save();
     ui.refresh();
+    if (key === 'leftHanded' && board.mode === 'game') board.fitCamera();
+    if (key === 'crashReports') setCrashReports(store.crashReports);
   },
   onSave: save,
+  getStorageHealth: () => {
+    storageHealth = getStorageHealth();
+    return storageHealth;
+  },
+  onBeforeRestoreReload: () => { saveLocked = true; },
   onExtendTime: () => { grantExtraTime(store); save(); },
   onResetProgress: () => {
     resetProgress(store);
@@ -527,16 +694,16 @@ const callbacks = {
     stopGuide();
     const request = ++localeRequest;
     // Lazy languages load first (a few ms from the offline cache) so the UI
-    // never flashes English; a newer tap wins over a slower older one.
-    await ensureLocale(locale);
-    if (request !== localeRequest) return;
+    // never flashes raw keys; a newer tap wins over a slower older one.
+    const loaded = await ensureLocale(locale);
+    if (request !== localeRequest || !loaded) return;
     store.locale = setLocale(locale);
     store.localeChosen = true;
     save();
     syncReadAloud();
     ui.refresh();
     document.querySelector('meta[name="description"]').setAttribute('content', t('menu.description'));
-    document.dispatchEvent(new CustomEvent('pip:locale', { detail: { locale: store.locale } }));
+    features.emit('locale', { locale: store.locale });
   },
   onAIMode: (mode) => {
     store.aiMode = mode;
@@ -547,6 +714,7 @@ const callbacks = {
   onQualityMode: (mode) => {
     store.qualityMode = mode;
     quality?.setMode(mode);
+    if (engine?.isSuspended) engine.renderOnce();
     save();
     ui.refresh();
   },
@@ -562,7 +730,7 @@ const callbacks = {
 };
 
 function updateDemo(dt) {
-  if (!demo || paused) return;
+  if (!demo || paused || menuDemo.paused) return;
   demoAccumulator += dt;
   let loops = 0;
   while (demoAccumulator >= DT && loops < 5) {
@@ -573,29 +741,32 @@ function updateDemo(dt) {
     demoAccumulator -= DT;
     loops++;
   }
-  if (!demoSwitch && (demo.time > DEMO_MAX_SECONDS || demo.phase !== 'playing')) {
+  if (!menuDemo.demoSwitch && (demo.time > DEMO_MAX_SECONDS || demo.phase !== 'playing')) {
     // Show the finished battle for a moment, then fade to the next island.
-    demoSwitch = { hold: DEMO_HOLD_SECONDS, fading: false };
+    menuDemo.demoSwitch = { hold: DEMO_HOLD_SECONDS, fading: false };
   }
-  if (demoSwitch) advanceDemoSwitch(dt);
+  if (menuDemo.demoSwitch) advanceDemoSwitch(dt);
 }
 
 /** Hold → fade out → swap island → fade in. Timed by the frame loop. */
 function advanceDemoSwitch(dt) {
-  demoSwitch.hold -= dt;
-  if (!demoSwitch.fading && demoSwitch.hold <= 0) {
-    demoSwitch.fading = true;
-    demoSwitch.hold = DEMO_FADE_SECONDS;
+  const pending = menuDemo.demoSwitch;
+  if (!pending) return;
+  pending.hold -= dt;
+  if (!pending.fading && pending.hold <= 0) {
+    pending.fading = true;
+    pending.hold = DEMO_FADE_SECONDS;
     document.body.classList.add('scene-fading');
     return;
   }
-  if (demoSwitch.fading && demoSwitch.hold <= 0) {
+  if (pending.fading && pending.hold <= 0) {
     demo = createDemo();
     demoAccumulator = 0;
+    menuDemo.elapsed = 0;
     resetRenderView(demoView);
     board.loadLevel(demo.level, quality.preset);
     board.setMode('menu');
-    demoSwitch = null;
+    menuDemo.demoSwitch = null;
     document.body.classList.remove('scene-fading');
   }
 }
@@ -664,18 +835,100 @@ function frame(dt, elapsed) {
       }
     }
   } else if (demo) {
-    if (state === 'menu') updateDemo(dt);
+    const demoRunning = shouldStepMenuDemo(menuDemo, { screenState: state, modalPaused: paused });
+    if (demoRunning) {
+      updateDemo(dt);
+      menuDemo.elapsed += dt;
+    }
     finishRenderFrame(demoView, demoAccumulator, DT);
-    demoView.renderArrived = state === 'menu' && !paused && demo.phase === 'playing';
-    board.update(dt, elapsed, demo, {}, demoView);
+    demoView.renderArrived = demoRunning && demo.phase === 'playing';
+    board.update(demoRunning ? dt : 0, menuDemo.elapsed, demo, {}, demoView);
+  }
+}
+
+function handleContextLost() {
+  save();
+  stopGuide();
+  audio.setPaused(true);
+  contextLostPaused = !paused;
+  paused = true;
+  input?.reset();
+  if (input) input.enabled = false;
+  ui?.showContextRecovery();
+}
+
+function handleContextRestored() {
+  if (!engine) return;
+  if (!engine.postFX) {
+    postFXPromise = null;
+    if (quality?.tier === 'high') syncPostFX(quality.preset);
+  }
+  const activeSim = state === 'game' ? game : demo;
+  const activeInteraction = state === 'game' && input ? input.interaction : {};
+  const activeView = state === 'game' ? gameView : demoView;
+  board?.refreshAfterContextRestore(activeSim, activeInteraction, activeView, engine.elapsed);
+  ui?.hideContextRecovery(false);
+  engine.start();
+  // Rendering stays suspended behind a modal: draw one frame so the restored
+  // canvas is not stale or blank behind it.
+  if (engine.isSuspended) engine.renderOnce?.();
+  if (contextLostPaused) {
+    contextLostPaused = false;
+    paused = false;
+    if (state === 'game' && game?.phase === 'playing') {
+      if (input) input.enabled = true;
+      audio.setMood('battle');
+      audio.setPaused(false);
+      canvas.focus({ preventScroll: true });
+    } else if (state === 'menu') {
+      audio.setMood('menu');
+      audio.setPaused(false);
+    }
+  }
+}
+
+function handleBootFailure(error) {
+  console.error('Application boot failed', error);
+  try { engine?.stop(); } catch { /* ignore */ }
+  if (ui) {
+    ui.showBootError();
+    return;
+  }
+  const loading = document.getElementById('loading');
+  if (loading) loading.classList.add('done', 'is-hidden');
+  const bootError = document.getElementById('boot-error');
+  if (bootError) {
+    bootError.classList.remove('is-hidden');
+    const reloadBtn = document.getElementById('boot-error-reload');
+    if (reloadBtn) {
+      reloadBtn.onclick = () => window.location.reload();
+      reloadBtn.focus?.({ preventScroll: true });
+    } else {
+      bootError.focus?.({ preventScroll: true });
+    }
   }
 }
 
 async function boot() {
   applyMotion();
-  // A lazy-loaded language (e.g. Arabic) must be in memory before the first render.
-  if (!(await ensureLocale(getLocale()))) setLocale('en');
-  ui = new UI(store, callbacks);
+  // The active language must be in memory before the first UI render.
+  if (!(await ensureLocale(getLocale()))) {
+    await ensureLocale('en');
+    setLocale('en');
+  }
+  ui = new UI(store, callbacks, backNav);
+  // A crash while reports are off: invite a grown-up once (unless they said
+  // "no thanks" before). The error itself is only sent if they opt in.
+  watchForCrashes({
+    onCrashWhileOff: () => {
+      if (store.crashReports || store.crashPromptDismissed) return;
+      ui.showCrashPrompt({
+        onOpen: () => ui.openCrashSettings(),
+        onDismiss: () => { store.crashPromptDismissed = true; save(); },
+      });
+    },
+  });
+  ui.setDemoPaused(menuDemo.paused);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
   initPWA({
@@ -684,33 +937,55 @@ async function boot() {
     onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
     onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
     onUpdateReady: (apply) => ui.showUpdate(apply),
+    // Never auto-apply during a battle or its result (that would wipe it).
+    canApplyUpdate: () => state !== 'game' && resultDelay < 0 && !(state === 'map' && mapOrigin === 'game'),
   });
   try {
-    engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });
+    engine = new Engine(canvas, {
+      onFrame: frame,
+      onResize: (width, height) => {
+        quality?.setViewport(width, height, window.devicePixelRatio);
+        board?.resize(width, height);
+      },
+      onSuspendChange: (suspended) => quality?.setSuspended(suspended),
+      onContextLost: handleContextLost,
+      onContextRestored: handleContextRestored,
+    });
   } catch (error) {
     console.error('WebGL initialization failed', error);
     ui.showUnsupported();
     return;
   }
   const device = classifyDevice(navigator, window.screen);
+  const hasHalfFloatRenderTarget = typeof engine.renderer?.extensions?.has === 'function'
+    ? canRenderHalfFloat(engine.renderer)
+    : undefined;
+  const maxTextureSize = engine.renderer?.capabilities?.maxTextureSize;
+  const probedTier = detectInitialTier({
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    deviceMemory: navigator.deviceMemory,
+    mobile: window.matchMedia('(pointer: coarse)').matches,
+    hasHalfFloatRenderTarget,
+    maxTextureSize,
+  });
   quality = new QualityManager(engine.renderer, {
     mode: store.qualityMode,
     ceiling: device.ceiling,
-    initialTier: device.startTier || detectInitialTier({
-      hardwareConcurrency: navigator.hardwareConcurrency,
-      deviceMemory: navigator.deviceMemory,
-      mobile: window.matchMedia('(pointer: coarse)').matches,
-    }),
+    initialTier: probedTier === 'low' ? 'low' : (device.startTier || probedTier),
     devicePixelRatio: window.devicePixelRatio,
+    viewportWidth: canvas.parentElement?.clientWidth || window.innerWidth,
+    viewportHeight: canvas.parentElement?.clientHeight || window.innerHeight,
     onChange: (preset) => {
       // Replace the owner before BoardScene/Effects sees the new tier. Effects
       // intentionally rejects a mismatched shared budget instead of silently
       // combining two different total particle limits.
       particleBudget = new ParticleBudget(preset);
+      engine?.setTargetFps(preset.targetFps);
       board?.setQuality(preset, particleBudget);
       syncPostFX(preset);
     },
   });
+  quality.setSuspended(engine.isSuspended);
   board = new BoardScene(engine, quality.preset, particleBudget);
   input = new GameInput({
     canvas,
@@ -720,13 +995,14 @@ async function boot() {
     onAction: (result) => {
       idleSeconds = 0;
       idleHintShown = false;
-      audio.ensure();
+      if (!store.muted) audio.ensure();
       if (result === 'opened') { audio.drag(); ui.setCoach('coach.streamOn', false); }
       else { audio.click(); ui.showToast(t('toast.stopped')); ui.setCoach('coach.drag', false); }
       store.coachSeen = true;
       save();
     },
     onInvalid: () => { audio.click(); ui.showToast(t('toast.invalid'), 1800, 'lost'); ui.setCoach('coach.drag', false); },
+    onNotYours: (id) => { board?.pulseFort?.(id); ui.showToast(t('toast.notYours'), 1800); },
     onSelection: (selected) => {
       idleSeconds = 0;
       if (selected) ui.setCoach('coach.selected', false);
@@ -740,29 +1016,47 @@ async function boot() {
     getLevel: () => (state === 'game' ? activeLevel() : null),
     fortScreen: (towerId) => board.fortScreen(towerId),
     layer: document.getElementById('feature-layer'),
+    bannerStack: document.getElementById('hud-banner-stack'),
     store,
     save,
     t,
     calmMotion,
     audio,
     read: readGuide,
-    levels: LEVELS,
     plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
     startCustomLevel: (level) => startLevel(currentLevelIndex, level),
+    registerOverlay: (id, onBack) => backNav.push(`overlay:${id}`, onBack),
   });
   for (const button of document.querySelectorAll('[data-camera]')) {
     button.addEventListener('click', () => input.cameraAction(button.dataset.camera));
   }
   engine.resize();
-  window.addEventListener('pointerdown', () => audio.ensure(), { passive: true });
-  window.addEventListener('keydown', () => audio.ensure());
+  window.addEventListener('pointerdown', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  // On touch, only pointerup/touchend count as user activation (HTML spec),
+  // so unlock audio there too or iOS may keep the context suspended.
+  window.addEventListener('pointerup', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  // iOS 15 Safari: a pinch that starts off the canvas (HUD, toasts) would zoom
+  // the page during a match; block page zoom only while playing.
+  for (const name of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(name, (event) => { if (state === 'game') event.preventDefault(); }, { passive: false });
+  }
+  window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
   motionQuery.addEventListener('change', applyMotion);
   window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
   try { await document.fonts.ready; } catch { /* System fallbacks remain usable. */ }
-  showMenu();
+  initLaunchRouting(window, {
+    onPlay: () => callbacks.onPlay(),
+    onMap: () => openMap('menu'),
+    onDefault: showMenu,
+  });
   engine.start();
   ui.finishLoading();
+  // Hydrate heavy optional UI features (album, daily, goals) after first paint.
+  requestAnimationFrame(() => { setTimeout(() => { features.loadDeferred?.(); }, 0); });
+  if (initialLoadInfo.recovered) {
+    ui.showToast(t('toast.saveRecovered'), 4000);
+  }
 
   // Production diagnostics lockdown (audit M5): by default window.__PIP__
   // exposes only a frozen, read-only snapshot API (getState/getRenderInfo/
@@ -812,4 +1106,4 @@ async function boot() {
 // probes (ES2022 syntax, WebGL 2, pointer/observer APIs). The bootstrap already
 // showed the localized unsupported screen and hid #loading; never boot the 3D
 // app in that case. Supported browsers: flag is unset and boot() runs normally.
-if (!window.__PIP_UNSUPPORTED__) boot();
+if (!window.__PIP_UNSUPPORTED__) boot().catch(handleBootFailure);
