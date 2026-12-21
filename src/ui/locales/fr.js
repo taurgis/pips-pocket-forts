@@ -64,12 +64,16 @@ export const fr = {
   toast: { holdRestart: 'Maintiens le bouton pour recommencer', easierOn: 'Essai plus facile ! Pip a un peu ralenti l’ordinateur.', captured: 'Fort conquis !', combo: 'Double capture ! ×{count}', superCombo: 'Super série ! ×{count} !', tierUp: 'Fort amélioré ! Animaux plus rapides !', comeback: 'Courage ! Tes forts reprennent des forces !', lost: 'Un fort bleu a besoin d’aide !', stopped: 'Marche arrêtée', invalid: 'Ces forts ne sont pas reliés', speech: 'La lecture audio hors ligne n’est pas disponible dans ce navigateur.', offlineReady: 'Prêt à jouer hors ligne !', installed: 'Pocket Forts est sur ton écran d’accueil !', balloon: 'Fort Ballon ! Survole tous les chemins !', tunnel: 'Tunnel secret ! Extra rapide !' },
   pause: { title: 'Petite pause', subtitle: 'Ton île t’attendra.', resume: 'Continuer à jouer', restart: 'Recommencer', map: 'Carte des îles', menu: 'Menu principal' },
   settings: {
+    leftHand: 'Disposition gaucher', leftHandHelp: 'Place les boutons de l’autre côté de l’écran.',
     title: 'Réglages', grownups: 'Coin des grands', grownupsHelp: 'Pour les parents : temps de jeu, difficulté, sauvegardes.', language: 'Langue', ai: 'Adversaire ordinateur', auto: 'Auto', relaxed: 'Doux', tactician: 'Malin',
     aiHelp: 'Le mode Auto s’ajuste entre les parties. L’ordinateur ne reçoit jamais de troupes en plus.', quality: 'Graphismes', high: 'Élevés', balanced: 'Équilibrés', battery: 'Économie d’énergie',
     performance: 'Actuel : {quality} · {fps} im/s', motion: 'Mouvement calme', motionHelp: 'Désactive la caméra et les confettis.', sound: 'Son et musique', close: 'Terminé', credits: 'Licences open source',
   },
   how: {
-    title: 'Trois petits pas', step1Title: 'Choisis le bleu', step1Text: 'Commence sur l’un de tes forts bleus.', step2Title: 'Trace un chemin', step2Text: 'Glisse vers un voisin ou touche les deux forts.',
+    title: 'Trois petits pas', anim1: 'Glisse d’un fort bleu vers un autre fort.', anim2: 'Le plus grand nombre gagne. Le fort devient bleu !', anim3: 'Les ponts, les tunnels et les ballons sont des raccourcis !',
+    alt1: 'Animation : un doigt glisse d’un fort bleu vers un fort gris. Un chemin en pointillés apparaît et de petits animaux y marchent.',
+    alt2: 'Animation : un fort bleu avec 9 rencontre un fort rouge avec 4. Neuf est plus grand, donc le fort devient bleu.',
+    alt3: 'Animation : un pont, un tunnel et un ballon font chacun traverser rapidement un petit animal.', step1Title: 'Choisis le bleu', step1Text: 'Commence sur l’un de tes forts bleus.', step2Title: 'Trace un chemin', step2Text: 'Glisse vers un voisin ou touche les deux forts.',
     step3Title: 'Regarde et gagne', step3Text: 'Ton équipe avance. Conquiers tous les forts ennemis !', stop: 'Trace à nouveau le même chemin pour arrêter la marche.', gotIt: 'Compris !',
   },
   result: {

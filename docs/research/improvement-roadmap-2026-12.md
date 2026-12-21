@@ -120,3 +120,7 @@ Effort S ≤ 1 day, M ≈ 2–3 days, L > 3 days. Perf column is for iPad Air 2 
 - [S14] Wong, Points of View: Color blindness, Nature Methods: https://www.nature.com/articles/nmeth.1618
 
 > **R1 status:** implemented as `src/ui/features/ghost-hand.js` (+ `-logic.js`, `.css`); screenshots in `docs/screenshots/ghost-hand/`.
+
+> **R16 status (wave 2):** implemented. `src/ui/how-anim.js` (three SVG loops) + `.how-*` CSS in `src/styles.css`, captions/alt texts `how.anim1-3`/`how.alt1-3` in the 4 locales. Calm motion / `prefers-reduced-motion` → still frames with arrows. The recorded read-aloud MP3 (`public/audio/guide-*.mp3`) still narrates the old three steps (pick blue / draw a path / watch & win); re-record it to match the new captions when voice assets are next produced. Screenshots: `docs/screenshots/wave2/howto-layout/`.
+> **R18 status (wave 2):** implemented in `ui.js`/`styles.css` (not a separate `layout.js`): store field `leftHanded` (sanitised, `=== true`, kept by reset), quick-settings switch, body class `layout-left` mirrors HUD groups, camera controls, forts-left counter and hint paw. Phones: dialogs are bottom sheets, How-to keeps *Got it!* sticky, the menu's Play button is pinned just above the map card (portrait ≥ 760 px high).
+> **Wave-1 follow-ups fixed:** coach box hides while the ghost-hand caption shows (`body.gh-active`); the sound-invite bubble now re-anchors (ResizeObserver) so its tail points at the speaker even after the install/album buttons appear.

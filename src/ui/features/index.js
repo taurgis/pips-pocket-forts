@@ -12,6 +12,7 @@
  *   - `dispose()`              — page teardown (rarely needed)
  * Features must never change game rules; they only read state and draw UI.
  * They must stay cheap (no per-frame allocations) for iPad Air 2.
+ * Body classes for feature CSS: `layout-left` (left-handed: mirror your corner buttons), `calm-motion`, `gh-active`.
  */
 import { createFeature as createAlbum } from './album.js';
 

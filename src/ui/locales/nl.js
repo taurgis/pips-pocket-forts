@@ -64,12 +64,16 @@ export const nl = {
   toast: { holdRestart: 'Houd de knop ingedrukt om opnieuw te beginnen', easierOn: 'Makkelijker proberen! Pip maakte de computer wat trager.', captured: 'Fortje veroverd!', combo: 'Dubbele verovering! ×{count}', superCombo: 'Super-reeks! ×{count}!', tierUp: 'Fort versterkt! Sneller nieuwe dieren!', comeback: 'Kom op! Je fortjes verzamelen extra moed!', lost: 'Blauw fortje heeft hulp nodig!', stopped: 'Mars gestopt', invalid: 'Die fortjes zijn niet verbonden', speech: 'Voorlezen is offline niet beschikbaar in deze browser.', offlineReady: 'Klaar om offline te spelen!', installed: 'Pocket Forts staat op je beginscherm!', balloon: 'Ballonhut! Vlieg over alle paden heen!', tunnel: 'Geheime tunnel ontdekt! Extra snel!' },
   pause: { title: 'Even een pauze', subtitle: 'Je eiland wacht op je.', resume: 'Verder spelen', restart: 'Opnieuw beginnen', map: 'Eilandenkaart', menu: 'Hoofdmenu' },
   settings: {
+    leftHand: 'Linkshandige indeling', leftHandHelp: 'Zet de knoppen aan de andere kant van het scherm.',
     title: 'Instellingen', grownups: 'Ouderhoek', grownupsHelp: 'Voor ouders: speeltijd, moeilijkheid, bewaren.', language: 'Taal', ai: 'Computertegenstander', auto: 'Automatisch', relaxed: 'Rustig', tactician: 'Slim',
     aiHelp: 'Automatisch past tussen gevechten aan. De computer krijgt nooit extra troepen.', quality: 'Grafische kwaliteit', high: 'Hoog', balanced: 'Gebalanceerd', battery: 'Batterijbesparing',
     performance: 'Nu: {quality} · {fps} fps', motion: 'Rustige beweging', motionHelp: 'Zet camerabeweging en confetti uit.', sound: 'Geluid & muziek', close: 'Klaar', credits: 'Opensourcelicenties',
   },
   how: {
-    title: 'Drie kleine stapjes', step1Title: 'Kies blauw', step1Text: 'Begin bij een van jouw blauwe fortjes.', step2Title: 'Teken een pad', step2Text: 'Sleep naar een buur of tik op beide fortjes.',
+    title: 'Drie kleine stapjes', anim1: 'Sleep van een blauw fort naar een ander fort.', anim2: 'Het grootste getal wint. Het fort wordt blauw!', anim3: 'Bruggen, tunnels en ballonnen zijn snelle routes!',
+    alt1: 'Animatie: een vinger sleept van een blauw fort naar een grijs fort. Er verschijnt een stippellijn en kleine diertjes marcheren erlangs.',
+    alt2: 'Animatie: een blauw fort met 9 ontmoet een rood fort met 4. Negen is groter, dus het fort wordt blauw.',
+    alt3: 'Animatie: een brug, een tunnel en een ballon brengen elk een diertje snel naar de overkant.', step1Title: 'Kies blauw', step1Text: 'Begin bij een van jouw blauwe fortjes.', step2Title: 'Teken een pad', step2Text: 'Sleep naar een buur of tik op beide fortjes.',
     step3Title: 'Kijk en win', step3Text: 'Je team marcheert. Verover alle vijandige fortjes!', stop: 'Sleep hetzelfde pad opnieuw om de mars te stoppen.', gotIt: 'Begrepen!',
   },
   result: {

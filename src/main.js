@@ -488,7 +488,7 @@ const callbacks = {
   },
   onSetting: (key, value) => {
     if (key === 'limitMin' || key === 'breakEvery') store.parental = { ...store.parental, [key]: value };
-    else if (key === 'readAloud' || key === 'soundInvited') store[key] = Boolean(value);
+    else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded') store[key] = Boolean(value);
     else return;
     save();
     ui.refresh();

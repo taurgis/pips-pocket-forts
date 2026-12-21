@@ -53,3 +53,8 @@
   0%, 100% { transform: scale(.9); opacity: .8; }
   50% { transform: scale(1.18); opacity: 1; }
 }
+
+/* While the caption shows, the coach box would say the same thing: hide it and let the caption take its place. */
+.coach-card { transition: opacity .2s ease; }
+body.gh-active .coach-card { opacity: 0; pointer-events: none; }
+body.gh-active .gh-caption { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }

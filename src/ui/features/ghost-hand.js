@@ -67,6 +67,7 @@ export function createFeature(ctx) {
     if (next === shown) return;
     shown = next;
     root.classList.toggle('gh-on', next);
+    document.body.classList.toggle('gh-active', next); // the coach box would repeat the caption
     if (next) {
       captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
       fx = -1;
@@ -84,8 +85,9 @@ export function createFeature(ctx) {
     const a = ctx.fortScreen(move.from);
     const ax = a.x; const ay = a.y; const avis = a.visible;
     const b = ctx.fortScreen(move.to);
-    if (!avis || !b.visible) { root.classList.add('gh-off'); return; }
+    if (!avis || !b.visible) { root.classList.add('gh-off'); document.body.classList.remove('gh-active'); return; }
     root.classList.remove('gh-off');
+    document.body.classList.add('gh-active');
     const bx = b.x; const by = b.y;
     if (Math.abs(ax - fx) < 0.5 && Math.abs(ay - fy) < 0.5 && Math.abs(bx - tx) < 0.5 && Math.abs(by - ty) < 0.5) return;
     fx = ax; fy = ay; tx = bx; ty = by;
@@ -152,6 +154,6 @@ export function createFeature(ctx) {
       if (nextCalm !== calm) { calm = nextCalm; root.classList.toggle('gh-calm', calm); }
       layout();
     },
-    dispose() { root.remove(); },
+    dispose() { root.remove(); document.body.classList.remove('gh-active'); },
   };
 }

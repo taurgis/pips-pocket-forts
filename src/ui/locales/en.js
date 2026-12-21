@@ -64,12 +64,16 @@ export const en = {
   toast: { holdRestart: 'Hold the button to start again', easierOn: 'Easier try! Pip slowed the computer down a bit.', captured: 'Fort captured!', combo: 'Double capture! ×{count}', superCombo: 'Super streak! ×{count}!', tierUp: 'Fort upgraded! Faster new animals!', comeback: 'Keep going! Your forts rally with extra courage!', lost: 'Blue fort needs help!', stopped: 'March stopped', invalid: 'Those forts are not connected', speech: 'Read-aloud is not available offline in this browser.', offlineReady: 'Ready to play offline!', installed: 'Pocket Forts is on your home screen!', balloon: 'Balloon Fort! Soar over every road!', tunnel: 'Secret tunnel open! Extra fast!' },
   pause: { title: 'Take a little break', subtitle: 'Your island will wait for you.', resume: 'Keep playing', restart: 'Start again', map: 'Island map', menu: 'Main menu' },
   settings: {
+    leftHand: 'Left-handed layout', leftHandHelp: 'Moves the buttons to the other side of the screen.',
     title: 'Settings', grownups: 'Grown-ups corner', grownupsHelp: 'For parents: time limits, difficulty, saves.', language: 'Language', ai: 'Computer opponent', auto: 'Auto', relaxed: 'Gentle', tactician: 'Tricky',
     aiHelp: 'Auto adjusts between battles. The computer never gets extra troops.', quality: 'Graphics', high: 'High', balanced: 'Balanced', battery: 'Battery saver',
     performance: 'Now: {quality} · {fps} fps', motion: 'Calm motion', motionHelp: 'Turns off camera drift and confetti.', sound: 'Sound & music', close: 'Done', credits: 'Open-source licences',
   },
   how: {
-    title: 'Three little steps', step1Title: 'Pick blue', step1Text: 'Start on one of your blue forts.', step2Title: 'Draw a path', step2Text: 'Drag to a neighbor, or tap both forts.',
+    title: 'Three little steps', anim1: 'Drag from a blue fort to another fort.', anim2: 'The bigger number wins. The fort turns blue!', anim3: 'Bridges, tunnels and balloons are shortcuts!',
+    alt1: 'Animation: a finger drags from a blue fort to a grey fort. A dotted path appears and little animals march along it.',
+    alt2: 'Animation: a blue fort with 9 meets a red fort with 4. Nine is bigger, so the fort turns blue.',
+    alt3: 'Animation: a bridge, a tunnel and a balloon each carry a little animal quickly across.', step1Title: 'Pick blue', step1Text: 'Start on one of your blue forts.', step2Title: 'Draw a path', step2Text: 'Drag to a neighbor, or tap both forts.',
     step3Title: 'Watch & win', step3Text: 'Your crew marches. Capture every enemy fort!', stop: 'Draw the same path again to stop the march.', gotIt: 'Got it!',
   },
   result: {
