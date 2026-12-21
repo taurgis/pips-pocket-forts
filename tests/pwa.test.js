@@ -134,8 +134,8 @@ test('isIOSSafari matches iPhone/iPad/iPod and iPadOS desktop UA, excludes other
 
   assert.equal(isIOSSafari(null), false);
   assert.equal(isIOSSafari({ navigator: { userAgent: iosSafariUA } }), true);
-  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPad; CPU OS 15_0 like Mac OS X)' } }), true);
-  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPod touch; CPU iPhone OS 15_0 like Mac OS X)' } }), true);
+  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPad; CPU OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1' } }), true);
+  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPod touch; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1' } }), true);
   assert.equal(
     isIOSSafari({ navigator: { userAgent: iPadDesktopUA, platform: 'MacIntel', maxTouchPoints: 5 } }),
     true,
@@ -145,6 +145,11 @@ test('isIOSSafari matches iPhone/iPad/iPod and iPadOS desktop UA, excludes other
     isIOSSafari({ navigator: { userAgent: iPadDesktopUA, platform: 'MacIntel', maxTouchPoints: 0 } }),
     false,
     'macOS desktop Safari must not match',
+  );
+  assert.equal(
+    isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0' } }),
+    false,
+    'in-app WebViews have no Add to Home Screen',
   );
 
   for (const token of ['CriOS/120.0', 'FxiOS/120.0', 'EdgiOS/120.0', 'OPiOS/16.0']) {
@@ -425,7 +430,7 @@ test('initPWA handles standalone mode, beforeinstallprompt, appinstalled, and iO
   await Promise.resolve();
   assert.equal(persistRequested, 1, 'initPWA requests persistent storage');
 
-  // Dismissed install prompt keeps install state (does not emit null).
+  // A prompt works only once: after a dismissal the button hides until a fresh beforeinstallprompt.
   let prevented = false;
   let promptCalls = 0;
   h.win.dispatch('beforeinstallprompt', {
@@ -438,7 +443,8 @@ test('initPWA handles standalone mode, beforeinstallprompt, appinstalled, and iO
   assert.equal(typeof installTriggers[0], 'function');
   await installTriggers[0]();
   assert.equal(promptCalls, 1);
-  assert.equal(installTriggers.length, 1, 'dismissed prompt must not hide install button');
+  assert.equal(installTriggers.length, 2, 'dismissed prompt hides the (now dead) install button');
+  assert.equal(installTriggers[1], null);
 
   // Calling the same trigger again is a no-op because deferredPrompt was consumed.
   await installTriggers[0]();
@@ -451,16 +457,16 @@ test('initPWA handles standalone mode, beforeinstallprompt, appinstalled, and iO
     async prompt() { acceptedPromptCalls += 1; },
     userChoice: Promise.resolve({ outcome: 'accepted' }),
   });
-  assert.equal(installTriggers.length, 2);
-  await installTriggers[1]();
-  assert.equal(acceptedPromptCalls, 1);
   assert.equal(installTriggers.length, 3);
-  assert.equal(installTriggers[2], null);
+  await installTriggers[2]();
+  assert.equal(acceptedPromptCalls, 1);
+  assert.equal(installTriggers.length, 4);
+  assert.equal(installTriggers[3], null);
 
   // appinstalled clears deferredPrompt, hides install button, and notifies onInstalled.
   h.win.dispatch('appinstalled');
-  assert.equal(installTriggers.length, 4);
-  assert.equal(installTriggers[3], null);
+  assert.equal(installTriggers.length, 5);
+  assert.equal(installTriggers[4], null);
   assert.equal(installedCount, 1);
 
   // 3. iOS Safari fallback offers the 2-step guide callback via onInstall.

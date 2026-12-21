@@ -205,13 +205,21 @@ function chipPath(ctx, shape, x, y, w, h) {
     }
     case 'cloud':
     default: {
-      const r = h * 0.28;
-      ctx.moveTo(x + r, y + h);
-      ctx.lineTo(x + w - r, y + h);
-      ctx.arc(x + w - r, y + h - r, r, Math.PI / 2, 0, true);
-      ctx.arc(x + w - r * 2.2, y + r * 0.9, r * 0.9, 0, Math.PI, true);
-      ctx.arc(x + r * 2.2, y + r * 0.9, r * 0.9, 0, Math.PI, true);
-      ctx.arc(x + r, y + h - r, r, 0, Math.PI / 2, true);
+      // Two top puffs meeting in a valley over rounded bottom corners (from PR #48;
+      // the old last arc swept 270 degrees and broke the silhouette).
+      const r = Math.min(h * 0.28, w * 0.30);
+      const rTop = w * 0.27;
+      const cxLeft = x + w * 0.33;
+      const cxRight = x + w * 0.67;
+      const cyTop = y + h * 0.36;
+      const halfSpan = (cxRight - cxLeft) / 2;
+      const valley = Math.acos(Math.min(1, halfSpan / rTop));
+      ctx.moveTo(x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
+      ctx.arc(cxLeft, cyTop, rTop, Math.PI * 0.85, -valley, false);
+      ctx.arc(cxRight, cyTop, rTop, -Math.PI + valley, Math.PI * 0.15, false);
+      ctx.arc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
       ctx.closePath();
       break;
     }

@@ -588,7 +588,9 @@ export class GameInput {
     const game = this.getGame();
     if (!game || !this.selectedId) {
       this.validIds = [];
-      this.focusId = null;
+      // Keyboard roving focus over your own forts survives while nothing is selected.
+      const focused = game && this.focusId ? towerById(game, this.focusId) : null;
+      if (!focused || focused.owner !== 'player') this.focusId = null;
       return;
     }
     const source = towerById(game, this.selectedId);
@@ -641,7 +643,28 @@ export class GameInput {
       return;
     }
     if (this.cameraKey(event)) return; // WASD pan, Q/E rotate, +/- zoom, R reset.
-    if (!this.selectedId) return;
+    if (!this.selectedId) {
+      // Keyboard-only start (from PR #50): arrows step through your own forts,
+      // Enter/Space picks the highlighted one as the source.
+      const game = this.getGame();
+      if (!game || !this.playing()) return;
+      const own = game.towers.filter((tower) => tower.owner === 'player').map((tower) => tower.id);
+      if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
+        if (!own.length) return;
+        const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+        const at = own.indexOf(this.focusId);
+        this.focusId = own[at < 0 ? (direction > 0 ? 0 : own.length - 1) : (at + direction + own.length) % own.length];
+        this.emitSelection();
+        event.preventDefault();
+      } else if ((event.key === 'Enter' || event.key === ' ') && this.focusId && own.includes(this.focusId)) {
+        this.selectedId = this.focusId;
+        this.focusId = null;
+        this.keyboardIndex = -1;
+        this.emitSelection();
+        event.preventDefault();
+      }
+      return;
+    }
     if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
       this.updateValidTargets();
       if (!this.validIds.length) return;

@@ -368,7 +368,7 @@ test('BoardScene capture triggers shockwave ring without affecting ParticleBudge
 test('PWA module supports standalone check and iOS Safari guide fallback', async () => {
   const { isStandaloneMode, isIOSSafari, initPWA } = await import('../src/platform/pwa-core.js');
   assert.equal(isStandaloneMode({ navigator: { standalone: true } }), true);
-  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' } }), true);
+  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1' } }), true);
 
   let iosGuideOpened = 0;
   let installTrigger = null;
@@ -380,7 +380,7 @@ test('PWA module supports standalone check and iOS Safari guide fallback', async
     {
       registerSW: () => async () => {},
       win: {
-        navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' },
+        navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1' },
         addEventListener() {},
       },
       doc: { visibilityState: 'visible', addEventListener() {} },
