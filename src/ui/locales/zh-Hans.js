@@ -17,6 +17,7 @@ export default {
     install: '安装',
     language: '语言',
     read: '读给我听',
+    demoPause: '暂停背景对战', demoResume: '继续背景对战',
     pip: '你好，我是Pip！准备好想个好办法了吗？',
     continue: '继续第{number}岛',
     newGame: '开始第{number}岛',

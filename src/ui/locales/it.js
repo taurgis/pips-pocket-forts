@@ -9,6 +9,7 @@ export default {
     description: 'Aiuta Pip a conquistare le isole. Traccia una strada e guarda la tua squadra marciare!',
     play: 'Giochiamo', how: 'Come si gioca', map: 'Mappa delle isole', offline: 'Funziona offline',
     adaptive: 'Avversario leale e adattivo', install: 'Installa', language: 'Lingua', read: 'Leggimelo',
+    demoPause: 'Metti in pausa la battaglia di sfondo', demoResume: 'Riprendi la battaglia di sfondo',
     pip: 'Ciao, sono Pip! Facciamo un piano geniale?', continue: 'Continua l’isola {number}', newGame: 'Inizia l’isola {number}',
   },
   levels: {

@@ -9,6 +9,7 @@ export default {
     description: 'Pip’e adaları almasında yardım et. Bir yol çiz ve minik ekibinin yürüyüşünü izle!',
     play: 'Hadi oynayalım', how: 'Nasıl oynanır?', map: 'Ada haritası', offline: 'İnternetsiz çalışır',
     adaptive: 'Adil, uyum sağlayan bilgisayar', install: 'Yükle', language: 'Dil', read: 'Bana oku',
+    demoPause: 'Arka plan savaşını duraklat', demoResume: 'Arka plan savaşını oynat',
     pip: 'Merhaba, ben Pip! Harika bir plan yapmaya hazır mısın?',
     continue: 'Devam et: Ada {number}', newGame: 'Başla: Ada {number}',
   },

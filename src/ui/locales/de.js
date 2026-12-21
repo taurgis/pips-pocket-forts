@@ -5,6 +5,7 @@ export const de = {
     description: 'Hilf Pip, die Inseln zu erobern. Ziehe einen Weg und sieh deinem kleinen Team beim Marschieren zu!',
     play: 'Los geht’s', how: 'Anleitung', map: 'Inselkarte', offline: 'Funktioniert offline',
     adaptive: 'Faire, adaptive KI', install: 'Installieren', language: 'Sprache', read: 'Vorlesen',
+    demoPause: 'Hintergrundkampf pausieren', demoResume: 'Hintergrundkampf abspielen',
     pip: 'Hallo, ich bin Pip! Basteln wir einen genialen Plan?', continue: 'Insel {number} fortsetzen', newGame: 'Insel {number} starten',
   },
   levels: {

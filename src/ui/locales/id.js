@@ -9,6 +9,7 @@ export default {
     description: 'Bantu Pip merebut pulau-pulau. Gambar jalan, lalu lihat pasukan kecilmu berbaris!',
     play: 'Ayo main', how: 'Cara bermain', map: 'Peta pulau', offline: 'Bisa main offline',
     adaptive: 'Lawan komputer yang adil', install: 'Pasang', language: 'Bahasa', read: 'Bacakan',
+    demoPause: 'Jeda pertempuran latar', demoResume: 'Lanjutkan pertempuran latar',
     pip: 'Halo, aku Pip! Siap membuat rencana hebat?', continue: 'Lanjut pulau {number}', newGame: 'Mulai pulau {number}',
   },
   levels: {

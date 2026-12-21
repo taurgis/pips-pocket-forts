@@ -5,6 +5,7 @@ export const nl = {
     description: 'Help Pip de eilanden te veroveren. Teken een pad en kijk je kleine team marcheren!',
     play: 'Speel nu', how: 'Uitleg', map: 'Eilandenkaart', offline: 'Werkt offline',
     adaptive: 'Eerlijke, meedenkende AI', install: 'Installeren', language: 'Taal', read: 'Voorlezen',
+    demoPause: 'Achtergrondgevecht pauzeren', demoResume: 'Achtergrondgevecht afspelen',
     pip: 'Hoi, ik ben Pip! Zullen we een slim plan maken?', continue: 'Ga verder op eiland {number}', newGame: 'Start eiland {number}',
   },
   levels: {

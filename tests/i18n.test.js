@@ -21,6 +21,17 @@ test('all four locales have exactly the same translation keys', () => {
   for (const dictionary of [nl, fr, de]) assert.deepEqual(keys(dictionary).sort(), expected);
 });
 
+test('all four locales define localized menu background pause and resume labels', () => {
+  for (const locale of LOCALE_IDS) {
+    setLocale(locale);
+    const pauseLabel = t('menu.demoPause');
+    const resumeLabel = t('menu.demoResume');
+    assert.ok(pauseLabel.length > 2 && pauseLabel !== 'menu.demoPause', `${locale} menu.demoPause`);
+    assert.ok(resumeLabel.length > 2 && resumeLabel !== 'menu.demoResume', `${locale} menu.demoResume`);
+    assert.notEqual(pauseLabel, resumeLabel, `${locale} pause and resume labels must differ`);
+  }
+});
+
 test('Dutch is the default and invalid locales fall back safely', () => {
   setLocale('nl');
   assert.equal(getLocale(), 'nl');

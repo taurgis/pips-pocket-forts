@@ -10,6 +10,7 @@ export default {
     description: 'Pomóż Pipowi zdobyć wyspy. Narysuj drogę i patrz, jak maszeruje twoja mała drużyna!',
     play: 'Gramy!', how: 'Jak grać', map: 'Mapa wysp', offline: 'Działa offline',
     adaptive: 'Uczciwy, dopasowany komputer', install: 'Zainstaluj', language: 'Język', read: 'Przeczytaj mi',
+    demoPause: 'Wstrzymaj bitwę w tle', demoResume: 'Wznów bitwę w tle',
     pip: 'Cześć, jestem Pip! Wymyślimy razem genialny plan?',
     continue: 'Graj dalej: wyspa {number}', newGame: 'Zacznij wyspę {number}',
   },
