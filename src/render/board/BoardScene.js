@@ -1875,6 +1875,28 @@ export class BoardScene {
     }
   }
 
+  /**
+   * CSS-pixel screen position of a fort's base (for HTML overlays such as the
+   * tutorial ghost hand). Reuses one vector; returns a shared object — copy it
+   * if you need to keep it.
+   * @param {string} towerId
+   * @returns {{x: number, y: number, visible: boolean}}
+   */
+  fortScreen(towerId) {
+    const out = this._fortScreenOut || (this._fortScreenOut = { x: 0, y: 0, visible: false });
+    const pos = this.positions.get(towerId);
+    const camera = this.engine?.camera;
+    const canvas = this.engine?.renderer?.domElement;
+    if (!pos || !camera || !canvas) { out.visible = false; return out; }
+    const v = this._fortScreenVec || (this._fortScreenVec = new THREE.Vector3());
+    v.set(pos.x, pos.y ?? 0.2, pos.z).project(camera);
+    const rect = canvas.getBoundingClientRect();
+    out.x = rect.left + (v.x * 0.5 + 0.5) * rect.width;
+    out.y = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+    out.visible = v.z > -1 && v.z < 1 && out.x >= rect.left && out.x <= rect.right && out.y >= rect.top && out.y <= rect.bottom;
+    return out;
+  }
+
   capture(towerId, owner, celebrate = false) {
     const position = this.positions.get(towerId);
     if (!position) return;

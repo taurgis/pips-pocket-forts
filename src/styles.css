@@ -443,3 +443,9 @@ body[data-screen='game'] .scene-fade { display: none; }
 /* Small open-source licences link at the bottom of the grown-up settings. */
 .settings-credits { margin-top: 14px; text-align: center; }
 .settings-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Overlay root for optional UI features (src/ui/features): above the board and
+   capture vignette, below HUD bars, screens, toasts and modals. Children opt in
+   to pointer events. Hidden outside a level. */
+.feature-layer { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+body:not([data-screen='game']) .feature-layer { display: none; }

@@ -62,6 +62,23 @@ export function getLocale() {
 }
 
 /**
+ * Register a feature's own translations under `features.<id>.*` so feature
+ * modules (src/ui/features/*) ship their copy without editing the big locale
+ * files. Every feature must provide all four languages.
+ *
+ * @param {string} id - Feature id (e.g. `'ghostHand'`).
+ * @param {{ nl: object, fr: object, de: object, en: object }} messages
+ */
+export function registerFeatureMessages(id, messages) {
+  for (const code of Object.keys(dictionaries)) {
+    if (!messages[code]) throw new Error(`feature "${id}" is missing locale "${code}"`);
+    const dictionary = dictionaries[code];
+    dictionary.features = dictionary.features || {};
+    dictionary.features[id] = messages[code];
+  }
+}
+
+/**
  * Translate a dot-separated key with optional `{variable}` interpolation.
  *
  * @param {string} key - Dot path inside the locale dictionary (e.g. `'menu.play'`).

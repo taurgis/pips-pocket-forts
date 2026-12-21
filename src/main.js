@@ -6,6 +6,7 @@
  * the fixed-timestep (1/60 s) frame loop with presentation-only interpolation.
  */
 
+import { createFeatureHub } from './ui/features/index.js';
 import './polyfills.js';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
@@ -51,6 +52,9 @@ let quality;
 let board;
 let input;
 let ui;
+/** Optional UI features (src/ui/features); a no-op hub until boot. */
+let features = { emit() {}, update() {} };
+let idleWholeSeconds = 0;
 let game = null;
 let demo = null;
 let ai = null;
@@ -121,6 +125,7 @@ function applyMotion() {
 }
 
 function showMenu() {
+  features.emit('menu');
   state = 'menu';
   paused = false;
   resultDelay = -1;
@@ -182,9 +187,14 @@ function startLevel(index) {
   audio.setMood('battle');
   audio.setPaused(false);
   canvas.focus({ preventScroll: true });
+  idleWholeSeconds = 0;
+  features.emit('levelStart', { level, game, index });
 }
 
 function attachBattleEvents(battle) {
+  for (const name of ['capture', 'send', 'stream', 'clash', 'tierUp']) {
+    on(battle, name, (event) => features.emit(name, event));
+  }
   on(battle, 'capture', (event) => {
     const byPlayer = event.by === 'player';
     const lostByPlayer = event.prev === 'player' && !byPlayer;
@@ -298,6 +308,7 @@ function finishBattle(won) {
 function showResult() {
   if (!resultData) return;
   ui.showResult(resultData);
+  features.emit('levelEnd', { result: resultData });
   resultDelay = -1;
   audio.setPaused(true);
 }
@@ -310,6 +321,7 @@ function pauseGame() {
   audio.setPaused(true);
   stopGuide();
   ui.showPause();
+  features.emit('pause');
 }
 
 function openSettings() {
@@ -427,6 +439,7 @@ const callbacks = {
       audio.setMood('battle');
       audio.setPaused(false);
       canvas.focus({ preventScroll: true });
+      features.emit('resume');
     }
   },
   onEscape: (type) => {
@@ -534,6 +547,15 @@ function frame(dt, elapsed) {
       if (resultDelay <= 0) showResult();
     }
     board.update(dt, elapsed, game, input.interaction, gameView);
+    features.update(dt);
+    if (!paused && game.phase === 'playing') {
+      if (game.streams.some((s) => s.owner === 'player')) idleWholeSeconds = 0;
+      else {
+        const before = Math.floor(idleWholeSeconds);
+        idleWholeSeconds += dt;
+        if (Math.floor(idleWholeSeconds) > before) features.emit('idle', { seconds: Math.floor(idleWholeSeconds) });
+      }
+    }
     hudAccumulator += dt;
     if (hudAccumulator > 0.15) {
       ui.updateHUD(game, isEnemy);
@@ -611,8 +633,24 @@ async function boot() {
       save();
     },
     onInvalid: () => { audio.click(); ui.showToast(t('toast.invalid'), 1800, 'lost'); ui.setCoach('coach.drag', false); },
-    onSelection: (selected) => { idleSeconds = 0; if (selected) ui.setCoach('coach.selected', false); },
+    onSelection: (selected) => {
+      idleSeconds = 0;
+      if (selected) ui.setCoach('coach.selected', false);
+      features.emit('select', { towerId: selected || null });
+    },
     onPause: pauseGame,
+  });
+  features = createFeatureHub({
+    getGame: () => (state === 'game' ? game : null),
+    getLevel: () => (state === 'game' ? LEVELS[currentLevelIndex] : null),
+    fortScreen: (towerId) => board.fortScreen(towerId),
+    layer: document.getElementById('feature-layer'),
+    store,
+    save,
+    t,
+    calmMotion,
+    audio,
+    levels: LEVELS,
   });
   for (const button of document.querySelectorAll('[data-camera]')) {
     button.addEventListener('click', () => input.cameraAction(button.dataset.camera));
