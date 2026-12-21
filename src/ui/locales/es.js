@@ -125,7 +125,7 @@ export default {
     available: '¡Hay una nueva versión de Pocket Forts lista!',
     reload: 'Actualizar',
   },
-  toast: {
+  toast: { notYours: '¡Todavía no es tuyo! Espera a que se vuelva azul.',
     holdRestart: 'Mantén presionado el botón para empezar de nuevo',
     easierOn: '¡Intento más fácil! Pip frena un poco al rival.',
     captured: '¡Fuerte conquistado!',

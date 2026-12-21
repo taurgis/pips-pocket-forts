@@ -104,7 +104,7 @@ export default {
     idleHint: 'نصيحة: اسحب من حصن أزرق إلى جاره لتبدأ!',
   },
   update: { available: 'نسخة جديدة من Pocket Forts جاهزة!', reload: 'تحديث' },
-  toast: {
+  toast: { notYours: 'ليس لك بعد! انتظر حتى يصبح أزرق.',
     holdRestart: 'اضغط على الزر مطوّلًا للبدء من جديد',
     easierOn: 'محاولة أسهل! بيب جعل الكمبيوتر أبطأ قليلًا.',
     captured: 'تمّ الفوز بالحصن!',

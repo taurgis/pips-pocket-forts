@@ -119,7 +119,7 @@ export default {
     available: 'Pocket Forts 有新版本了！',
     reload: '更新',
   },
-  toast: {
+  toast: { notYours: '还不是你的！等它变成蓝色。',
     holdRestart: '按住按钮才能重来',
     easierOn: '简单一点！Pip让电脑慢了一些。',
     captured: '拿下城堡！',

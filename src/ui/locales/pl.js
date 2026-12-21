@@ -100,7 +100,7 @@ export default {
     idleHint: 'Wskazówka: przeciągnij od niebieskiego fortu do sąsiada, żeby zacząć!',
   },
   update: { available: 'Nowa wersja Pocket Forts jest gotowa!', reload: 'Aktualizuj' },
-  toast: {
+  toast: { notYours: 'To jeszcze nie twój fort! Poczekaj, aż zrobi się niebieski.',
     holdRestart: 'Przytrzymaj przycisk, żeby zacząć od nowa',
     easierOn: 'Łatwiejsza próba! Pip trochę spowalnia komputer.',
     captured: 'Fort zdobyty!',

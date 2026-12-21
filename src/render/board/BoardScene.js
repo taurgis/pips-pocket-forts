@@ -1921,6 +1921,9 @@ export class BoardScene {
     return out;
   }
 
+  /** Small bounce on one fort (e.g. "not yours yet" feedback). */
+  pulseFort(towerId) { this.fortBatch?.pulse(towerId); }
+
   capture(towerId, owner, celebrate = false) {
     const position = this.positions.get(towerId);
     if (!position) return;

@@ -99,7 +99,7 @@ export default {
     idleHint: 'Dica: arraste de um forte azul até um vizinho para começar!',
   },
   update: { available: 'Há uma nova versão de Pocket Forts!', reload: 'Atualizar' },
-  toast: {
+  toast: { notYours: 'Ainda não é seu! Espere ficar azul.',
     holdRestart: 'Segure o botão para recomeçar',
     easierOn: 'Mais fácil! O Pip deixou o computador um pouco mais lento.',
     captured: 'Forte conquistado!', combo: 'Conquista dupla! ×{count}', superCombo: 'Supersequência! ×{count}!',

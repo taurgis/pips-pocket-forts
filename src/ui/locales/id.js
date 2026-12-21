@@ -87,7 +87,7 @@ export default {
     idleHint: 'Tips: seret dari benteng biru ke tetangganya untuk mulai!',
   },
   update: { available: 'Versi baru Pocket Forts sudah siap!', reload: 'Perbarui' },
-  toast: {
+  toast: { notYours: 'Belum milikmu! Tunggu sampai jadi biru.',
     holdRestart: 'Tahan tombolnya untuk mengulang',
     easierOn: 'Coba lebih mudah! Pip membuat komputer sedikit lebih lambat.',
     captured: 'Benteng direbut!',

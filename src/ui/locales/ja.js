@@ -95,7 +95,7 @@ export default {
     idleHint: 'ヒント：青いとりでから、となりのとりでまでなぞってスタート！',
   },
   update: { available: 'Pocket Forts の新しいバージョンがあります！', reload: 'アップデート' },
-  toast: {
+  toast: { notYours: 'まだ きみの じゃないよ！ あおく なるまで まってね。',
     holdRestart: 'ボタンを長おしすると、さいしょからやりなおせるよ',
     easierOn: 'やさしくしたよ！ピップがコンピューターを少しゆっくりにしたよ。',
     captured: 'とりでゲット！', combo: 'ダブルゲット！×{count}', superCombo: 'スーパーれんぞく！×{count}！',

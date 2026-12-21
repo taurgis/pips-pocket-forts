@@ -93,7 +93,7 @@ export default {
     idleHint: 'İpucu: başlamak için mavi bir kaleden komşusuna sürükle!',
   },
   update: { available: 'Pocket Forts’un yeni sürümü hazır!', reload: 'Güncelle' },
-  toast: {
+  toast: { notYours: 'Henüz senin değil! Mavi olmasını bekle.',
     holdRestart: 'Yeniden başlamak için düğmeye basılı tut',
     easierOn: 'Daha kolay deneme! Pip bilgisayarı biraz yavaşlattı.',
     captured: 'Kale alındı!', combo: 'Çifte zafer! ×{count}', superCombo: 'Süper seri! ×{count}!',

@@ -727,6 +727,7 @@ async function boot() {
       save();
     },
     onInvalid: () => { audio.click(); ui.showToast(t('toast.invalid'), 1800, 'lost'); ui.setCoach('coach.drag', false); },
+    onNotYours: (id) => { board?.pulseFort?.(id); ui.showToast(t('toast.notYours'), 1800); },
     onSelection: (selected) => {
       idleSeconds = 0;
       if (selected) ui.setCoach('coach.selected', false);

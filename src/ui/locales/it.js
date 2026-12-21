@@ -97,7 +97,7 @@ export default {
     idleHint: 'Consiglio: trascina da un fortino blu a un vicino per iniziare!',
   },
   update: { available: 'È pronta una nuova versione di Pocket Forts!', reload: 'Aggiorna' },
-  toast: {
+  toast: { notYours: 'Non è ancora tuo! Aspetta che diventi blu.',
     holdRestart: 'Tieni premuto il pulsante per ricominciare',
     easierOn: 'Prova più facile! Pip ha rallentato un po’ il computer.',
     captured: 'Fortino conquistato!',

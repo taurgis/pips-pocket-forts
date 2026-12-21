@@ -90,7 +90,7 @@ export default {
     idleHint: '팁: 파란 요새에서 옆 요새로 끌어서 시작해요!',
   },
   update: { available: 'Pocket Forts 새 버전이 준비됐어요!', reload: '업데이트' },
-  toast: {
+  toast: { notYours: '아직 네 것이 아니야! 파랗게 될 때까지 기다려.',
     holdRestart: '다시 시작하려면 버튼을 꾹 눌러요',
     easierOn: '쉽게 해 봐요! Pip이 컴퓨터를 조금 느리게 했어요.',
     captured: '요새를 차지했어요!', combo: '연속 차지! ×{count}', superCombo: '슈퍼 연속! ×{count}!',

@@ -182,7 +182,7 @@ test('LabelBatch places labels tightly hugging their own hut rect', async () => 
   batch.dispose();
 });
 
-test('GameInput allows panning from a neutral/enemy fort and supports magnetic drop-assist', async () => {
+test('GameInput never pans from a fort that is not yours yet (friendly hint instead) and supports magnetic drop-assist', async () => {
   const { GameInput } = await import('../src/input/GameInput.js');
   const { createGame, PLAYER, NEUTRAL, ENEMY } = await import('../src/core/simulation.js');
   const target = new EventTarget();
@@ -239,18 +239,27 @@ test('GameInput allows panning from a neutral/enemy fort and supports magnetic d
     board,
     getGame: () => game,
     onAction: (r, from, to) => actions.push([r, from, to]),
+    onNotYours: (id) => hints.push(id),
   });
+  const hints = [];
   input.enabled = true;
 
-  // 1. Dragging starting on a neutral fort pans smoothly instead of swallowing the drag.
+  // 1. Dragging from a neutral fort (players are often a moment early, while it is
+  //    still being captured) never slides the map away; it shows a hint instead.
   hitQueue.push('n1');
   canvas.dispatch('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 200, clientY: 200 });
-  assert.equal(input.gesture?.type, 'pan');
+  assert.equal(input.gesture?.type, 'hold');
   for (const x of [210, 220, 230]) {
     canvas.dispatch('pointermove', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: 200 });
   }
   canvas.dispatch('pointerup', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 230, clientY: 200 });
-  assert.ok(pans.length >= 2, 'dragging on neutral fort pans the camera');
+  assert.equal(pans.length, 0, 'a press on a fort that is not yours never pans');
+  assert.deepEqual(hints, ['n1'], 'the drag gets a friendly "not yours yet" hint');
+  // A plain tap on it gives no hint.
+  hitQueue.push('e1');
+  canvas.dispatch('pointerdown', { pointerId: 3, pointerType: 'mouse', button: 0, clientX: 600, clientY: 200 });
+  canvas.dispatch('pointerup', { pointerId: 3, pointerType: 'mouse', button: 0, clientX: 601, clientY: 200 });
+  assert.deepEqual(hints, ['n1']);
 
   // 2. Magnetic drop-assist opens stream even if finger slips slightly off n1 on release.
   hitQueue.push('p1', null);
