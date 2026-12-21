@@ -75,7 +75,7 @@ export default {
     title: 'しまをえらんでね', subtitle: 'どのしまも、あたらしいパズルだよ。', back: 'もどる',
     locked: 'さきに しま{number}をクリアしてね', completed: 'クリア', current: 'つぎはここ',
     stars: '星{count}こ', chapterRange: 'しま{first}〜{last}', chapterTab: 'チャプター{number}：{name}',
-    difficulty: 'むずかしさ {level}／{max}',
+    difficulty: 'むずかしさ {level}／{max}', jumpToCurrent: 'つぎはここ #{number}', chapterLocked: 'ロック中',
   },
   hud: {
     island: 'しま{number}', pause: 'ポーズ', soundOn: '音あり', soundOff: '音なし', settings: 'せってい',

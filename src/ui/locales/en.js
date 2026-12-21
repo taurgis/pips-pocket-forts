@@ -51,7 +51,7 @@ export const en = {
     diamond: 'Diamond', grid: 'Grid', pincer: 'Pincer', maze: 'Maze', crown: 'Crown', snake: 'Snake',
   },
   select: { title: 'Choose an island', subtitle: 'Every island is a new puzzle.', back: 'Back', locked: 'Finish island {number} first', completed: 'Completed', current: 'Next up', stars: { one: '{count} star', other: '{count} stars' },
-    chapterRange: 'Islands {first}–{last}', chapterTab: 'Chapter {number}: {name}', difficulty: 'Difficulty {level} of {max}' },
+    chapterRange: 'Islands {first}–{last}', chapterTab: 'Chapter {number}: {name}', difficulty: 'Difficulty {level} of {max}', jumpToCurrent: 'Next up #{number}', chapterLocked: 'Locked' },
   hud: { island: 'ISLAND {number}', pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings', restart: 'Restart (hold)', fortsLeft: { one: '{count} enemy fort to go', other: '{count} enemy forts to go' }, ownership: 'Fort ownership' },
   camera: { toggle: 'Camera buttons', label: 'Camera', rotateLeft: 'Rotate view left', rotateRight: 'Rotate view right', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset camera' },
   coach: {

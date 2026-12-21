@@ -71,6 +71,7 @@ export default {
     locked: 'Сначала пройди остров {number}', completed: 'Пройден', current: 'Следующий',
     stars: { one: '{count} звезда', few: '{count} звезды', many: '{count} звёзд', other: '{count} звезды' },
     chapterRange: 'Острова {first}–{last}', chapterTab: 'Глава {number}: {name}', difficulty: 'Сложность {level} из {max}',
+    jumpToCurrent: 'Следующий #{number}', chapterLocked: 'Закрыто',
   },
   hud: {
     island: 'ОСТРОВ {number}', pause: 'Пауза', soundOn: 'Звук вкл.', soundOff: 'Звук выкл.', settings: 'Настройки',

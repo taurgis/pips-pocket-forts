@@ -51,7 +51,7 @@ export const fr = {
     diamond: 'Diamant', grid: 'Grille', pincer: 'Pince', maze: 'Labyrinthe', crown: 'Couronne', snake: 'Serpent',
   },
   select: { title: 'Choisis une île', subtitle: 'Chaque île est un nouveau puzzle.', back: 'Retour', locked: 'Termine d’abord l’île {number}', completed: 'Terminé', current: 'À suivre', stars: { one: '{count} étoile', other: '{count} étoiles' },
-    chapterRange: 'Îles {first}–{last}', chapterTab: 'Chapitre {number} : {name}', difficulty: 'Difficulté {level} sur {max}' },
+    chapterRange: 'Îles {first}–{last}', chapterTab: 'Chapitre {number} : {name}', difficulty: 'Difficulté {level} sur {max}', jumpToCurrent: 'À suivre #{number}', chapterLocked: 'Verrouillé' },
   hud: { island: 'ÎLE {number}', pause: 'Pause', soundOn: 'Son activé', soundOff: 'Son coupé', settings: 'Réglages', restart: 'Recommencer (maintenir)', fortsLeft: { one: 'Encore {count} fort ennemi', other: 'Encore {count} forts ennemis' }, ownership: 'Possession des forts' },
   camera: { toggle: 'Boutons de caméra', label: 'Caméra', rotateLeft: 'Rotation à gauche', rotateRight: 'Rotation à droite', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', reset: 'Réinitialiser la caméra' },
   coach: {

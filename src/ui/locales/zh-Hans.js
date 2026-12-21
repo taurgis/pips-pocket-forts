@@ -86,6 +86,8 @@ export default {
     chapterRange: '第{first}–{last}岛',
     chapterTab: '第{number}章：{name}',
     difficulty: '难度{level}/{max}',
+    jumpToCurrent: '下一个 #{number}',
+    chapterLocked: '未解锁',
   },
   hud: {
     island: '第{number}岛',
