@@ -12,6 +12,8 @@ import {
   PLAY_Y, TREE_CLEAR,
 } from '../biomes/island-shape.js';
 import { buildIslandShell, buildAccentMesh } from '../biomes/island-mesh.js';
+import { planRiver, bridgeForCrossing } from '../biomes/river.js';
+import { buildWaterSystem } from '../biomes/water-mesh.js';
 import { createFeatureSystem } from '../biomes/biome-features.js';
 import { variantIndexFor } from '../animals/animal-variants.js';
 import { FortBatch } from './FortBatch.js';
@@ -28,7 +30,9 @@ import {
   pointCurvedLinkDistance,
   evalLinkCurve,
 } from '../animals/cadet-spatial.js';
-import { buildRoadNetwork, sampleRoad } from './road-curves.js';
+import { buildRoadNetwork } from './road-curves.js';
+import { applyRiverBridges } from './road-grade.js';
+import { BalloonFortBatch } from './BalloonFort.js';
 import { createTreeFoliageTexture } from '../textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -566,6 +570,8 @@ export class BoardScene {
     this.cadetBatch?.dispose();
     this.balloonFlights?.dispose();
     this.balloonFlights = null;
+    this.balloonForts?.dispose();
+    this.balloonForts = null;
     this.effects?.dispose();
     if (this.shockwaveMesh) {
       this.shockwaveMesh.dispose();
@@ -581,7 +587,6 @@ export class BoardScene {
       disposeObject(this.specialGroup);
       this.specialGroup.removeFromParent();
       this.specialGroup = null;
-      this.specialBalloons = [];
     }
     if (this.environment) disposeEnvironment(this.environment);
     this.levelRoot.removeFromParent();
@@ -590,6 +595,9 @@ export class BoardScene {
     this.island = null;
     this.islandStats = null;
     this.islandLayerNodes = null;
+    this.water = null;
+    this.river = null;
+    this.plannedIsland = null;
     this.treeTrunks = null;
     this.treeCrowns = null;
     this.treeData = null;
@@ -654,8 +662,50 @@ export class BoardScene {
       seed,
       linkKinds: this.level?.linkKinds || null,
     });
-    this.pathBatch?.setRoadCurves?.(this.roadCurves, { positions: this.positions, biomeId: this.biome?.id, seed });
+    this.planWaterways();
+    const moundColor = this.biome?.terrain?.top || this.biome?.grass;
+    this.pathBatch?.setRoadCurves?.(this.roadCurves, { positions: this.positions, biomeId: this.biome?.id, seed, moundColor });
     this.cadetBatch?.setRoadCurves?.(this.roadCurves);
+  }
+
+  /** Island coast for the current roads/forts (tier-specific detail; the coast itself never changes). */
+  makeIsland(tier) {
+    const forts = [...this.positions.values()].map((p) => ({ x: p.x, z: p.z }));
+    const roads = this.level.links.map(([a, b]) => {
+      const road = this.roadCurves?.get(String(a) < String(b) ? `${a}|${b}` : `${b}|${a}`);
+      // Prefer the solved, baked polyline (the exact drawn road); fall back to
+      // the analytic curve for roads that are not in the network.
+      return road?.px ? bakedRoadPoints(road) : roadPolyline(this.positions.get(a), this.positions.get(b), road || { arc: 0, sWave: 0 });
+    });
+    return generateIsland({
+      levelId: this.level.id,
+      forts,
+      roads,
+      worldWidth: this.worldWidth,
+      worldDepth: this.worldDepth,
+      style: styleFor(this.biome),
+      tier,
+    });
+  }
+
+  /**
+   * Plan the island's creek (river.js) and give every road that crosses it a low
+   * bridge. Runs between the road solve and the road mesh build, so the bridges
+   * are part of the merged road mesh and the walking animals follow them.
+   */
+  planWaterways() {
+    this.river = null;
+    if (!this.level || !this.roadCurves || !this.biome) return;
+    const tier = this.preset?.tier || 'high';
+    const island = this.makeIsland(tier);
+    const forts = [...this.positions].map(([id, p]) => ({ id: String(id), x: p.x, z: p.z }));
+    const river = planRiver({ level: this.level, biomeId: this.biome.id, island, roads: this.roadCurves, forts });
+    if (river) {
+      applyRiverBridges(this.roadCurves, river.crossings, bridgeForCrossing);
+      island.attachRiver(river);
+    }
+    this.river = river;
+    this.plannedIsland = { island, tier, roads: this.roadCurves };
   }
 
   resize(width, height) {
@@ -667,6 +717,7 @@ export class BoardScene {
     if (!this.level) return;
     const changed = this.computePositions(width, height);
     this.fortBatch.setPositions(this.positions);
+    this.balloonForts?.setPositions(this.positions);
     if (changed) {
       this.rebuildRoads();
       // Crossing the portrait threshold changes the world dims and the default
@@ -689,6 +740,7 @@ export class BoardScene {
     this.fortBatch?.setReducedMotion(reduced);
     if (this.cadetBatch) this.cadetBatch.reducedMotion = reduced;
     if (this.balloonFlights) this.balloonFlights.reducedMotion = reduced;
+    this.balloonForts?.setReducedMotion(reduced);
     this.refreshWeather();
     if (reduced) {
       this.levelRoot.position.y = 0;
@@ -717,6 +769,7 @@ export class BoardScene {
     this.fortBatch?.setQuality(preset);
     this.cadetBatch?.setQuality?.(preset);
     this.balloonFlights?.setQuality(preset);
+    this.balloonForts?.setQuality(preset);
     this.engine.setSkyGradient?.(preset.tier !== 'low');
     this.effects?.setQuality(preset, activeBudget);
     if (this.sun) {
@@ -840,7 +893,16 @@ export class BoardScene {
     const first = this.environment.children.length;
     this.buildIsland();
     this.buildScenery();
+    this.buildWater();
     this.islandLayerNodes = this.environment.children.slice(first);
+  }
+
+  /** Creek + waterfall (+ mist/rainbow on medium/high): one merged mesh on every tier. */
+  buildWater() {
+    this.water = null;
+    if (!this.river || !this.island) return;
+    this.water = buildWaterSystem(this.island, this.river, this.biome, this.preset.tier, seededRandom(this.level.id * 6203 + 3));
+    this.environment.add(this.water.group);
   }
 
   rebuildIslandLayer() {
@@ -859,22 +921,14 @@ export class BoardScene {
    * survives inside createTerrain for callers that pass no island (unit tests).
    */
   buildIsland() {
-    const forts = [...this.positions.values()].map((p) => ({ x: p.x, z: p.z }));
-    const roads = this.level.links.map(([a, b]) => {
-      const road = this.roadCurves?.get(String(a) < String(b) ? `${a}|${b}` : `${b}|${a}`);
-      // Prefer the solved, baked polyline (the exact drawn road); fall back to
-      // the analytic curve for roads that are not in the network.
-      return road?.px ? bakedRoadPoints(road) : roadPolyline(this.positions.get(a), this.positions.get(b), road || { arc: 0, sWave: 0 });
-    });
-    this.island = generateIsland({
-      levelId: this.level.id,
-      forts,
-      roads,
-      worldWidth: this.worldWidth,
-      worldDepth: this.worldDepth,
-      style: styleFor(this.biome),
-      tier: this.preset.tier,
-    });
+    const planned = this.plannedIsland;
+    if (planned && planned.roads === this.roadCurves && planned.tier === this.preset.tier) {
+      this.island = planned.island;
+    } else {
+      this.island = this.makeIsland(this.preset.tier);
+      if (this.river) this.island.attachRiver(this.river);
+    }
+    this.plannedIsland = null;
     this.islandTier = this.preset.tier;
     const shell = buildIslandShell(this.island, this.biome);
     this.islandStats = { triangles: shell.triangles, drawCalls: shell.drawCalls, bottomY: shell.bottomY };
@@ -1811,7 +1865,7 @@ export class BoardScene {
       for (const update of this.featureUpdaters) update(elapsed, this.reducedMotion);
     }
     this.updateBalloon(elapsed);
-    this.updateSpecialFeatures(elapsed);
+    this.updateSpecialFeatures(elapsed, game.towers);
     if (this.mode === 'menu' && !this.reducedMotion) {
       this.levelRoot.position.y = Math.sin(elapsed * 0.72) * 0.11;
       this.levelRoot.rotation.y = Math.sin(elapsed * 0.2) * 0.045;
@@ -1899,111 +1953,29 @@ export class BoardScene {
   }
 
   /**
-   * Build 3D landmarks for special strategic mechanics:
-   * - Wooden Arch Bridges with flowing blue stream under `'bridge'` links
-   * - (Tunnel portals are part of the merged road mesh: see road-mesh.js)
-   * - Floating Balloon Treehouses tethered above `level.balloonIds` forts
-   * (air-route balloons and sky trails live in animals/BalloonFlightBatch.js)
+   * Landmarks for special strategic mechanics:
+   * - River bridges and secret-tunnel hills are part of the merged road mesh
+   *   (road-mesh.js) and the creek is the water mesh (buildWater): a bridge only
+   *   ever exists where a road really crosses water, never as a free-standing prop.
+   * - Balloon Treehouses (`level.balloonIds`) get a tethered balloon + windsock
+   *   marker (BalloonFort.js). Air-route balloons live in animals/BalloonFlightBatch.js.
    */
   buildSpecialFeatures() {
+    this.balloonForts?.dispose();
+    this.balloonForts = null;
     this.specialGroup = new THREE.Group();
-    this.specialBalloons = [];
     this.levelRoot.add(this.specialGroup);
-
-    const linkKinds = this.level.linkKinds || {};
     const balloonIds = Array.isArray(this.level.balloonIds) ? this.level.balloonIds : [];
-    const woodMat = new THREE.MeshStandardMaterial({ color: '#b57b47', roughness: 0.78 });
-    const darkWoodMat = new THREE.MeshStandardMaterial({ color: '#7a4d29', roughness: 0.85 });
-    const waterMat = new THREE.MeshStandardMaterial({ color: '#45b7dc', roughness: 0.25, metalness: 0.1 });
-    const ropeMat = new THREE.MeshBasicMaterial({ color: '#6b4e31' });
-
-    const keyFor = (a, b) => (String(a) < String(b) ? `${a}|${b}` : `${b}|${a}`);
-    let placedVisualBridge = false;
-
-    for (const [idA, idB] of this.level.links || []) {
-      const a = this.positions.get(idA);
-      const b = this.positions.get(idB);
-      if (!a || !b) continue;
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const L = Math.hypot(dx, dz);
-      if (L < 0.8) continue;
-      const kind = linkKinds[keyFor(idA, idB)]
-        || (!placedVisualBridge && this.level.family === 'bridge' ? 'bridge' : 'road');
-
-      if (kind === 'bridge') {
-        placedVisualBridge = true;
-        // Decorative stream bridge at the middle of the drawn road. A crossing
-        // bridge/tunnel already occupying the middle takes precedence.
-        const road = this.roadCurves?.get(keyFor(idA, idB));
-        if (!road) continue;
-        const mid = road.length / 2;
-        if (road.features.some((f) => f.s0 < mid + 1.3 && f.s1 > mid - 1.3)) continue;
-        const midSample = sampleRoad(road, mid, false, { x: 0, y: 0, z: 0, tx: 0, tz: 1 });
-        const midX = midSample.x;
-        const midZ = midSample.z;
-        const bridge = new THREE.Group();
-        bridge.position.set(midX, 0.21, midZ);
-        bridge.rotation.y = Math.atan2(midSample.tx, midSample.tz);
-        const water = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 1.05), waterMat);
-        water.position.y = 0.01;
-        bridge.add(water);
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 1.48), woodMat);
-        deck.position.y = 0.14;
-        bridge.add(deck);
-        for (const side of [-0.42, 0.42]) {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.48), darkWoodMat);
-          rail.position.set(side, 0.42, 0);
-          bridge.add(rail);
-          for (const zOff of [-0.62, 0, 0.62]) {
-            const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.1), darkWoodMat);
-            post.position.set(side, 0.28, zOff);
-            bridge.add(post);
-          }
-        }
-        this.specialGroup.add(bridge);
-      }
-    }
-
-    // Floating Balloon Treehouses marking forts that can air-drop anywhere.
-    for (const id of balloonIds) {
-      const pos = this.positions.get(id);
-      if (!pos) continue;
-      const rig = new THREE.Group();
-      rig.position.set(pos.x, 2.55, pos.z);
-      const canopy = new THREE.Mesh(
-        new THREE.SphereGeometry(0.72, 14, 12),
-        new THREE.MeshStandardMaterial({ color: '#ff6f61', roughness: 0.45 }),
-      );
-      canopy.scale.set(1, 1.15, 1);
-      rig.add(canopy);
-      const stripe = new THREE.Mesh(
-        new THREE.TorusGeometry(0.71, 0.09, 8, 20),
-        new THREE.MeshStandardMaterial({ color: '#ffd166', roughness: 0.42 }),
-      );
-      stripe.rotation.x = Math.PI / 2;
-      rig.add(stripe);
-      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.32), darkWoodMat);
-      basket.position.y = -1.05;
-      rig.add(basket);
-      for (const side of [-0.12, 0.12]) {
-        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.72, 4), ropeMat);
-        rope.position.set(side, -0.68, 0);
-        rig.add(rope);
-      }
-      this.specialGroup.add(rig);
-      this.specialBalloons.push({ rig, baseY: 2.55, phase: pos.x * 0.7 + pos.z * 0.5 });
-    }
+    if (!balloonIds.length) return;
+    this.balloonForts = new BalloonFortBatch(this.specialGroup, Math.max(2, balloonIds.length));
+    this.balloonForts.setReducedMotion(this.reducedMotion);
+    this.balloonForts.load(balloonIds, this.positions);
+    if (this.preset) this.balloonForts.setQuality(this.preset);
   }
 
-  updateSpecialFeatures(elapsed) {
-    if (!this.specialGroup) return;
-    if (this.specialBalloons?.length && !this.reducedMotion) {
-      for (const item of this.specialBalloons) {
-        item.rig.position.y = item.baseY + Math.sin(elapsed * 2.1 + item.phase) * 0.16;
-        item.rig.rotation.y = Math.sin(elapsed * 0.9 + item.phase) * 0.14;
-      }
-    }
+  updateSpecialFeatures(elapsed, towers) {
+    this.water?.update(elapsed, this.reducedMotion);
+    this.balloonForts?.sync(towers, elapsed);
   }
 
   hitTest(raycaster) { return this.fortBatch?.hitTest(raycaster) || null; }

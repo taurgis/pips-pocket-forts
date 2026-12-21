@@ -365,6 +365,16 @@ function pointSegDist(px, pz, ax, az, bx, bz) {
   return Math.hypot(px - (ax + sx * t), pz - (az + sz * t));
 }
 
+/** Distance from (x,z) to a sampled polyline held in parallel arrays (first `count` points). */
+export function polylineDistance(xs, zs, count, x, z) {
+  let best = Infinity;
+  for (let i = 0; i < count - 1; i++) {
+    const d = pointSegDist(x, z, xs[i], zs[i], xs[i + 1], zs[i + 1]);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
 /**
  * Generate the island for one level.
  * @param {{levelId:number, forts:{x:number,z:number}[], roads:{x:number,z:number}[][],
@@ -449,13 +459,22 @@ export function generateIsland({ levelId, forts, roads, worldWidth, worldDepth, 
     return Math.min(1, v);
   };
 
+  // Optional creek (river.js): relief fades out around it so the water lies on flat ground.
+  let creek = null;
+  const creekDistance = (x, z) => {
+    if (!creek) return Infinity;
+    const b = creek.box;
+    if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return Infinity;
+    return polylineDistance(creek.river.xs, creek.river.zs, creek.river.count, x, z);
+  };
+
   /** Terrain height. Exactly PLAY_Y inside the flat corridor; beach slope at the coast. */
   const heightAt = (x, z, insetKnown = null) => {
     const ins = insetKnown === null ? inset(x, z) : insetKnown;
     const beachW = style.beach;
     let h = PLAY_Y;
     if (hillsOn) {
-      const flat = smoothstep(mask.flatDistance(x, z), 0.5, 2.3);
+      const flat = smoothstep(mask.flatDistance(x, z), 0.5, 2.3) * smoothstep(creekDistance(x, z), 0.7, 2.0);
       if (flat > 0) {
         const edge = hs.rim ? smoothstep(ins, 0.2, 1.4) : smoothstep(ins, beachW + 0.2, beachW + 1.9);
         h += hs.amp * relief(x, z) * flat * edge;
@@ -474,6 +493,26 @@ export function generateIsland({ levelId, forts, roads, worldWidth, worldDepth, 
     islets: [],
     anchors: {},
   };
+
+  /** Register the creek: flat banks, and props keep off the water (call before meshing/scatter). */
+  island.river = null;
+  island.attachRiver = (river) => {
+    island.river = river;
+    if (!river) { creek = null; return island; }
+    const pad = 4.2;
+    let minX = Infinity; let maxX = -Infinity; let minZ = Infinity; let maxZ = -Infinity;
+    for (let i = 0; i < river.count; i++) {
+      if (river.xs[i] < minX) minX = river.xs[i];
+      if (river.xs[i] > maxX) maxX = river.xs[i];
+      if (river.zs[i] < minZ) minZ = river.zs[i];
+      if (river.zs[i] > maxZ) maxZ = river.zs[i];
+    }
+    creek = { river, box: { minX: minX - pad, maxX: maxX + pad, minZ: minZ - pad, maxZ: maxZ + pad } };
+    const baseClears = mask.clears;
+    mask.clears = (x, z, clear = TREE_CLEAR) => baseClears(x, z, clear) && creekDistance(x, z) >= clear.road * 0.95;
+    return island;
+  };
+  island.riverDistance = creekDistance;
 
   island.islets = buildIslets(island, random);
   for (const l of island.islets) {
@@ -527,7 +566,7 @@ function anchorFor(island, dir, inside) {
     while (t < 60 && island.contains(ox + dx * (t + 0.25), oz + dz * (t + 0.25))) t += 0.25;
     const px = ox + dx * (t - inside);
     const pz = oz + dz * (t - inside);
-    const clear = Math.min(mask.fortDistance(px, pz) - COAST_FORT, mask.roadDistance(px, pz) - COAST_ROAD);
+    const clear = Math.min(mask.fortDistance(px, pz) - COAST_FORT, mask.roadDistance(px, pz) - COAST_ROAD, island.riverDistance(px, pz) - 3.8);
     const score = Math.min(clear, 3) - Math.abs(off) * 0.04;
     if (!best || score > best.score) best = { x: px, z: pz, nx: dx, nz: dz, clear, score };
   }
@@ -551,7 +590,7 @@ function rimPointFor(island, rand, depth) {
     const r = island.radiusAt(th) - depth;
     const x = center.x + Math.cos(th) * r;
     const z = center.z + Math.sin(th) * r;
-    if (mask.fortDistance(x, z) >= FLAT_FORT && mask.roadDistance(x, z) >= FLAT_ROAD) return { x, z };
+    if (mask.fortDistance(x, z) >= FLAT_FORT && mask.roadDistance(x, z) >= FLAT_ROAD && island.riverDistance(x, z) >= 1.6) return { x, z };
   }
   const th = rand() * TAU;
   return { x: center.x + Math.cos(th) * (island.radiusAt(th) - depth), z: center.z + Math.sin(th) * (island.radiusAt(th) - depth) };
