@@ -141,6 +141,19 @@ export function dressingClear(island, x, z, clear = DRESSING_CLEAR) {
   return true;
 }
 
+/** Pull (x, z) inward toward island.center if it lies outside the coast. */
+function ensureOnIsland(island, x, z) {
+  if (!island || island.contains(x, z)) return { x, z };
+  const { x: cx, z: cz } = island.center;
+  for (let i = 1; i <= 20; i++) {
+    const t = i / 20;
+    const px = x + (cx - x) * t;
+    const pz = z + (cz - z) * t;
+    if (island.contains(px, pz)) return { x: px, z: pz };
+  }
+  return { x: cx, z: cz };
+}
+
 /**
  * First lateral offset (from `candidates`) at which a landmark side piece of footprint
  * radius `r` at (x0 + dx·off, z0 + dz·off) stays on land and off the play corridor;
@@ -320,8 +333,9 @@ export function createTerrain(style, ctx) {
       [new THREE.BoxGeometry(1.9, 0.12, 0.58).translate(0, 1.78, 0), '#58895c'],
     ];
     const arch = coloredMesh(archParts, { flatShading: true });
-    const archSpot = island ? island.anchor('back', 1.3) : { x: 0, z: -depth / 2 + 0.55 };
-    arch.position.set(archSpot.x, 0.12, archSpot.z);
+    const rawArchSpot = island ? island.anchor('back', 1.3) : { x: 0, z: -depth / 2 + 0.55 };
+    const archSpot = ensureOnIsland(island, rawArchSpot.x, rawArchSpot.z);
+    arch.position.set(archSpot.x, island ? island.heightAt(archSpot.x, archSpot.z) - 0.01 : 0.12, archSpot.z);
     arch.castShadow = true;
     group.add(arch);
     return group;
@@ -384,9 +398,10 @@ export function createTerrain(style, ctx) {
       [new THREE.CylinderGeometry(0.11, 0.19, 1.5, 4).rotateY(Math.PI / 4).translate(1.3, 0.75, -0.05), '#e8cb8e'],
       [new THREE.ConeGeometry(0.14, 0.28, 4).rotateY(Math.PI / 4).translate(1.3, 1.62, -0.05), '#ffd35c'],
     ], { flatShading: true });
-    const antSpot = island ? fitLandmark(island, 'back', 1.8, 2.0) : { x: 0, z: -depth / 2 + 0.7, scale: 1 };
-    antiquity.position.set(antSpot.x, 0.12, antSpot.z);
-    antiquity.scale.setScalar(antSpot.scale);
+    const rawAntSpot = island ? fitLandmark(island, 'back', 1.8, 2.0) : { x: 0, z: -depth / 2 + 0.7, scale: 1 };
+    const antPos = ensureOnIsland(island, rawAntSpot.x, rawAntSpot.z);
+    antiquity.position.set(antPos.x, island ? island.heightAt(antPos.x, antPos.z) - 0.01 : 0.12, antPos.z);
+    antiquity.scale.setScalar(rawAntSpot.scale);
     antiquity.castShadow = true;
     group.add(antiquity);
     return group;
@@ -472,7 +487,9 @@ export function createTerrain(style, ctx) {
       // Audit 2026-12: a fixed ±2.6 offset could plant a pylon on a fort (levels 174/198).
       const off = clearOffset(island, pylonSpot.x, pylonSpot.z, side, 0, [2.6, 3.2, 2.0, 1.5], 0.3);
       if (off === null) { pylon.geometry.dispose(); pylon.material.dispose(); continue; }
-      pylon.position.set(island ? pylonSpot.x + side * off : side * (width / 2 - 0.55), 0.12, pylonSpot.z);
+      const rawPylonX = island ? pylonSpot.x + side * off : side * (width / 2 - 0.55);
+      const pylonPos = ensureOnIsland(island, rawPylonX, pylonSpot.z);
+      pylon.position.set(pylonPos.x, island ? island.heightAt(pylonPos.x, pylonPos.z) - 0.01 : 0.12, pylonPos.z);
       pylon.castShadow = true;
       group.add(pylon);
     }
@@ -492,13 +509,14 @@ export function createTerrain(style, ctx) {
       group.add(base);
       group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
     }
-    const volcanoSpot = island ? island.anchor('back', 1.6) : { x: 0, z: -depth / 2 + 1.1 };
+    const rawVolcanoSpot = island ? island.anchor('back', 1.6) : { x: 0, z: -depth / 2 + 1.1 };
+    const volcanoSpot = ensureOnIsland(island, rawVolcanoSpot.x, rawVolcanoSpot.z);
     const cone = coloredMesh([
       [new THREE.CylinderGeometry(0.55, 1.9, 2.0, 14).translate(0, 1.0, 0), '#4a2c2a'],
       [new THREE.CylinderGeometry(0.42, 0.58, 0.35, 14).translate(0, 2.05, 0), '#2e1a1f'], // crater bowl rim
       [new THREE.CylinderGeometry(0.3, 0.3, 0.1, 14).translate(0, 1.92, 0), '#ff6f61'], // matte lava in the bowl
     ], { flatShading: true });
-    cone.position.set(volcanoSpot.x, 0.1, volcanoSpot.z);
+    cone.position.set(volcanoSpot.x, island ? island.heightAt(volcanoSpot.x, volcanoSpot.z) - 0.01 : 0.1, volcanoSpot.z);
     cone.castShadow = true;
     group.add(cone);
     // Obsidian fortress watch-pillars flanking the volcano cone (each side slides
@@ -509,15 +527,16 @@ export function createTerrain(style, ctx) {
       const off = clearOffset(island, volcanoSpot.x, pillarZ, side, 0, [2.45, 2.9, 2.1], 0.55);
       if (off === null) continue;
       const px = side * off;
+      const py = island ? island.heightAt(volcanoSpot.x + px, pillarZ) - 0.01 : 0.12;
       pillarParts.push(
-        [new THREE.BoxGeometry(0.58, 1.3, 0.58).translate(px, 0.65, 0), '#352229'],
-        [new THREE.BoxGeometry(0.72, 0.22, 0.72).translate(px, 1.38, 0), '#4a2c2a'],
-        [new THREE.BoxGeometry(0.32, 0.14, 0.32).translate(px, 1.56, 0), '#ff6f61'],
+        [new THREE.BoxGeometry(0.58, 1.3, 0.58).translate(px, py + 0.65, 0), '#352229'],
+        [new THREE.BoxGeometry(0.72, 0.22, 0.72).translate(px, py + 1.38, 0), '#4a2c2a'],
+        [new THREE.BoxGeometry(0.32, 0.14, 0.32).translate(px, py + 1.56, 0), '#ff6f61'],
       );
     }
     if (pillarParts.length) {
       const pillars = coloredMesh(pillarParts, { flatShading: true });
-      pillars.position.set(volcanoSpot.x, 0.12, pillarZ);
+      pillars.position.set(volcanoSpot.x, 0, pillarZ);
       pillars.castShadow = true;
       group.add(pillars);
     }
