@@ -508,6 +508,7 @@ export class UI {
     this.modalData = data;
     this.elements.modal.classList.remove('is-hidden');
     this.renderModal();
+    this.callbacks.onModalOpened?.(type);
   }
 
   hideModal(restoreFocus = true) {

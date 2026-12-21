@@ -104,3 +104,60 @@ test('long background gaps are ignored rather than triggering a downgrade', () =
   assert.equal(monitor.windowFrames, 0);
   assert.equal(monitor.tier, 'high');
 });
+
+test('quality presets define 30 fps target for low tier and 60 fps for medium and high', () => {
+  assert.equal(QUALITY_PRESETS.low.targetFps, 30);
+  assert.equal(QUALITY_PRESETS.medium.targetFps, 60);
+  assert.equal(QUALITY_PRESETS.high.targetFps, 60);
+});
+
+test('auto quality on low tier recovers cleanly under 30 fps pacing without false downgrades', () => {
+  const monitor = new QualityManager(renderer(), { mode: 'auto', initialTier: 'low', devicePixelRatio: 2 });
+  monitor.time = 10;
+  monitor.cooldown = 0;
+
+  // Steady 30 fps pacing should count as good windows and not trap the user on low.
+  for (let window = 0; window < 3; window++) {
+    sampleAt(monitor, 30);
+    monitor.cooldown = 0;
+  }
+  assert.equal(monitor.tier, 'low');
+  assert.equal(monitor.badWindows, 0);
+  assert.equal(monitor.goodWindows, 3);
+
+  sampleAt(monitor, 30);
+  assert.equal(monitor.tier, 'medium');
+  assert.equal(monitor.preset.targetFps, 60);
+
+  // Respect ceiling when hardware is capped at low.
+  const capped = new QualityManager(renderer(), { mode: 'auto', initialTier: 'low', ceiling: 'low', devicePixelRatio: 2 });
+  capped.time = 10;
+  capped.cooldown = 0;
+  for (let window = 0; window < 5; window++) {
+    sampleAt(capped, 30);
+    capped.cooldown = 0;
+  }
+  assert.equal(capped.tier, 'low');
+});
+
+test('quality sampling is skipped while the render loop is suspended', () => {
+  const monitor = new QualityManager(renderer(), { mode: 'auto', initialTier: 'high', devicePixelRatio: 2 });
+  monitor.time = 10;
+  monitor.cooldown = 0;
+  monitor.sample(1 / 60);
+  assert.equal(monitor.windowFrames, 1);
+
+  monitor.setSuspended(true);
+  assert.equal(monitor.windowFrames, 0);
+  assert.equal(monitor.windowTime, 0);
+
+  sampleAt(monitor, 15, 6);
+  assert.equal(monitor.windowFrames, 0);
+  assert.equal(monitor.badWindows, 0);
+  assert.equal(monitor.tier, 'high');
+
+  monitor.setSuspended(false);
+  sampleAt(monitor, 30);
+  sampleAt(monitor, 30);
+  assert.equal(monitor.tier, 'medium');
+});

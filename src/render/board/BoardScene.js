@@ -741,6 +741,7 @@ export class BoardScene {
 
   setReducedMotion(reduced) {
     this.reducedMotion = reduced;
+    this.cloudsDirty = true;
     this.fortBatch?.setReducedMotion(reduced);
     if (this.cadetBatch) this.cadetBatch.reducedMotion = reduced;
     if (this.balloonFlights) this.balloonFlights.reducedMotion = reduced;
@@ -791,7 +792,10 @@ export class BoardScene {
     if (this.groundCoverMesh) {
       this.groundCoverMesh.count = Math.min(Math.ceil(preset.decorations * this.groundCoverFactor), this.groundCoverData.length);
     }
-    if (this.cloudMesh) this.cloudMesh.count = Math.min(preset.clouds * 4, this.cloudData.length);
+    if (this.cloudMesh) {
+      this.cloudMesh.count = Math.min(preset.clouds * 4, this.cloudData.length);
+      this.cloudsDirty = true;
+    }
     if (this.silhouetteMesh) this.silhouetteMesh.count = Math.min(preset.clouds * 2 + 2, this.silhouetteData.length);
     // Feature systems: minTier gates visibility (draw-call budgets), applyQuality
     // scales instance counts within their pre-allocated capacities.
@@ -1528,6 +1532,7 @@ export class BoardScene {
     );
     this.cloudMesh.frustumCulled = false;
     this.cloudMesh.name = 'Clouds';
+    this.cloudsDirty = true;
     this.environment.add(this.cloudMesh);
     this.updateClouds(0);
   }
@@ -1695,6 +1700,7 @@ export class BoardScene {
 
   updateClouds(elapsed) {
     if (!this.cloudMesh) return;
+    if (this.reducedMotion && !this.cloudsDirty) return;
     const dummy = this.cloudDummy || (this.cloudDummy = new THREE.Object3D());
     const drift = this.reducedMotion ? 0 : 1;
     for (let i = 0; i < this.cloudMesh.count; i++) {
@@ -1709,6 +1715,7 @@ export class BoardScene {
       this.cloudMesh.setMatrixAt(i, dummy.matrix);
     }
     this.cloudMesh.instanceMatrix.needsUpdate = true;
+    this.cloudsDirty = !this.reducedMotion;
   }
 
   /** Animated prop parts (windmill blades, hologram, lantern flicker). */

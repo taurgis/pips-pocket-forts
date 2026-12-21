@@ -134,11 +134,27 @@ function stepDemoOpponents(demoGame) {
   stepAdaptiveAI(demoGame, demoGame.demoAI, DT, DEMO_DIFFICULTY);
 }
 
+function syncMenuMotion() {
+  if (state !== 'menu') return;
+  if (calmMotion()) {
+    engine?.suspend('menu-calm');
+    engine?.renderOnce();
+  } else {
+    engine?.resume('menu-calm');
+  }
+}
+
 function applyMotion() {
   const calm = calmMotion();
   document.body.classList.toggle('calm-motion', calm);
   board?.setReducedMotion(calm);
   audio.setCalm(calm);
+  if (state === 'menu') {
+    syncMenuMotion();
+    if (!calm && engine?.isSuspended) engine.renderOnce();
+  } else if (engine?.isSuspended) {
+    engine.renderOnce();
+  }
 }
 
 function showMenu() {
@@ -168,6 +184,16 @@ function showMenu() {
   ui.showMenu();
   audio.setMood('menu');
   audio.setPaused(false);
+  if (calmMotion()) {
+    engine?.suspend('menu-calm');
+    engine?.resume('map');
+    engine?.resume('modal');
+    engine?.renderOnce();
+  } else {
+    engine?.resume('menu-calm');
+    engine?.resume('map');
+    engine?.resume('modal');
+  }
 }
 
 function startLevel(index, custom = null) {
@@ -209,6 +235,9 @@ function startLevel(index, custom = null) {
   audio.setTheme(themeForBiome(biomeForLevel(level).id));
   audio.setMood('battle');
   audio.setPaused(false);
+  engine?.resume('map');
+  engine?.resume('modal');
+  engine?.resume('menu-calm');
   canvas.focus({ preventScroll: true });
   idleWholeSeconds = 0;
   features.emit('levelStart', { level, game, index });
@@ -355,6 +384,7 @@ function showResult() {
   features.emit('levelEnd', { result: resultData });
   resultDelay = -1;
   audio.setPaused(true);
+  engine?.suspend('modal');
 }
 
 function pauseGame() {
@@ -365,6 +395,7 @@ function pauseGame() {
   audio.setPaused(true);
   stopGuide();
   ui.showPause();
+  engine?.suspend('modal');
   features.emit('pause');
 }
 
@@ -377,6 +408,7 @@ function openSettings() {
   } else paused = true;
   stopGuide();
   ui.showSettings();
+  engine?.suspend('modal');
 }
 
 function openMap(origin = 'menu') {
@@ -387,6 +419,8 @@ function openMap(origin = 'menu') {
   input.reset();
   stopGuide();
   audio.setPaused(true);
+  engine?.suspend('map');
+  engine?.resume('modal');
   ui.showLevelSelect();
 }
 
@@ -400,6 +434,7 @@ function closeMap() {
     input.enabled = game.phase === 'playing';
     audio.setMood('battle');
     audio.setPaused(false);
+    engine?.resume('map');
   } else showMenu();
 }
 
@@ -415,6 +450,7 @@ function readGuide(line) {
       input.reset();
       audio.setPaused(true);
       ui.showHow();
+      engine?.suspend('modal');
     }
     text = [t('how.title'), ...[1, 2, 3].map((step) => `${t(`how.step${step}Title`)}. ${t(`how.step${step}Text`)}`), t('how.stop')].join(' ');
   }
@@ -464,6 +500,7 @@ function syncPostFX(preset) {
     const high = quality ? quality.tier === 'high' : preset.tier === 'high';
     effects.enabled = high;
     if (high) effects.setSize(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
+    if (engine?.isSuspended) engine.renderOnce();
   });
 }
 
@@ -477,6 +514,9 @@ const callbacks = {
   onMap: openMap,
   onMapBack: closeMap,
   onMenu: showMenu,
+  onModalOpened: () => {
+    engine?.suspend('modal');
+  },
   onModalClosed: () => {
     stopGuide();
     paused = false;
@@ -487,6 +527,7 @@ const callbacks = {
       canvas.focus({ preventScroll: true });
       features.emit('resume');
     }
+    engine?.resume('modal');
   },
   onEscape: (type) => {
     if (type === 'result') openMap('result');
@@ -547,6 +588,7 @@ const callbacks = {
   onQualityMode: (mode) => {
     store.qualityMode = mode;
     quality?.setMode(mode);
+    if (engine?.isSuspended) engine.renderOnce();
     save();
     ui.refresh();
   },
@@ -686,7 +728,11 @@ async function boot() {
     onUpdateReady: (apply) => ui.showUpdate(apply),
   });
   try {
-    engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });
+    engine = new Engine(canvas, {
+      onFrame: frame,
+      onResize: (width, height) => board?.resize(width, height),
+      onSuspendChange: (suspended) => quality?.setSuspended(suspended),
+    });
   } catch (error) {
     console.error('WebGL initialization failed', error);
     ui.showUnsupported();
@@ -707,10 +753,12 @@ async function boot() {
       // intentionally rejects a mismatched shared budget instead of silently
       // combining two different total particle limits.
       particleBudget = new ParticleBudget(preset);
+      engine?.setTargetFps(preset.targetFps);
       board?.setQuality(preset, particleBudget);
       syncPostFX(preset);
     },
   });
+  quality.setSuspended(engine.isSuspended);
   board = new BoardScene(engine, quality.preset, particleBudget);
   input = new GameInput({
     canvas,

@@ -19,13 +19,14 @@ installToonShading();
 export class Engine {
   /**
    * @param {HTMLCanvasElement} canvas - Target WebGL2 canvas element.
-   * @param {{ onFrame?: (dt: number, elapsed: number) => void, onResize?: (width: number, height: number, aspect: number) => void }} [callbacks]
+   * @param {{ onFrame?: (dt: number, elapsed: number) => void, onResize?: (width: number, height: number, aspect: number) => void, onSuspendChange?: (suspended: boolean) => void, renderer?: WebGLRenderer }} [callbacks]
    */
-  constructor(canvas, { onFrame = () => {}, onResize = () => {} } = {}) {
+  constructor(canvas, { onFrame = () => {}, onResize = () => {}, onSuspendChange = () => {}, renderer = null } = {}) {
     this.canvas = canvas;
     this.onFrame = onFrame;
     this.onResize = onResize;
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.onSuspendChange = onSuspendChange;
+    this.renderer = renderer || new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -41,16 +42,59 @@ export class Engine {
     this.camera = new OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
     this.camera.position.set(10, 16, 18);
     this.camera.lookAt(0, 0, 0);
+    this.started = false;
     this.running = false;
+    this.raf = 0;
     this.elapsed = 0;
     this.last = 0;
+    this.targetFps = 60;
+    this.minFrameIntervalMs = 0;
+    this.suspendLocks = new Set();
+    this.hidden = Boolean(document?.hidden);
+    this.firstFrameAfterResume = false;
     this.frame = this.frame.bind(this);
     this.resize = this.resize.bind(this);
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(canvas.parentElement);
-    this.visibilityChange = () => { this.last = performance.now(); };
+    this.visibilityChange = () => {
+      const wasSuspended = this.isSuspended;
+      this.hidden = Boolean(document.hidden);
+      if (this.hidden) {
+        this.pauseLoop();
+      } else {
+        this.last = performance.now();
+        this.firstFrameAfterResume = true;
+        if (this.started && this.suspendLocks.size === 0) this.startLoop();
+      }
+      if (wasSuspended !== this.isSuspended) this.onSuspendChange(this.isSuspended);
+    };
     document.addEventListener('visibilitychange', this.visibilityChange);
     this.resize();
+  }
+
+  get isSuspended() {
+    return this.suspendLocks.size > 0 || this.hidden;
+  }
+
+  setTargetFps(fps) {
+    const next = Number.isFinite(fps) && fps > 0 ? fps : 60;
+    this.targetFps = next;
+    this.minFrameIntervalMs = next >= 60 ? 0 : 1000 / next;
+  }
+
+  startLoop() {
+    if (this.running) return;
+    this.running = true;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  pauseLoop() {
+    this.running = false;
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
   }
 
   setEnvironment(color) {
@@ -98,26 +142,60 @@ export class Engine {
   }
 
   start() {
-    if (this.running) return;
-    this.running = true;
-    this.last = performance.now();
-    this.raf = requestAnimationFrame(this.frame);
+    this.started = true;
+    if (this.isSuspended) return;
+    this.startLoop();
   }
 
   stop() {
-    this.running = false;
-    cancelAnimationFrame(this.raf);
+    this.started = false;
+    this.pauseLoop();
+  }
+
+  suspend(reason = 'app') {
+    const wasSuspended = this.isSuspended;
+    this.suspendLocks.add(reason);
+    this.pauseLoop();
+    if (!wasSuspended && this.isSuspended) this.onSuspendChange(true);
+  }
+
+  resume(reason = 'app') {
+    const wasSuspended = this.isSuspended;
+    this.suspendLocks.delete(reason);
+    if (!this.isSuspended) {
+      this.last = performance.now();
+      this.firstFrameAfterResume = true;
+      if (this.started) this.startLoop();
+    }
+    if (wasSuspended && !this.isSuspended) this.onSuspendChange(false);
+  }
+
+  renderOnce() {
+    if (this.hidden) return;
+    this.renderer.info.reset();
+    this.onFrame(0, this.elapsed);
+    this.render(0);
   }
 
   frame(now) {
     if (!this.running) return;
-    const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+    if (now < this.last) this.last = now;
+    const elapsedMs = now - this.last;
+    if (this.minFrameIntervalMs > 0 && elapsedMs < this.minFrameIntervalMs) {
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
+    let dt = Math.min(0.1, Math.max(0, elapsedMs / 1000));
+    if (this.firstFrameAfterResume) {
+      dt = Math.min(1 / 60, dt);
+      this.firstFrameAfterResume = false;
+    }
     this.last = now;
     this.elapsed += dt;
     this.renderer.info.reset();
     this.onFrame(dt, this.elapsed);
     this.render(dt);
-    this.raf = requestAnimationFrame(this.frame);
+    if (this.running) this.raf = requestAnimationFrame(this.frame);
   }
 
   render(dt) {
@@ -145,6 +223,7 @@ export class Engine {
     this.renderer.setSize(width, height, false);
     this.onResize(width, height, width / height);
     this.postFX?.setSize(width, height);
+    if (this.suspendLocks.size > 0 && !this.hidden) this.renderOnce();
   }
 
   dispose() {
