@@ -171,10 +171,13 @@ export function fitLandmark(island, dir, inside, r) {
     }
     return true;
   };
+  const dirs = dir === 'back' ? ['back', 'backLeft', 'backRight', 'left', 'right'] : [dir];
   for (const scale of [1, 0.85, 0.7, 0.55]) {
-    for (const extra of [0, 0.4, 0.8, 1.2]) {
-      const a = island.anchor(dir, inside + extra);
-      if (a && fits(a, r * scale)) return { x: a.x, z: a.z, scale };
+    for (const d of dirs) {
+      for (const extra of [0, 0.4, 0.8, 1.2]) {
+        const a = island.anchor(d, inside + extra);
+        if (a && fits(a, r * scale)) return { x: a.x, z: a.z, scale };
+      }
     }
   }
   const a = island.anchor(dir, inside + 0.4);
@@ -363,11 +366,13 @@ export function createTerrain(style, ctx) {
       const p = rimPointFor(ctx, 0.2 + random() * 0.6);
       const yaw = random() * Math.PI;
       const len = 0.8 + random() * 1.4;
-      // Audit 2026-12: a long strip near the coast could stick out over the lip.
+      // Audit 2026-12: a long strip near the coast could stick out over the lip or onto a fort.
       if (island) {
         const hx = Math.cos(yaw) * len * 0.5;
         const hz = -Math.sin(yaw) * len * 0.5;
-        if (island.inset(p.x + hx, p.z + hz) < 0.15 || island.inset(p.x - hx, p.z - hz) < 0.15) continue;
+        const clear = { inset: 0.15, road: 0.45, fort: 1.05, river: 0.5 };
+        if (!dressingClear(island, p.x + hx, p.z + hz, clear)
+          || !dressingClear(island, p.x - hx, p.z - hz, clear)) continue;
       }
       dummy.position.set(p.x, island ? island.heightAt(p.x, p.z) + 0.015 : 0.145, p.z);
       dummy.rotation.set(0, yaw, 0);
@@ -384,7 +389,7 @@ export function createTerrain(style, ctx) {
       [new THREE.CylinderGeometry(0.11, 0.19, 1.5, 4).rotateY(Math.PI / 4).translate(1.3, 0.75, -0.05), '#e8cb8e'],
       [new THREE.ConeGeometry(0.14, 0.28, 4).rotateY(Math.PI / 4).translate(1.3, 1.62, -0.05), '#ffd35c'],
     ], { flatShading: true });
-    const antSpot = island ? fitLandmark(island, 'back', 1.8, 2.0) : { x: 0, z: -depth / 2 + 0.7, scale: 1 };
+    const antSpot = island ? fitLandmark(island, 'back', 1.8, 2.45) : { x: 0, z: -depth / 2 + 0.7, scale: 1 };
     antiquity.position.set(antSpot.x, 0.12, antSpot.z);
     antiquity.scale.setScalar(antSpot.scale);
     antiquity.castShadow = true;
@@ -499,6 +504,19 @@ export function createTerrain(style, ctx) {
       [new THREE.CylinderGeometry(0.3, 0.3, 0.1, 14).translate(0, 1.92, 0), '#ff6f61'], // matte lava in the bowl
     ], { flatShading: true });
     cone.position.set(volcanoSpot.x, 0.1, volcanoSpot.z);
+    if (island) {
+      for (const s of [1, 0.85, 0.72, 0.6]) {
+        let ok = true;
+        for (let k = 0; k < 12; k++) {
+          const th = (k / 12) * Math.PI * 2;
+          if (island.inset(volcanoSpot.x + Math.cos(th) * 1.9 * s, volcanoSpot.z + Math.sin(th) * 1.9 * s) < -0.45) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) { cone.scale.set(s, 1, s); break; }
+      }
+    }
     cone.castShadow = true;
     group.add(cone);
     // Obsidian fortress watch-pillars flanking the volcano cone (each side slides

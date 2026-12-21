@@ -26,9 +26,7 @@ export const USE_KINDS = Object.freeze(['bridge', 'tunnel', 'air']);
  * bot oracle could not achieve the first pick get the next deterministic pick.
  * @type {Record<number, number>}
  */
-export const GOAL_SALT = Object.freeze({
-  122: 1, 124: 1, 138: 1, 165: 2, 167: 1, 169: 1, 173: 1, 178: 2, 179: 2, 186: 4, 192: 1, 197: 2,
-});
+export const GOAL_SALT = Object.freeze({});
 
 function mix(id, salt) {
   let h = Math.imul(id + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(salt + 1, 0xc2b2ae35);

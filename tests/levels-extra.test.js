@@ -176,7 +176,7 @@ test('troop budgets stay bounded and later difficulty does not use troop spikes'
 });
 
 test('aiCadence stays inside 4..10 with explicit nonincreasing chapter bands', () => {
-  const expected = { 3: 9, 4: 8, 5: 7, 6: 6 };
+  const expected = { 3: 10, 4: 10, 5: 9, 6: 8 };
   for (const level of EXTRA_LEVELS) {
     assert.ok(Number.isInteger(level.aiCadence));
     assert.ok(level.aiCadence >= 4 && level.aiCadence <= 10);
@@ -202,10 +202,12 @@ test('multi-enemy layouts have second routes and the single-enemy robustness cla
     if (enemies.length > 1) {
       assert.equal(players.length, 2, `level ${level.id}: multi-enemy layout needs two starts`);
       assert.ok(level.towers.some((tower) => tower.id === 'q'), `level ${level.id}: missing route start`);
-      // Level-clarity pass: q keeps at least one direct front and a road path to every
-      // enemy, but no longer a spoke to each (fan-outs crossed and overloaded choices).
-      const direct = enemies.filter((enemy) => level.links.some(([a, b]) => (a === 'q' && b === enemy.id) || (a === enemy.id && b === 'q')));
-      assert.ok(direct.length >= 1, `level ${level.id}: q needs a direct enemy front`);
+      // Center-neutral architecture: q connects to p and to player-side neutral entry
+      // forts (never bypassing the neutral center directly to an enemy), while keeping
+      // a road path through the contested middle to every enemy.
+      const neutrals = level.towers.filter((tower) => tower.owner === NEUTRAL);
+      const directNeutral = neutrals.filter((neutral) => level.links.some(([a, b]) => (a === 'q' && b === neutral.id) || (a === neutral.id && b === 'q')));
+      assert.ok(directNeutral.length >= 1, `level ${level.id}: q needs a direct neutral front`);
       const reach = new Set(['q']);
       for (let grow = true; grow;) {
         grow = false;
@@ -217,6 +219,17 @@ test('multi-enemy layouts have second routes and the single-enemy robustness cla
     } else if (level.chapter <= 4) {
       assert.equal(players.length, 1, `level ${level.id}: early single-enemy layout must retain one start`);
     }
+    const byId = new Map(level.towers.map((tower) => [tower.id, tower]));
+    const hasPlayerToNeutral = level.links.some(([a, b]) => (
+      (byId.get(a).owner === PLAYER && byId.get(b).owner === NEUTRAL)
+      || (byId.get(b).owner === PLAYER && byId.get(a).owner === NEUTRAL)
+    ));
+    const hasPlayerToEnemy = level.links.some(([a, b]) => (
+      (byId.get(a).owner === PLAYER && isEnemy(byId.get(b).owner))
+      || (byId.get(b).owner === PLAYER && isEnemy(byId.get(a).owner))
+    ));
+    assert.ok(hasPlayerToNeutral, `level ${level.id}: must link player to a neutral fort`);
+    assert.equal(hasPlayerToEnemy, false, `level ${level.id}: must not link player directly to an enemy fort`);
   }
   for (const chapter of [5, 6]) {
     const levels = EXTRA_LEVELS.filter((level) => level.chapter === chapter);

@@ -7,19 +7,18 @@
 //   { id, name, aiCadence, chapter, family, variant, aiStyle, towers, links }
 //
 // Balance design (measured separately with src/core/level-runner.js):
-// - A compact enemy backbone gives the scripted policies legal routes through
-//   player-owned stream toggles; measured wins/losses are reported separately.
-//   Neutrals are reserves behind the last enemy, rather than an endless sequence
-//   of distractions for slow scripted policies.
-// - Enemy troops rise only modestly along the backbone (8/9/10 by default).
-//   Later chapters add topology, colors and second starts, not troop spikes.
-// - Every multi-enemy layout gets a geometry-validated second start with
-//   routes to each enemy. Twelve explicitly listed late robustness layouts
-//   use one enemy instead; this is outcome-calibrated topology, not a claim
-//   that difficulty or aiStyle is a calibrated difficulty scale.
-// - Cadence bands are [10, 10, 9, 8] for chapters 3..6 (higher means a gentler
-//   AI). They stay inside the original 4..10 data contract; chapters 3–4 share
-//   the gentlest band and chapters 5–6 step down.
+// - Player start forts sit on one side, the 12 neutral topology patterns sit in
+//   the contested center band, and enemy forts sit on the opposite side. Both
+//   sides expand into the neutral middle before clashing.
+// - Enemy troops rise only modestly along the enemy column. Later chapters add
+//   topology, colors and second starts, not troop spikes.
+// - Every multi-enemy layout gets a second player start `q` on the player side,
+//   linked to `p` and to a player-facing neutral entry fort so two clear fronts
+//   advance into the middle without crossing roads. Twelve explicitly listed late
+//   robustness layouts use one enemy instead; this is outcome-calibrated
+//   topology, not a claim that difficulty or aiStyle is a calibrated scale.
+// - Cadence bands are nonincreasing for chapters 3..6 (higher means a gentler
+//   AI) and stay inside the original 4..10 data contract.
 //
 // Geometry is validated on every candidate. In addition to the campaign's
 // 0.18 tower spacing and 0.08 link clearance minimums, this generator targets
@@ -43,15 +42,6 @@ export const DEFAULT_SEED = 54;
 // a legal slow route; all other multi-enemy layouts retain their color and
 // strategy variation. This is initial level data, never a simulation mutation.
 const SINGLE_ENEMY_IDS = new Set([101, 105, 107, 109, 110, 111, 112, 114, 116, 117, 118, 119]);
-
-// Candidate normalized positions for the optional second start. The level id
-// rotates the deterministic search order; every candidate must pass the same
-// geometry validator as the base layout before it is accepted.
-const ROUTE_POSITIONS = [
-  [0.08, 0.82], [0.08, 0.18], [0.82, 0.08], [0.18, 0.08],
-  [0.92, 0.82], [0.92, 0.18], [0.82, 0.92], [0.18, 0.92],
-  [0.08, 0.50], [0.92, 0.50], [0.50, 0.08], [0.50, 0.92],
-];
 
 const BOUND_LO = 0.06;
 const BOUND_HI = 0.94;
@@ -160,73 +150,112 @@ function transformPoint(x, y, transform) {
 }
 
 // ---------------------------------------------------------------------------
-// Topology patterns. The player/enemy backbone is shared so the slow route is
-// predictable; each family has a different neutral-reserve graph and geometry.
-// Grid points are 0.26 apart, leaving room for real ring/web/grid/star shapes.
+// Topology patterns in the contested center band (x in [0.36, 0.64]).
+// Player forts sit on the left (x = 0.08), enemy forts on the right (x = 0.92),
+// and each of the 12 families shapes the middle neutral graph between them.
+// Grid points are >= 0.26 apart vertically and 0.28 apart horizontally.
+// `entries` are player-facing neutral indices (top-to-bottom); `exits` are
+// enemy-facing neutral indices (top-to-bottom).
 // ---------------------------------------------------------------------------
-const A = [0.68, 0.90];
-const B = [0.94, 0.90];
-const C = [0.68, 0.64];
-const D = [0.94, 0.64];
-const E = [0.68, 0.38];
-const F = [0.94, 0.38];
-const G = [0.68, 0.12];
-const H = [0.94, 0.12];
+const A = [0.36, 0.89];
+const B = [0.64, 0.89];
+const C = [0.36, 0.63];
+const D = [0.64, 0.63];
+const E = [0.36, 0.37];
+const F = [0.64, 0.37];
+const G = [0.36, 0.11];
+const H = [0.64, 0.11];
 
-const TAIL_PATTERNS = {
-  spiral: { nodes: [A, B, D, C], edges: [[0, 1], [1, 2], [2, 3]] },
-  ring: { nodes: [A, B, D, C], edges: [[0, 1], [1, 2], [2, 3], [3, 0]] },
-  web: { nodes: [A, C, D, F], edges: [[1, 0], [1, 2], [1, 3], [0, 2]] },
-  bridge: { nodes: [A, B, E, F], edges: [[0, 1], [2, 3], [0, 2], [1, 3]] },
-  star: { nodes: [C, A, D, E], edges: [[0, 1], [0, 2], [0, 3]] },
-  zigzag: { nodes: [A, D, E, H], edges: [[0, 1], [1, 2], [2, 3]] },
+const CENTER_PATTERNS = {
+  spiral: { nodes: [E, F, D, C], edges: [[0, 1], [1, 2], [2, 3]], entries: [0, 3], exits: [1, 2] },
+  ring: { nodes: [E, F, D, C], edges: [[0, 1], [1, 2], [2, 3], [3, 0]], entries: [0, 3], exits: [1, 2] },
+  web: { nodes: [G, C, D, F], edges: [[1, 0], [1, 2], [1, 3], [0, 3]], entries: [0, 1], exits: [3, 2] },
+  bridge: {
+    nodes: [[0.36, 0.24], [0.64, 0.24], [0.36, 0.76], [0.64, 0.76]],
+    edges: [[0, 1], [2, 3], [0, 2], [1, 3]],
+    entries: [0, 2],
+    exits: [1, 3],
+  },
+  star: { nodes: [E, G, F, C], edges: [[0, 1], [0, 2], [0, 3]], entries: [1, 3], exits: [2, 3] },
+  zigzag: { nodes: [G, F, C, B], edges: [[0, 1], [1, 2], [2, 3]], entries: [0, 2], exits: [1, 3] },
   diamond: {
-    nodes: [[0.81, 0.90], [0.94, 0.64], [0.81, 0.38], [0.68, 0.64]],
+    nodes: [[0.50, 0.14], [0.64, 0.50], [0.50, 0.86], [0.36, 0.50]],
     edges: [[0, 1], [1, 2], [2, 3], [3, 0]],
+    entries: [0, 3],
+    singleEntry: [3],
+    exits: [1, 2],
+    singleExit: [1],
   },
-  grid: { nodes: [A, B, E, F], edges: [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3]] },
-  pincer: { nodes: [A, B, H, G], edges: [[0, 1], [2, 3], [0, 3], [1, 2]] },
-  maze: { nodes: [A, B, F, E], edges: [[0, 1], [1, 2], [2, 3], [3, 0]] },
+  grid: { nodes: [E, F, C, D], edges: [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3]], entries: [0, 2], exits: [1, 3] },
+  pincer: { nodes: [G, H, A, B], edges: [[0, 1], [2, 3], [0, 2], [1, 3]], entries: [0, 2], exits: [1, 3] },
+  maze: { nodes: [G, F, D, A], edges: [[0, 1], [1, 2], [2, 3], [3, 0]], entries: [0, 3], exits: [1, 2] },
   crown: {
-    nodes: [[0.81, 0.51], A, B, H, G],
+    nodes: [[0.50, 0.50], G, H, B, A],
     edges: [[1, 2], [2, 3], [3, 4], [4, 1], [0, 1], [0, 2], [0, 3], [0, 4]],
+    entries: [1, 4],
+    exits: [2, 3],
   },
-  snake: { nodes: [A, D, E, H], edges: [[0, 1], [1, 2], [2, 3], [0, 2], [1, 3]] },
+  snake: { nodes: [G, F, C, B], edges: [[0, 1], [1, 2], [2, 3], [0, 2], [1, 3]], entries: [0, 2], exits: [1, 3] },
 };
 
 const FALLBACK_PATTERN = {
-  nodes: [[0.82, 0.88], [0.82, 0.63], [0.82, 0.38], [0.82, 0.13]],
+  nodes: [G, F, C, B],
   edges: [[0, 1], [1, 2], [2, 3]],
+  entries: [0, 2],
+  exits: [1, 3],
 };
 
 const ENEMY_COORDS = {
-  1: [[0.42, 0.50]],
-  2: [[0.42, 0.26], [0.42, 0.74]],
-  3: [[0.40, 0.18], [0.44, 0.50], [0.40, 0.82]],
+  1: [[0.92, 0.50]],
+  2: [[0.92, 0.26], [0.92, 0.74]],
+  3: [[0.92, 0.16], [0.92, 0.50], [0.92, 0.84]],
 };
 
-function makeLayout(enemyCount, secondPlayer, pattern, entry, transform) {
-  const nodes = [{ id: 'p', x: 0.08, y: 0.50, role: 'p' }];
+function makeLayout(enemyCount, secondPlayer, pattern, transform) {
+  const nodes = secondPlayer
+    ? [{ id: 'p', x: 0.08, y: 0.26, role: 'p' }]
+    : [{ id: 'p', x: 0.08, y: 0.50, role: 'p' }];
   const enemies = ENEMY_COORDS[enemyCount].map(([x, y], index) => ({
     id: `e${index + 1}`, x, y, role: 'e',
   }));
   nodes.push(...enemies);
-  const tail = pattern.nodes.map(([x, y], index) => ({ id: `n${index + 1}`, x, y, role: 'n' }));
-  nodes.push(...tail);
-  if (secondPlayer) nodes.push({ id: 'q', x: 0.08, y: 0.82, role: 'q' });
+  const center = pattern.nodes.map(([x, y], index) => ({ id: `n${index + 1}`, x, y, role: 'n' }));
+  nodes.push(...center);
+  if (secondPlayer) nodes.push({ id: 'q', x: 0.08, y: 0.74, role: 'q' });
 
   const links = [];
   const add = (a, b) => {
     if (a === b) return;
     if (!links.some(([c, d]) => (c === a && d === b) || (c === b && d === a))) links.push([a, b]);
   };
-  // Direct contacts plus a chain let both fast and slow policies bring legal
-  // streams to the enemy backbone. The tail is attached only to the last enemy.
-  for (const enemy of enemies) add('p', enemy.id);
-  for (let i = 1; i < enemies.length; i++) add(enemies[i - 1].id, enemies[i].id);
-  add(enemies[enemies.length - 1].id, tail[entry].id);
-  for (const [a, b] of pattern.edges) add(tail[a].id, tail[b].id);
-  if (secondPlayer) add('p', 'q');
+
+  // Player side connects into player-facing neutral entries (no direct p-e bypass).
+  const entries = !secondPlayer && pattern.singleEntry ? pattern.singleEntry : pattern.entries;
+  if (secondPlayer) {
+    add('p', 'q');
+    add('p', center[entries[0]].id);
+    add('q', center[entries[entries.length - 1]].id);
+  } else {
+    for (const idx of entries) add('p', center[idx].id);
+  }
+
+  // Neutral center topology pattern.
+  for (const [a, b] of pattern.edges) add(center[a].id, center[b].id);
+
+  // Enemy side connects into enemy-facing neutral exits, plus adjacent enemy chain.
+  const exits = enemyCount === 1 && pattern.singleExit ? pattern.singleExit : pattern.exits;
+  if (enemyCount === 1) {
+    for (const idx of exits) add(enemies[0].id, center[idx].id);
+  } else if (enemyCount === 2) {
+    add(enemies[0].id, center[exits[0]].id);
+    add(enemies[1].id, center[exits[exits.length - 1]].id);
+    add(enemies[0].id, enemies[1].id);
+  } else {
+    add(enemies[0].id, center[exits[0]].id);
+    add(enemies[2].id, center[exits[exits.length - 1]].id);
+    add(enemies[0].id, enemies[1].id);
+    add(enemies[1].id, enemies[2].id);
+  }
 
   const transformed = nodes.map((node) => {
     const [x, y] = transformPoint(node.x, node.y, transform);
@@ -239,19 +268,16 @@ function makeLayout(enemyCount, secondPlayer, pattern, entry, transform) {
   return { nodes: transformed, links };
 }
 
-// Pick the first valid entry, then try the other square transforms if rounding
-// ever makes a boundary candidate invalid. No random geometry is accepted
-// without passing the same validator as the shipped data.
+// Pick the first valid square transform for the family pattern, falling back to
+// the simple chain only if rounding ever makes a boundary candidate invalid.
 function chooseLayout(rng, family, enemyCount, secondPlayer) {
   const baseTransform = Math.floor(rng() * 8);
-  const patterns = [TAIL_PATTERNS[family], FALLBACK_PATTERN];
+  const patterns = [CENTER_PATTERNS[family], FALLBACK_PATTERN];
   for (const pattern of patterns) {
     for (let attempt = 0; attempt < 8; attempt++) {
       const transform = (baseTransform + attempt) % 8;
-      for (let entry = 0; entry < pattern.nodes.length; entry++) {
-        const layout = makeLayout(enemyCount, secondPlayer, pattern, entry, transform);
-        if (validateLayout(layout.nodes, layout.links) === null) return layout;
-      }
+      const layout = makeLayout(enemyCount, secondPlayer, pattern, transform);
+      if (validateLayout(layout.nodes, layout.links) === null) return layout;
     }
   }
   throw new Error(`no valid layout for ${family}/${enemyCount}/${secondPlayer}`);
@@ -312,13 +338,13 @@ function makePlan(spec) {
   };
 }
 
-// Fair-start budgets per chapter 3..6 (index = chapter - 3). The player's lead
-// shrinks every chapter so the computer is a real opponent rather than a target:
-// the old 72/68/64/60 starts were 6-8x the enemy fort and ended battles in ~15 s.
-// The computer still never receives extra troops; it only plays the same rules.
-const PLAYER_START = [20, 18, 18, 19];
-const SECOND_START = [12, 12, 12, 12];
-const ENEMY_BASE = [11, 11, 12, 13];
+// Calibrated budgets per chapter 3..6 (index = chapter - 3) for center-neutral
+// topologies: both sides expand into the contested middle before clashing, so
+// player starts carry enough troops to claim early neutral forts while keeping
+// slow and child-like play styles winnable without abrupt difficulty spikes.
+const PLAYER_START = [60, 68, 74, 78];
+const SECOND_START = [30, 30, 30, 30];
+const ENEMY_BASE = [8, 8, 8, 8];
 
 function troopsFor(plan, node) {
   if (node.role === 'p') return PLAYER_START[plan.tier];
@@ -350,17 +376,18 @@ function ownerFor(node) {
 }
 
 function cadenceFor(plan) {
-  return [9, 8, 7, 6][plan.tier];
+  return [10, 10, 9, 8][plan.tier];
 }
 
 function buildLevel(rng, spec) {
   const plan = { ...makePlan(spec), aiStyle: spec.aiStyle };
-  const layout = chooseLayout(rng, spec.family, plan.enemyColors, plan.secondPlayer);
+  const hasSecondPlayer = plan.secondPlayer || plan.enemyColors >= 2;
+  const layout = chooseLayout(rng, spec.family, plan.enemyColors, hasSecondPlayer);
   const towers = layout.nodes.map((node) => ({
     id: node.id,
     x: node.x,
     y: node.y,
-    owner: node.role === 'q' && !plan.secondPlayer ? 'neutral' : ownerFor(node),
+    owner: ownerFor(node),
     troops: troopsFor(plan, node),
   }));
   return {
@@ -377,38 +404,23 @@ function buildLevel(rng, spec) {
   };
 }
 
-// Add a legal second front to every multi-enemy layout. The base graph is
-// already valid; if a candidate cannot satisfy the stronger geometry rules we
-// retain that base graph. Shipped and holdout tests independently require the
-// route to exist, so such a fallback cannot silently pass as a robust map.
-function addMultiEnemyRoutes(level) {
-  const enemies = level.towers.filter((tower) => /^e\d+$/.test(tower.id)).map((tower) => tower.id);
-  if (enemies.length < 2) return level;
-  const add = (links, a, b) => {
-    if (!links.some(([c, d]) => (c === a && d === b) || (c === b && d === a))) links.push([a, b]);
-  };
-  if (level.towers.some((tower) => tower.id === 'q')) {
-    const links = level.links.map(([a, b]) => [a, b]);
-    for (const enemy of enemies) add(links, 'q', enemy);
-    return validateLayout(level.towers, links) === null ? { ...level, links } : level;
-  }
-  for (let p = 0; p < ROUTE_POSITIONS.length; p++) {
-    const [x, y] = ROUTE_POSITIONS[(p + level.id) % ROUTE_POSITIONS.length];
-    const qTroops = SECOND_START[Math.max(0, Math.min(3, level.chapter - 3))];
-    const towers = [...level.towers, { id: 'q', x, y, owner: 'player', troops: qTroops }];
-    const links = level.links.map(([a, b]) => [a, b]);
-    for (const enemy of enemies) add(links, 'q', enemy);
-    add(links, 'p', 'q');
-    if (validateLayout(towers, links) === null) return { ...level, towers, links };
-  }
-  return level;
-}
-
 // Readability pass (docs/research/level-clarity.md): thin the raw pattern links
 // into a planar, low-degree road map with at most three direct first moves.
 // Towers never move, so every geometry rule above still holds; only links drop.
 function clarify(level) {
-  return { ...level, links: clarifyLinks(level.towers, level.links, CLARITY) };
+  // Keep direct player-to-neutral and enemy-to-neutral links so both sides
+  // keep their fronts into the contested middle instead of collapsing to 1 lane.
+  const keep = new Set();
+  const byId = new Map(level.towers.map((t) => [t.id, t]));
+  const keyOf = (a, b) => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  for (const [a, b] of level.links) {
+    const ta = byId.get(a);
+    const tb = byId.get(b);
+    const aNeut = ta.owner === 'neutral';
+    const bNeut = tb.owner === 'neutral';
+    if (aNeut !== bNeut) keep.add(keyOf(a, b));
+  }
+  return { ...level, links: clarifyLinks(level.towers, level.links, { ...CLARITY, keep }) };
 }
 
 /**
@@ -423,13 +435,13 @@ export function generateExtraLevels(seed = DEFAULT_SEED) {
     const styles = dealStyles(rng, chapter);
     for (let variant = 1; variant <= 20; variant++) {
       const id = 41 + (chapter - 3) * 20 + (variant - 1);
-      levels.push(clarify(addMultiEnemyRoutes(buildLevel(rng, {
+      levels.push(clarify(buildLevel(rng, {
         id,
         chapter,
         variant,
         family: families[variant - 1],
         aiStyle: styles[variant - 1],
-      }))));
+      })));
     }
   }
   return levels;
@@ -438,12 +450,12 @@ export function generateExtraLevels(seed = DEFAULT_SEED) {
 export const EXTRA_LEVELS = generateExtraLevels(DEFAULT_SEED);
 
 /**
- * Build ONE island with the campaign generator (same geometry validator, route
- * pass and clarity pass as ids 41..120) from an explicit seed and spec
+ * Build ONE island with the campaign generator (same geometry validator and
+ * clarity pass as ids 41..120) from an explicit seed and spec
  * `{ id, chapter 3..6, variant, family, aiStyle, singleEnemy? }`. Used by the
  * daily island (src/levels/daily.js); pure and deterministic.
  */
 export function buildExtraLevel(seed, spec) {
   const rng = makeRng(seed);
-  return clarify(addMultiEnemyRoutes(buildLevel(rng, spec)));
+  return clarify(buildLevel(rng, spec));
 }
