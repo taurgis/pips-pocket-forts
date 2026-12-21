@@ -41,9 +41,16 @@ jobs:
 
       - name: Build production PWA
         run: npm run build
+        env:
+          # Public client key; crash reports stay off until a grown-up opts in.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_RELEASE: ${{ github.sha }}
 
       - name: Run compatibility lint
         run: npm run lint:compat
+
+      - name: Run license compliance check
+        run: npm run lint:licenses
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

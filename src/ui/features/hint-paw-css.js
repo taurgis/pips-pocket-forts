@@ -4,9 +4,8 @@ export const HINT_PAW_CSS = `
 .pip-paw.is-on { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
 .pip-paw.is-on:not(.is-calm) { animation: pip-paw-bob 2.4s ease-in-out 3; }
 .pip-paw:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-.pip-paw:focus-visible { outline: 3px solid var(--teal-dark); outline-offset: 3px; }
-.pip-paw-line { position: absolute; left: 50%; top: calc(100px + env(safe-area-inset-top)); max-width: calc(100% - 32px); padding: 8px 16px; transform: translateX(-50%); border: 2.5px solid var(--ink); border-radius: 99px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font-size: 14px; font-weight: 850; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; pointer-events: none; }
-.pip-paw-line.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+.pip-paw-line { display: none; max-width: 100%; padding: 8px 16px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font-size: 14px; font-weight: 850; text-align: center; pointer-events: none; }
+.pip-paw-line.is-on { display: block; }
 .pip-paw-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; transition: opacity .3s ease; pointer-events: none; }
 .pip-paw-svg.is-on { opacity: 1; }
 .pip-paw-svg line { stroke: var(--teal-dark); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 12; }
@@ -16,4 +15,7 @@ export const HINT_PAW_CSS = `
 .pip-paw-ring.is-to { border-color: var(--coral); }
 @keyframes pip-paw-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-5px); } }
 @keyframes pip-paw-dash { to { stroke-dashoffset: -14; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .pip-paw { bottom: calc(74px + env(safe-area-inset-bottom)); width: 48px; height: 48px; font-size: 24px; }
+}
 `;

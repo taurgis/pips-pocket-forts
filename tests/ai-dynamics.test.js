@@ -1,16 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import {
   createGame, step, on, toggleStream, towerById, hasStream, regrowthPerSecond, enemyRegrowthForChapter,
-  REGROWTH_INTERVAL, MAX_TROOPS, PLAYER, ENEMY, NEUTRAL,
+  isPlayerUnderdog, summarizeForces, REGROWTH_INTERVAL, MAX_TROOPS, PLAYER, ENEMY, NEUTRAL,
 } from '../src/core/simulation.js';
-import { createAdaptiveAI, stepAdaptiveAI, computeDirectorState, chapterRamp, INTENT_DELAY } from '../src/core/adaptive-ai.js';
-import { buildContext, project, arrivalSeconds } from '../src/core/ai-forecast.js';
+import {
+  createAdaptiveAI, stepAdaptiveAI, computeDirectorState, chapterRamp, chokepointScores, INTENT_DELAY,
+} from '../src/core/adaptive-ai.js';
+import { buildContext, refreshContextStreams, project, arrivalSeconds } from '../src/core/ai-forecast.js';
+import { forecastStream } from '../src/core/forecast.js';
 import { PERSONALITIES, personalityFor, hash01 } from '../src/core/ai-personality.js';
 import {
   createPlayerModel, updatePlayerModel, getDifficulty, streakAdjustment, MAX_EASE, MAX_RAMP,
 } from '../src/core/player-model.js';
 import { LEVELS } from '../src/levels/index.js';
+import { generateDaily } from '../src/levels/daily.js';
 
 const tower = (id, owner, troops, extra = {}) => ({ id, x: 0, y: 0, owner, troops, ...extra });
 const level = (towers, links, extra = {}) => ({ id: 't', name: 'T', aiCadence: 2, towers, links, ...extra });
@@ -70,6 +75,7 @@ test('utility: AI strikes a fort that is draining itself instead of a bigger qui
   toggleStream(game, 'drain', 'feed', PLAYER);
   const ai = createAdaptiveAI({ seed: 5 });
   stepAdaptiveAI(game, ai, 3, SMART);
+  stepAdaptiveAI(game, ai, INTENT_DELAY, SMART);
   assert.ok(hasStream(game, 'e', 'drain'), 'snipes the draining fort');
   assert.equal(hasStream(game, 'e', 'quiet'), false);
 });
@@ -98,6 +104,7 @@ test('utility: an owned balloon fort sky-drops on a weak fort it has no road to'
   ], [['b', 'mid']], { balloonIds: ['b'] }));
   const ai = createAdaptiveAI({ seed: 2 });
   stepAdaptiveAI(game, ai, 4, { ...SMART, coordination: 0 });
+  stepAdaptiveAI(game, ai, INTENT_DELAY, { ...SMART, coordination: 0 });
   assert.ok(hasStream(game, 'b', 'far'), 'air raid on the weak far fort');
 });
 
@@ -110,6 +117,29 @@ test('maintenance: stops feeding a capture that is already decided (no wasted tr
   const ai = createAdaptiveAI({ seed: 4 });
   stepAdaptiveAI(game, ai, 3, SMART);
   assert.equal(hasStream(game, 'e', 'n'), false);
+});
+
+test('maintenance: severs friendly streams into a capped fort even when under hostile fire', () => {
+  const game = createGame(level([
+    tower('p', PLAYER, 40), tower('fort', ENEMY, MAX_TROOPS), tower('helper', ENEMY, 40),
+  ], [['p', 'fort'], ['fort', 'helper']]));
+  toggleStream(game, 'helper', 'fort', ENEMY);
+  toggleStream(game, 'p', 'fort', PLAYER);
+  game.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 4, progress: 0.4, kind: 'road' });
+  stepAdaptiveAI(game, createAdaptiveAI({ seed: 4 }), 3, SMART);
+  assert.equal(hasStream(game, 'helper', 'fort'), false, 'capped fort must not stay locked by friendly feeds');
+});
+
+test('redistribution: blocks reverse friendly streams to prevent bidirectional troop loops', () => {
+  const game = createGame(level([
+    tower('p', PLAYER, 60), tower('a', ENEMY, 10), tower('b', ENEMY, 40), tower('p2', PLAYER, 60),
+  ], [['p', 'a'], ['a', 'b'], ['p2', 'b']]));
+  toggleStream(game, 'a', 'b', ENEMY);
+  // Keep b hot (but unthreatened) so maintainOwner leaves a->b open during the think.
+  game.groups.push({ from: 'p2', to: 'b', owner: PLAYER, count: 1, progress: 0.4, kind: 'road' });
+  stepAdaptiveAI(game, createAdaptiveAI({ seed: 4 }), 3, SMART);
+  assert.equal(hasStream(game, 'a', 'b'), true, 'original stream a->b stays open');
+  assert.equal(hasStream(game, 'b', 'a'), false, 'must not open reverse friendly stream b->a while a->b is open');
 });
 
 // ---------------------------------------------------------------------------
@@ -129,6 +159,49 @@ test('defense: reinforces a threatened fort only when help can arrive in time', 
   const hopeless = makeGame(80);
   stepAdaptiveAI(hopeless, createAdaptiveAI({ seed: 1 }), 4, SMART);
   assert.equal(hasStream(hopeless, 'helper', 'fort'), false, 'a doomed fort is not fed more troops');
+});
+
+test('defense: smaller eligible neighbors reinforce a threatened fort and never form reverse loops', () => {
+  const game = createGame(level([
+    tower('p', PLAYER, 30), tower('fort', ENEMY, 18), tower('helper', ENEMY, 10),
+  ], [['p', 'fort'], ['fort', 'helper']]));
+  game.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 18, progress: 0.3, kind: 'road' });
+  stepAdaptiveAI(game, createAdaptiveAI({ seed: 1 }), 4, { ...SMART, coordination: 0 });
+  assert.ok(hasStream(game, 'helper', 'fort'), 'smaller neighbor with >= 5 troops and spare >= 2 reinforces');
+
+  const reverse = createGame(level([
+    tower('p', PLAYER, 30), tower('fort', ENEMY, 14), tower('helper', ENEMY, 30), tower('p2', PLAYER, 30),
+  ], [['p', 'fort'], ['fort', 'helper'], ['p2', 'helper']]));
+  toggleStream(reverse, 'fort', 'helper', ENEMY);
+  // fort is threatened over 6 s because fort->helper drains it: defendOwner must not open
+  // the reverse stream helper->fort while fort->helper is open, and maintainOwner then severs fort->helper.
+  reverse.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 10, progress: 0.3, kind: 'road' });
+  reverse.groups.push({ from: 'p2', to: 'helper', owner: PLAYER, count: 1, progress: 0.4, kind: 'road' });
+  const reverseActions = stepAdaptiveAI(reverse, createAdaptiveAI({ seed: 1 }), 1, SMART);
+  const severIdx = reverseActions.findIndex((a) => a.from === 'fort' && a.to === 'helper' && a.action === 'severed');
+  const openIdx = reverseActions.findIndex((a) => a.from === 'helper' && a.to === 'fort' && a.action === 'opened');
+  assert.ok(severIdx !== -1, 'maintainOwner severs draining stream from threatened fort');
+  assert.ok(openIdx === -1 || severIdx < openIdx,
+    'defendOwner must not open reverse stream helper->fort while fort->helper is still open');
+  assert.equal(hasStream(reverse, 'fort', 'helper') && hasStream(reverse, 'helper', 'fort'), false,
+    'must never end with a bidirectional friendly loop');
+});
+
+test('defense: owned Balloon Treehouse sky-drops to reinforce a threatened fort when at >= 10 troops', () => {
+  const makeSkyGame = (skyTroops) => {
+    const game = createGame(level([
+      tower('p', PLAYER, 20), tower('fort', ENEMY, 8), tower('sky', ENEMY, skyTroops, { special: 'balloon' }),
+    ], [['p', 'fort']], { balloonIds: ['sky'] }));
+    game.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 8, progress: 0.3, kind: 'road' });
+    return game;
+  };
+  const ready = makeSkyGame(20);
+  stepAdaptiveAI(ready, createAdaptiveAI({ seed: 2 }), 4, SMART);
+  assert.ok(hasStream(ready, 'sky', 'fort'), 'Balloon Treehouse with >= 10 troops sky-drops to defend');
+
+  const low = makeSkyGame(9);
+  stepAdaptiveAI(low, createAdaptiveAI({ seed: 2 }), 4, SMART);
+  assert.equal(hasStream(low, 'sky', 'fort'), false, 'Balloon Treehouse below 10 troops keeps its garrison');
 });
 
 test('coordination: two forts hit the player together; the plan is announced 1.5 s before it starts', () => {
@@ -183,6 +256,121 @@ test('a pending announced attack is cancelled when its sources are lost', () => 
   assert.equal(game.streams.length, 0);
 });
 
+test('telegraph: heavy single-source push telegraphs on player fort and launches after INTENT_DELAY', () => {
+  const game = createGame(level([
+    tower('e', ENEMY, 24), tower('p', PLAYER, 4),
+  ], [['e', 'p']], { aiPersonality: 'rusher' }));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  const ai = createAdaptiveAI({ seed: 7 });
+  stepAdaptiveAI(game, ai, 2, { ...SMART, coordination: 0 });
+  assert.equal(events.length, 1);
+  assert.equal(events[0].phase, 'gathering');
+  assert.equal(events[0].owner, ENEMY);
+  assert.equal(events[0].target, 'p');
+  assert.deepEqual(events[0].sources, ['e']);
+  assert.equal(game.streams.length, 0, 'heavy single-source push waits for INTENT_DELAY');
+  stepAdaptiveAI(game, ai, INTENT_DELAY, { ...SMART, coordination: 0 });
+  assert.equal(events.at(-1).phase, 'launch');
+  assert.ok(hasStream(game, 'e', 'p'));
+  assert.equal(ai.intent, null, 'ai.intent clears when ai.pending is empty');
+});
+
+test('telegraph: second enemy color converging on a targeted player fort telegraphs independently', () => {
+  const game = createGame(level([
+    tower('e1', ENEMY, 20), tower('e2', 'enemy2', 30), tower('p', PLAYER, 1),
+  ], [['e1', 'p'], ['e2', 'p']], { aiPersonality: 'rusher' }));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  // enemy1 already has a marching group on player fort p; enemy2 joins and must telegraph too.
+  game.groups.push({ from: 'e1', to: 'p', owner: ENEMY, count: 1, progress: 0.4, kind: 'road' });
+  const ai = createAdaptiveAI({ seed: 11, owner: 'enemy2' });
+  stepAdaptiveAI(game, ai, 2, { ...SMART, coordination: 0 });
+  assert.equal(events.length, 1);
+  assert.equal(events[0].phase, 'gathering');
+  assert.equal(events[0].owner, 'enemy2');
+  assert.equal(events[0].target, 'p');
+  assert.equal(hasStream(game, 'e2', 'p'), false, 'second enemy telegraphs before opening');
+});
+
+test('telegraph: planAttacks deducts plan.picks.length from think-cycle budget when scheduling an intent', () => {
+  // coordination = 0.5 => budget = 3, sourceLimit = 2, maxPlans = 3 for rusher.
+  // e1+e2 schedule a 2-source intent on p (consumes 2 of 3 budget), so at most 1 of e3->n1 / e4->n2 can open.
+  const game = createGame(level([
+    tower('e1', ENEMY, 18), tower('e2', ENEMY, 18), tower('p', PLAYER, 10),
+    tower('e3', ENEMY, 20), tower('n1', NEUTRAL, 2),
+    tower('e4', ENEMY, 20), tower('n2', NEUTRAL, 2),
+  ], [
+    ['e1', 'p'], ['e2', 'p'], ['e3', 'n1'], ['e4', 'n2'],
+  ], { aiPersonality: 'rusher', aiCadence: 4 }));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  const ai = createAdaptiveAI({ seed: 13 });
+  const actions = stepAdaptiveAI(game, ai, 1.9, { cadenceScale: 1, noise: 0, coordination: 0.5, prediction: 1 });
+  assert.equal(ai.decisions, 1, 'exactly one think cycle');
+  assert.equal(events.length, 1, 'coordinated attack on p is scheduled');
+  const scheduledSources = events[0].sources.length;
+  const openedImmediate = actions.filter((a) => a.action === 'opened').length;
+  assert.ok(scheduledSources >= 2, `expected 2-source intent, got ${scheduledSources}`);
+  assert.ok(scheduledSources + openedImmediate <= 3, `budget exceeded: ${scheduledSources} scheduled + ${openedImmediate} opened > 3`);
+  assert.equal(openedImmediate, 1, 'remaining budget of 1 allows exactly one neutral grab');
+});
+
+test('telegraph: launchPending skips underFire sources and emits cancel when zero safe sources remain', () => {
+  // Case 1: all sources come under fire during the 1.5s gathering window -> cancel, 0 streams open.
+  const game = createGame(level([
+    tower('a', ENEMY, 16), tower('b', ENEMY, 16), tower('p', PLAYER, 9),
+  ], [['a', 'p'], ['b', 'p']]));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  const ai = createAdaptiveAI({ seed: 3 });
+  stepAdaptiveAI(game, ai, 2, SMART);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].phase, 'gathering');
+  // Put both sources under fire (troops - incoming < 4).
+  game.groups.push({ from: 'p', to: 'a', owner: PLAYER, count: 14, progress: 0.5, kind: 'road' });
+  game.groups.push({ from: 'p', to: 'b', owner: PLAYER, count: 14, progress: 0.5, kind: 'road' });
+  stepAdaptiveAI(game, ai, INTENT_DELAY, SMART);
+  assert.equal(events.at(-1).phase, 'cancel');
+  assert.equal(hasStream(game, 'a', 'p'), false);
+  assert.equal(hasStream(game, 'b', 'p'), false);
+  assert.equal(ai.intent, null);
+
+  // Case 2: only one of two sources comes under fire -> only the safe source launches.
+  const partial = createGame(level([
+    tower('a', ENEMY, 16), tower('b', ENEMY, 16), tower('p', PLAYER, 9),
+  ], [['a', 'p'], ['b', 'p']]));
+  const partialEvents = [];
+  on(partial, 'aiIntent', (payload) => partialEvents.push(payload));
+  const partialAI = createAdaptiveAI({ seed: 3 });
+  stepAdaptiveAI(partial, partialAI, 2, SMART);
+  partial.groups.push({ from: 'p', to: 'a', owner: PLAYER, count: 14, progress: 0.5, kind: 'road' });
+  stepAdaptiveAI(partial, partialAI, INTENT_DELAY, SMART);
+  assert.equal(partialEvents.at(-1).phase, 'launch');
+  assert.equal(hasStream(partial, 'a', 'p'), false, 'besieged source must not launch');
+  assert.equal(hasStream(partial, 'b', 'p'), true, 'safe source still launches');
+});
+
+test('telegraph: ai.intent tracks newest active pending intent and clears when empty', () => {
+  const game = createGame(level([
+    tower('e1', ENEMY, 30), tower('e2', 'enemy2', 30),
+    tower('p1', PLAYER, 1), tower('p2', PLAYER, 1),
+  ], [['e1', 'p1'], ['e2', 'p2']], { aiPersonality: 'rusher', aiCadence: 4 }));
+  const ai = createAdaptiveAI({ seed: 5 });
+  // Step once so both enemy colors schedule intents on their respective targets.
+  stepAdaptiveAI(game, ai, 1.9, { ...SMART, coordination: 0 });
+  assert.equal(ai.pending.length, 2);
+  assert.equal(ai.intent, ai.pending[1], 'ai.intent points to newest active intent');
+  // Delay the second intent slightly so the first launches while the second stays pending.
+  ai.pending[1].executeAt += 0.5;
+  stepAdaptiveAI(game, ai, INTENT_DELAY, { ...SMART, coordination: 0 });
+  assert.equal(ai.pending.length, 1);
+  assert.equal(ai.intent, ai.pending[0], 'ai.intent stays synced to remaining active intent');
+  stepAdaptiveAI(game, ai, 0.6, { ...SMART, coordination: 0 });
+  assert.equal(ai.pending.length, 0);
+  assert.equal(ai.intent, null, 'ai.intent clears to null when pending empties');
+});
+
 // ---------------------------------------------------------------------------
 // Personalities.
 // ---------------------------------------------------------------------------
@@ -225,6 +413,7 @@ test('personalities change behaviour: a builder grabs the neutral, a rusher goes
     ], [['e', 'n'], ['e', 'p']], { aiPersonality }));
     const ai = createAdaptiveAI({ seed: 9 });
     stepAdaptiveAI(game, ai, 6, { ...SMART, coordination: 0 });
+    stepAdaptiveAI(game, ai, INTENT_DELAY, { ...SMART, coordination: 0 });
     return game.streams.map((s) => `${s.from}>${s.to}`).sort().join(',');
   };
   assert.equal(make('builder'), 'e>n');
@@ -301,6 +490,81 @@ test('DDA: repeated losses ease the computer, easy wins ramp it, and every knob 
 test('DDA director never changes troop counts, only tempo/noise/coordination', () => {
   assert.deepEqual(Object.keys(computeDirectorState(createGame({ id: 1, chapter: 5, aiCadence: 5, towers: [tower('p', PLAYER, 5), tower('e', ENEMY, 5)], links: [] }), null)).sort(),
     ['cadenceMul', 'coordAdd', 'mode', 'noiseAdd']);
+});
+
+test('troop-weighted balance: asymmetric campaign levels and Band 6 dailies with troop parity/lead start even', () => {
+  // Levels 14, 18, 31, and 38 start with 1 strong player fort vs multiple weak enemy forts.
+  for (const id of [14, 18, 31, 38]) {
+    const lv = LEVELS.find((l) => l.id === id);
+    const game = createGame(lv);
+    const ai = createAdaptiveAI({ seed: id });
+    const summary = summarizeForces(game, { playerTowers: 0, enemyTowers: 0, playerTroops: 0, enemyTroops: 0 });
+    assert.ok(summary.playerTroops >= summary.enemyTroops, `level ${id} has player troop lead`);
+    assert.equal(isPlayerUnderdog(game), false, `level ${id} must not trigger Heroic Comeback at t=0`);
+    assert.equal(computeDirectorState(game, ai).mode, 'even', `level ${id} must start in even director mode`);
+  }
+
+  // Band 6 Daily Islands with player troop parity or lead start in even and never trigger underdog.
+  const daily = generateDaily(20000, 6);
+  for (const extra of [0, 5]) {
+    const game = createGame(daily);
+    const summary = summarizeForces(game, { playerTowers: 0, enemyTowers: 0, playerTroops: 0, enemyTroops: 0 });
+    const deficit = Math.max(0, summary.enemyTroops - summary.playerTroops);
+    const playerFort = game.towers.find((t) => t.owner === PLAYER);
+    playerFort.troops += deficit + extra;
+    assert.equal(isPlayerUnderdog(game), false, `Band 6 daily (+${extra} parity) must not be underdog`);
+    assert.equal(computeDirectorState(game, createAdaptiveAI({ seed: 1 })).mode, 'even');
+  }
+});
+
+test('troop-weighted balance: marching groups count toward force summary, pushback needs troop lead, and anti-rush answers any first player stream', () => {
+  const mk = (towers, links = []) => createGame({ id: 99, chapter: 5, aiCadence: 5, towers, links });
+
+  // Marching player troops prevent false comeback/underdog even when garrison is low.
+  const marching = mk([tower('p1', PLAYER, 3), tower('e1', ENEMY, 6), tower('e2', ENEMY, 6)], [['p1', 'e1']]);
+  marching.groups.push({ from: 'p1', to: 'e1', owner: PLAYER, count: 10, progress: 0.4, kind: 'road' });
+  const sum = summarizeForces(marching, { playerTowers: 0, enemyTowers: 0, playerTroops: 0, enemyTroops: 0 });
+  assert.deepEqual(sum, { playerTowers: 1, enemyTowers: 2, playerTroops: 13, enemyTroops: 12 });
+  assert.equal(isPlayerUnderdog(marching), false);
+  assert.equal(computeDirectorState(marching, { decisions: 1 }).mode, 'even');
+
+  // Pushback requires both fort lead (> enemyTowers + 1) and troop advantage.
+  const thinLead = mk([
+    tower('p1', PLAYER, 2), tower('p2', PLAYER, 2), tower('p3', PLAYER, 2),
+    tower('e1', ENEMY, 20),
+  ]);
+  assert.equal(computeDirectorState(thinLead, { decisions: 2 }).mode, 'even');
+  thinLead.towers[0].troops = 20;
+  assert.equal(computeDirectorState(thinLead, { decisions: 2 }).mode, 'pushback');
+
+  // Anti-rush fires for ANY player stream before the AI's first decision (an
+  // early neutral grab too), so the computer never idles while the child moves.
+  const rush = mk([
+    tower('p1', PLAYER, 15), tower('p2', PLAYER, 10),
+    tower('n1', NEUTRAL, 4), tower('e2', 'enemy2', 10),
+  ], [['p1', 'p2'], ['p1', 'n1'], ['p1', 'e2']]);
+  const ai = createAdaptiveAI({ seed: 1 });
+  assert.equal(computeDirectorState(rush, ai).mode, 'even', 'no player stream: no anti-rush');
+  toggleStream(rush, 'p1', 'n1', PLAYER);
+  assert.equal(computeDirectorState(rush, ai).mode, 'anti-rush', 'an early neutral grab triggers anti-rush');
+  toggleStream(rush, 'p1', 'e2', PLAYER);
+  assert.equal(computeDirectorState(rush, ai).mode, 'anti-rush', 'enemy2 target triggers anti-rush');
+  ai.decisions = 1;
+  assert.notEqual(computeDirectorState(rush, ai).mode, 'anti-rush', 'anti-rush only applies before first AI decision');
+
+  // forecastStream stays aligned with isPlayerUnderdog (no false comeback boost on strong single fort).
+  const asymmetric = mk([
+    tower('p1', PLAYER, 25), tower('e1', ENEMY, 10), tower('e2', ENEMY, 10),
+  ], [['p1', 'e1']]);
+  const symmetric = mk([
+    tower('p1', PLAYER, 25), tower('e1', ENEMY, 10),
+  ], [['p1', 'e1']]);
+  const outAsym = { verdict: 0, time: 0, need: 0 };
+  const outSym = { verdict: 0, time: 0, need: 0 };
+  assert.equal(isPlayerUnderdog(asymmetric), false);
+  forecastStream(asymmetric, 'p1', 'e1', outAsym);
+  forecastStream(symmetric, 'p1', 'e1', outSym);
+  assert.deepEqual(outAsym, outSym, 'forecastStream does not apply comeback boost when player leads in troops');
 });
 
 // ---------------------------------------------------------------------------
@@ -414,6 +678,30 @@ test('tutorial chapters stay comfortable: kid and casual bots win most of chapte
   }
   assert.ok(tally.kid / tally.n >= 0.9, `kid won ${tally.kid}/${tally.n}`);
   assert.ok(tally.casual / tally.n >= 0.85, `casual won ${tally.casual}/${tally.n}`);
+});
+
+test('sequential campaign chapters 1-2: kid and casual profiles never hit effective skill 100 and enter chapter 3 below raw skill 65', async () => {
+  const { simulateLevel } = await import('../src/core/level-runner.js');
+  const earlyLevels = LEVELS.filter((l) => l.chapter <= 2);
+  for (const profile of ['kid', 'casual']) {
+    let model = createPlayerModel();
+    let maxEffectiveSkill = 0;
+    for (const lv of earlyLevels) {
+      const diff = getDifficulty(model, 'auto');
+      maxEffectiveSkill = Math.max(maxEffectiveSkill, diff.skill);
+      const res = simulateLevel(lv, { profile, seed: lv.id * 1009, skill: diff.skill, aiMode: 'auto' });
+      model = updatePlayerModel(model, {
+        won: res.won,
+        duration: res.time,
+        captures: res.captures ?? 0,
+        towersLost: res.towersLost ?? 0,
+        chapter: lv.chapter,
+      });
+      maxEffectiveSkill = Math.max(maxEffectiveSkill, getDifficulty(model, 'auto').skill);
+    }
+    assert.ok(maxEffectiveSkill < 100, `${profile} hit effective skill ${maxEffectiveSkill} in chapters 1-2`);
+    assert.ok(model.skill < 65, `${profile} entered chapter 3 with raw skill ${model.skill} >= 65`);
+  }
 });
 
 test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 islands even when the player waits', async () => {
@@ -565,4 +853,153 @@ test('maintenance: cancels futile attacks on player forts (Tier+Comeback, split 
   toggleStream(viableGame, 'e', 'p', ENEMY);
   stepAdaptiveAI(viableGame, createAdaptiveAI({ seed: 1 }), 3, SMART);
   assert.equal(hasStream(viableGame, 'e', 'p'), true, 'keeps viable attack on Tier 1 player fort open');
+});
+
+// ---------------------------------------------------------------------------
+// Caching parity & mutation guards.
+// ---------------------------------------------------------------------------
+test('parity: cached topology and reused per-faction context match baseline multi-enemy battle traces', () => {
+  // Baseline SHA-256 digests recorded WITHOUT topology/chokepoint caching and
+  // per-faction context reuse (actions, streams, aiIntent events, rngState), on
+  // the AI after the loop/cap/defence fixes (PR #17); 170/200 re-recorded after
+  // PR #57 (troop-weighted director) and the any-stream anti-rush; 200
+  // re-recorded after PR #56 (broadened telegraphs, deferred budget & underFire);
+  // 170/190/200 re-recorded after PR #33 (clash forecasting, threat hysteresis,
+  // same-think reopen blocking & futile player checks).
+  // Re-record the same way (uncached code) whenever AI behaviour changes on purpose.
+  const expected = {
+    170: { hash: '74b425bebbff62202e6480dc494eb35393721edf2ac7ccf639685bd46af9d939', rngState: 2865236056, decisions: 29 },
+    190: { hash: '0b1888d43935cdeba3274ad61aa8264df491765de59b7fb1e94d47d9a29f14df', rngState: 3937544044, decisions: 35 },
+    200: { hash: '55a804c6d995c457fac3fdde2549d728540bda968c4d73761d2e9c92c4b710be', rngState: 3724939584, decisions: 33 },
+  };
+  for (const [idStr, baseline] of Object.entries(expected)) {
+    const levelId = Number(idStr);
+    const lv = LEVELS.find((l) => l.id === levelId);
+    const game = createGame(lv);
+    const ai = createAdaptiveAI({ seed: levelId * 1009 });
+    const difficulty = getDifficulty({ skill: 85 }, 'auto');
+    const intents = [];
+    const actionsLog = [];
+    on(game, 'aiIntent', (p) => intents.push([
+      +game.time.toFixed(3), p.phase, p.owner, p.target, p.sources.join(','), p.strength, p.delay,
+    ]));
+    for (let i = 0; i < 60 * 60 && game.phase === 'playing'; i++) {
+      if (i > 0 && i % 300 === 0) {
+        for (const t of game.towers) if (t.owner === PLAYER) {
+          const l = game.links.find((x) => x.a === t.id || x.b === t.id);
+          if (l) toggleStream(game, t.id, l.a === t.id ? l.b : l.a, PLAYER);
+        }
+      }
+      step(game, 1 / 60);
+      const acts = stepAdaptiveAI(game, ai, 1 / 60, difficulty);
+      if (acts.length) {
+        actionsLog.push([i, acts.map((a) => `${a.owner}:${a.from}>${a.to}:${a.action}`).join(',')]);
+      }
+    }
+    const streams = game.streams.map((s) => `${s.owner}:${s.from}>${s.to}`).sort().join(',');
+    const payload = JSON.stringify({
+      levelId, time: +game.time.toFixed(3), phase: game.phase,
+      rngState: ai.rngState, decisions: ai.decisions, streams, intents, actionsLog,
+    });
+    const digest = crypto.createHash('sha256').update(payload).digest('hex');
+    assert.equal(ai.decisions, baseline.decisions, `level ${levelId} decision count`);
+    assert.equal(ai.rngState, baseline.rngState, `level ${levelId} rngState`);
+    assert.equal(digest, baseline.hash, `level ${levelId} trace parity mismatch`);
+  }
+
+  // Also verify multi-enemy battle with coordinated aiIntent events stays identical across runs.
+  const runIntentBattle = () => {
+    const game = createGame(level([
+      tower('p', PLAYER, 14),
+      tower('e1a', ENEMY, 18), tower('e1b', ENEMY, 18),
+      tower('e2a', 'enemy2', 16), tower('e2b', 'enemy2', 16),
+      tower('n1', NEUTRAL, 4),
+    ], [['e1a', 'p'], ['e1b', 'p'], ['e2a', 'p'], ['e2b', 'n1'], ['n1', 'p']]));
+    const ai = createAdaptiveAI({ seed: 42 });
+    const intents = [];
+    const actionsLog = [];
+    on(game, 'aiIntent', (p) => intents.push(`${p.phase}:${p.owner}:${p.target}:${p.sources.join(',')}`));
+    for (let i = 0; i < 60 * 12 && game.phase === 'playing'; i++) {
+      step(game, 1 / 60);
+      const acts = stepAdaptiveAI(game, ai, 1 / 60, SMART);
+      if (acts.length) actionsLog.push(`${i}:${acts.map((a) => `${a.owner}:${a.from}>${a.to}:${a.action}`).join(',')}`);
+    }
+    return {
+      intents,
+      actionsLog,
+      streams: game.streams.map((s) => `${s.owner}:${s.from}>${s.to}`).sort(),
+      rngState: ai.rngState,
+    };
+  };
+  const first = runIntentBattle();
+  const second = runIntentBattle();
+  assert.ok(first.intents.some((e) => e.startsWith('gathering:')), 'exercises aiIntent gathering');
+  assert.ok(first.intents.some((e) => e.startsWith('launch:')), 'exercises aiIntent launch');
+  assert.deepEqual(first, second);
+});
+
+test('cache guards: buildContext, refreshContextStreams, and chokepointScores handle new games and mutated boards', () => {
+  // Chain a - b - c: b is a cut vertex (score 25), a and c are leaves (score 0).
+  const gameA = createGame(level([
+    tower('a', ENEMY, 20), tower('b', NEUTRAL, 5), tower('c', PLAYER, 15),
+  ], [['a', 'b'], ['b', 'c']]));
+  const gameB = createGame(level([
+    tower('a', ENEMY, 20), tower('b', NEUTRAL, 5), tower('c', PLAYER, 15),
+  ], [['a', 'b'], ['b', 'c'], ['a', 'c']]));
+
+  const ctxA1 = buildContext(gameA, ENEMY);
+  const ctxA2 = buildContext(gameA, ENEMY);
+  const ctxB = buildContext(gameB, ENEMY);
+  assert.equal(ctxA1.towers, ctxA2.towers, 'same game reuses cached towers map');
+  assert.equal(ctxA1.adjacency, ctxA2.adjacency, 'same game reuses cached adjacency map');
+  assert.notEqual(ctxA1.adjacency, ctxB.adjacency, 'distinct game instances do not share topology');
+  assert.deepEqual(ctxA1.adjacency.get('a'), ['b']);
+  assert.deepEqual(ctxB.adjacency.get('a'), ['b', 'c']);
+
+  const scoresA1 = chokepointScores(ctxA1);
+  const scoresA2 = chokepointScores(ctxA2);
+  const scoresB = chokepointScores(ctxB);
+  assert.equal(scoresA1, scoresA2, 'same game reuses cached chokepoint scores');
+  assert.notEqual(scoresA1, scoresB, 'distinct game instances do not share chokepoint scores');
+  assert.equal(scoresA1.get('b'), 25, 'b splits the chain graph');
+  assert.equal(scoresB.get('b'), 0, 'triangle has no cut vertex');
+
+  // Mutate gameA.links in place: closing the triangle must invalidate both caches.
+  gameA.links.push({ a: 'a', b: 'c', kind: 'road' });
+  const ctxA3 = buildContext(gameA, ENEMY);
+  assert.notEqual(ctxA3.adjacency, ctxA1.adjacency, 'mutating game.links invalidates topology cache');
+  assert.deepEqual(ctxA3.adjacency.get('a'), ['b', 'c']);
+  const scoresA3 = chokepointScores(ctxA3);
+  assert.notEqual(scoresA3, scoresA1, 'mutating game.links invalidates chokepoint cache');
+  assert.equal(scoresA3.get('b'), 0, 'recomputed chokepoint score reflects added link');
+
+  // Mutate gameA.towers in place: adding a fort must invalidate both caches.
+  gameA.towers.push(tower('d', NEUTRAL, 5));
+  const ctxA4 = buildContext(gameA, ENEMY);
+  assert.notEqual(ctxA4.towers, ctxA3.towers, 'mutating game.towers invalidates topology cache');
+  assert.ok(ctxA4.towers.has('d'));
+  const scoresA4 = chokepointScores(ctxA4);
+  assert.notEqual(scoresA4, scoresA3, 'mutating game.towers invalidates chokepoint cache');
+  assert.equal(scoresA4.get('d'), 0);
+
+  // refreshContextStreams updates outStreams/inStreams in place without touching incoming/pressure.
+  const outArr = ctxA4.outStreams.get('a');
+  const inArr = ctxA4.inStreams.get('b');
+  const incomingBefore = ctxA4.incoming;
+  const pressureBefore = ctxA4.pressure;
+  assert.equal(outArr.length, 0);
+  assert.equal(inArr.length, 0);
+  toggleStream(gameA, 'a', 'b', ENEMY);
+  refreshContextStreams(ctxA4);
+  assert.equal(ctxA4.outStreams.get('a'), outArr, 'reuses outStreams array in place');
+  assert.equal(ctxA4.inStreams.get('b'), inArr, 'reuses inStreams array in place');
+  assert.equal(outArr.length, 1);
+  assert.equal(inArr.length, 1);
+  assert.equal(outArr[0].to, 'b');
+  assert.equal(ctxA4.incoming, incomingBefore, 'incoming map left untouched');
+  assert.equal(ctxA4.pressure, pressureBefore, 'pressure map left untouched');
+  toggleStream(gameA, 'a', 'b', ENEMY);
+  refreshContextStreams(ctxA4);
+  assert.equal(outArr.length, 0);
+  assert.equal(inArr.length, 0);
 });
