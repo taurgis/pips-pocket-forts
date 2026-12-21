@@ -420,22 +420,37 @@ export class BoardScene {
     this.engine.scene.add(this.sun);
     this.fill = new THREE.DirectionalLight('#b9e8ff', 0.45);
     this.fill.position.set(8, 6, -10);
-    this.engine.scene.add(this.fill);
-    // Biome emissive accent (neon/boss): always present so the scene light
-    // count never changes between levels (no shader recompile); intensity 0
-    // unless the biome pins light.emissive. Acts as a colored uplight.
+    // Biome emissive accent (neon/boss): always present on medium/high so the
+    // scene light count never changes between levels (no shader recompile);
+    // intensity 0 unless the biome pins light.emissive. Detached on low tier.
     this.accent = new THREE.DirectionalLight('#ffffff', 0);
     this.accent.position.set(0, -6, 3);
-    this.engine.scene.add(this.accent);
+    this.syncLightAttachments();
+  }
+
+  /** Attaches fill/accent lights on medium/high and detaches them on low tier. */
+  syncLightAttachments() {
+    const low = this.preset?.tier === 'low';
+    for (const light of [this.fill, this.accent]) {
+      if (!light) continue;
+      if (low) {
+        if (light.parent) light.removeFromParent();
+      } else if (light.parent !== this.engine.scene) {
+        this.engine.scene.add(light);
+      }
+    }
   }
 
   /** Applies biome.light to hemi/sun/fill (+ emissive accent) on every level load. */
   applyBiomeLighting() {
     const light = this.biome && this.biome.light;
     if (!light || !this.hemi) return;
+    const accentIntensity = light.emissive ? light.emissiveIntensity * 2.2 : 0;
+    const low = this.preset?.tier === 'low';
+    const hemiCompensation = low ? (light.fillIntensity || 0) * 0.45 + accentIntensity * 0.25 : 0;
     this.hemi.color.set(light.hemiSky);
     this.hemi.groundColor.set(light.hemiGround);
-    this.hemi.intensity = light.hemiIntensity;
+    this.hemi.intensity = light.hemiIntensity + hemiCompensation;
     this.sun.color.set(light.keyColor);
     this.sun.intensity = light.keyIntensity;
     this.sun.position.set(light.keyPosition[0], light.keyPosition[1], light.keyPosition[2]);
@@ -444,7 +459,7 @@ export class BoardScene {
     this.fill.position.set(light.fillPosition[0], light.fillPosition[1], light.fillPosition[2]);
     if (this.accent) {
       this.accent.color.set(light.emissive || '#ffffff');
-      this.accent.intensity = light.emissive ? light.emissiveIntensity * 2.2 : 0;
+      this.accent.intensity = accentIntensity;
     }
   }
 
@@ -777,11 +792,14 @@ export class BoardScene {
     }
     const activeBudget = this.particleBudget;
     this.fortBatch?.setQuality(preset);
+    this.pathBatch?.setQuality?.(preset);
     this.cadetBatch?.setQuality?.(preset);
     this.balloonFlights?.setQuality(preset);
     this.balloonForts?.setQuality(preset);
     this.engine.setSkyGradient?.(preset.tier !== 'low');
     this.effects?.setQuality(preset, activeBudget);
+    this.syncLightAttachments();
+    this.applyBiomeLighting();
     if (this.sun) {
       this.sun.castShadow = preset.shadows;
       if (this.sun.shadow.mapSize.x !== preset.shadowMapSize) {
