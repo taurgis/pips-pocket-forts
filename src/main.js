@@ -57,6 +57,7 @@ let quality;
 let board;
 let input;
 let ui;
+let pwa = null;
 /** Optional UI features (src/ui/features); a no-op hub until boot. */
 let features = { emit() {}, update() {} };
 let idleWholeSeconds = 0;
@@ -168,6 +169,7 @@ function showMenu() {
   ui.showMenu();
   audio.setMood('menu');
   audio.setPaused(false);
+  pwa?.flushPendingUpdate();
 }
 
 function startLevel(index, custom = null) {
@@ -388,6 +390,7 @@ function openMap(origin = 'menu') {
   stopGuide();
   audio.setPaused(true);
   ui.showLevelSelect();
+  if (origin !== 'game') pwa?.flushPendingUpdate();
 }
 
 function closeMap() {
@@ -678,12 +681,13 @@ async function boot() {
   ui = new UI(store, callbacks);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
-  initPWA({
+  pwa = initPWA({
     onInstall: (handler) => ui.setInstallHandler(handler),
     onIOSInstall: () => ui.showInstallGuide(),
     onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
     onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
     onUpdateReady: (apply) => ui.showUpdate(apply),
+    canApplyUpdate: () => state !== 'game' && resultDelay < 0 && !(state === 'map' && mapOrigin === 'game'),
   });
   try {
     engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });

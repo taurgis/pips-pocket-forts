@@ -73,50 +73,132 @@ export async function requestPersistentStorage() {
  * @param {() => void} [handlers.onOfflineReady] - Called when precaching finishes.
  * @param {() => void} [handlers.onInstalled] - Called after installation completes.
  * @param {(apply: () => void) => void} [handlers.onUpdateReady] - A new version is waiting; call `apply` to reload into it.
- * @returns {(reloadPage?: boolean) => Promise<void>} Service-worker update handle from VitePWA.
+ * @param {() => boolean} [handlers.canApplyUpdate] - Returns true only on safe screens where reloading will not wipe active match progress.
+ * @returns {{ update: (reloadPage?: boolean) => Promise<void>, flushPendingUpdate: () => boolean, dispose: () => void }} PWA lifecycle handle.
  */
-export function initPWA({ onInstall, onIOSInstall, onOfflineReady, onInstalled, onUpdateReady }) {
+export function initPWA({
+  onInstall,
+  onIOSInstall,
+  onOfflineReady,
+  onInstalled,
+  onUpdateReady,
+  canApplyUpdate,
+} = {}) {
   requestPersistentStorage();
 
   // registerType is 'prompt' (vite.config.js): a new version waits instead of
-  // reloading the page in the middle of a level. We apply it only while the
-  // app is hidden (child switched apps / locked the screen), so the next time
-  // they look, the fresh version is simply there.
+  // reloading the page in the middle of a level. We apply it only when
+  // canApplyUpdate() confirms the player is on a safe screen (menu / map).
   let updatePending = false;
-  const update = registerSW({
+  let reloadPending = false;
+  let disposed = false;
+  const cleanups = [];
+
+  const canApply = () => (typeof canApplyUpdate === 'function' ? Boolean(canApplyUpdate()) : true);
+  const reloadPage = () => {
+    reloadPending = false;
+    updatePending = false;
+    window.location.reload();
+  };
+
+  let update = () => Promise.resolve();
+  const applyUpdate = () => {
+    updatePending = false;
+    return update(true);
+  };
+
+  const flushPendingUpdate = () => {
+    if (!canApply()) return false;
+    if (reloadPending) {
+      reloadPage();
+      return true;
+    }
+    if (updatePending) {
+      applyUpdate();
+      return true;
+    }
+    return false;
+  };
+
+  update = registerSW({
     immediate: true,
     onNeedRefresh() {
       updatePending = true;
-      if (document.visibilityState === 'hidden') update(true);
-      else onUpdateReady?.(() => update(true));
+      if (document.visibilityState === 'hidden' && canApply()) {
+        applyUpdate();
+      } else {
+        onUpdateReady?.(() => { applyUpdate(); });
+      }
+    },
+    onNeedReload() {
+      updatePending = false;
+      if (canApply()) {
+        reloadPage();
+      } else {
+        reloadPending = true;
+      }
     },
     onRegisteredSW(_swUrl, registration) {
-      if (!registration) return;
+      if (!registration || disposed) return;
       // An installed app can stay open for days: look for a new version every
-      // 30 minutes and whenever the child comes back to the app.
-      const check = () => { if (navigator.onLine !== false) registration.update().catch(() => {}); };
-      setInterval(check, UPDATE_CHECK_MS);
-      document.addEventListener('visibilitychange', () => {
+      // 30 minutes, whenever the child comes back to the app, and on reconnect.
+      let checking = false;
+      const check = () => {
+        if (disposed || checking || navigator.onLine === false) return;
+        checking = true;
+        try {
+          Promise.resolve(registration.update())
+            .catch(() => {})
+            .finally(() => { checking = false; });
+        } catch {
+          checking = false;
+        }
+      };
+      const intervalId = setInterval(check, UPDATE_CHECK_MS);
+      const onVisible = () => {
         if (document.visibilityState === 'visible') check();
-      });
+      };
+      document.addEventListener('visibilitychange', onVisible);
+      window.addEventListener('online', check);
+      cleanups.push(() => clearInterval(intervalId));
+      cleanups.push(() => document.removeEventListener('visibilitychange', onVisible));
+      cleanups.push(() => window.removeEventListener('online', check));
     },
     onOfflineReady() { onOfflineReady?.(); },
-    onRegisterError() { /* HTTP LAN preview can still be played online. */ },
+    onRegisterError(error) {
+      console.warn('Service worker registration failed', error);
+    },
   });
-  document.addEventListener('visibilitychange', () => {
-    if (updatePending && document.visibilityState === 'hidden') {
-      updatePending = false;
-      update(true);
+
+  const onHiddenApply = () => {
+    if (document.visibilityState !== 'hidden' || !canApply()) return;
+    if (reloadPending) {
+      reloadPage();
+    } else if (updatePending) {
+      applyUpdate();
     }
-  });
+  };
+  document.addEventListener('visibilitychange', onHiddenApply);
+  cleanups.push(() => document.removeEventListener('visibilitychange', onHiddenApply));
+
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    while (cleanups.length > 0) {
+      const cleanup = cleanups.pop();
+      cleanup();
+    }
+  };
+
+  const handle = { update, flushPendingUpdate, dispose };
 
   if (isStandaloneMode()) {
     onInstall?.(null);
-    return update;
+    return handle;
   }
 
   let deferredPrompt = null;
-  window.addEventListener('beforeinstallprompt', (event) => {
+  const onBeforeInstallPrompt = (event) => {
     event.preventDefault();
     deferredPrompt = event;
     onInstall?.(async () => {
@@ -127,18 +209,22 @@ export function initPWA({ onInstall, onIOSInstall, onOfflineReady, onInstalled, 
       const choice = await prompt.userChoice;
       if (choice.outcome === 'accepted') onInstall?.(null);
     });
-  });
+  };
+  window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+  cleanups.push(() => window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt));
 
-  window.addEventListener('appinstalled', () => {
+  const onAppInstalled = () => {
     deferredPrompt = null;
     onInstall?.(null);
     onInstalled?.();
-  });
+  };
+  window.addEventListener('appinstalled', onAppInstalled);
+  cleanups.push(() => window.removeEventListener('appinstalled', onAppInstalled));
 
   // iOS/iPadOS Safari never fires beforeinstallprompt; offer a 2-step guide button.
   if (isIOSSafari() && typeof onIOSInstall === 'function') {
     onInstall?.(() => onIOSInstall());
   }
 
-  return update;
+  return handle;
 }
