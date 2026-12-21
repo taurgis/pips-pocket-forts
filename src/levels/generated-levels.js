@@ -312,16 +312,24 @@ function makePlan(spec) {
   };
 }
 
+// Fair-start budgets per chapter 3..6 (index = chapter - 3). The player's lead
+// shrinks every chapter so the computer is a real opponent rather than a target:
+// the old 72/68/64/60 starts were 6-8x the enemy fort and ended battles in ~15 s.
+// The computer still never receives extra troops; it only plays the same rules.
+const PLAYER_START = [20, 18, 18, 19];
+const SECOND_START = [12, 12, 12, 12];
+const ENEMY_BASE = [11, 11, 12, 13];
+
 function troopsFor(plan, node) {
-  if (node.role === 'p') return [72, 68, 64, 60][plan.tier];
-  if (node.role === 'q') return [26, 24, 22, 20][plan.tier];
+  if (node.role === 'p') return PLAYER_START[plan.tier];
+  if (node.role === 'q') return SECOND_START[plan.tier];
   // Neutral tail reserves start stronger than 3 so the adaptive AI cannot snowball
   // them into 99-troop enemy fortresses that stall single-stream (kid/casual/careful)
   // profiles on extended seeds. Expansion maps keep the gentler <=5 contract cap;
   // all other styles use 6 (inside the shared 3..8 neutral budget).
   if (node.role === 'n') return plan.aiStyle === 'expansion' ? 5 : 6;
   const index = Number(node.id.slice(1)) - 1;
-  let troops = [9, 10, 11, 12][plan.tier] + index;
+  let troops = ENEMY_BASE[plan.tier] + index;
   // The base plan's second start already adds pressure on the player. On
   // chapter-5 defense maps, keep the base backbone instead of stacking another
   // +2 on top. The later route pass adds starts without changing these budgets.
@@ -386,7 +394,7 @@ function addMultiEnemyRoutes(level) {
   }
   for (let p = 0; p < ROUTE_POSITIONS.length; p++) {
     const [x, y] = ROUTE_POSITIONS[(p + level.id) % ROUTE_POSITIONS.length];
-    const qTroops = [26, 24, 22, 20][Math.max(0, Math.min(3, level.chapter - 3))];
+    const qTroops = SECOND_START[Math.max(0, Math.min(3, level.chapter - 3))];
     const towers = [...level.towers, { id: 'q', x, y, owner: 'player', troops: qTroops }];
     const links = level.links.map(([a, b]) => [a, b]);
     for (const enemy of enemies) add(links, 'q', enemy);

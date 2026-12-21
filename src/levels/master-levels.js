@@ -17,6 +17,13 @@ import { linkKey } from '../core/simulation.js';
 import { en } from '../ui/locales/en.js';
 
 export const MASTER_DEFAULT_SEED = 2026;
+
+// Master chapters reuse chapter 3..6 layouts, so each chapter shifts the fair-start budget:
+// the new mechanics (bridges, tunnels, balloons) are the difficulty, not a bigger lead.
+// Index = chapter - 7. The computer still gets no production or rule bonus.
+const MASTER_PLAYER_DELTA = [-2, -2, -2, -2];
+const MASTER_ENEMY_DELTA = [3, 3, 2, 3];
+const MASTER_MIN_START = 12;
 export const MASTER_START_ID = 121;
 export const MASTER_COUNT = 80;
 
@@ -107,9 +114,11 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
     const towers = source.towers.map((tower) => {
       let troops = tower.troops;
       if (tower.owner === 'player' && tower.id === 'p') {
-        troops = Math.min(82, Math.max(66, troops + (isBreather ? 8 : 4)));
-      } else if (tower.owner !== 'neutral' && isBreather) {
-        troops = Math.max(8, troops - 2);
+        // Master chapters keep the fair-start ladder from generated-levels.js;
+        // only the sawtooth breathers get a small head start.
+        troops = Math.max(MASTER_MIN_START, troops + MASTER_PLAYER_DELTA[chapter - 7] + (isBreather ? 6 : 0));
+      } else if (tower.owner !== 'neutral' && tower.owner !== 'player') {
+        troops = Math.max(8, troops + MASTER_ENEMY_DELTA[chapter - 7] - (isBreather ? 2 : 0));
       }
       return { ...tower, troops };
     });

@@ -159,10 +159,12 @@ export function canReach(game, fromId, toId) {
   return Boolean(from && to && from.special === 'balloon');
 }
 
+// Early chapters keep the computer a little slower (a gentle learning curve);
+// from chapter 4 on the computer produces at exactly the player's base rate.
 const ENEMY_REGROWTH_BY_CHAPTER = [
   REGROWTH_INTERVAL,
-  2.35, 2.25, 2.18, 2.15, 2.12, 2.05,
-  2.05, 2.02, 2.0, 1.98,
+  2.35, 2.25, 2.12, 2.0, 2.0, 2.0,
+  2.0, 2.0, 2.0, 2.0,
 ];
 
 const KIND_SPEED_MULTIPLIER = {
@@ -216,15 +218,68 @@ export function isPlayerUnderdog(game) {
   return playerTowers > 0 && (enemyTowers >= playerTowers * 2 || (playerTowers === 1 && enemyTowers >= 2));
 }
 
-function tierRegrowthMultiplier(owner, tier) {
-  if (owner !== PLAYER) return 1;
+/**
+ * Road travel time in seconds for a march of the given kind (progress 0..1).
+ * Travel time is independent of road length in this simulation.
+ *
+ * @param {'road'|'bridge'|'tunnel'|'air'|undefined} kind - Travel medium.
+ * @returns {number}
+ */
+export function travelSeconds(kind) {
+  return 1 / (GROUP_SPEED * (KIND_SPEED_MULTIPLIER[kind || 'road'] || 1));
+}
+
+/** Troop cap for a tower given its current owner (shared by regrowth and the AI forecast). */
+export function towerCap(tower) {
+  return tower.owner === NEUTRAL ? Math.max(tower.initialTroops ?? 0, NEUTRAL_SOFT_CAP) : MAX_TROOPS;
+}
+
+/**
+ * Regrowth in troops per second for one tower under the live rules (tier
+ * multipliers, comeback rally). Single source of truth for `step` and for AI forecasts.
+ *
+ * @param {GameState} game - Active simulation state.
+ * @param {Tower} tower - Tower to evaluate.
+ * @returns {number}
+ */
+export function regrowthPerSecond(game, tower) {
+  const rules = game.rules;
+  let multiplier = rules.tiers && tower.owner !== NEUTRAL
+    ? tierRegrowthMultiplier(tower.owner, tower.tier || 1, rules)
+    : 1;
+  if (game.comebackActive && tower.owner === PLAYER) multiplier *= COMEBACK_REGROWTH_MUL;
+  const baseInterval = tower.owner === NEUTRAL
+    ? rules.neutralRegrowth
+    : (tower.owner === PLAYER ? REGROWTH_INTERVAL : rules.enemyRegrowth);
+  return multiplier / baseInterval;
+}
+
+/**
+ * Troops per second an open stream from `tower` dispatches (tier multiplier included).
+ *
+ * @param {GameState} game - Active simulation state.
+ * @param {Tower} tower - Source tower.
+ * @returns {number}
+ */
+export function streamRate(game, tower) {
+  const multiplier = game.rules.tiers ? tierStreamMultiplier(tower.owner, tower.tier || 1, game.rules) : 1;
+  return multiplier / STREAM_INTERVAL;
+}
+
+/** Whether tier bonuses apply to this owner (always the player; enemies when `rules.enemyTiers`). */
+function tierApplies(owner, rules) {
+  return owner === PLAYER || (rules && rules.enemyTiers === true && owner !== NEUTRAL);
+}
+
+function tierRegrowthMultiplier(owner, tier, rules) {
+  if (!tierApplies(owner, rules)) return 1;
   if (tier === 3) return 1.35;
   if (tier === 2) return 1.2;
   return 1;
 }
 
-function tierStreamMultiplier(owner, tier) {
-  if (owner !== PLAYER) return 1;
+function tierStreamMultiplier(owner, tier, rules) {
+  if (!tierApplies(owner, rules)) return 1;
   if (tier === 3) return 1.28;
   if (tier === 2) return 1.15;
   return 1;
@@ -256,6 +311,9 @@ export function createGame(level, options = {}) {
     enemyRegrowth: options.enemyRegrowthInterval ?? enemyRegrowthForChapter(level.chapter),
     neutralRegrowth: options.neutralRegrowthInterval ?? NEUTRAL_REGROWTH_INTERVAL,
     clash: options.enableClash ?? true,
+    // Tier bonuses are the same rule for every faction once enabled; the computer
+    // never receives extra troops, only the same production rules the player follows.
+    enemyTiers: Boolean(options.enableEnemyTiers ?? false),
   };
   const balloonIds = Array.isArray(level.balloonIds) ? level.balloonIds : [];
   const linkKinds = level.linkKinds && typeof level.linkKinds === 'object' ? level.linkKinds : {};
@@ -295,7 +353,14 @@ export function on(game, event, listener) {
   game.listeners[event].push(listener);
 }
 
-function emit(game, event, payload) {
+/**
+ * Emit a simulation event to subscribers (also used by the AI for `aiIntent`).
+ *
+ * @param {GameState} game - Active simulation state.
+ * @param {string} event - Event name.
+ * @param {any} payload - Event payload.
+ */
+export function emit(game, event, payload) {
   const handlers = game.listeners[event] || [];
   for (const handler of handlers) handler(payload);
 }
@@ -407,16 +472,14 @@ function updateComebackState(game) {
 /** Grow troops inside every tower up to its owner-specific cap. */
 function regrowTowers(game, dt, rules, isUnderdog) {
   for (const tower of game.towers) {
-    const cap = tower.owner === NEUTRAL
-      ? Math.max(tower.initialTroops ?? 0, NEUTRAL_SOFT_CAP)
-      : MAX_TROOPS;
+    const cap = towerCap(tower);
     if (tower.troops >= cap) {
       tower.growth = 0;
       continue;
     }
 
     let multiplier = rules.tiers && tower.owner !== NEUTRAL
-      ? tierRegrowthMultiplier(tower.owner, tower.tier || 1)
+      ? tierRegrowthMultiplier(tower.owner, tower.tier || 1, rules)
       : 1;
     if (isUnderdog && tower.owner === PLAYER) multiplier *= COMEBACK_REGROWTH_MUL;
 
@@ -451,7 +514,7 @@ function pruneAndDispatchStreams(game, dt, rules) {
     if (source.troops > 0) {
       source.troops -= 1;
       const streamMultiplier = rules.tiers
-        ? tierStreamMultiplier(source.owner, source.tier || 1)
+        ? tierStreamMultiplier(source.owner, source.tier || 1, rules)
         : 1;
       updateTowerTier(game, source, false);
       const kind = stream.kind || linkKind(game, stream.from, stream.to);
