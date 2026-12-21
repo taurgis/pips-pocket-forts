@@ -167,9 +167,11 @@ export class PathBatch {
           } else if (vStyle < 6.5) {
             col = vec3(1.0, 0.84, 0.38);
           } else if (vStyle > 7.5) {
-            // Grassy hill over a tunnel mouth.
-            col = uMound * (0.92 + 0.14 * hash21(floor(vec2(vRoad.x, vRoad.y) * 4.0)));
-            col = mix(col * 0.72, col * 1.08, isTop);
+            // Grassy hill over a tunnel mouth: soft toon-lit dome, lighter crown.
+            vec3 hill = uMound * (0.94 + 0.12 * hash21(floor(vec2(vRoad.x, vRoad.y) * 3.0)));
+            float lit = clamp(0.5 + 0.6 * vNormalO.y + 0.2 * vNormalO.x - 0.12 * vNormalO.z, 0.42, 1.25);
+            col = hill * (lit < 0.8 ? 0.6 : lit < 1.05 ? 0.86 : 1.1);
+            col = mix(col, hill * 1.4, smoothstep(0.88, 1.0, vNormalO.y) * 0.35);
           } else {
             // Bridge rails: darker wood.
             col = vec3(0.47, 0.30, 0.17) * (0.9 + 0.2 * hash21(vec2(floor(s * 6.0), 5.0)));
@@ -279,6 +281,10 @@ export class PathBatch {
   /** Build the merged geometry from the installed network (called on level/layout changes). */
   rebuild(positions) {
     this.updateForts(positions);
+    if (this.context.moundColor) {
+      this.color.set(this.context.moundColor).multiplyScalar(0.94);
+      this.baseMaterial.uniforms.uMound.value.set(this.color.r, this.color.g, this.color.b);
+    }
     const forts = [];
     for (const [id, p] of positions) forts.push({ id: String(id), x: p.x, z: p.z });
     const data = buildRoadMeshData(this.roadCurves || new Map(), forts, {

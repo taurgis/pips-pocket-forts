@@ -7,7 +7,7 @@
 // written as height features onto the RoadCurves (road-geometry.js), so the
 // road mesh, the portals and the marching animals all read the same profile.
 
-import { ROAD_WIDTH, hashString, setRoadFeatures } from './road-geometry.js';
+import { ROAD_WIDTH, hashString, sampleRoad, setRoadFeatures } from './road-geometry.js';
 
 /** Centre distance below which two road footprints touch (width + safety). */
 export const CONFLICT_DISTANCE = ROAD_WIDTH + 0.16;
@@ -35,6 +35,54 @@ const SHAPES = {
 
 /** Road heights below this are buried under the ground (no mesh, animals hidden). */
 export const UNDERGROUND_Y = -0.2;
+
+const SPAN_SCRATCH = { x: 0, y: 0, z: 0, tx: 0, tz: 1 };
+
+/**
+ * Where a road is hidden: dips under another road (tunnel features: from the
+ * point the profile passes UNDERGROUND_Y on the way in to the one on the way
+ * out) and secret-tunnel links (`road.underground`). Each span is
+ * { s0, s1, kind: 'dip' | 'link' } in the road's arc-length frame; nothing is
+ * drawn (road mesh) and no animal is visible between s0 and s1.
+ */
+export function hiddenSpans(road) {
+  const spans = [];
+  for (const f of road.features) {
+    if (f.type !== 'tunnel') continue;
+    let sIn = f.c0;
+    for (let s = f.s0; s <= f.c0; s += 0.03) {
+      sampleRoad(road, s, false, SPAN_SCRATCH);
+      if (SPAN_SCRATCH.y <= UNDERGROUND_Y) { sIn = s; break; }
+    }
+    let sOut = f.c1;
+    for (let s = f.s1; s >= f.c1; s -= 0.03) {
+      sampleRoad(road, s, false, SPAN_SCRATCH);
+      if (SPAN_SCRATCH.y <= UNDERGROUND_Y) { sOut = s; break; }
+    }
+    spans.push({ s0: sIn, s1: sOut, kind: 'dip' });
+  }
+  if (road.underground) spans.push({ s0: road.underground.s0, s1: road.underground.s1, kind: 'link' });
+  return spans;
+}
+
+/** Distance before a portal over which a walking animal shrinks into the dark opening. */
+const PORTAL_APPROACH = 0.36;
+
+/**
+ * Visibility of an animal at canonical road arc length `s` for secret-tunnel
+ * links: 0 between the portals (it is walking through the hill: it reappears
+ * only after really covering the hidden span), easing 1 -> 0.12 over the last
+ * PORTAL_APPROACH before a portal and back after it. 1 on roads without one.
+ */
+export function undergroundScale(road, s) {
+  const u = road.underground;
+  if (!u) return 1;
+  if (s > u.s0 && s < u.s1) return 0;
+  const d = s <= u.s0 ? u.s0 - s : s - u.s1;
+  if (d >= PORTAL_APPROACH) return 1;
+  const k = d / PORTAL_APPROACH;
+  return 0.12 + 0.88 * k * k * (3 - 2 * k);
+}
 
 function sharedFort(a, b) {
   if (a.lo === b.lo) return { x: a.ax, z: a.az };
@@ -253,6 +301,33 @@ export function planGradeSeparation(roads, seed = 0) {
   }
   for (const road of list) setRoadFeatures(road, state.get(road.key).features);
   return crossings;
+}
+
+/**
+ * Give every road that crosses the creek a low bridge over it (the river is
+ * never raised: only the ROAD lifts). `crossings` come from river.js
+ * (planRiver): [{ roadKey, r0, r1 }] in the road's arc-length frame; `make`
+ * turns one into a bridge feature. Returns the crossings that were applied.
+ * Existing grade-separation features are kept (the planner already checked
+ * that the new span does not touch them).
+ */
+export function applyRiverBridges(roads, crossings, make) {
+  const applied = [];
+  const byKey = roads instanceof Map ? roads : new Map([...roads].map((r) => [r.key, r]));
+  const perRoad = new Map();
+  for (const c of crossings) {
+    if (!byKey.has(c.roadKey)) continue;
+    if (!perRoad.has(c.roadKey)) perRoad.set(c.roadKey, []);
+    perRoad.get(c.roadKey).push(c);
+  }
+  for (const [key, list] of perRoad) {
+    const road = byKey.get(key);
+    const features = road.features.slice();
+    for (const c of list) { features.push(make(c)); applied.push(c); }
+    features.sort((p, q) => p.s0 - q.s0);
+    setRoadFeatures(road, features);
+  }
+  return applied;
 }
 
 /**

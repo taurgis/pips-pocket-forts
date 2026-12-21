@@ -35,7 +35,7 @@ import {
   roadMatches,
   sampleRoad,
 } from '../board/road-curves.js';
-import { UNDERGROUND_Y } from '../board/road-grade.js';
+import { UNDERGROUND_Y, undergroundScale } from '../board/road-grade.js';
 import { collectRenderGroups, resolveRenderProgress } from '../render-interpolation.js';
 
 const GROUND_Y = CADET_GROUND_Y; // foot height above the positions-map plane (0.14)
@@ -453,7 +453,6 @@ export class CadetBatch {
       const segLen = L - trimA - trimB;
       const dist = trimA + progress * segLen;
       const isAir = false; // air groups are skipped above (balloons); branch kept to avoid merge churn
-      const isTunnel = group.kind === 'tunnel';
       let px = a.x + ux * dist;
       let pz = a.z + uz * dist;
       let py = a.y + GROUND_Y;
@@ -491,13 +490,11 @@ export class CadetBatch {
           if (sample.y <= UNDERGROUND_Y) continue;
           scale *= Math.max(0.05, 1 - (-0.02 - sample.y) / (-0.02 - UNDERGROUND_Y));
         }
-        if (isTunnel) {
-          // Tuck smoothly underground between the stone tunnel portals.
-          if (progress > 0.16 && progress < 0.84) continue;
-          const portalBlend = progress <= 0.16
-            ? 1 - Math.max(0, (progress - 0.08) / 0.08)
-            : Math.max(0, (progress - 0.84) / 0.08);
-          scale *= Math.max(0.05, Math.min(1, portalBlend));
+        if (road.underground) {
+          // Secret-tunnel link: walk into the dark portal, stay hidden for the real
+          // length of the hill, reappear at the far portal (same distance-based walk).
+          const canonical = info.reversed ? road.length - dist * curveRatio : dist * curveRatio;
+          scale *= undergroundScale(road, canonical);
         }
       }
       if (scale <= MIN_VISIBLE_SCALE) continue; // sub-pixel: skip the instance
