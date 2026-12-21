@@ -26,7 +26,7 @@ import {
   MAX_TROOPS, PLAYER, NEUTRAL, ENEMY_OWNERS,
 } from './simulation.js';
 import {
-  buildContext, neighborsOf, pressureAt, project, hostileIncoming,
+  buildContext, refreshContextStreams, neighborsOf, pressureAt, project, hostileIncoming,
   hostileStreamsAt, hopSeconds,
 } from './ai-forecast.js';
 import { personalityFor } from './ai-personality.js';
@@ -279,7 +279,18 @@ function componentCount(context, ids, removed) {
   return components;
 }
 
-function chokepointScores(context) {
+const chokepointCache = new WeakMap();
+
+/** Static chokepoint scores per fort, cached per battle and guarded against board mutation. */
+export function chokepointScores(context) {
+  const game = context.game;
+  const towerCount = game.towers.length;
+  const linkCount = game.links.length;
+  let cached = chokepointCache.get(game);
+  if (cached && cached.towerCount === towerCount && cached.linkCount === linkCount
+    && cached.towersRef === game.towers && cached.linksRef === game.links) {
+    return cached.scores;
+  }
   const ids = Array.from(context.towers.keys()).sort();
   const baseComponents = componentCount(context, ids, null);
   const scores = new Map();
@@ -288,6 +299,8 @@ function chokepointScores(context) {
     const splitsGraph = componentCount(context, ids, id) > baseComponents;
     scores.set(id, (degree > 2 ? (degree - 2) * 8 : 0) + (splitsGraph ? 25 : 0));
   }
+  cached = { towerCount, linkCount, towersRef: game.towers, linksRef: game.links, scores };
+  chokepointCache.set(game, cached);
   return scores;
 }
 
@@ -308,8 +321,8 @@ function findThreatened(context, owner) {
   return threatened;
 }
 
-function defendOwner(game, ai, owner, diff, persona, budget, actions) {
-  const context = buildContext(game, owner);
+function defendOwner(context, ai, diff, persona, budget, actions) {
+  const { game, owner } = context;
   const threatened = findThreatened(context, owner);
   if (!threatened.length) return 0;
   const threatenedIds = new Set(threatened.map((entry) => entry.tower.id));
@@ -376,8 +389,8 @@ function defendOwner(game, ai, owner, diff, persona, budget, actions) {
 // ---------------------------------------------------------------------------
 // Maintain: recall lines that waste troops.
 // ---------------------------------------------------------------------------
-function maintainOwner(game, owner, budget, actions) {
-  const context = buildContext(game, owner);
+function maintainOwner(context, budget, actions) {
+  const { game, owner } = context;
   const maintained = game.streams.filter((stream) => stream.owner === owner).sort((a, b) => (
     a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : a.to > b.to ? 1 : 0
   ));
@@ -528,10 +541,9 @@ function planUtility(context, ai, target, picks, result, persona, diff, chokepoi
   };
 }
 
-function planAttacks(game, ai, owner, diff, persona, budget, actions) {
+function planAttacks(context, ai, diff, persona, budget, actions, chokepoints) {
   if (budget <= 0) return 0;
-  const context = buildContext(game, owner);
-  const chokepoints = chokepointScores(context);
+  const { game, owner } = context;
   const lineLimit = maxLinesPerSource(diff.coordination);
   const sourceLimit = 1 + Math.floor(diff.coordination * 3);
   const reserved = reservedByIntent(ai, owner);
@@ -643,10 +655,9 @@ function launchPending(game, ai, actions) {
 // ---------------------------------------------------------------------------
 // Redistribute: feed the front line from calm forts.
 // ---------------------------------------------------------------------------
-function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
+function redistributeOwner(context, ai, diff, persona, budget, actions, chokepoints) {
   if (budget <= 0) return 0;
-  const context = buildContext(game, owner);
-  const chokepoints = chokepointScores(context);
+  const { game, owner } = context;
   const reserved = reservedByIntent(ai, owner);
   const lineLimit = maxLinesPerSource(diff.coordination);
   let best = null;
@@ -678,10 +689,24 @@ function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
 function thinkOwner(game, ai, owner, diff, actions) {
   const persona = personaFor(ai, game, owner);
   const budget = clamp(2 + Math.floor(diff.coordination * 3), 2, 5);
-  let used = defendOwner(game, ai, owner, diff, persona, budget, actions);
-  if (used < budget) used += maintainOwner(game, owner, budget - used, actions);
-  if (used < budget) used += planAttacks(game, ai, owner, diff, persona, budget - used, actions);
-  if (used < budget) used += redistributeOwner(game, ai, owner, diff, persona, budget - used, actions);
+  const context = buildContext(game, owner);
+
+  let used = defendOwner(context, ai, diff, persona, budget, actions);
+  if (used >= budget) return used;
+  if (used > 0) refreshContextStreams(context);
+
+  const maintained = maintainOwner(context, budget - used, actions);
+  used += maintained;
+  if (used >= budget) return used;
+  if (maintained > 0) refreshContextStreams(context);
+
+  const chokepoints = chokepointScores(context);
+  const attacked = planAttacks(context, ai, diff, persona, budget - used, actions, chokepoints);
+  used += attacked;
+  if (used >= budget) return used;
+  if (attacked > 0) refreshContextStreams(context);
+
+  used += redistributeOwner(context, ai, diff, persona, budget - used, actions, chokepoints);
   return used;
 }
 
