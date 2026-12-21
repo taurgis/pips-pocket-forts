@@ -195,7 +195,7 @@ export default {
     p2: 'Tanpa iklan, tanpa akun, tanpa pembelian dalam aplikasi.',
     p3: 'Bisa dimainkan offline. Progres tetap tersimpan di perangkat ini.',
     licences: 'Lisensi sumber terbuka',
-    licencesText: 'Pocket Forts dibuat dengan perangkat lunak bebas: Three.js dan Vite (MIT), serta font Bricolage Grotesque dan Manrope (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts dibuat dengan perangkat lunak bebas: Three.js, Vite, dan Workbox (MIT), serta font Bricolage Grotesque dan Manrope (SIL Open Font Licence).',
     showFull: 'Tampilkan teks lisensi lengkap', loading: 'Memuat…', failed: 'Teks lengkap tidak bisa dimuat sekarang.',
   },
   soundInvite: { text: 'Mau dengar Pip? Ketuk speakernya!' },

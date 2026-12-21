@@ -195,7 +195,7 @@ export default {
     p2: '광고, 계정, 인앱 구매가 없습니다.',
     p3: '오프라인에서도 작동합니다. 진행 상황은 이 기기에만 저장됩니다.',
     licences: '오픈 소스 라이선스',
-    licencesText: 'Pocket Forts는 자유 소프트웨어로 만들었습니다: Three.js와 Vite(MIT), 그리고 Bricolage Grotesque와 Manrope 글꼴(SIL Open Font Licence).',
+    licencesText: 'Pocket Forts는 자유 소프트웨어로 만들었습니다: Three.js, Vite, Workbox(MIT), 그리고 Bricolage Grotesque와 Manrope 글꼴(SIL Open Font Licence).',
     showFull: '라이선스 전문 보기', loading: '불러오는 중…', failed: '지금은 전문을 불러올 수 없습니다.',
   },
   soundInvite: { text: 'Pip 목소리를 듣고 싶어요? 스피커를 눌러요!' },

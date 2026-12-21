@@ -189,7 +189,7 @@ export default {
     privacyTitle: 'プライバシー', p1: 'データは一切収集しません。トラッキングもありません。',
     p2: '広告、アカウント、アプリ内課金はありません。', p3: 'オフラインで動作します。進行状況はこの端末にだけ保存されます。',
     licences: 'オープンソースライセンス',
-    licencesText: 'Pocket Forts はフリーソフトウェアで作られています：Three.js と Vite（MIT）、Bricolage Grotesque と Manrope フォント（SIL Open Font Licence）。',
+    licencesText: 'Pocket Forts はフリーソフトウェアで作られています：Three.js、Vite、Workbox（MIT）、Bricolage Grotesque と Manrope フォント（SIL Open Font Licence）。',
     showFull: 'ライセンス全文を表示', loading: '読み込み中…', failed: '現在、全文を読み込めませんでした。',
   },
   soundInvite: { text: 'ピップの声をきいてみる？スピーカーをタップしてね！' },

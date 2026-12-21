@@ -161,7 +161,7 @@ export const de = {
     p2: 'Keine Werbung, keine Konten, keine In-App-Käufe.',
     p3: 'Funktioniert offline. Dein Fortschritt bleibt auf diesem Gerät.',
     licences: 'Open-Source-Lizenzen',
-    licencesText: 'Pocket Forts ist mit freier Software gebaut: Three.js und Vite (MIT) sowie die Schriften Bricolage Grotesque und Manrope (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts ist mit freier Software gebaut: Three.js, Vite und Workbox (MIT) sowie die Schriften Bricolage Grotesque und Manrope (SIL Open Font Licence).',
     showFull: 'Vollständigen Lizenztext zeigen',
     loading: 'Lädt…',
     failed: 'Der vollständige Text konnte gerade nicht geladen werden.',

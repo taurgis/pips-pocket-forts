@@ -173,7 +173,7 @@ export default {
     privacyTitle: 'प्राइवेसी', p1: 'कोई डेटा इकट्ठा नहीं होता। कोई ट्रैकिंग नहीं।',
     p2: 'कोई विज्ञापन नहीं, कोई अकाउंट नहीं, ऐप में कोई ख़रीदारी नहीं।',
     p3: 'बिना इंटरनेट चलता है। आपकी प्रगति इसी डिवाइस पर रहती है।', licences: 'ओपन-सोर्स लाइसेंस',
-    licencesText: 'Pocket Forts मुफ़्त सॉफ़्टवेयर से बना है: Three.js और Vite (MIT), और Bricolage Grotesque और Manrope फ़ॉन्ट (SIL Open Font Licence)।',
+    licencesText: 'Pocket Forts मुफ़्त सॉफ़्टवेयर से बना है: Three.js, Vite और Workbox (MIT), और Bricolage Grotesque और Manrope फ़ॉन्ट (SIL Open Font Licence)।',
     showFull: 'पूरा लाइसेंस टेक्स्ट दिखाएँ', loading: 'लोड हो रहा है…', failed: 'पूरा टेक्स्ट अभी लोड नहीं हो सका।',
   },
   soundInvite: { text: 'पिप की आवाज़ सुननी है? स्पीकर को छुओ!' },
