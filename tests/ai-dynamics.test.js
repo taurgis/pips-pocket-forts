@@ -112,6 +112,29 @@ test('maintenance: stops feeding a capture that is already decided (no wasted tr
   assert.equal(hasStream(game, 'e', 'n'), false);
 });
 
+test('maintenance: severs friendly streams into a capped fort even when under hostile fire', () => {
+  const game = createGame(level([
+    tower('p', PLAYER, 40), tower('fort', ENEMY, MAX_TROOPS), tower('helper', ENEMY, 40),
+  ], [['p', 'fort'], ['fort', 'helper']]));
+  toggleStream(game, 'helper', 'fort', ENEMY);
+  toggleStream(game, 'p', 'fort', PLAYER);
+  game.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 4, progress: 0.4, kind: 'road' });
+  stepAdaptiveAI(game, createAdaptiveAI({ seed: 4 }), 3, SMART);
+  assert.equal(hasStream(game, 'helper', 'fort'), false, 'capped fort must not stay locked by friendly feeds');
+});
+
+test('redistribution: blocks reverse friendly streams to prevent bidirectional troop loops', () => {
+  const game = createGame(level([
+    tower('p', PLAYER, 60), tower('a', ENEMY, 10), tower('b', ENEMY, 40), tower('p2', PLAYER, 60),
+  ], [['p', 'a'], ['a', 'b'], ['p2', 'b']]));
+  toggleStream(game, 'a', 'b', ENEMY);
+  // Keep b hot (but unthreatened) so maintainOwner leaves a->b open during the think.
+  game.groups.push({ from: 'p2', to: 'b', owner: PLAYER, count: 1, progress: 0.4, kind: 'road' });
+  stepAdaptiveAI(game, createAdaptiveAI({ seed: 4 }), 3, SMART);
+  assert.equal(hasStream(game, 'a', 'b'), true, 'original stream a->b stays open');
+  assert.equal(hasStream(game, 'b', 'a'), false, 'must not open reverse friendly stream b->a while a->b is open');
+});
+
 // ---------------------------------------------------------------------------
 // Defense and coordination.
 // ---------------------------------------------------------------------------
@@ -129,6 +152,44 @@ test('defense: reinforces a threatened fort only when help can arrive in time', 
   const hopeless = makeGame(80);
   stepAdaptiveAI(hopeless, createAdaptiveAI({ seed: 1 }), 4, SMART);
   assert.equal(hasStream(hopeless, 'helper', 'fort'), false, 'a doomed fort is not fed more troops');
+});
+
+test('defense: smaller eligible neighbors reinforce a threatened fort and never form reverse loops', () => {
+  const game = createGame(level([
+    tower('p', PLAYER, 30), tower('fort', ENEMY, 18), tower('helper', ENEMY, 10),
+  ], [['p', 'fort'], ['fort', 'helper']]));
+  game.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 18, progress: 0.3, kind: 'road' });
+  stepAdaptiveAI(game, createAdaptiveAI({ seed: 1 }), 4, { ...SMART, coordination: 0 });
+  assert.ok(hasStream(game, 'helper', 'fort'), 'smaller neighbor with >= 5 troops and spare >= 2 reinforces');
+
+  const reverse = createGame(level([
+    tower('p', PLAYER, 30), tower('fort', ENEMY, 14), tower('helper', ENEMY, 30), tower('p2', PLAYER, 30),
+  ], [['p', 'fort'], ['fort', 'helper'], ['p2', 'helper']]));
+  toggleStream(reverse, 'fort', 'helper', ENEMY);
+  // fort has 14 - 10 = 4 (not underFire) yet is threatened over 6 s because fort->helper drains it;
+  // helper is hot so maintainOwner leaves fort->helper open.
+  reverse.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 10, progress: 0.3, kind: 'road' });
+  reverse.groups.push({ from: 'p2', to: 'helper', owner: PLAYER, count: 1, progress: 0.4, kind: 'road' });
+  stepAdaptiveAI(reverse, createAdaptiveAI({ seed: 1 }), 1, SMART);
+  assert.equal(hasStream(reverse, 'fort', 'helper'), true, 'original stream fort->helper stays open');
+  assert.equal(hasStream(reverse, 'helper', 'fort'), false, 'must not open helper->fort while fort->helper is open');
+});
+
+test('defense: owned Balloon Treehouse sky-drops to reinforce a threatened fort when at >= 10 troops', () => {
+  const makeSkyGame = (skyTroops) => {
+    const game = createGame(level([
+      tower('p', PLAYER, 20), tower('fort', ENEMY, 8), tower('sky', ENEMY, skyTroops, { special: 'balloon' }),
+    ], [['p', 'fort']], { balloonIds: ['sky'] }));
+    game.groups.push({ from: 'p', to: 'fort', owner: PLAYER, count: 8, progress: 0.3, kind: 'road' });
+    return game;
+  };
+  const ready = makeSkyGame(20);
+  stepAdaptiveAI(ready, createAdaptiveAI({ seed: 2 }), 4, SMART);
+  assert.ok(hasStream(ready, 'sky', 'fort'), 'Balloon Treehouse with >= 10 troops sky-drops to defend');
+
+  const low = makeSkyGame(9);
+  stepAdaptiveAI(low, createAdaptiveAI({ seed: 2 }), 4, SMART);
+  assert.equal(hasStream(low, 'sky', 'fort'), false, 'Balloon Treehouse below 10 troops keeps its garrison');
 });
 
 test('coordination: two forts hit the player together; the plan is announced 1.5 s before it starts', () => {
