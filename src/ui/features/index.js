@@ -20,6 +20,8 @@ import { createFeature as ghostHand } from './ghost-hand.js';
 import { createFeature as createHintPaw } from './hint-paw.js';
 import { createFeature as createIncoming } from './incoming.js';
 
+import { createFeature as createForecast } from './forecast.js';
+
 /**
  * Events emitted by main.js:
  * - `levelStart` { level, game, index }
@@ -41,6 +43,7 @@ const FEATURES = [
   createAlbum,
   createHintPaw,
   createIncoming,
+  createForecast,
 ];
 
 /**
