@@ -63,7 +63,7 @@ test('left-handed layout: store-backed switch, body class and mirrored HUD / cam
 
 test('the coach box steps aside while the ghost-hand caption shows', () => {
   const ghost = read('../src/ui/features/ghost-hand.css');
-  assert.match(ghost, /body\.gh-active \.coach-card \{ opacity: 0; pointer-events: none; \}/);
+  assert.match(ghost, /body\.gh-active \.coach-card \{ opacity: 0; visibility: hidden; pointer-events: none;/);
   assert.match(read('../src/ui/features/ghost-hand.js'), /classList\.toggle\('gh-active', next\)/);
 });
 
