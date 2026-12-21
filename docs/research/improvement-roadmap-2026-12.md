@@ -120,3 +120,8 @@ Effort S ≤ 1 day, M ≈ 2–3 days, L > 3 days. Perf column is for iPad Air 2 
 - [S14] Wong, Points of View: Color blindness, Nature Methods: https://www.nature.com/articles/nmeth.1618
 
 > **R1 status:** implemented as `src/ui/features/ghost-hand.js` (+ `-logic.js`, `.css`); screenshots in `docs/screenshots/ghost-hand/`.
+
+## Status notes (wave 2)
+
+- **R11 Think time — done** (`features/plan-mode.js`, `plan-logic.js`). Hourglass button (56 px, bottom-left) freezes sim + AI via `ctx.plan.setFrozen`; the board stays interactive (selection, forecast chips, camera). Stream attempts are routed through `GameInput.interceptAttempt` into a queue (max 12) drawn as dashed lavender ghost lines (coral = will sever). Resume (▶ / tap again) applies each entry through the real `toggleStream`. No modal; pause menu unchanged. Tests: `tests/plan-mode.test.js`. Proof: `docs/screenshots/wave2/plan-emotes/`.
+- **R14 Fort emotes — done** (`features/emotes.js`, `emotes-logic.js`): ★ on player capture, ♥ on player fort tier-up, max 2, 1.5 s, 0.3 s global gap, 2.5 s per-fort cooldown, ★ may evict ♥. 💤 not built (optional). Tests: `tests/emotes.test.js`.

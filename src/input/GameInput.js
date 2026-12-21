@@ -21,7 +21,7 @@ const KEY_ZOOM_FACTOR = 1.18;
  * Fort gestures always win over camera gestures so streams never move the camera.
  */
 export class GameInput {
-  constructor({ canvas, engine, board, getGame, onAction, onInvalid, onSelection, onPause }) {
+  constructor({ canvas, engine, board, getGame, onAction, onInvalid, onSelection, onPause, interceptAttempt }) {
     this.canvas = canvas;
     this.engine = engine;
     this.board = board;
@@ -30,6 +30,8 @@ export class GameInput {
     this.onInvalid = onInvalid || (() => {});
     this.onSelection = onSelection || (() => {});
     this.onPause = onPause || (() => {});
+    // Optional: lets "think time" queue a move instead of opening the stream now.
+    this.interceptAttempt = interceptAttempt || (() => null);
     this.enabled = false;
     this.raycaster = new Raycaster();
     this.pointer = new Vector2();
@@ -383,6 +385,13 @@ export class GameInput {
 
   attempt(from, to) {
     const game = this.getGame();
+    const planned = this.interceptAttempt(from, to);
+    if (planned) {
+      const ok = planned === 'queued' || planned === 'unqueued';
+      if (!ok) this.onInvalid(from, to);
+      this.clearSelection();
+      return ok;
+    }
     const result = toggleStream(game, from, to, 'player');
     if (!result) {
       this.onInvalid(from, to);
