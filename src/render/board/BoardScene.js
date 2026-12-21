@@ -1875,6 +1875,10 @@ export class BoardScene {
         this.dragTargetRing.scale.setScalar(pulse);
       }
     }
+    if (this.mode === 'menu' && this.levelRoot) {
+      this.levelRoot.position.y = 0;
+      this.levelRoot.rotation.y = 0;
+    }
     this.fortBatch.setInteraction(interaction);
     this.fortBatch.sync(game.towers, dt, elapsed);
     this.pathBatch.sync(this.linkObjects, game.streams, this.positions, elapsed, this.reducedMotion);
