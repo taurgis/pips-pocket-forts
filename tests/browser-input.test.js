@@ -375,3 +375,155 @@ test('mouse keeps exact picking (no touch radius)', () => {
   canvas.dispatch('pointerdown', mouse('pointerdown', 240, 215));
   assert.equal(input.gesture?.type, 'pan');
 });
+
+// --- Pointer tracking leak & blur/destroy regression tests -------------------
+
+test('touch tap-to-send without pointerup never leaks a pointer or locks subsequent touches', () => {
+  const game = streamGame();
+  const { input, canvas } = setup({ hits: ['a', 'a', 'b', 'a'], game });
+  const actions = [];
+  input.onAction = (result, from, to) => actions.push([result, from, to]);
+
+  // First tap selects fort a.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 50, 50));
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 50, 50));
+  assert.equal(input.selectedId, 'a');
+  assert.equal(input.pointers.size, 0);
+
+  // Second tap opens stream via tap-to-send, with no pointerup (e.g. finger slides off canvas).
+  canvas.dispatch('pointerdown', touch(2, 'pointerdown', 200, 200));
+  assert.deepEqual(actions, [['opened', 'a', 'b']]);
+  assert.equal(input.pointers.size, 0, 'tap-to-send must not leave pointerId in pointers');
+  assert.equal(input.gesture, null);
+
+  // Subsequent single-finger touch must still start a stream (not two-finger).
+  canvas.dispatch('pointerdown', touch(3, 'pointerdown', 50, 50));
+  assert.equal(input.gesture?.type, 'stream', 'next single-finger touch starts stream, not two-finger');
+  assert.equal(input.pointers.size, 1);
+  assert.equal(input.pointers.has(3), true);
+});
+
+test('3+ finger touches without pointerup and non-primary mouse buttons never leak into pointers', () => {
+  const { input, canvas } = setup();
+
+  // Non-primary mouse button (e.g. browser back button = 3) must not leak.
+  canvas.dispatch('pointerdown', mouse('pointerdown', 100, 100, { pointerId: 99, button: 3, buttons: 8 }));
+  assert.equal(input.pointers.size, 0);
+  assert.equal(input.gesture, null);
+
+  // Start two-finger gesture, then land a 3rd and 4th finger without pointerup.
+  canvas.dispatch('pointerdown', touch(11, 'pointerdown', 100, 100));
+  canvas.dispatch('pointerdown', touch(12, 'pointerdown', 200, 100));
+  assert.equal(input.gesture?.type, 'two');
+  canvas.dispatch('pointerdown', touch(13, 'pointerdown', 300, 100));
+  canvas.dispatch('pointerdown', touch(14, 'pointerdown', 400, 100));
+  assert.equal(input.pointers.size, 2, '3rd and 4th fingers are never tracked');
+  assert.equal(input.pointers.has(13), false);
+  assert.equal(input.pointers.has(14), false);
+
+  // End two-finger gesture; subsequent single-finger touch starts pan, not two-finger.
+  canvas.dispatch('pointerup', touch(11, 'pointerup', 100, 100));
+  assert.equal(input.gesture, null);
+  assert.equal(input.pointers.size, 0);
+
+  canvas.dispatch('pointerdown', touch(15, 'pointerdown', 150, 150));
+  assert.equal(input.gesture?.type, 'pan', 'subsequent single-finger touch starts pan');
+  assert.equal(input.pointers.size, 1);
+  assert.equal(input.pointers.has(15), true);
+});
+
+test('two-finger end clears both pointer IDs even if the second finger lifts off-canvas', () => {
+  for (const endEvent of ['pointerup', 'pointercancel']) {
+    const { input, canvas } = setup();
+    canvas.dispatch('pointerdown', touch(21, 'pointerdown', 100, 100));
+    canvas.dispatch('pointerdown', touch(22, 'pointerdown', 200, 100));
+    assert.equal(input.gesture?.type, 'two');
+    assert.equal(input.pointers.size, 2);
+
+    // Only finger 21 ends on-canvas; finger 22 drifts off-canvas and never fires pointerup.
+    canvas.dispatch(endEvent, touch(21, endEvent, 100, 100));
+    assert.equal(input.gesture, null, `${endEvent} ends the two-finger gesture`);
+    assert.equal(input.pointers.size, 0, `${endEvent} clears both two-finger IDs from pointers`);
+
+    // Next single-finger touch must start a normal pan gesture, not two-finger.
+    canvas.dispatch('pointerdown', touch(23, 'pointerdown', 120, 120));
+    assert.equal(input.gesture?.type, 'pan', `${endEvent}: subsequent single-finger touch starts pan`);
+    assert.equal(input.pointers.size, 1);
+    assert.equal(input.pointers.has(23), true);
+  }
+});
+
+test('window blur clears active gestures and tracked pointers without firing onSelection', () => {
+  const prevWindow = globalThis.window;
+  const mockWindow = new EventTarget();
+  globalThis.window = mockWindow;
+  try {
+    const game = streamGame();
+    const { input, canvas } = setup({ hits: ['a', 'a'], game });
+    const selections = [];
+    input.onSelection = (...args) => selections.push(args);
+
+    // Start a touch stream drag, then lose window focus.
+    canvas.dispatch('pointerdown', touch(31, 'pointerdown', 50, 50));
+    assert.equal(input.gesture?.type, 'stream');
+    assert.equal(input.pointers.size, 1);
+    assert.equal(input.selectedId, 'a');
+    const selectionCountBeforeBlur = selections.length;
+
+    mockWindow.dispatchEvent(new Event('blur'));
+    assert.equal(input.gesture, null, 'blur cancels active gesture');
+    assert.equal(input.pointers.size, 0, 'blur clears tracked pointers');
+    assert.equal(input.selectedId, 'a', 'blur preserves idle fort selection');
+    assert.equal(selections.length, selectionCountBeforeBlur, 'blur does not fire onSelection');
+
+    // Even when disabled, blur does not fire onSelection.
+    input.enabled = false;
+    mockWindow.dispatchEvent(new Event('blur'));
+    assert.equal(selections.length, selectionCountBeforeBlur, 'blur while disabled never fires onSelection');
+
+    // Re-enable and verify next single-finger touch works cleanly.
+    input.enabled = true;
+    canvas.dispatch('pointerdown', touch(32, 'pointerdown', 50, 50));
+    assert.equal(input.gesture?.type, 'stream', 'subsequent single-finger touch starts stream after blur');
+    assert.equal(input.pointers.size, 1);
+
+    input.destroy();
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+});
+
+test('destroy() unbinds all canvas listeners and the window blur listener', () => {
+  const prevWindow = globalThis.window;
+  const mockWindow = new EventTarget();
+  globalThis.window = mockWindow;
+  try {
+    const { input, canvas, board } = setup();
+    canvas.dispatch('pointerdown', touch(41, 'pointerdown', 100, 100));
+    assert.equal(input.gesture?.type, 'pan');
+    assert.equal(input.pointers.size, 1);
+
+    input.destroy();
+    assert.equal(input.gesture, null, 'destroy cancels active gesture');
+    assert.equal(input.pointers.size, 0, 'destroy clears pointers');
+
+    // Canvas events should no longer be handled.
+    canvas.dispatch('pointerdown', rightDrag('pointerdown', 100, 100));
+    assert.equal(input.gesture, null);
+    assert.equal(canvas.dispatch('contextmenu').defaultPrevented, false);
+    assert.equal(canvas.dispatch('wheel', { deltaY: -120, deltaMode: 0 }).defaultPrevented, false);
+    assert.equal(canvas.dispatch('keydown', { key: 'q' }).defaultPrevented, false);
+    assert.equal(board.calls.rotateBy.length, 0);
+    assert.equal(board.calls.zoomBy.length, 0);
+
+    // Window blur listener should no longer be attached.
+    input.pointers.set(99, { x: 0, y: 0 });
+    mockWindow.dispatchEvent(new Event('blur'));
+    assert.equal(input.pointers.size, 1, 'blur listener was removed by destroy()');
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+});
+

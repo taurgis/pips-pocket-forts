@@ -55,33 +55,72 @@ export class GameInput {
   }
 
   bind() {
-    this.canvas.addEventListener('pointerdown', (event) => this.pointerDown(event));
-    this.canvas.addEventListener('pointermove', (event) => this.pointerMove(event));
-    this.canvas.addEventListener('pointerup', (event) => this.pointerUp(event));
-    this.canvas.addEventListener('pointercancel', (event) => this.pointerCancel(event));
+    this._onPointerDown = (event) => this.pointerDown(event);
+    this._onPointerMove = (event) => this.pointerMove(event);
+    this._onPointerUp = (event) => this.pointerUp(event);
+    this._onPointerCancel = (event) => this.pointerCancel(event);
+    this._onContextMenu = (event) => event.preventDefault();
+    this._onMouseDown = (event) => {
+      if (event.button === 2 || event.button === 1) event.preventDefault();
+    };
+    this._onAuxClick = (event) => {
+      if (event.button === 2 || event.button === 1) event.preventDefault();
+    };
+    this._onDragStart = (event) => event.preventDefault();
+    this._onSelectStart = (event) => event.preventDefault();
+    this._onWheel = (event) => this.wheel(event);
+    this._onKeyDown = (event) => this.keyDown(event);
+    this._onWindowBlur = () => {
+      this.cancelGesture();
+      this.pointers.clear();
+    };
+
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    this.canvas.addEventListener('pointermove', this._onPointerMove);
+    this.canvas.addEventListener('pointerup', this._onPointerUp);
+    this.canvas.addEventListener('pointercancel', this._onPointerCancel);
     // If the browser or OS steals the pointer mid-gesture (capture lost without
     // pointerup/pointercancel), clean up so no gesture stays stuck.
-    this.canvas.addEventListener('lostpointercapture', (event) => this.pointerCancel(event));
+    this.canvas.addEventListener('lostpointercapture', this._onPointerCancel);
     // Keep browser gestures off the game surface: no context menu, no native
     // drag-and-drop, no text selection starting from the canvas. DOM buttons
     // keep their native behaviour; only the canvas is guarded here.
-    this.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
-    this.canvas.addEventListener('mousedown', (event) => {
-      if (event.button === 2 || event.button === 1) event.preventDefault();
-    });
-    this.canvas.addEventListener('auxclick', (event) => {
-      if (event.button === 2 || event.button === 1) event.preventDefault();
-    });
-    this.canvas.addEventListener('dragstart', (event) => event.preventDefault());
-    this.canvas.addEventListener('selectstart', (event) => event.preventDefault());
+    this.canvas.addEventListener('contextmenu', this._onContextMenu);
+    this.canvas.addEventListener('mousedown', this._onMouseDown);
+    this.canvas.addEventListener('auxclick', this._onAuxClick);
+    this.canvas.addEventListener('dragstart', this._onDragStart);
+    this.canvas.addEventListener('selectstart', this._onSelectStart);
     // passive:false is required so wheel can be swallowed (see wheel()).
     // Note: OS/browser-level history swipes (e.g. macOS "Swipe between pages",
     // Windows touchpad edge swipes) are NOT cancelable by any web page; the
     // web-platform-controlled part is covered here plus overscroll-behavior
     // and touch-action in styles.css. No history trap is added, so the browser
     // Back button keeps working.
-    this.canvas.addEventListener('wheel', (event) => this.wheel(event), { passive: false });
-    this.canvas.addEventListener('keydown', (event) => this.keyDown(event));
+    this.canvas.addEventListener('wheel', this._onWheel, { passive: false });
+    this.canvas.addEventListener('keydown', this._onKeyDown);
+    this._window = typeof window !== 'undefined' ? window : null;
+    if (this._window) this._window.addEventListener('blur', this._onWindowBlur);
+  }
+
+  destroy() {
+    this.cancelGesture();
+    this.pointers.clear();
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    this.canvas.removeEventListener('pointerup', this._onPointerUp);
+    this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.removeEventListener('lostpointercapture', this._onPointerCancel);
+    this.canvas.removeEventListener('contextmenu', this._onContextMenu);
+    this.canvas.removeEventListener('mousedown', this._onMouseDown);
+    this.canvas.removeEventListener('auxclick', this._onAuxClick);
+    this.canvas.removeEventListener('dragstart', this._onDragStart);
+    this.canvas.removeEventListener('selectstart', this._onSelectStart);
+    this.canvas.removeEventListener('wheel', this._onWheel);
+    this.canvas.removeEventListener('keydown', this._onKeyDown);
+    if (this._window) {
+      this._window.removeEventListener('blur', this._onWindowBlur);
+      this._window = null;
+    }
   }
 
   setRay(event) {
@@ -131,23 +170,10 @@ export class GameInput {
 
   pointerDown(event) {
     if (!this.enabled || !this.playing()) return;
-    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const touch = event.pointerType !== 'mouse';
 
-    // A second touch finger starts a two-finger camera gesture, unless a fort
-    // stream drag is in progress: a stream drag is never stolen by the camera.
-    if (event.pointerType !== 'mouse' && this.pointers.size === 2) {
-      if (this.gesture?.type === 'stream') {
-        this.pointers.delete(event.pointerId);
-        return;
-      }
-      this.cancelGesture();
-      this.startTwoFinger();
-      event.preventDefault();
-      return;
-    }
-    if (this.pointers.size > 2 || this.gesture) return; // One gesture at a time (also ignores mouse button chords).
-
-    if (event.pointerType === 'mouse') {
+    if (!touch) {
+      if (this.gesture) return; // One gesture at a time (also ignores mouse button chords).
       if (event.button === 2 || (event.button === 0 && (event.shiftKey || event.altKey))) {
         this.gesture = { type: 'rotate', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
         this.capture(event.pointerId);
@@ -163,10 +189,23 @@ export class GameInput {
         return;
       }
       if (event.button !== 0) return;
+    } else {
+      if (this.pointers.size >= 2) return;
+      // A second touch finger starts a two-finger camera gesture, unless a fort
+      // stream drag is in progress: a stream drag is never stolen by the camera.
+      if (this.pointers.size === 1 && !this.pointers.has(event.pointerId)) {
+        if (this.gesture?.type === 'stream') return;
+        if (this.gesture && this.gesture.type !== 'pan' && this.gesture.type !== 'hold') return;
+        this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        this.cancelGesture();
+        this.startTwoFinger();
+        event.preventDefault();
+        return;
+      }
+      if (this.gesture) return;
     }
 
     const game = this.getGame();
-    const touch = event.pointerType !== 'mouse';
     let id = this.hit(event);
     if (touch && towerById(game, id)?.owner !== 'player') {
       // Near miss with a finger: a selected fort's valid target first (tap-tap),
@@ -187,6 +226,7 @@ export class GameInput {
       this.focusId = null;
       this.keyboardIndex = 0;
       this.gesture = { type: 'stream', from: id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, snapId: null };
+      if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
       this.canvas.style.cursor = 'grabbing';
       this.updateValidTargets();
@@ -198,11 +238,13 @@ export class GameInput {
       // while it is still being captured: the map must not slide away. A drag
       // gets a friendly "not yours yet" hint instead; a tap simply deselects.
       this.gesture = { type: 'hold', id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
+      if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
     } else {
       // Empty ground: a press candidate that pans on drag and deselects on tap.
       // No preventDefault here so clicking the canvas still focuses it (keyboard controls).
       this.gesture = { type: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, slop: touch ? TOUCH_PAN_THRESHOLD : PAN_THRESHOLD };
+      if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
     }
   }
@@ -354,7 +396,10 @@ export class GameInput {
       if (gesture.ids.includes(event.pointerId)) {
         // Either finger lifting ends the gesture; the remaining finger must press again.
         this.gesture = null;
-        for (const id of gesture.ids) this.release(id);
+        for (const id of gesture.ids) {
+          this.pointers.delete(id);
+          this.release(id);
+        }
       }
       return;
     }
@@ -386,7 +431,10 @@ export class GameInput {
     if (gesture.type === 'two') {
       if (gesture.ids.includes(event.pointerId)) {
         this.gesture = null;
-        for (const id of gesture.ids) this.release(id);
+        for (const id of gesture.ids) {
+          this.pointers.delete(id);
+          this.release(id);
+        }
       }
       return;
     }
