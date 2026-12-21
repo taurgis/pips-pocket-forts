@@ -745,3 +745,68 @@ test('BoardScene constructor creates its own budget when the caller passes none'
   );
   board.dispose();
 });
+
+test('inline storybook grading, medium outlines/glow, low contact shadows, sky dome, and low-tier landmarks', async () => {
+  const { installToonShading } = await import('../src/render/materials.js');
+  installToonShading();
+  installToonShading(); // idempotent
+  const cs = THREE.ShaderChunk.colorspace_fragment;
+  assert.ok(cs.includes('#if defined( TONE_MAPPING )'), 'inline grade gated by TONE_MAPPING so PostFX on high bypasses it');
+  assert.ok(cs.includes('1.09') && cs.includes('1.03'), 'inline grade applies storybook saturation and contrast');
+  assert.ok(cs.includes('vec3( 0.93, 0.96, 1.06 )'), 'inline grade applies cool lavender shadow split-tone');
+  assert.ok(cs.includes('vec3( 0.012, 0.008, -0.006 )'), 'inline grade applies warm highlight tint');
+
+  let skyGradientCalls = 0;
+  const engine = mockEngine();
+  engine.setSkyGradient = () => { skyGradientCalls += 1; };
+  const board = new BoardScene(engine, QUALITY_PRESETS.medium);
+  const level = { ...makeLevel(2), balloonIds: ['p1'] }; // sunrise + balloon
+  board.loadLevel(level, QUALITY_PRESETS.medium);
+  assert.equal(skyGradientCalls, 0, 'setQuality no longer toggles flat sky background mismatch');
+
+  // Medium tier enables fort glow, fort outlines, cadet outlines, and balloon flight outlines.
+  assert.equal(board.fortBatch.glow.visible, true, 'fort owner glow visible on medium');
+  assert.ok(board.fortBatch.habitats.every((h) => h.hull.visible === true), 'fort outlines visible on medium');
+  assert.ok(board.cadetBatch.variants.every((v) => v.hull.visible === true), 'cadet outlines visible on medium');
+  assert.equal(board.balloonFlights.hull.visible, true, 'balloon flight outlines visible on medium');
+  assert.equal(board.contactShadowMesh.visible, false, 'contact shadows hidden when directional shadows are on');
+  assert.equal(board.contactShadowMesh.count, 0);
+
+  // Switch to low tier: sky dome stays visible, contact shadows activate for trees, rocks, and marching cadets.
+  board.setQuality(QUALITY_PRESETS.low);
+  let skyDome = null;
+  board.environment.traverse((obj) => { if (obj.name === 'Storybook sky gradient') skyDome = obj; });
+  assert.ok(skyDome && skyDome.visible, 'sky gradient dome remains visible on low');
+  assert.equal(board.fortBatch.glow.visible, false, 'fort glow hidden on low');
+  assert.equal(board.contactShadowMesh.visible, true, 'contact shadows enabled on low');
+  const expectedStatic = board.treeTrunks.count + board.rockMesh.count;
+  assert.equal(board.contactShadowMesh.count, expectedStatic, 'static contact shadows cover visible trees and rocks');
+
+  const game = createGame(level);
+  toggleStream(game, 'p1', 'n1', 'player');
+  step(game, 1 / 60);
+  board.update(1 / 60, 1 / 60, game, {});
+  const activeCadets = board.cadetBatch.legacy.poseCount;
+  assert.ok(activeCadets > 0, 'at least one cadet is marching');
+  assert.equal(board.contactShadowMesh.count, expectedStatic + activeCadets, 'contact shadows include active cadets in 1 instanced mesh');
+
+  // Low-tier biome landmarks: sunrise (fence), rain (ripples), winter (snowman), night (constellation visible, fireflies hidden).
+  const sunriseById = Object.fromEntries(board.featureSystems.map((s) => [s.id, s]));
+  assert.equal(sunriseById.fence.group.visible, true, 'sunrise preserves fence landmark on low');
+
+  board.loadLevel(makeLevel(3), QUALITY_PRESETS.low); // rain
+  const rainById = Object.fromEntries(board.featureSystems.map((s) => [s.id, s]));
+  assert.equal(rainById.ripples.group.visible, true, 'rain preserves ripples on low');
+
+  board.loadLevel(makeLevel(4), QUALITY_PRESETS.low); // winter
+  const winterById = Object.fromEntries(board.featureSystems.map((s) => [s.id, s]));
+  assert.equal(winterById.snowman.group.visible, true, 'winter preserves snowman landmark on low');
+
+  board.loadLevel(makeLevel(5), QUALITY_PRESETS.low); // night
+  const nightById = Object.fromEntries(board.featureSystems.map((s) => [s.id, s]));
+  assert.equal(nightById.constellation.group.visible, true, 'night preserves constellation landmark on low');
+  assert.equal(nightById.fireflies.group.visible, false, 'night suppresses redundant fireflies feature on low to stay within 40 draw calls');
+
+  board.dispose();
+  assert.equal(board.contactShadowMesh, null, 'contact shadow mesh disposed on clearLevel');
+});

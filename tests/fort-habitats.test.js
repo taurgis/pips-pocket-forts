@@ -484,7 +484,7 @@ test('setQuality keeps habitats visible on every tier with bounded shadow draws'
       assert.equal(habitat.structure.castShadow, preset.shadows && preset.tier !== 'low', `tier ${preset.tier}: structure shadows`);
       assert.equal(habitat.accent.castShadow, false, `tier ${preset.tier}: accents never cast`);
     }
-    assert.equal(batch.glow.visible, preset.tier === 'high', `tier ${preset.tier}: glow only on high`);
+    assert.equal(batch.glow.visible, preset.tier !== 'low', `tier ${preset.tier}: glow on medium and high`);
     for (const mesh of [batch.flag, batch.selection]) {
       assert.equal(mesh.castShadow, false, `tier ${preset.tier}: decoration never casts shadows`);
       assert.equal(mesh.receiveShadow, false, `tier ${preset.tier}: decoration never receives shadows`);

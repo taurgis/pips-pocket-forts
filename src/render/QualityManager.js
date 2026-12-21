@@ -61,7 +61,7 @@ export class ParticleBudget {
 
 export const QUALITY_PRESETS = Object.freeze({
   high: Object.freeze({ tier: 'high', label: 'High', outlines: 'all', pixelRatioCap: 2, minPixelRatio: 1.25, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
-  medium: Object.freeze({ tier: 'medium', label: 'Balanced', outlines: 'forts', pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
+  medium: Object.freeze({ tier: 'medium', label: 'Balanced', outlines: 'all', pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
   low: Object.freeze({ tier: 'low', label: 'Battery saver', outlines: 'none', pixelRatioCap: 1, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
 });
 
@@ -70,7 +70,8 @@ const ORDER = ['low', 'medium', 'high'];
 
 export function detectInitialTier({ hardwareConcurrency = 8, deviceMemory = 8, mobile = false } = {}) {
   if (hardwareConcurrency <= 2 || deviceMemory <= 2) return 'low';
-  if (mobile || hardwareConcurrency <= 4 || deviceMemory <= 4) return 'medium';
+  if (hardwareConcurrency <= 4 || deviceMemory <= 4) return 'medium';
+  if (mobile && (hardwareConcurrency < 6 || deviceMemory < 6)) return 'medium';
   return 'high';
 }
 

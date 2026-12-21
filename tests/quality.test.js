@@ -16,10 +16,19 @@ function sampleAt(monitor, fps, seconds = 2.5) {
   for (let i = 0; i < frames; i++) monitor.sample(1 / fps);
 }
 
-test('initial tier uses capability signals with a mobile-aware default', () => {
+test('initial tier uses capability signals and lets high-spec touch devices start on high', () => {
   assert.equal(detectInitialTier({ hardwareConcurrency: 2, deviceMemory: 2 }), 'low');
-  assert.equal(detectInitialTier({ hardwareConcurrency: 8, deviceMemory: 8, mobile: true }), 'medium');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 2, deviceMemory: 8, mobile: true }), 'low');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 8, deviceMemory: 2, mobile: true }), 'low');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 4, deviceMemory: 8, mobile: true }), 'medium');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 8, deviceMemory: 4, mobile: true }), 'medium');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 5, deviceMemory: 8, mobile: true }), 'medium');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 6, deviceMemory: 6, mobile: true }), 'high');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 8, deviceMemory: 8, mobile: true }), 'high');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 6, mobile: true }), 'high');
+  assert.equal(detectInitialTier({ hardwareConcurrency: 4, mobile: true }), 'medium');
   assert.equal(detectInitialTier({ hardwareConcurrency: 8, deviceMemory: 8 }), 'high');
+  assert.equal(QUALITY_PRESETS.medium.outlines, 'all');
 });
 
 test('manual quality modes apply bounded DPR and shadow presets', () => {

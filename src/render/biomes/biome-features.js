@@ -100,7 +100,7 @@ function buildRootstack(ctx) {
     buttress.setMatrixAt(i, dummy.matrix);
     buttress.setColorAt(i, color.set(i % 2 === 0 ? '#5a4632' : '#6b5440'));
   }
-  buttress.castShadow = true;
+  buttress.castShadow = false;
   group.add(buttress);
   return { group, minTier: 'low' };
 }
@@ -124,7 +124,7 @@ function buildRootBridges(ctx) {
     ], { flatShading: true });
     mesh.receiveShadow = true;
     group.add(mesh);
-    return { group, minTier: 'medium' };
+    return { group, minTier: 'high' };
   }
   const parts = [];
   const clear = { inset: 0.25, road: 1.0, fort: 1.7, river: 1.0 };
@@ -155,7 +155,7 @@ function buildRootBridges(ctx) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  return { group, minTier: 'medium' };
+  return { group, minTier: 'high' };
 }
 
 function buildLogs(ctx) {
@@ -180,7 +180,7 @@ function buildLogs(ctx) {
   }
   logs.castShadow = true;
   group.add(logs);
-  return { group, minTier: 'medium' };
+  return { group, minTier: 'high' };
 }
 
 function buildFerns(ctx) {
@@ -212,7 +212,7 @@ function buildFerns(ctx) {
   group.add(ferns);
   const applyQuality = (quality) => { ferns.count = tierCount(20, quality, 'decorations', 4); };
   applyQuality(preset);
-  return { group, minTier: 'medium', applyQuality };
+  return { group, minTier: 'high', applyQuality };
 }
 
 // --- Desert — Dune Step Mesa ---------------------------------------------------
@@ -877,7 +877,7 @@ function buildFireflies(ctx) {
     mesh.instanceMatrix.needsUpdate = true;
   };
   update(0, true);
-  return { group, minTier: 'low', update, applyQuality };
+  return { group, minTier: 'high', update, applyQuality };
 }
 
 // --- Shared dressing (sunrise / rain / winter / candy) ------------------------------
@@ -918,7 +918,7 @@ function buildRipples(ctx) {
     mesh.instanceMatrix.needsUpdate = true;
   };
   update(0, true);
-  return { group, minTier: 'medium', update, applyQuality };
+  return { group, minTier: 'low', update, applyQuality };
 }
 
 function buildIcicles(ctx) {
@@ -984,7 +984,7 @@ function buildSnowman(ctx) {
   mesh.rotation.y = random() * Math.PI * 2;
   mesh.castShadow = true;
   group.add(mesh);
-  return { group, minTier: 'medium' };
+  return { group, minTier: 'low' };
 }
 
 function buildAurora(ctx) {
@@ -1292,7 +1292,7 @@ function buildFence(ctx) {
   posts.count = post;
   rails.count = rail;
   group.add(posts, rails);
-  return { group, minTier: 'medium' };
+  return { group, minTier: 'low' };
 }
 
 function buildMist(ctx) {

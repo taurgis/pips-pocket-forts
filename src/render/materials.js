@@ -58,9 +58,29 @@ void RE_IndirectSpecular_Toon( const in vec3 radiance, const in vec3 irradiance,
 #define RE_IndirectSpecular RE_IndirectSpecular_Toon
 `;
 
+/**
+ * Inline storybook color grade matching GradeShader in src/render/PostFX.js.
+ * Runs in sRGB display space right after linearToOutputTexel(), guarded by
+ * TONE_MAPPING so it applies on direct renders (medium/low, or high fallback
+ * without EXT_color_buffer_half_float) and is automatically bypassed during
+ * EffectComposer's offscreen RenderPass on high (where toneMapping=NoToneMapping)
+ * to prevent double grading. Zero extra texture samplers or render targets.
+ */
+const inlineStorybookGradeGlsl = /* glsl */`
+#if defined( TONE_MAPPING )
+{
+	float sbLuma = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+	gl_FragColor.rgb = mix( vec3( sbLuma ), gl_FragColor.rgb, 1.09 );
+	gl_FragColor.rgb = ( gl_FragColor.rgb - 0.5 ) * 1.03 + 0.5;
+	gl_FragColor.rgb = mix( gl_FragColor.rgb * vec3( 0.93, 0.96, 1.06 ), gl_FragColor.rgb, smoothstep( 0.08, 0.55, sbLuma ) );
+	gl_FragColor.rgb += vec3( 0.012, 0.008, -0.006 ) * smoothstep( 0.45, 0.95, sbLuma );
+}
+#endif
+`;
+
 let installed = false;
 
-/** Idempotently replaces the PBR direct/indirect lighting functions with the toon model. */
+/** Idempotently replaces the PBR direct/indirect lighting functions with the toon model and installs inline storybook grading. */
 export function installToonShading() {
   if (installed) return;
   const chunk = ShaderChunk.lights_physical_pars_fragment;
@@ -69,6 +89,10 @@ export function installToonShading() {
     return;
   }
   ShaderChunk.lights_physical_pars_fragment = chunk + toonGlsl;
+  const csChunk = ShaderChunk.colorspace_fragment;
+  if (typeof csChunk === 'string' && !csChunk.includes('sbLuma')) {
+    ShaderChunk.colorspace_fragment = csChunk + inlineStorybookGradeGlsl;
+  }
   installed = true;
 }
 

@@ -552,6 +552,7 @@ export class BoardScene {
     // live limit per tier. The budget itself stays caller-owned.
     this.effects = new Effects(this.levelRoot, QUALITY_PRESETS.high.particles, { budget: this.particleBudget });
     this.setupShockwaves();
+    this.setupContactShadows();
     this.buildEnvironment();
     this.buildSpecialFeatures();
     if (Array.isArray(level.balloonIds) && level.balloonIds.length > 0) {
@@ -581,6 +582,14 @@ export class BoardScene {
       this.shockwaveMesh.removeFromParent();
       this.shockwaveMesh = null;
     }
+    if (this.contactShadowMesh) {
+      this.contactShadowMesh.dispose();
+      this.contactShadowMesh.geometry.dispose();
+      this.contactShadowMesh.material.dispose();
+      this.contactShadowMesh.removeFromParent();
+      this.contactShadowMesh = null;
+    }
+    this.staticContactShadowCount = 0;
     this.shakeTime = 0;
     this.shakeStrength = 0;
     for (const sw of this.shockwaves) sw.active = false;
@@ -774,7 +783,6 @@ export class BoardScene {
     this.cadetBatch?.setQuality?.(preset);
     this.balloonFlights?.setQuality(preset);
     this.balloonForts?.setQuality(preset);
-    this.engine.setSkyGradient?.(preset.tier !== 'low');
     this.effects?.setQuality(preset, activeBudget);
     if (this.sun) {
       this.sun.castShadow = preset.shadows;
@@ -803,6 +811,7 @@ export class BoardScene {
       }
     }
     if (this.haloMesh) this.haloMesh.visible = tierRank(preset.tier) >= 1;
+    this.refreshStaticContactShadows();
     this.refreshWeather();
     this.updateBalloonVisibility();
     // Mesh resolution, relief and scatter density are tier-dependent: swap just the island
@@ -1043,7 +1052,8 @@ export class BoardScene {
       10,
     );
     this.rockData.forEach((item, index) => {
-      dummy.position.set(item.x, this.island.heightAt(item.x, item.z) + 0.19, item.z);
+      item.ground = this.island.heightAt(item.x, item.z);
+      dummy.position.set(item.x, item.ground + 0.19, item.z);
       dummy.rotation.set(random(), random(), random());
       dummy.scale.set(item.scale * 1.3, item.scale * 0.75, item.scale);
       dummy.updateMatrix();
@@ -1820,6 +1830,123 @@ export class BoardScene {
     this.levelRoot.add(mesh);
   }
 
+  /**
+   * Single shared instanced contact-shadow disc mesh used when directional
+   * shadows are disabled (low tier). Grounds visible trees, rocks, and active
+   * marching cadets in 1 instanced draw call with zero texture samplers.
+   */
+  setupContactShadows() {
+    const capacity = 200; // up to 30 trees + 10 rocks + 160 active cadets
+    const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const material = new THREE.ShaderMaterial({
+      uniforms: { uInk: { value: new THREE.Color('#173f45') } },
+      vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          #include <begin_vertex>
+          #include <project_vertex>
+        }
+      `,
+      fragmentShader: /* glsl */`
+        uniform vec3 uInk;
+        varying vec2 vUv;
+        void main() {
+          float d = length( vUv - 0.5 ) * 2.0;
+          float a = ( 1.0 - smoothstep( 0.2, 1.0, d ) ) * 0.34;
+          if ( a < 0.005 ) discard;
+          gl_FragColor = vec4( uInk, a );
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    mesh.name = 'Low-tier contact shadows';
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.renderOrder = 1;
+    mesh.count = 0;
+    mesh.visible = false;
+    this.contactShadowMesh = mesh;
+    this.contactShadowDummy = this.contactShadowDummy || new THREE.Object3D();
+    this.staticContactShadowCount = 0;
+    this.levelRoot.add(mesh);
+  }
+
+  /** Populates static contact-shadow slots for visible trees and rocks on low tier. */
+  refreshStaticContactShadows() {
+    const mesh = this.contactShadowMesh;
+    if (!mesh) return;
+    const enabled = Boolean(this.preset && !this.preset.shadows);
+    mesh.visible = enabled;
+    if (!enabled) {
+      mesh.count = 0;
+      this.staticContactShadowCount = 0;
+      return;
+    }
+    const dummy = this.contactShadowDummy || (this.contactShadowDummy = new THREE.Object3D());
+    const maxSlots = mesh.instanceMatrix.count;
+    let cursor = 0;
+    const treeCount = this.treeTrunks ? Math.min(this.treeTrunks.count, this.treeData?.length || 0) : 0;
+    for (let i = 0; i < treeCount && cursor < maxSlots; i++) {
+      const item = this.treeData[i];
+      const ground = item.ground ?? PLAY_Y;
+      const radius = item.scale * 1.15;
+      dummy.position.set(item.x, ground + 0.03, item.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(radius, 1, radius);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(cursor++, dummy.matrix);
+    }
+    const rockCount = this.rockMesh ? Math.min(this.rockMesh.count, this.rockData?.length || 0) : 0;
+    for (let i = 0; i < rockCount && cursor < maxSlots; i++) {
+      const item = this.rockData[i];
+      const ground = item.ground ?? (this.island ? this.island.heightAt(item.x, item.z) : PLAY_Y);
+      dummy.position.set(item.x, ground + 0.03, item.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(item.scale * 0.95, 1, item.scale * 0.85);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(cursor++, dummy.matrix);
+    }
+    this.staticContactShadowCount = cursor;
+    mesh.count = cursor;
+    if (cursor > 0) mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Appends dynamic contact-shadow slots for active marching cadets on low tier. */
+  updateContactShadows() {
+    const mesh = this.contactShadowMesh;
+    if (!mesh || !mesh.visible) return;
+    const poseSource = this.cadetBatch?.legacy || this.cadetBatch;
+    const poses = poseSource?.poses;
+    const poseCount = poseSource?.poseCount || 0;
+    const maxSlots = mesh.instanceMatrix.count;
+    const dummy = this.contactShadowDummy || (this.contactShadowDummy = new THREE.Object3D());
+    let cursor = this.staticContactShadowCount || 0;
+    if (poses && poseCount > 0) {
+      for (let i = 0; i < poseCount && cursor < maxSlots; i++) {
+        const pose = poses[i];
+        const radius = (pose.scale || 1) * 0.62;
+        dummy.position.set(pose.x, (pose.groundY ?? PLAY_Y) + 0.03, pose.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(radius, 1, radius);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(cursor++, dummy.matrix);
+      }
+    }
+    const changed = cursor !== mesh.count || poseCount > 0;
+    mesh.count = cursor;
+    if (changed && cursor > 0) mesh.instanceMatrix.needsUpdate = true;
+  }
+
   updateShockwaves(dt) {
     if (!this.shockwaveMesh) return;
     let active = 0;
@@ -1879,6 +2006,7 @@ export class BoardScene {
     this.fortBatch.sync(game.towers, dt, elapsed);
     this.pathBatch.sync(this.linkObjects, game.streams, this.positions, elapsed, this.reducedMotion);
     this.cadetBatch.sync(game.groups, this.positions, elapsed, view);
+    this.updateContactShadows();
     this.balloonFlights?.sync(game.groups, this.positions, elapsed, view, game.streams);
     this.effects.update(dt);
     this.updateShockwaves(dt);

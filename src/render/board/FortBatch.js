@@ -852,7 +852,7 @@ export class FortBatch {
       habitat.structure.visible = habitat.structure.count > 0;
       habitat.accent.visible = habitat.accent.count > 0;
     }
-    this.glow.visible = preset.tier === 'high';
+    this.glow.visible = preset.tier !== 'low';
     // Ink outlines (inverted hull): forts from the medium tier up.
     for (const habitat of this.habitats) habitat.hull.visible = preset.outlines !== 'none';
     for (const material of Object.values(this.materials)) material.needsUpdate = true;
