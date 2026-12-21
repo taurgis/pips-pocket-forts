@@ -23,7 +23,7 @@
  */
 import {
   toggleStream, towerById, canReach, hasStream, isEnemy, emit, streamRate, regrowthPerSecond,
-  PLAYER, NEUTRAL, ENEMY_OWNERS,
+  MAX_TROOPS, PLAYER, NEUTRAL, ENEMY_OWNERS,
 } from './simulation.js';
 import {
   buildContext, neighborsOf, pressureAt, project, hostileIncoming,
@@ -328,16 +328,22 @@ function defendOwner(game, ai, owner, diff, persona, budget, actions) {
     if (used >= budget) break;
 
     const helpers = [];
-    for (const id of neighborsOf(context, target.id)) {
-      const helper = context.towers.get(id);
-      if (!helper || helper.owner !== owner || threatenedIds.has(helper.id)) continue;
-      if (hasOwnedStream(context, helper.id, target.id, owner)) continue;
-      if (ownLines(context, helper, owner) >= lineLimit) continue;
-      const needed = Math.max(5, finiteOr(target.troops, 0) + 2 - Math.floor(persona.reinforce));
-      if (finiteOr(helper.troops, 0) < needed) continue;
+    const seen = new Set();
+    const considerHelper = (helper) => {
+      if (!helper || helper.owner !== owner || helper.id === target.id || seen.has(helper.id)) return;
+      seen.add(helper.id);
+      if (threatenedIds.has(helper.id)) return;
+      if (hasOwnedStream(context, helper.id, target.id, owner)
+        || hasOwnedStream(context, target.id, helper.id, owner)) return;
+      if (ownLines(context, helper, owner) >= lineLimit) return;
+      if (finiteOr(helper.troops, 0) < 5) return;
       const spare = spareTroops(context, helper, owner, persona, target.id);
-      if (spare < 2) continue;
+      if (spare < 2) return;
       helpers.push({ helper, spare });
+    };
+    for (const id of neighborsOf(context, target.id)) considerHelper(context.towers.get(id));
+    for (const tower of context.game.towers) {
+      if (tower.owner === owner && tower.special === 'balloon' && finiteOr(tower.troops, 0) >= 10) considerHelper(tower);
     }
     helpers.sort((a, b) => b.spare - a.spare || (a.helper.id < b.helper.id ? -1 : 1));
 
@@ -384,9 +390,12 @@ function maintainOwner(game, owner, budget, actions) {
     const sourceTroops = finiteOr(source.troops, 0);
     let sever = sourceTroops <= 1;
     if (!sever && target.owner === owner) {
-      // Stale reinforcement, or a helper that is itself in danger.
+      // Stale reinforcement, capped target, or a helper that is itself in danger.
+      const targetTroops = finiteOr(target.troops, 0);
       const targetHot = hostileIncoming(context, target.id) > 0 || hostileStreamsAt(context, target.id) > 0;
-      sever = (!targetHot && finiteOr(target.troops, 0) >= sourceTroops - 2) || underFire(context, source);
+      sever = targetTroops >= MAX_TROOPS
+        || (!targetHot && targetTroops >= sourceTroops - 2)
+        || underFire(context, source);
     } else if (!sever) {
       // Overkill: what is already marching is enough to take the fort. Futile: the
       // combined flow cannot outpace the fort's own regrowth, so the troops would only trickle away.
@@ -647,7 +656,9 @@ function redistributeOwner(game, ai, owner, diff, persona, budget, actions) {
     if (attackLines(context, source, owner, null) > 0) continue;
     for (const id of neighborsOf(context, source.id)) {
       const target = context.towers.get(id);
-      if (!target || target.owner !== owner || hasOwnedStream(context, source.id, target.id, owner)) continue;
+      if (!target || target.owner !== owner
+        || hasOwnedStream(context, source.id, target.id, owner)
+        || hasOwnedStream(context, target.id, source.id, owner)) continue;
       if (finiteOr(source.troops, 0) <= finiteOr(target.troops, 0) + 4) continue;
       // Never pour troops into a fort that is already lost: keep them for the counter-strike.
       if (hostileIncoming(context, target.id) > 0 && project(context, target.id, 6).owner !== owner) continue;
