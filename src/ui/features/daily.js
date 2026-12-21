@@ -11,6 +11,7 @@
  * - `levelEnd` (daily win): the star row is replaced by a friendly day stamp.
  */
 import { registerFeatureMessages, getLocale } from '../i18n.js';
+import { dialogController } from '../dialog-controller.js';
 import { generateDaily, bandForUnlocked } from '../../levels/daily.js';
 import { calendarEntries, dayLabel, badgeSvg, playedKey } from './daily-logic.js';
 
@@ -51,34 +52,27 @@ export function createFeature(ctx) {
   const text = (key, vars) => ctx.t(`features.daily.${key}`, vars);
   const played = new Set(); // won this session only; never saved
   let overlay = null;
-  let opener = null;
   let menuButton = null;
   let hudObserver = null;
 
-  function closeSheet() {
+  function closeSheet(restoreFocus = true) {
     if (!overlay) return;
-    overlay.remove();
+    const current = overlay;
     overlay = null;
-    document.removeEventListener('keydown', onKey, true);
-    opener?.focus?.();
-    opener = null;
-  }
-
-  function onKey(event) {
-    if (overlay && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSheet(); }
+    current.remove();
+    dialogController.close(current, { restoreFocus });
   }
 
   function playDay(dayIndex) {
     const band = bandForUnlocked(ctx.store.unlocked);
     // The same date always yields the same island; only the difficulty follows progress.
     const level = generateDaily(dayIndex, band);
-    closeSheet();
+    closeSheet(false);
     ctx.startCustomLevel?.(level);
   }
 
   function openSheet() {
     if (overlay) return;
-    opener = document.activeElement;
     const locale = getLocale();
     const entries = calendarEntries(new Date(), ctx.store.unlocked, played);
     overlay = document.createElement('div');
@@ -105,8 +99,12 @@ export function createFeature(ctx) {
       else if (target.dataset.day) playDay(Number(target.dataset.day));
     });
     document.body.appendChild(overlay);
-    document.addEventListener('keydown', onKey, true);
-    overlay.querySelector('.pd-day').focus();
+    dialogController.open({
+      element: overlay,
+      root: overlay,
+      onClose: ({ restoreFocus = true } = {}) => closeSheet(restoreFocus),
+    });
+    overlay.querySelector('.pd-close').focus();
   }
 
   // Narrow phones: the top bar is already full, so the button becomes a slim pill under the map card.
@@ -182,7 +180,7 @@ export function createFeature(ctx) {
       const picture = map.querySelector('svg');
       map.textContent = text('again');
       if (picture) map.prepend(picture); // keep the map picture for pre-readers
-      map.onclick = () => { document.querySelector('#modal [data-modal-close]')?.click(); openSheet(); };
+      map.onclick = () => { dialogController.closeActiveDialog(); openSheet(); };
     }
     if (!won) return;
     card.querySelector('.pd-stamp')?.remove();

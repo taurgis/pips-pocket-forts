@@ -16,6 +16,7 @@ import {
 } from './parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
+import { dialogController, getFocusableElements } from './dialog-controller.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
 const RESTART_HOLD_MS = 800;
@@ -33,7 +34,6 @@ export class UI {
     this.callbacks = callbacks;
     this.modalType = null;
     this.modalData = null;
-    this.lastFocus = null;
     this.toastTimer = null;
     this.coachKey = 'coach.drag';
     this.activeChapter = null;
@@ -82,7 +82,6 @@ export class UI {
     on('menu-read', 'click', () => this.callbacks.onRead());
     on('coach-read', 'click', () => this.callbacks.onRead(this.elements['coach-text'].textContent));
     on('menu-language', 'click', () => this.showLanguage());
-    document.addEventListener('keydown', (event) => this.keyDown(event));
   }
 
   /**
@@ -114,27 +113,6 @@ export class UI {
       if (fired) { fired = false; return; }
       this.showToast(t('toast.holdRestart'), 2200);
     });
-  }
-
-  keyDown(event) {
-    if (!this.modalType) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.callbacks.onEscape(this.modalType);
-      return;
-    }
-    if (this.modalType === 'gate' && !(event.target instanceof HTMLTextAreaElement)) {
-      if (/^\d$/.test(event.key)) { event.preventDefault(); this.gatePress(event.key); return; }
-      if (event.key === 'Backspace') { event.preventDefault(); this.gatePress('erase'); return; }
-      if (event.key === 'Enter' && event.target === document.body) { event.preventDefault(); this.gatePress('ok'); return; }
-    }
-    if (event.key !== 'Tab') return;
-    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled), [href], textarea, [tabindex="0"]')];
-    if (!focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) { last.focus(); event.preventDefault(); }
-    else if (!event.shiftKey && document.activeElement === last) { first.focus(); event.preventDefault(); }
   }
 
   refresh() {
@@ -503,10 +481,15 @@ export class UI {
     clearTimeout(this.toastTimer);
     this.elements.toast.classList.remove('show');
     this.elements.toast.classList.add('is-hidden');
-    this.lastFocus = document.activeElement;
     this.modalType = type;
     this.modalData = data;
     this.elements.modal.classList.remove('is-hidden');
+    dialogController.open({
+      element: this.elements['modal-card'],
+      root: this.elements.modal,
+      onClose: ({ restoreFocus = true } = {}) => this.closeModal(restoreFocus),
+      onEscape: () => this.callbacks.onEscape(this.modalType),
+    });
     this.renderModal();
   }
 
@@ -518,12 +501,12 @@ export class UI {
     this.gateInput = '';
     clearInterval(this.gateTimer);
     this.renderedType = null;
-    if (restoreFocus && this.lastFocus?.isConnected) this.lastFocus.focus();
+    dialogController.close(this.elements['modal-card'], { restoreFocus });
   }
 
-  closeModal() {
+  closeModal(restoreFocus = true) {
     const type = this.modalType;
-    this.hideModal();
+    this.hideModal(restoreFocus);
     this.callbacks.onModalClosed(type);
   }
 
@@ -639,18 +622,20 @@ export class UI {
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
     }
     card.querySelectorAll('[data-modal-close]').forEach((button) => { button.onclick = () => this.closeModal(); });
+    const heading = card.querySelector('#modal-title');
+    if (heading) heading.setAttribute('tabindex', '-1');
     this.renderedType = this.modalType;
     card.scrollTop = keepScroll;
-    if (restoreFocus) requestAnimationFrame(() => {
-      // Long pages (grown-ups corner) start at the top: focus the first control, not the last button.
-      const target = this.modalType === 'grownups' ? card.querySelector('.modal-close')
-        : this.modalType === 'language' ? card.querySelector('.lang-tile.is-current')
-          : (card.querySelector('.primary-button') || card.querySelector('button'));
+    if (restoreFocus) {
+      const gateInput = this.modalType === 'gate' ? card.querySelector('#gate-input') : null;
+      const target = (gateInput && !gateInput.disabled)
+        ? gateInput
+        : (heading || getFocusableElements(card)[0] || card);
       target?.focus({ preventScroll: true });
-    });
-    else if (focusKey) {
+    } else if (focusKey) {
       const again = card.querySelector(`[id="${focusKey}"], [data-fk="${focusKey}"]`);
-      again?.focus({ preventScroll: true });
+      const target = (again && !again.disabled) ? again : (heading || getFocusableElements(card)[0]);
+      target?.focus({ preventScroll: true });
     }
   }
 
@@ -694,16 +679,33 @@ export class UI {
     const { words, kind } = challengeWords(data.challenge, getLocale());
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'erase', 0, 'ok'].map((key) => {
       if (key === 'erase') return `<button type="button" class="gate-key gate-key--erase" data-gate="erase" aria-label="${t('gate.erase')}">${icon('back')}</button>`;
-      if (key === 'ok') return `<button type="button" class="gate-key gate-key--ok" data-gate="ok" aria-label="${t('gate.ok')}">${icon('check')}</button>`;
+      if (key === 'ok') return `<button type="submit" class="gate-key gate-key--ok" data-gate="ok" aria-label="${t('gate.ok')}">${icon('check')}</button>`;
       return `<button type="button" class="gate-key" data-gate="${key}" aria-label="${numberWords(key, getLocale())}">${key}</button>`;
     }).join('');
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('gate.title')}</h2><p>${t('gate.hint')}</p>
-      <div class="gate-question"><small>${t(kind === 'type' ? 'gate.askType' : 'gate.askMath')}</small><strong>${words}${kind === 'type' ? '' : ' = ?'}</strong></div>
-      <div id="gate-display" class="gate-display" role="status" aria-label="${t('gate.answer')}" aria-live="polite"></div>
-      <div class="gate-pad" role="group" aria-label="${t('gate.answer')}">${keys}</div>
-      <p id="gate-message" class="gate-message" role="alert"></p>
-      <div class="modal-actions"><button id="gate-cancel" class="secondary-button" type="button">${icon('back')}${t('gate.cancel')}</button></div>`;
-    card.querySelectorAll('[data-gate]').forEach((button) => { button.onclick = () => this.gatePress(button.dataset.gate); });
+      <form id="gate-form" class="gate-form" novalidate>
+        <div class="gate-question"><small id="gate-prompt">${t(kind === 'type' ? 'gate.askType' : 'gate.askMath')}</small><strong id="gate-words">${words}${kind === 'type' ? '' : ' = ?'}</strong></div>
+        <label class="sr-only" for="gate-input">${t('gate.answer')}</label>
+        <input id="gate-input" class="gate-display gate-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="${GATE_MAX_DIGITS}" placeholder="?" aria-describedby="gate-prompt gate-words gate-message">
+        <div class="gate-pad" role="group" aria-label="${t('gate.answer')}">${keys}</div>
+        <p id="gate-message" class="gate-message" role="alert"></p>
+        <div class="modal-actions"><button id="gate-cancel" class="secondary-button" type="button">${icon('back')}${t('gate.cancel')}</button></div>
+      </form>`;
+    const form = card.querySelector('#gate-form');
+    const input = card.querySelector('#gate-input');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.gateSubmit();
+    });
+    input.addEventListener('input', () => {
+      const cleaned = input.value.replace(/\D/g, '').slice(0, GATE_MAX_DIGITS);
+      this.gateInput = cleaned;
+      if (input.value !== cleaned) input.value = cleaned;
+    });
+    card.querySelectorAll('[data-gate]').forEach((button) => {
+      if (button.dataset.gate === 'ok') return;
+      button.onclick = () => this.gatePress(button.dataset.gate);
+    });
     card.querySelector('#gate-cancel').onclick = () => {
       if (data.back) this.goto(data.back.type, data.back.data);
       else this.closeModal();
@@ -713,8 +715,8 @@ export class UI {
   }
 
   updateGateDisplay() {
-    const display = document.getElementById('gate-display');
-    if (display) display.textContent = this.gateInput || '?';
+    const input = document.getElementById('gate-input');
+    if (input) input.value = this.gateInput;
   }
 
   /** Disable the keypad and show a countdown while the cooldown runs. */
@@ -725,6 +727,8 @@ export class UI {
     if (!message) return;
     const apply = () => {
       const left = lockSecondsLeft(this.gate, Date.now());
+      const input = card.querySelector('#gate-input');
+      if (input) input.disabled = left > 0;
       card.querySelectorAll('[data-gate]').forEach((button) => { button.disabled = left > 0; });
       if (left > 0) message.textContent = t('gate.locked', { seconds: left });
       else if (message.dataset.locked === '1') { message.textContent = ''; message.dataset.locked = ''; }
@@ -745,7 +749,7 @@ export class UI {
 
   gateSubmit() {
     const data = this.modalData;
-    if (!this.gateInput) return;
+    if (this.modalType !== 'gate' || lockSecondsLeft(this.gate, Date.now()) > 0 || !this.gateInput) return;
     const ok = isCorrect(data.challenge, this.gateInput);
     const result = registerAttempt(this.gate, ok, Date.now());
     this.gate = result.state;

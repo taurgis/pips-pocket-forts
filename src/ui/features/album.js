@@ -17,6 +17,7 @@
  * Features never change game rules.
  */
 import { registerFeatureMessages } from '../i18n.js';
+import { dialogController } from '../dialog-controller.js';
 import { createStickerTracker, recordFeat, FEATS } from '../../core/sticker-feats.js';
 import {
   pagesFor, groupOfPage, pageOfFeat, featsOnPage, ownedFeats, stickerFor, stickerSvg, HINT_ICONS,
@@ -58,7 +59,6 @@ export function createFeature(ctx) {
 
   let tracker = null;
   let overlay = null;
-  let opener = null;
   let page = 1;
   let selected = '';
   let menuButton = null;
@@ -101,13 +101,12 @@ export function createFeature(ctx) {
     renderDetail(have);
   }
 
-  function closeAlbum() {
+  function closeAlbum(restoreFocus = true) {
     if (!overlay) return;
-    overlay.remove();
+    const current = overlay;
     overlay = null;
-    document.removeEventListener('keydown', onKey, true);
-    opener?.focus?.();
-    opener = null;
+    current.remove();
+    dialogController.close(current, { restoreFocus });
   }
 
   function goto(next) {
@@ -116,16 +115,14 @@ export function createFeature(ctx) {
     renderPage();
   }
 
-  function onKey(event) {
+  function onAlbumKeyDown(event) {
     if (!overlay) return;
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeAlbum(); }
-    else if (event.key === 'ArrowRight') goto(page + 1);
+    if (event.key === 'ArrowRight') goto(page + 1);
     else if (event.key === 'ArrowLeft') goto(page - 1);
   }
 
   function openAlbum(startId = '') {
     if (overlay) return;
-    opener = document.activeElement;
     selected = startId || '';
     const have = owned();
     const newest = startId || [...have].pop() || '';
@@ -159,7 +156,12 @@ export function createFeature(ctx) {
       else if (target.dataset.id) { selected = target.dataset.id; renderPage(); }
     });
     document.body.appendChild(overlay);
-    document.addEventListener('keydown', onKey, true);
+    dialogController.open({
+      element: overlay,
+      root: overlay,
+      onClose: ({ restoreFocus = true } = {}) => closeAlbum(restoreFocus),
+      onKeyDown: onAlbumKeyDown,
+    });
     renderPage();
     overlay.querySelector('.pa-close').focus();
   }
@@ -251,7 +253,7 @@ export function createFeature(ctx) {
     row.addEventListener('click', (event) => {
       const button = event.target.closest?.('.pa-result');
       if (!button) return;
-      document.querySelector('#modal [data-modal-close]')?.click();
+      dialogController.closeActiveDialog();
       openAlbum(button.dataset.id);
     });
     const strip = card.querySelector('.result-rewards');

@@ -511,13 +511,16 @@ body:not([data-screen='game']) .feature-layer { display: none; }
 .gate-question { margin: 6px 0 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 16px; background: #fff0ad; text-align: center; }
 .gate-question small { display: block; color: var(--ink-soft); font-size: 11px; font-weight: 800; }
 .gate-question strong { display: block; margin-top: 4px; font-family: var(--display); font-size: 26px; font-weight: 850; line-height: 1.15; overflow-wrap: anywhere; }
-.gate-display { width: min(220px, 100%); min-height: 56px; margin: 0 auto 12px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font-family: var(--display); font-size: 34px; font-weight: 850; letter-spacing: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.gate-display { width: min(220px, 100%); min-height: 56px; margin: 0 auto 12px; display: block; padding: 4px 12px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); font-family: var(--display); font-size: 34px; font-weight: 850; letter-spacing: 4px; text-align: center; }
+.gate-input::placeholder { color: var(--ink-soft); opacity: .7; text-align: center; }
+.gate-input:disabled { opacity: .4; }
 .gate-pad { width: min(280px, 100%); margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .gate-key { min-height: 56px; display: inline-flex; align-items: center; justify-content: center; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); font-family: var(--display); font-size: 24px; font-weight: 850; }
 .gate-key:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .gate-key:disabled { opacity: .4; }
 .gate-key--ok { color: #fff; background: var(--teal-dark); }
-.modal-card > .gate-message { min-height: 22px; margin: 10px 0 0; color: var(--ink-soft); font-size: 13px; font-weight: 750; }
+.modal-card .gate-message { min-height: 22px; margin: 10px 0 0; color: var(--ink-soft); font-size: 13px; font-weight: 750; text-align: center; }
 .lose-tip { margin: 4px 0 12px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; border: 2px solid var(--ink); border-radius: 15px; background: #fff0ad; text-align: left; }
 .lose-tip-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 13px; background: var(--yellow); }
 .lose-tip > div { display: flex; flex-direction: column; font-size: 13px; font-weight: 750; line-height: 1.4; }
@@ -575,7 +578,9 @@ body.layout-left .pip-paw { right: auto; left: max(14px, env(safe-area-inset-lef
 body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 
 /* Settings glow-up: child cards (icon tiles) + grown-ups corner (sidebar + pane / tab grid) */
-.modal-card button:focus-visible, .modal-card a:focus-visible, .modal-card textarea:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 7px var(--yellow); }
+.modal-card button:focus-visible, .modal-card a:focus-visible, .modal-card input:focus-visible, .modal-card textarea:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 7px var(--yellow); }
+.modal-card #modal-title:focus { outline: none; }
+.modal-card #modal-title:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; border-radius: 10px; box-shadow: 0 0 0 7px var(--yellow); }
 .settings-cards { display: grid; gap: 12px; margin-top: 14px; }
 .set-card { padding: 12px 14px 14px; border: 2.5px solid var(--ink); border-radius: 20px; background: var(--paper); }
 .set-card h3, .corner-pane-title { margin: 0 0 10px; display: flex; align-items: center; gap: 7px; color: var(--teal-dark); font-size: 11px; font-weight: 900; letter-spacing: 1.6px; text-transform: uppercase; }
