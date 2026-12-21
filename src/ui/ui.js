@@ -333,7 +333,7 @@ export class UI {
       const meta = document.createElement('span');
       meta.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;';
       const family = document.createElement('span');
-      family.style.cssText = 'font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+      family.className = 'level-family';
       family.textContent = familyLabel;
       const meter = document.createElement('span');
       meter.setAttribute('role', 'img');
