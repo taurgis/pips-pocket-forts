@@ -513,6 +513,7 @@ export class BoardScene {
     this.biome = biomeForLevel(level);
     this.engine.setEnvironment(this.biome.sky);
     if (this.engine.scene.fog) this.engine.scene.fog.color.set(this.biome.fog);
+    this._needsLevelChromeRefit = true;
     this.applyBiomeLighting();
     this.computePositions(this.width, this.height);
     this.levelRoot = new THREE.Group();
@@ -2120,16 +2121,40 @@ export class BoardScene {
         }
       }
       const padding = this.mode === 'menu' ? 1.22 : 1.17;
-      viewWidth = (maxX - minX) * padding;
-      viewHeight = (maxY - minY) * padding;
-      if (viewWidth / viewHeight < aspect) viewWidth = viewHeight * aspect;
-      else viewHeight = viewWidth / aspect;
-      centerX = (minX + maxX) / 2;
-      centerY = (minY + maxY) / 2;
-      const offsetX = this.mode === 'menu' && this.width > 900 ? 0.34 : 0;
-      const offsetY = this.mode === 'menu' && this.width < 700 ? -0.12 : 0;
-      centerX -= offsetX * viewWidth * 0.5;
-      centerY -= offsetY * viewHeight * 0.5;
+      if (this.mode === 'game') {
+        const insets = this.measureSafeInsets();
+        const hasInsets = insets.top > 0 || insets.right > 0 || insets.bottom > 0 || insets.left > 0;
+        if (hasInsets) {
+          const safeW = Math.max(160, this.width - insets.left - insets.right);
+          const safeH = Math.max(160, this.height - insets.top - insets.bottom);
+          const pxPerWorld = Math.min(safeW / ((maxX - minX) * padding), safeH / ((maxY - minY) * padding));
+          viewWidth = this.width / pxPerWorld;
+          viewHeight = this.height / pxPerWorld;
+          const ndcX = ((insets.left + safeW / 2) / this.width) * 2 - 1;
+          const ndcY = 1 - ((insets.top + safeH / 2) / this.height) * 2;
+          centerX = (minX + maxX) / 2 - ndcX * viewWidth * 0.5;
+          centerY = (minY + maxY) / 2 - ndcY * viewHeight * 0.5;
+        } else {
+          viewWidth = (maxX - minX) * padding;
+          viewHeight = (maxY - minY) * padding;
+          if (viewWidth / viewHeight < aspect) viewWidth = viewHeight * aspect;
+          else viewHeight = viewWidth / aspect;
+          centerX = (minX + maxX) / 2;
+          centerY = (minY + maxY) / 2;
+        }
+        this.scheduleChromeRefit(insets);
+      } else {
+        viewWidth = (maxX - minX) * padding;
+        viewHeight = (maxY - minY) * padding;
+        if (viewWidth / viewHeight < aspect) viewWidth = viewHeight * aspect;
+        else viewHeight = viewWidth / aspect;
+        centerX = (minX + maxX) / 2;
+        centerY = (minY + maxY) / 2;
+        const offsetX = this.mode === 'menu' && this.width > 900 ? 0.34 : 0;
+        const offsetY = this.mode === 'menu' && this.width < 700 ? -0.12 : 0;
+        centerX -= offsetX * viewWidth * 0.5;
+        centerY -= offsetY * viewHeight * 0.5;
+      }
     }
     this.baseView = { width: viewWidth, height: viewHeight, centerX, centerY };
     this.camOffset.copy(camera.position).sub(this.baseTarget);
@@ -2210,6 +2235,19 @@ export class BoardScene {
     try {
       const hud = document.getElementById('game-hud')?.getBoundingClientRect();
       if (hud?.height) insets.top = Math.max(0, hud.bottom);
+      const featureLayer = document.getElementById('feature-layer');
+      if (featureLayer && typeof featureLayer.querySelectorAll === 'function') {
+        const banners = featureLayer.querySelectorAll('.pip-goal-card.is-on:not([hidden]), .pip-think-banner.is-on:not([hidden]), [data-safe-top-banner]');
+        for (const el of banners) {
+          const r = el.getBoundingClientRect?.();
+          if (!r?.height) continue;
+          if (typeof getComputedStyle === 'function') {
+            const style = getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+          }
+          insets.top = Math.max(insets.top, Math.max(0, r.bottom));
+        }
+      }
       const bottom = document.getElementById('game-bottom')?.getBoundingClientRect();
       if (bottom?.height) insets.bottom = Math.max(0, this.height - bottom.top);
       const controls = document.getElementById('camera-controls');
@@ -2221,12 +2259,15 @@ export class BoardScene {
     return insets;
   }
 
-  // loadLevel() runs before the UI shows the game chrome, so the first portrait
-  // fit can measure zero insets. Re-fit once on the next frame, when the HUD,
-  // coach card and camera buttons have been laid out.
+  // loadLevel() runs before the UI shows the game chrome and feature banners,
+  // so the first fit can miss newly shown HUD/challenge cards. Re-fit once on
+  // the next frame, when the HUD, coach card, goal banner and camera buttons
+  // have been laid out.
   scheduleChromeRefit(insets) {
-    if (insets.top || insets.right || insets.bottom || this.chromeRefitScheduled) return;
+    const needsLevelRefit = Boolean(this._needsLevelChromeRefit);
+    if ((!needsLevelRefit && (insets.top || insets.right || insets.bottom)) || this.chromeRefitScheduled) return;
     if (typeof requestAnimationFrame !== 'function') return;
+    this._needsLevelChromeRefit = false;
     this.chromeRefitScheduled = true;
     requestAnimationFrame(() => {
       this.chromeRefitScheduled = false;

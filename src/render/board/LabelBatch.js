@@ -102,6 +102,20 @@ export const MAX_ANCHOR_CANDIDATES = 12;
 export const OFFSCREEN_INDICATOR_SLOT_PX = 28;
 export const OFFSCREEN_ARROW_SIZE_PX = 18;
 export const ALTERNATE_ANCHOR_DOT_PX = 9;
+export const LEADER_WIDTH_PX = 3.5;
+
+/**
+ * Viewport-responsive default digit cap-height target (CSS px).
+ * Keeps badges compact on 390x844 phones and 1280x800 desktops while preserving
+ * crisp legibility on the opaque warm-white number plate.
+ */
+export function defaultTargetDigitPx(viewport) {
+  if (!viewport || !Number.isFinite(viewport.width) || !Number.isFinite(viewport.height)) return 18;
+  const minSide = Math.min(viewport.width, viewport.height);
+  if (minSide <= 480) return 16;
+  if (minSide <= 720) return 17;
+  return 18;
+}
 
 /** Owner encoding beyond color: distinct silhouette + icon per owner. */
 export const OWNER_LABEL_STYLES = Object.freeze({
@@ -205,13 +219,19 @@ function chipPath(ctx, shape, x, y, w, h) {
     }
     case 'cloud':
     default: {
-      const r = h * 0.28;
-      ctx.moveTo(x + r, y + h);
-      ctx.lineTo(x + w - r, y + h);
-      ctx.arc(x + w - r, y + h - r, r, Math.PI / 2, 0, true);
-      ctx.arc(x + w - r * 2.2, y + r * 0.9, r * 0.9, 0, Math.PI, true);
-      ctx.arc(x + r * 2.2, y + r * 0.9, r * 0.9, 0, Math.PI, true);
-      ctx.arc(x + r, y + h - r, r, 0, Math.PI / 2, true);
+      const r = Math.min(h * 0.28, w * 0.30);
+      const rTop = w * 0.27;
+      const cxLeft = x + w * 0.33;
+      const cxRight = x + w * 0.67;
+      const cyTop = y + h * 0.36;
+      const halfSpan = (cxRight - cxLeft) / 2;
+      const valley = Math.acos(Math.min(1, halfSpan / rTop));
+      ctx.moveTo(x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
+      ctx.arc(cxLeft, cyTop, rTop, Math.PI * 0.85, -valley, false);
+      ctx.arc(cxRight, cyTop, rTop, -Math.PI + valley, Math.PI * 0.15, false);
+      ctx.arc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
       ctx.closePath();
       break;
     }
@@ -524,11 +544,11 @@ export class LabelBatch {
     // must fit. Reject an over-long route instead of truncating it or writing
     // past the attributes.
     this.quadsPerLabelCapacity = Math.max(8, this.maxQuadsPerLabel, this.maxLeaderSegments + 5);
-    // Readability target: ACTUAL rasterized digit cap height in CSS px
-    // (docs/research/readable-numbers.md product target >= 24; may be a
-    // function(viewport) for viewport-responsive sizing). The old default 16
-    // measured 17-19px rendered and was reported unreadable.
-    this.targetDigitPx = options.targetDigitPx ?? 24;
+    // Readability target: ACTUAL rasterized digit cap height in CSS px.
+    // Defaults to a viewport-responsive function for compact, legible badges
+    // on both desktop and mobile viewports (may be overridden with a number or
+    // custom function(viewport)).
+    this.targetDigitPx = options.targetDigitPx ?? defaultTargetDigitPx;
     this.minQuadH = options.minQuadH ?? 0.05;
     // Raised from 8: at the rig's minimum zoom (0.55) on the smallest supported
     // viewport the needed quad height is ~3.2 world units at a 28px target, so
@@ -750,10 +770,11 @@ export class LabelBatch {
 
   /** Resolved readability target in CSS px (number or function(viewport)). */
   _targetDigitPxNow() {
+    const viewport = this._activeViewport || this._viewportNow();
     const value = typeof this.targetDigitPx === 'function'
-      ? this.targetDigitPx(this._activeViewport || this._viewportNow())
+      ? this.targetDigitPx(viewport)
       : this.targetDigitPx;
-    return Number.isFinite(value) && value > 0 ? value : 24;
+    return Number.isFinite(value) && value > 0 ? value : defaultTargetDigitPx(viewport);
   }
 
   pxPerWorld() {
@@ -859,11 +880,25 @@ export class LabelBatch {
       try {
         const doc = globalThis.document;
         const hud = doc.getElementById('game-hud')?.getBoundingClientRect();
+        let topInset = hud?.height ? Math.max(0, hud.bottom) : 0;
+        const featureLayer = doc.getElementById('feature-layer');
+        if (featureLayer && typeof featureLayer.querySelectorAll === 'function') {
+          const banners = featureLayer.querySelectorAll('.pip-goal-card.is-on:not([hidden]), .pip-think-banner.is-on:not([hidden]), [data-safe-top-banner]');
+          for (const el of banners) {
+            const r = el.getBoundingClientRect?.();
+            if (!r?.height) continue;
+            if (typeof globalThis.getComputedStyle === 'function') {
+              const style = globalThis.getComputedStyle(el);
+              if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+            }
+            topInset = Math.max(topInset, Math.max(0, r.bottom));
+          }
+        }
         const bottom = doc.getElementById('game-bottom')?.getBoundingClientRect();
         const controls = doc.getElementById('camera-controls');
         const controlsRect = controls?.getBoundingClientRect();
         supplied = {
-          top: hud?.height ? Math.max(0, hud.bottom) : 0,
+          top: topInset,
           bottom: bottom?.height ? Math.max(0, viewport.height - bottom.top) : 0,
           right: controlsRect?.width ? Math.max(0, viewport.width - controlsRect.left) : 0,
           left: 0,
@@ -1078,9 +1113,13 @@ export class LabelBatch {
       constraints.push({ type: 'label', id: other.entry.id, rect: inflate(other.placement.rect, clearance) });
     }
     for (const obstacle of obstacles) {
-      // The destination belongs to the own fort. Other forts remain real
-      // obstacles; own-fort AABB contact is reported separately by the proof.
-      if (obstacle.id === l.entry.id || !obstacle.rect) continue;
+      if (!obstacle.rect) continue;
+      if (obstacle.id === l.entry.id) {
+        // Keep the own fort uninflated so leaders can terminate cleanly on its
+        // exterior boundary while interior crossings are flagged as conflicts.
+        constraints.push({ type: 'obstacle', id: obstacle.id, own: true, rect: { ...obstacle.rect } });
+        continue;
+      }
       constraints.push({ type: 'obstacle', id: obstacle.id, rect: inflate(obstacle.rect, clearance) });
     }
     return constraints;
@@ -1362,35 +1401,39 @@ export class LabelBatch {
   _leaderAnchorCandidates(l, viewport, bounds, layouts, obstacles) {
     const primaryTarget = l.targetScreen;
     const primary = { point: { ...primaryTarget }, source: 'primary', confidence: 0, alternate: false, distance: 0 };
+    const own = obstacles.find((obstacle) => obstacle.id === l.entry.id)?.rect || null;
+    const rect = l.placement?.rect;
+    const labelCenter = rect ? { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 } : primaryTarget;
     const candidates = new Map();
-    const add = (point, source, confidence) => {
+    const add = (point, source, confidence, refPoint = primaryTarget) => {
       if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
       if (!pointInside(point, viewport.width, viewport.height)) return;
       if (point.x < bounds.minX || point.y < bounds.minY || point.x > bounds.maxX || point.y > bounds.maxY) return;
+      if (own && pointStrictlyInsideRect(point, own)) return;
       if (obstacles.some((obstacle) => obstacle.id !== l.entry.id && pointStrictlyInsideRect(point, obstacle.rect))) return;
       if (layouts.some((other) => other.entry.id !== l.entry.id && pointStrictlyInsideRect(point, other.placement.rect))) return;
       const candidate = {
         point: { x: point.x, y: point.y }, source, confidence, alternate: true,
-        distance: Math.hypot(point.x - primaryTarget.x, point.y - primaryTarget.y),
+        distance: Math.hypot(point.x - refPoint.x, point.y - refPoint.y),
       };
       const key = `${point.x.toFixed(3)}|${point.y.toFixed(3)}`;
       const previous = candidates.get(key);
       if (!previous || candidate.confidence < previous.confidence || (candidate.confidence === previous.confidence && candidate.source < previous.source)) candidates.set(key, candidate);
     };
-    for (const anchor of l.anchorCandidatesScreen || []) add(anchor, anchor.source || 'mesh-anchor', anchor.confidence ?? 0);
-    const own = obstacles.find((obstacle) => obstacle.id === l.entry.id)?.rect;
+    for (const anchor of l.anchorCandidatesScreen || []) add(anchor, anchor.source || 'mesh-anchor', anchor.confidence ?? 0, primaryTarget);
     if (own) {
+      add(this._rectEdge(own, labelCenter), 'union-edge:nearest', 1, labelCenter);
       for (let i = 0; i <= 16; i += 1) {
         const t = i / 16;
-        add({ x: own.x + own.w * t, y: own.y }, 'union-edge:top', 1);
-        add({ x: own.x + own.w * t, y: own.y + own.h }, 'union-edge:bottom', 1);
-        add({ x: own.x, y: own.y + own.h * t }, 'union-edge:left', 1);
-        add({ x: own.x + own.w, y: own.y + own.h * t }, 'union-edge:right', 1);
+        add({ x: own.x + own.w * t, y: own.y }, 'union-edge:top', 1, labelCenter);
+        add({ x: own.x + own.w * t, y: own.y + own.h }, 'union-edge:bottom', 1, labelCenter);
+        add({ x: own.x, y: own.y + own.h * t }, 'union-edge:left', 1, labelCenter);
+        add({ x: own.x + own.w, y: own.y + own.h * t }, 'union-edge:right', 1, labelCenter);
       }
     }
     // Precise mesh anchors are the preferred pool; union-edge samples are a
-    // fallback, not competitors that can fill the cap before a mesh anchor is
-    // ever evaluated. Distance orders candidates within each confidence class.
+    // fallback ordered by proximity to the label so displaced badges attach to
+    // the nearest exterior edge of their own fort without crossing it.
     const alternates = [...candidates.values()].sort((a, b) => a.confidence - b.confidence || a.distance - b.distance || a.source.localeCompare(b.source) || a.point.y - b.point.y || a.point.x - b.point.x);
     return [primary, ...alternates.slice(0, this.maxAnchorCandidates)];
   }
@@ -1581,7 +1624,7 @@ export class LabelBatch {
     } else if (leader) {
       const points = leader.points || [leader.start, leader.end];
       for (let i = 1; i < points.length; i += 1) {
-        const line = this._segmentQuad(l, anchorInfo, { start: points[i - 1], end: points[i] }, 'leader', 5, pxX, pxY, 'leader');
+        const line = this._segmentQuad(l, anchorInfo, { start: points[i - 1], end: points[i] }, 'leader', LEADER_WIDTH_PX, pxX, pxY, 'leader');
         if (line) quads.push(line);
       }
       if (leader.alternateAnchor) {
@@ -1654,7 +1697,7 @@ export class LabelBatch {
         l.glyphs.join(','), l.quadH, l.width, l.widthPx, l.heightPx, anchorCacheKeyFor(l.entry),
       ]),
       options: [
-        this.anchorClearance, this.targetDigitPx, this.digitCapFraction, this.safeMargin,
+        this.anchorClearance, this._targetDigitPxNow(), this.digitCapFraction, this.safeMargin,
         this.labelGap, this.obstaclePadding, this.rasterMargin, this.leaderThreshold, this.maxCandidates, this.repairNodeCap,
         this.leaderClearance, this.leaderRouting, this.maxLeaderSegments,
         this.leaderCrossingPenalty, this.maxAnchorCandidates, this.leaderOptimizationPasses, this.leaderRepairPasses,
@@ -1782,6 +1825,8 @@ export class LabelBatch {
     for (let i = 0; i < layouts.length; i += 1) {
       const current = placements[i];
       if (!current) continue;
+      const l = layouts[i];
+      if (l.anchorScreen && Math.hypot(current.rect.x + current.rect.w / 2 - l.anchorScreen.x, current.rect.y + current.rect.h - l.anchorScreen.y) <= 1e-6) continue;
       const currentDistance = distance(i, current.rect);
       let best = null;
       let bestDistance = currentDistance;

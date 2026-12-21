@@ -232,3 +232,36 @@ test('portrait threshold is shared with the world-dims switch', () => {
   assert.equal(board.worldDepth, 13.0);
   board.dispose();
 });
+
+test('desktop landscape gameplay applies measureSafeInsets including visible #feature-layer top banners', () => {
+  const { board, engine } = makeBoard();
+  const goalCard = { getBoundingClientRect: () => ({ bottom: 184, height: 64 }) };
+  globalThis.document.getElementById = (id) => ({
+    'game-hud': { getBoundingClientRect: () => ({ bottom: 112, height: 112 }) },
+    'feature-layer': { querySelectorAll: () => [goalCard] },
+    'game-bottom': { getBoundingClientRect: () => ({ top: 700, height: 100 }) },
+    'camera-controls': { getBoundingClientRect: () => ({ left: 1200, width: 66 }) },
+  }[id] || null);
+  globalThis.getComputedStyle = () => ({ display: 'flex', visibility: 'visible', opacity: '1' });
+  try {
+    board.resize(1280, 800);
+    const insets = board.measureSafeInsets();
+    assert.equal(insets.top, 184, 'measureSafeInsets includes visible .pip-goal-card bottom');
+    assert.equal(insets.bottom, 100);
+    assert.equal(insets.right, 80);
+    const camera = engine.camera;
+    // Every fort top (y = 3.91) must project cleanly below the top banner and above game-bottom.
+    for (const [id, p] of board.positions) {
+      const topNdc = new THREE.Vector3(p.x, 3.91, p.z).project(camera);
+      const topPxY = (1 - topNdc.y) / 2 * 800;
+      const baseNdc = new THREE.Vector3(p.x, 0.2, p.z).project(camera);
+      const basePxY = (1 - baseNdc.y) / 2 * 800;
+      assert.ok(topPxY >= insets.top, `fort ${id} top (${topPxY.toFixed(1)}px) clears top banner (${insets.top}px)`);
+      assert.ok(basePxY <= 800 - insets.bottom, `fort ${id} base (${basePxY.toFixed(1)}px) clears bottom HUD (${800 - insets.bottom}px)`);
+    }
+  } finally {
+    delete globalThis.document.getElementById;
+    delete globalThis.getComputedStyle;
+    board.dispose();
+  }
+});

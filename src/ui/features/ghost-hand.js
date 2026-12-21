@@ -58,10 +58,29 @@ export function createFeature(ctx) {
   let kind = null;
   let move = null; // {from, to} tower ids
   let shown = false;
+  let offscreen = false;
   let tapMode = false;
   let calm = false;
+  let obsFrom = false;
+  let obsTo = false;
   // Last written geometry: DOM is touched only when something moved.
   let fx = -1; let fy = -1; let tx = -1; let ty = -1;
+
+  function syncObstacles() {
+    const active = shown && !offscreen;
+    const nextFrom = active && !tapMode;
+    const nextTo = active;
+    if (nextFrom !== obsFrom) {
+      obsFrom = nextFrom;
+      if (nextFrom) ringFrom.setAttribute('data-label-obstacle', 'ghost-ring');
+      else ringFrom.removeAttribute('data-label-obstacle');
+    }
+    if (nextTo !== obsTo) {
+      obsTo = nextTo;
+      if (nextTo) ringTo.setAttribute('data-label-obstacle', 'ghost-ring');
+      else ringTo.removeAttribute('data-label-obstacle');
+    }
+  }
 
   function setShown(next) {
     if (next === shown) return;
@@ -71,7 +90,10 @@ export function createFeature(ctx) {
     if (next) {
       captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
       fx = -1;
+    } else {
+      offscreen = false;
     }
+    syncObstacles();
   }
 
   function refreshMove() {
@@ -83,12 +105,29 @@ export function createFeature(ctx) {
 
   function layout() {
     const a = ctx.fortScreen(move.from);
-    const ax = a.x; const ay = a.y; const avis = a.visible;
+    const ax0 = a.x; const ay0 = a.y; const avis = a.visible;
     const b = ctx.fortScreen(move.to);
-    if (!avis || !b.visible) { root.classList.add('gh-off'); document.body.classList.remove('gh-active'); return; }
-    root.classList.remove('gh-off');
-    document.body.classList.add('gh-active');
-    const bx = b.x; const by = b.y;
+    if (!avis || !b.visible) {
+      if (!offscreen) {
+        offscreen = true;
+        root.classList.add('gh-off');
+        document.body.classList.remove('gh-active');
+        syncObstacles();
+      }
+      return;
+    }
+    if (offscreen) {
+      offscreen = false;
+      root.classList.remove('gh-off');
+      document.body.classList.add('gh-active');
+      syncObstacles();
+    }
+    const minDim = typeof window !== 'undefined' ? Math.min(window.innerWidth || 0, window.innerHeight || 0) : 800;
+    const compact = minDim > 0 && minDim <= 520;
+    const baseOffsetY = compact ? 6 : 8;
+    const arrowPad = compact ? 22 : 26;
+    const ax = ax0; const ay = ay0 + baseOffsetY;
+    const bx = b.x; const by = b.y + baseOffsetY;
     if (Math.abs(ax - fx) < 0.5 && Math.abs(ay - fy) < 0.5 && Math.abs(bx - tx) < 0.5 && Math.abs(by - ty) < 0.5) return;
     fx = ax; fy = ay; tx = bx; ty = by;
     place(ringFrom, ax, ay);
@@ -97,8 +136,8 @@ export function createFeature(ctx) {
     hand.style.setProperty('--dx', `${bx - ax}px`);
     hand.style.setProperty('--dy', `${by - ay}px`);
     const length = Math.hypot(bx - ax, by - ay);
-    arrow.style.width = `${Math.max(0, length - 56)}px`;
-    arrow.style.transform = `translate3d(${ax}px,${ay}px,0) rotate(${Math.atan2(by - ay, bx - ax)}rad) translateX(28px)`;
+    arrow.style.width = `${Math.max(0, length - arrowPad * 2)}px`;
+    arrow.style.transform = `translate3d(${ax}px,${ay}px,0) rotate(${Math.atan2(by - ay, bx - ax)}rad) translateX(${arrowPad}px)`;
   }
 
   return {
@@ -132,6 +171,7 @@ export function createFeature(ctx) {
           fx = -1;
           if (shown) captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
           root.classList.toggle('gh-tap', tapMode);
+          syncObstacles();
           break;
         case 'capture':
           if (payload.by === 'player') { machine.captured(); refreshMove(); fx = -1; if (!machine.armed) setShown(false); }

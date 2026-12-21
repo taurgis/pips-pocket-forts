@@ -21,10 +21,10 @@ function makeRecordingCanvas() {
 }
 
 const {
-  LabelBatch, OWNER_LABEL_STYLES, drawChip, drawGlyph, drawPlate,
+  LabelBatch, OWNER_LABEL_STYLES, drawChip, drawGlyph, drawPlate, defaultTargetDigitPx,
   ATLAS_W, ATLAS_H, TILE_H, CHIP_W, DIGIT_W, MAX_W, LEADER_W, ARROW_W, DOT_W, UV_INSET, DIGIT_CAP_FRACTION,
   DIGIT_FONT_PX, CAP_FONT_PX, PLATE_PAD_X, PLATE_H, PLATE_RADIUS, PLATE_BORDER, PLATE_CELLS,
-  REFERENCE_PX_PER_WORLD, INK, HALO, OFFSCREEN_INDICATOR_SLOT_PX,
+  REFERENCE_PX_PER_WORLD, INK, HALO, OFFSCREEN_INDICATOR_SLOT_PX, LEADER_WIDTH_PX,
   FORT_TOP_Y, LABEL_ANCHOR_Y, LABEL_HALF_W, LABEL_VIEW_H, LABEL_CAMERA_CONTRACT,
 } = await import('../src/render/board/LabelBatch.js');
 
@@ -324,10 +324,15 @@ test('plate painter draws an opaque warm-white rounded plate with a subtle ink e
   assert.ok(PLATE_RADIUS > 0 && PLATE_H < TILE_H, 'plate is rounded and shorter than the tile');
 });
 
-test('readability defaults: 24px target, raised maxQuadH, tabular digit cells and cap-height parity for MAX', () => {
+test('readability defaults: viewport-responsive compact target, raised maxQuadH, tabular digit cells and cap-height parity for MAX', () => {
   const { batch } = makeBatch();
-  assert.equal(batch.targetDigitPx, 24, 'default target is 24 CSS px actual glyph height');
-  assert.equal(batch._targetDigitPxNow(), 24);
+  assert.equal(typeof batch.targetDigitPx, 'function', 'default target is a viewport-responsive function');
+  assert.equal(batch.targetDigitPx, defaultTargetDigitPx);
+  assert.equal(batch._targetDigitPxNow(), 18, 'detached fallback uses desktop compact target');
+  batch.setViewport(390, 844);
+  assert.equal(batch._targetDigitPxNow(), 16, '390x844 mobile scales down to compact 16px digits');
+  batch.setViewport(1280, 800);
+  assert.equal(batch._targetDigitPxNow(), 18, '1280x800 desktop scales to compact 18px digits');
   assert.ok(batch.maxQuadH >= 16, 'maxQuadH raised so supported zoom-out cannot silently clamp below target');
   assert.ok(DIGIT_CAP_FRACTION > 0.5, 'enlarged glyphs fill more of the tile (was 0.40)');
   assert.equal(CAP_FONT_PX, DIGIT_FONT_PX, 'MAX keeps digit cap-height parity (was 42px → 12px rendered)');
@@ -335,7 +340,8 @@ test('readability defaults: 24px target, raised maxQuadH, tabular digit cells an
   assert.equal(PLATE_CELLS[0].w, DIGIT_W + PLATE_PAD_X * 2);
   assert.equal(PLATE_CELLS[1].w, DIGIT_W * 2 + PLATE_PAD_X * 2);
   assert.equal(PLATE_CELLS[2].w, MAX_W + PLATE_PAD_X * 2);
-  // Viewport-responsive target functions resolve against the live viewport.
+  assert.ok(LEADER_WIDTH_PX > 0 && LEADER_WIDTH_PX < 5, 'leader stroke weight is slimmer than 5px');
+  // Custom viewport-responsive target functions resolve against the live viewport.
   const { batch: responsive } = makeBatch({ targetDigitPx: (vp) => (vp && vp.width < 500 ? 28 : 24) });
   responsive.setViewport(390, 844);
   assert.equal(responsive._targetDigitPxNow(), 28, 'small screens can target 28px');
@@ -346,8 +352,8 @@ test('readability defaults: 24px target, raised maxQuadH, tabular digit cells an
 });
 
 test('live camera and viewport providers refit after zoom, resize and orbit', () => {
-  const TARGET = 24; // default readability target (docs/research/readable-numbers.md)
   const viewport = { width: 390, height: 844 };
+  const TARGET = defaultTargetDigitPx(viewport);
   const camera = new THREE.OrthographicCamera(-10, 10, 23.77, -23.77, 0.1, 120);
   camera.position.set(8, 18, 20);
   camera.lookAt(0, 0.35, 0);
@@ -1130,4 +1136,106 @@ test('silhouette-top screen anchor: natural above-anchor placement clears the ow
     assert.equal(m.leader, null, `${e.id}: adjacent label needs no leader`);
   }
   batch.dispose();
+});
+
+test('neutral cloud chip path is closed, non-self-intersecting, with left-to-right upper arcs and 90-degree bottom-left arc', () => {
+  const canvas = makeRecordingCanvas();
+  const ctx = canvas.getContext('2d');
+  drawChip(ctx, 'neutral', 0, 0);
+  const ops = canvas.__log;
+  const firstBegin = ops.findIndex(([op]) => op === 'beginPath');
+  const firstClose = ops.findIndex(([op], i) => i > firstBegin && op === 'closePath');
+  assert.ok(firstBegin >= 0 && firstClose > firstBegin, 'cloud outline is explicitly closed');
+  const cloudOps = ops.slice(firstBegin + 1, firstClose);
+  const arcs = cloudOps.filter(([op]) => op === 'arc');
+  assert.equal(arcs.length, 4, 'cloud uses 4 arcs (bottom-left, left-top, right-top, bottom-right)');
+  // Bottom-left arc sweeps 90 degrees clockwise from PI/2 to PI.
+  const [, blCx, blCy, blR, blStart, blEnd, blCcw] = arcs[0];
+  assert.ok(Math.abs(blStart - Math.PI / 2) < 1e-9 && Math.abs(blEnd - Math.PI) < 1e-9 && !blCcw, 'bottom-left arc sweeps 90 degrees');
+  assert.ok(blR > 0 && Number.isFinite(blCx) && Number.isFinite(blCy));
+  // Upper arcs follow left-to-right order.
+  assert.ok(arcs[1][1] < arcs[2][1], 'left upper bump center is left of right upper bump center');
+  // Sample the cloud perimeter into a polyline and verify zero proper self-intersections.
+  const pts = [];
+  for (const [op, ...args] of cloudOps) {
+    if (op === 'moveTo' || op === 'lineTo') pts.push({ x: args[0], y: args[1] });
+    else if (op === 'arc') {
+      const [cx, cy, r, a0, a1, ccw] = args;
+      let sweep = a1 - a0;
+      if (!ccw && sweep < 0) sweep += Math.PI * 2;
+      if (ccw && sweep > 0) sweep -= Math.PI * 2;
+      const steps = 16;
+      for (let i = 0; i <= steps; i++) {
+        const a = a0 + (sweep * i) / steps;
+        pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+      }
+    }
+  }
+  const dedup = pts.filter((p, i) => i === 0 || Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) > 1e-5);
+  const cross2 = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const properCross = (a, b, c, d) => {
+    const o1 = cross2(a, b, c); const o2 = cross2(a, b, d);
+    const o3 = cross2(c, d, a); const o4 = cross2(c, d, b);
+    const eps = 1e-6;
+    return ((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps))
+      && ((o3 > eps && o4 < -eps) || (o3 < -eps && o4 > eps));
+  };
+  const segs = dedup.map((p, i) => [p, dedup[(i + 1) % dedup.length]]);
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = i + 2; j < segs.length; j++) {
+      if (i === 0 && j === segs.length - 1) continue;
+      assert.equal(properCross(segs[i][0], segs[i][1], segs[j][0], segs[j][1]), false, `segments ${i} and ${j} must not self-intersect`);
+    }
+  }
+  // Diamond icon is drawn centered inside the chip cell.
+  const secondBegin = ops.findIndex(([op], i) => i > firstClose && op === 'beginPath');
+  assert.ok(secondBegin > firstClose, 'centered diamond icon path is drawn after cloud');
+  const iconMoves = ops.slice(secondBegin + 1).filter(([op]) => op === 'moveTo' || op === 'lineTo');
+  assert.equal(iconMoves.length, 4, 'diamond icon has 4 vertices');
+  const cx = iconMoves.reduce((s, [, x]) => s + x, 0) / 4;
+  const cy = iconMoves.reduce((s, [, , y]) => s + y, 0) / 4;
+  assert.ok(Math.abs(cx - CHIP_W / 2) < 1e-6 && Math.abs(cy - TILE_H / 2) < 1e-6, 'diamond icon is centered');
+});
+
+test('displaced label below own fort terminates leader on nearest exterior edge without crossing own fort interior', () => {
+  const { batch } = makeBatch();
+  const ownRect = { x: 160, y: 200, w: 40, h: 50 }; // y: 200..250
+  const flagTop = { x: 180, y: 204 }; // near top, inside own fort AABB
+  const label = leaderFixture('n1', { x: 155, y: 270, w: 50, h: 30 }, flagTop);
+  const obstacles = [{ id: 'n1', rect: ownRect }];
+  batch._resolveLeaders([label], LEADER_VIEWPORT, LEADER_BOUNDS, obstacles);
+  const leader = label.leader;
+  assert.ok(leader, 'displaced label below own fort receives a leader');
+  assert.equal(leader.unresolved, false, 'leader resolves without own-fort conflict');
+  assert.deepEqual(leader.conflicts, [], 'zero conflicts');
+  // Leader terminates on the bottom exterior edge of ownRect (y = 250), never crossing ownRect interior.
+  assert.ok(Math.abs(leader.end.y - (ownRect.y + ownRect.h)) < 1e-6, `leader terminates on bottom edge (got y=${leader.end.y})`);
+  for (let i = 1; i < leader.points.length; i++) {
+    assert.equal(segmentHitsRectForTest(leader.points[i - 1], leader.points[i], ownRect), false, `segment ${i - 1} does not cross own fort interior`);
+  }
+  batch.dispose();
+});
+
+test('_safeInsets accounts for visible #feature-layer top banners', () => {
+  const prevDoc = globalThis.document;
+  const prevStyle = globalThis.getComputedStyle;
+  try {
+    const bannerEl = { getBoundingClientRect: () => ({ bottom: 184, height: 64 }) };
+    globalThis.document = {
+      getElementById: (id) => ({
+        'game-hud': { getBoundingClientRect: () => ({ bottom: 112, height: 112 }) },
+        'feature-layer': { querySelectorAll: () => [bannerEl] },
+        'game-bottom': null,
+        'camera-controls': null,
+      }[id] || null),
+    };
+    globalThis.getComputedStyle = () => ({ display: 'flex', visibility: 'visible', opacity: '1' });
+    const { batch } = makeBatch();
+    const insets = batch._safeInsets({ width: 1280, height: 800 });
+    assert.equal(insets.top, 184 + batch.safeMargin, 'top safe inset includes visible #feature-layer banner');
+    batch.dispose();
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.getComputedStyle = prevStyle;
+  }
 });

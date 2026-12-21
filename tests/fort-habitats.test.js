@@ -557,7 +557,7 @@ test('camera and viewport providers survive sprite/atlas mode switches', () => {
   assert.equal(batch.labelBatch.viewportProvider, viewportProvider);
   batch.sync(towers, 0.016, 0.5);
   assert.equal(batch.labelBatch.debugInfo().cameraAttached, true);
-  assert.ok(Math.abs(batch.labelBatch.predictedDigitPx() - 24) < 1e-9, 'default readability target is 24 CSS px (was 16)');
+  assert.ok(Math.abs(batch.labelBatch.predictedDigitPx() - batch.labelBatch._targetDigitPxNow()) < 1e-9, 'predicted digit size matches viewport-responsive default target');
   batch.setLabelMode('sprites');
   batch.setLabelMode('atlas');
   assert.equal(batch.labelBatch.cameraProvider, cameraProvider, 'camera provider survives A/B');
