@@ -241,11 +241,14 @@ function bridgeFits(road, crossing) {
 function buildPolyline(ctrl, island) {
   const pts = sampleSpline(ctrl, STEP);
   // Cut at the coast: the creek ends where it reaches the lip.
+  // Consecutive spline samples are at most STEP apart and inset is 1-Lipschitz
+  // (0.02 margin above 0.06 absorbs polar-chord sagitta and rounding).
   let end = -1;
-  for (let i = 0; i < pts.length; i++) {
+  for (let i = 0; i < pts.length; ) {
     const ins = island.inset(pts[i][0], pts[i][1]);
     if (i === 0 && ins < 1.2) return null;
     if (ins < 0.06) { end = i; break; }
+    i += 1 + Math.max(0, Math.floor((ins - 0.08) / STEP));
   }
   if (end < 40) return null; // at least ~4.8 units long
   const count = end + 1;

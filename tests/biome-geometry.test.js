@@ -175,6 +175,32 @@ test('replacement terrains build finite geometry for every non-island style', ()
   }
 });
 
+test('fallback slabs preserve vertical offset, mesh count, shading, and shadow flags when island is absent', () => {
+  const cases = [
+    { style: 'forest', biomeId: 'forest', meshCount: 4, flatShading: false, castShadow: true, topYs: [0.13] },
+    { style: 'volcano', biomeId: 'boss', meshCount: 4, flatShading: true, castShadow: true, topYs: [0.13] },
+    { style: 'crescent', biomeId: 'night', meshCount: 3, flatShading: false, castShadow: true, topYs: [0.13] },
+    { style: 'coast', biomeId: 'coast', meshCount: 3, flatShading: false, castShadow: true, topYs: [0.135, 0.14] },
+    { style: 'geode', biomeId: 'crystal', meshCount: 3, flatShading: true, castShadow: false, topYs: [0.13] },
+  ];
+
+  for (const { style, biomeId, meshCount, flatShading, castShadow, topYs } of cases) {
+    const group = createTerrain(style, makeCtx(biomeId, 5));
+    assert.equal(group.children.length, meshCount, `${style}: expected ${meshCount} child meshes`);
+    const base = group.children[0];
+    assert.equal(base.position.y, -0.12, `${style}: base slab offset y = -0.12`);
+    assert.equal(base.castShadow, castShadow, `${style}: base slab castShadow`);
+    assert.equal(base.receiveShadow, true, `${style}: base slab receiveShadow`);
+    assert.equal(Boolean(base.material.flatShading), flatShading, `${style}: base slab flatShading`);
+    topYs.forEach((expectedY, i) => {
+      const top = group.children[1 + i];
+      assert.equal(top.position.y, expectedY, `${style}: top surface #${i} y = ${expectedY}`);
+      assert.equal(top.receiveShadow, true, `${style}: top surface #${i} receiveShadow`);
+    });
+    disposeGroup(group);
+  }
+});
+
 test('tierRank orders the quality tiers for feature visibility gating', () => {
   assert.ok(tierRank('high') > tierRank('medium'));
   assert.ok(tierRank('medium') > tierRank('low'));

@@ -18,7 +18,7 @@
   <sub>Free, no ads, works offline. On iPhone/iPad (iOS 15+): open in Safari, tap Share → “Add to Home Screen”.</sub>
 </p>
 
-A mobile- and desktop-friendly, offline-playable **3D tactical tower-capture game (PWA)** designed for kids aged ~7 and up. Help Pip and his animal friends connect forts across **200 islands** (10 chapters), outsmart a fair adaptive opponent using **Wooden Arch Bridges**, **Secret Tunnels**, and **Balloon Treehouses**, and capture every enemy fort — with **zero ads, accounts, tracking, loot boxes, or FOMO**.
+A mobile- and desktop-friendly, offline-playable **3D tactical tower-capture game (PWA)** designed for kids aged ~7 and up. Help Pip and his animal friends connect forts across **200 islands** (10 chapters), outsmart a fair adaptive opponent using **Wooden Arch Bridges**, **Secret Tunnels**, and **Balloon Treehouses**, and capture every enemy fort — with **zero ads, accounts, tracking, loot boxes, or FOMO** (optional, off-by-default crash reports are the only thing that can ever leave the device; see [Crash reports](#crash-reports-opt-in)).
 
 ## Screenshots
 
@@ -36,7 +36,7 @@ A mobile- and desktop-friendly, offline-playable **3D tactical tower-capture gam
 | **Kid-Friendly Tactical Depth** | Tower Tiers (at **12** and **28** troops for faster player regrowth and stream cadence), mid-road 1:1 troop clashes, heroic comeback courage when trailing, and an adaptive AI director that avoids unfair rushing or snowballing. |
 | **Winding Cobblestone Roads & Juicy Feedback** | Curved brick roads that light up in the owner’s color with animated directional chevrons, magnetic drag snapping, capture shockwaves, confetti bursts, combo toasts, and synthesized audio. |
 | **Offline PWA & Accessibility** | Installable on Android, desktop, and iOS Safari; precached assets, reduced-motion mode, speech read-aloud support, quality presets, and full localization in **NL (default), FR, DE, and EN**. |
-| **Privacy-First** | Zero analytics, ad networks, accounts, or external runtime CDNs. Progress, language, and settings stay locally in `localStorage` (`pip-pocket-forts.v2`). |
+| **Privacy-First** | Zero analytics, ad networks, accounts, or external runtime CDNs. Progress, language, and settings stay locally in `localStorage` (`pip-pocket-forts.v2`). Crash reports are opt-in for grown-ups only and off by default. |
 
 ## How to Play & Controls
 
@@ -114,6 +114,16 @@ Product requirements live in [docs/goal-and-requirements.md](docs/goal-and-requi
 Dutch (`nl`) is the default language, with complete French (`fr`), German (`de`), and English (`en`) translations included. After the first successful load, all code, fonts, audio, visuals, and level data are precached for offline play.
 
 No analytics, ads, user accounts, or external runtime CDNs are used. Everything is stored locally under `localStorage` key `pip-pocket-forts.v2`.
+
+### Crash reports (opt-in)
+
+To help fix bugs, a grown-up can turn on **Send crash reports** in the grown-ups corner (behind the grown-up check, section *About*). It is **off by default** and nothing changes for players who never turn it on.
+
+- **When it can be offered:** if the game hits an error while reports are off, a calm notice (never during a match) says a grown-up can turn them on. *No thanks* hides it for good. The notice itself sends nothing.
+- **What is sent, only when switched on:** the error message and stack trace (the place in the game's code), the game version and `production`. That error that triggered the notice is sent once, right after opting in.
+- **What is never stored:** names, IP addresses (`sendDefaultPii: false`, an explicit `ip_address: null`, and the Sentry project's “Prevent Storing of IP Addresses” switch is on; Sentry does keep the rough country/city it looks up from the connection before dropping the IP), device or browser details (no user agent, page URL, OS or device context), save data, settings, clicks/breadcrumbs, screen recordings (no Session Replay), performance tracing or sessions.
+- **How:** the [Sentry](https://sentry.io) browser SDK is loaded only after opt-in (a separate chunk, never in the main bundle) and every event is scrubbed again before it is sent ([`src/platform/crash-reports.js`](src/platform/crash-reports.js)). Turning it off stops sending immediately. Offline, nothing is loaded.
+- **Builds without a DSN** (forks, local builds) have no switch and send nothing. The deploy sets `VITE_SENTRY_DSN` and `VITE_RELEASE`.
 
 Measurement reports only claim what was actually measured. Draw-call counts are workload indicators, **not FPS measurements**. Emulated mobile viewports are not physical devices; final conclusions about frame time, battery life, usability, and fun require testing on real hardware and with kids. See the individual reports in `docs/reference/` for exact evidence boundaries.
 

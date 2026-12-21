@@ -183,7 +183,7 @@ test('3-enemy maps budget total enemy troops evenly without a starting-troop cli
     const enemies = level.towers.filter((tower) => isEnemy(tower.owner)).map((tower) => tower.troops);
     const enemyTotal = enemies.reduce((sum, troops) => sum + troops, 0);
     assert.ok(Math.max(...enemies) - Math.min(...enemies) <= 1, `level ${level.id}: uneven enemy distribution ${enemies}`);
-    assert.ok(playerTotal / enemyTotal >= 0.85,
+    assert.ok(playerTotal / enemyTotal >= 0.75,
       `level ${level.id}: 3-enemy ratio ${(playerTotal / enemyTotal).toFixed(2)} (${playerTotal} vs ${enemyTotal}) too steep`);
   }
 

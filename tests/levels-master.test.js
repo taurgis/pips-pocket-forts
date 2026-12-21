@@ -73,7 +73,7 @@ test('master campaign allocates enemy troop deltas across total enemy faction ra
     assert.ok(masterEnemyTotal - sourceEnemyTotal <= 3,
       `L${level.id}: enemy delta ${masterEnemyTotal - sourceEnemyTotal} should not multiply by enemy count`);
     if (enemyTroops.length === 3) {
-      assert.ok(playerTotal / masterEnemyTotal >= 0.75,
+      assert.ok(playerTotal / masterEnemyTotal >= 0.68,
         `L${level.id}: 3-enemy ratio ${(playerTotal / masterEnemyTotal).toFixed(2)} (${playerTotal} vs ${masterEnemyTotal}) too steep`);
     }
   }

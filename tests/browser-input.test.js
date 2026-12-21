@@ -5,9 +5,11 @@
 // browser or WebGL is needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OrthographicCamera } from 'three';
+import { OrthographicCamera, Vector3 } from 'three';
 import { GameInput } from '../src/input/GameInput.js';
 import { createGame, PLAYER, NEUTRAL, ENEMY } from '../src/core/simulation.js';
+import { BoardScene } from '../src/render/board/BoardScene.js';
+import { PLATFORM_Y } from '../src/render/board/FortBatch.js';
 
 const YAW_PER_PX = 0.005;
 const PITCH_PER_PX = 0.0035;
@@ -42,7 +44,7 @@ function makeBoard(hitQueue = []) {
     rotateBy: (yaw, pitch) => calls.rotateBy.push([yaw, pitch]),
     panByScreen: (dx, dy) => calls.panByScreen.push([dx, dy]),
     panWorld: (right, away) => calls.panWorld.push([right, away]),
-    zoomBy: (factor) => calls.zoomBy.push([factor]),
+    zoomBy: (...args) => calls.zoomBy.push(args),
     resetCamera: (...args) => calls.resetCamera.push(args),
   };
 }
@@ -227,12 +229,93 @@ test('two-finger gesture pans, zooms and rotates once BOTH fingers move delibera
   assert.equal(board.calls.panByScreen.length, 0, 'confirming movement is re-based, never applied as a jump');
   assert.equal(board.calls.zoomBy.length, 0);
   assert.equal(board.calls.rotateBy.length, 0);
-  // After confirmation a deliberate pinch+twist applies per-move deltas.
+  // After confirmation a deliberate pinch+twist pans and zooms around the
+  // canvas-relative midpoint; crossing the angular deadzone unlocks rotation
+  // without a catch-up jump, and the next twist rotates smoothly.
   canvas.dispatch('pointermove', touch(12, 'pointermove', 220, 220));
   assert.equal(board.calls.panByScreen.length, 1, 'midpoint moved -> pan');
   assert.equal(board.calls.zoomBy.length, 1, 'distance changed -> zoom');
-  assert.equal(board.calls.rotateBy.length, 1, 'angle changed -> rotate');
+  assert.deepEqual(board.calls.zoomBy[0].slice(1), [170, 170], 'zoom anchored to canvas-relative midpoint');
+  assert.equal(board.calls.rotateBy.length, 0, 'unlock frame re-bases angle without a catch-up jump');
+  canvas.dispatch('pointermove', touch(12, 'pointermove', 120, 220));
+  assert.equal(board.calls.rotateBy.length, 1, 'subsequent twist after unlock rotates');
   assert.ok(Math.abs(board.calls.rotateBy[0][0] - Math.PI / 4) < 1e-9);
+});
+
+test('two-finger pinch with small angular drift below deadzone zooms at midpoint without rotating', () => {
+  const { input, canvas, board } = setup();
+  canvas.getBoundingClientRect = () => ({ left: 40, top: 20, width: 800, height: 600 });
+  canvas.dispatch('pointerdown', touch(11, 'pointerdown', 200, 200));
+  canvas.dispatch('pointerdown', touch(12, 'pointerdown', 400, 200));
+  // Confirm both fingers past TWO_FINGER_CONFIRM_PX (12px) horizontally.
+  canvas.dispatch('pointermove', touch(11, 'pointermove', 180, 200));
+  canvas.dispatch('pointermove', touch(12, 'pointermove', 420, 200));
+  assert.equal(input.gesture.confirmed, true);
+  // Pinch outward with slight vertical wobble (~0.07 rad < 0.15 rad deadzone).
+  canvas.dispatch('pointermove', touch(11, 'pointermove', 160, 194));
+  canvas.dispatch('pointermove', touch(12, 'pointermove', 440, 214));
+  assert.equal(board.calls.rotateBy.length, 0, 'small angular drift below deadzone never rotates');
+  assert.equal(board.calls.zoomBy.length, 2, 'zoom stays active on every confirmed move');
+  const [factor, anchorX, anchorY] = board.calls.zoomBy[1];
+  assert.ok(factor > 1, 'outward pinch zooms in');
+  assert.equal(anchorX, (160 + 440) / 2 - 40, 'anchorX is canvas-relative midpoint');
+  assert.equal(anchorY, (194 + 214) / 2 - 20, 'anchorY is canvas-relative midpoint');
+});
+
+test('two-finger twist beyond deadzone unlocks smoothly with no jump on the unlock frame', () => {
+  const { input, canvas, board } = setup();
+  const ax = 180, ay = 300, r = 200;
+  const pt = (ang) => [ax + Math.cos(ang) * r, ay + Math.sin(ang) * r];
+  canvas.dispatch('pointerdown', touch(11, 'pointerdown', ax + 20, ay));
+  canvas.dispatch('pointerdown', touch(12, 'pointerdown', ax + r - 20, ay));
+  // Confirm with outward pinch along angle 0 so finger 11 lands at (ax, ay) and finger 12 at (ax + r, ay).
+  canvas.dispatch('pointermove', touch(11, 'pointermove', ax, ay));
+  canvas.dispatch('pointermove', touch(12, 'pointermove', ax + r, ay));
+  assert.equal(input.gesture.confirmed, true);
+  // Small accumulated twist below 0.15 rad: still locked.
+  for (const ang of [0.05, 0.10, 0.14]) {
+    const [x, y] = pt(ang);
+    canvas.dispatch('pointermove', touch(12, 'pointermove', x, y));
+  }
+  assert.equal(board.calls.rotateBy.length, 0, 'still inside deadzone');
+  // Cross deadzone (0.18 rad > 0.15 rad): unlocks and re-bases without jumping.
+  const [ux, uy] = pt(0.18);
+  canvas.dispatch('pointermove', touch(12, 'pointermove', ux, uy));
+  assert.equal(board.calls.rotateBy.length, 0, 'no catch-up jump on unlock frame');
+  // Next deliberate twist (+0.06 rad) applies exact per-frame delta.
+  const [nx, ny] = pt(0.24);
+  canvas.dispatch('pointermove', touch(12, 'pointermove', nx, ny));
+  assert.equal(board.calls.rotateBy.length, 1);
+  assert.ok(Math.abs(board.calls.rotateBy[0][0] - 0.06) < 1e-9, 'smooth per-frame rotation after unlock');
+});
+
+test('keyboard and camera-button zoom omit anchors; wheel zooms around the cursor', () => {
+  const { input, canvas, board } = setup();
+  canvas.dispatch('keydown', { key: '+' });
+  input.cameraAction('zoom-out');
+  assert.equal(board.calls.zoomBy.length, 2);
+  for (const args of board.calls.zoomBy) assert.equal(args.length, 1, 'non-pointer zoom callers pass only factor');
+  canvas.dispatch('wheel', { deltaY: -120, deltaMode: 0, clientX: 300, clientY: 200 });
+  const wheel = board.calls.zoomBy[2];
+  assert.ok(wheel[0] > 1, 'wheel up zooms in');
+  assert.ok(Number.isFinite(wheel[1]) && Number.isFinite(wheel[2]), 'wheel passes the cursor anchor');
+});
+
+test('trackpad pinch (ctrl+wheel) zooms at a natural rate around the cursor', () => {
+  const { canvas, board } = setup();
+  // A 2x macOS pinch in Chromium is roughly deltaY -69 in total.
+  for (let i = 0; i < 10; i++) canvas.dispatch('wheel', { deltaY: -6.9, deltaMode: 0, ctrlKey: true, clientX: 300, clientY: 200 });
+  const total = board.calls.zoomBy.reduce((product, args) => product * args[0], 1);
+  assert.ok(total > 1.8 && total < 2.2, `2x pinch gives ~2x zoom (got ${total.toFixed(2)})`);
+  assert.ok(board.calls.zoomBy.every((args) => Number.isFinite(args[1])), 'anchored at the cursor');
+});
+
+test('touch: a wobbly tap (under 12px) on a fort is still a tap, not a cancel or a pan', () => {
+  const { canvas, board } = setup();
+  canvas.dispatch('pointerdown', touch(31, 'pointerdown', 100, 100));
+  canvas.dispatch('pointermove', touch(31, 'pointermove', 109, 104));
+  canvas.dispatch('pointerup', touch(31, 'pointerup', 109, 104));
+  assert.equal(board.calls.panByScreen.length, 0, 'no pan');
 });
 
 test('child-safety gate: an accidental second finger or resting thumb never moves the camera', () => {
@@ -374,4 +457,321 @@ test('mouse keeps exact picking (no touch radius)', () => {
   touchBoard(input, board, { a: [200, 200] });
   canvas.dispatch('pointerdown', mouse('pointerdown', 240, 215));
   assert.equal(input.gesture?.type, 'pan');
+});
+
+// --- Pointer tracking leak & blur/destroy regression tests -------------------
+
+test('touch tap-to-send without pointerup never leaks a pointer or locks subsequent touches', () => {
+  const game = streamGame();
+  const { input, canvas } = setup({ hits: ['a', 'a', 'b', 'a'], game });
+  const actions = [];
+  input.onAction = (result, from, to) => actions.push([result, from, to]);
+
+  // First tap selects fort a.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 50, 50));
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 50, 50));
+  assert.equal(input.selectedId, 'a');
+  assert.equal(input.pointers.size, 0);
+
+  // Second tap opens stream via tap-to-send, with no pointerup (e.g. finger slides off canvas).
+  canvas.dispatch('pointerdown', touch(2, 'pointerdown', 200, 200));
+  assert.deepEqual(actions, [['opened', 'a', 'b']]);
+  assert.equal(input.pointers.size, 0, 'tap-to-send must not leave pointerId in pointers');
+  assert.equal(input.gesture, null);
+
+  // Subsequent single-finger touch must still start a stream (not two-finger).
+  canvas.dispatch('pointerdown', touch(3, 'pointerdown', 50, 50));
+  assert.equal(input.gesture?.type, 'stream', 'next single-finger touch starts stream, not two-finger');
+  assert.equal(input.pointers.size, 1);
+  assert.equal(input.pointers.has(3), true);
+});
+
+test('3+ finger touches without pointerup and non-primary mouse buttons never leak into pointers', () => {
+  const { input, canvas } = setup();
+
+  // Non-primary mouse button (e.g. browser back button = 3) must not leak.
+  canvas.dispatch('pointerdown', mouse('pointerdown', 100, 100, { pointerId: 99, button: 3, buttons: 8 }));
+  assert.equal(input.pointers.size, 0);
+  assert.equal(input.gesture, null);
+
+  // Start two-finger gesture, then land a 3rd and 4th finger without pointerup.
+  canvas.dispatch('pointerdown', touch(11, 'pointerdown', 100, 100));
+  canvas.dispatch('pointerdown', touch(12, 'pointerdown', 200, 100));
+  assert.equal(input.gesture?.type, 'two');
+  canvas.dispatch('pointerdown', touch(13, 'pointerdown', 300, 100));
+  canvas.dispatch('pointerdown', touch(14, 'pointerdown', 400, 100));
+  assert.equal(input.pointers.size, 2, '3rd and 4th fingers are never tracked');
+  assert.equal(input.pointers.has(13), false);
+  assert.equal(input.pointers.has(14), false);
+
+  // End two-finger gesture; subsequent single-finger touch starts pan, not two-finger.
+  canvas.dispatch('pointerup', touch(11, 'pointerup', 100, 100));
+  assert.equal(input.gesture, null);
+  assert.equal(input.pointers.size, 0);
+
+  canvas.dispatch('pointerdown', touch(15, 'pointerdown', 150, 150));
+  assert.equal(input.gesture?.type, 'pan', 'subsequent single-finger touch starts pan');
+  assert.equal(input.pointers.size, 1);
+  assert.equal(input.pointers.has(15), true);
+});
+
+test('two-finger end clears both pointer IDs even if the second finger lifts off-canvas', () => {
+  for (const endEvent of ['pointerup', 'pointercancel']) {
+    const { input, canvas } = setup();
+    canvas.dispatch('pointerdown', touch(21, 'pointerdown', 100, 100));
+    canvas.dispatch('pointerdown', touch(22, 'pointerdown', 200, 100));
+    assert.equal(input.gesture?.type, 'two');
+    assert.equal(input.pointers.size, 2);
+
+    // Only finger 21 ends on-canvas; finger 22 drifts off-canvas and never fires pointerup.
+    canvas.dispatch(endEvent, touch(21, endEvent, 100, 100));
+    assert.equal(input.gesture, null, `${endEvent} ends the two-finger gesture`);
+    assert.equal(input.pointers.size, 0, `${endEvent} clears both two-finger IDs from pointers`);
+
+    // Next single-finger touch must start a normal pan gesture, not two-finger.
+    canvas.dispatch('pointerdown', touch(23, 'pointerdown', 120, 120));
+    assert.equal(input.gesture?.type, 'pan', `${endEvent}: subsequent single-finger touch starts pan`);
+    assert.equal(input.pointers.size, 1);
+    assert.equal(input.pointers.has(23), true);
+  }
+});
+
+test('window blur clears active gestures and tracked pointers without firing onSelection', () => {
+  const prevWindow = globalThis.window;
+  const mockWindow = new EventTarget();
+  globalThis.window = mockWindow;
+  try {
+    const game = streamGame();
+    const { input, canvas } = setup({ hits: ['a', 'a'], game });
+    const selections = [];
+    input.onSelection = (...args) => selections.push(args);
+
+    // Start a touch stream drag, then lose window focus.
+    canvas.dispatch('pointerdown', touch(31, 'pointerdown', 50, 50));
+    assert.equal(input.gesture?.type, 'stream');
+    assert.equal(input.pointers.size, 1);
+    assert.equal(input.selectedId, 'a');
+    const selectionCountBeforeBlur = selections.length;
+
+    mockWindow.dispatchEvent(new Event('blur'));
+    assert.equal(input.gesture, null, 'blur cancels active gesture');
+    assert.equal(input.pointers.size, 0, 'blur clears tracked pointers');
+    assert.equal(input.selectedId, 'a', 'blur preserves idle fort selection');
+    assert.equal(selections.length, selectionCountBeforeBlur, 'blur does not fire onSelection');
+
+    // Even when disabled, blur does not fire onSelection.
+    input.enabled = false;
+    mockWindow.dispatchEvent(new Event('blur'));
+    assert.equal(selections.length, selectionCountBeforeBlur, 'blur while disabled never fires onSelection');
+
+    // Re-enable and verify next single-finger touch works cleanly.
+    input.enabled = true;
+    canvas.dispatch('pointerdown', touch(32, 'pointerdown', 50, 50));
+    assert.equal(input.gesture?.type, 'stream', 'subsequent single-finger touch starts stream after blur');
+    assert.equal(input.pointers.size, 1);
+
+    input.destroy();
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+});
+
+test('destroy() unbinds all canvas listeners and the window blur listener', () => {
+  const prevWindow = globalThis.window;
+  const mockWindow = new EventTarget();
+  globalThis.window = mockWindow;
+  try {
+    const { input, canvas, board } = setup();
+    canvas.dispatch('pointerdown', touch(41, 'pointerdown', 100, 100));
+    assert.equal(input.gesture?.type, 'pan');
+    assert.equal(input.pointers.size, 1);
+
+    input.destroy();
+    assert.equal(input.gesture, null, 'destroy cancels active gesture');
+    assert.equal(input.pointers.size, 0, 'destroy clears pointers');
+
+    // Canvas events should no longer be handled.
+    canvas.dispatch('pointerdown', rightDrag('pointerdown', 100, 100));
+    assert.equal(input.gesture, null);
+    assert.equal(canvas.dispatch('contextmenu').defaultPrevented, false);
+    assert.equal(canvas.dispatch('wheel', { deltaY: -120, deltaMode: 0 }).defaultPrevented, false);
+    assert.equal(canvas.dispatch('keydown', { key: 'q' }).defaultPrevented, false);
+    assert.equal(board.calls.rotateBy.length, 0);
+    assert.equal(board.calls.zoomBy.length, 0);
+
+    // Window blur listener should no longer be attached.
+    input.pointers.set(99, { x: 0, y: 0 });
+    mockWindow.dispatchEvent(new Event('blur'));
+    assert.equal(input.pointers.size, 1, 'blur listener was removed by destroy()');
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+});
+
+test('touch: direct roof hit on a valid non-player fort is never overridden by nearFort', () => {
+  const game = streamGame();
+  const { input, canvas, board } = setup({ hits: ['a', 'a', 'b'], game });
+  touchBoard(input, board, { a: [200, 200], b: [260, 200], dummy: [230, 240] });
+  let nearFortCalls = 0;
+  const origNearFort = input.nearFort.bind(input);
+  input.nearFort = (...args) => { nearFortCalls += 1; return origNearFort(...args); };
+  const actions = [];
+  input.onAction = (result, from, to) => actions.push([result, from, to]);
+
+  // First tap selects player fort 'a'.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 200, 200));
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 200, 200));
+  assert.equal(input.selectedId, 'a');
+
+  // Second tap directly hits roof of valid target 'b', even though screen coords are closer to 'a'.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 210, 200));
+  assert.equal(nearFortCalls, 0, 'nearFort must not run when 3D raycast hits directly');
+  assert.deepEqual(actions, [['opened', 'a', 'b']]);
+});
+
+test('touch: direct hit on an invalid non-player fort is never hijacked by a nearby player fort', () => {
+  const game = streamGame();
+  const { input, canvas, board } = setup({ hits: ['dummy'], game });
+  touchBoard(input, board, { a: [200, 200], dummy: [230, 200], b: [500, 200] });
+
+  // Press lands directly on enemy fort 'dummy' right next to player fort 'a'.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 225, 200));
+  assert.equal(input.gesture?.type, 'hold', 'direct hit on non-player fort stays a hold gesture');
+  assert.equal(input.gesture.id, 'dummy');
+});
+
+test('touch: releasing a moved stream drag honors a valid snapId over an invalid hit, but cancels on the source', () => {
+  for (const releaseHit of ['dummy', 'a']) {
+    const game = streamGame();
+    const { input, canvas, board } = setup({ hits: ['a', releaseHit], game });
+    board.positions = new Map([
+      ['a', new Vector3(0, 0, 0)],
+      ['b', new Vector3(1, 0, 0)],
+      ['dummy', new Vector3(0.5, 0, 0.5)],
+    ]);
+    board.groundPoint = (_raycaster, out) => { out.set(1, 0.3, 0); return out; };
+    const actions = [];
+    input.onAction = (result, from, to) => actions.push([result, from, to]);
+
+    canvas.dispatch('pointerdown', touch(1, 'pointerdown', 200, 200));
+    assert.equal(input.gesture?.type, 'stream');
+    canvas.dispatch('pointermove', touch(1, 'pointermove', 260, 200));
+    assert.equal(input.gesture.snapId, 'b', 'drag guideline snapped to valid target b');
+
+    canvas.dispatch('pointerup', touch(1, 'pointerup', 260, 200));
+    if (releaseHit === 'a') assert.deepEqual(actions, [], 'releasing back on the source fort cancels, even with a snapped target');
+    else assert.deepEqual(actions, [['opened', 'a', 'b']], 'snapId wins over an invalid direct hit');
+  }
+});
+
+test('touch: on a dense board the nearest fort owns a near miss, never a farther one', () => {
+  const game = streamGame();
+  const { input, canvas, board } = setup({ game });
+  const notYours = [];
+  input.onNotYours = (id) => notYours.push(id);
+  // Forts a (player) and dummy (enemy) are 80 CSS px apart; b is far away.
+  touchBoard(input, board, { a: [200, 200], dummy: [280, 200], b: [500, 200] });
+
+  // Closer to dummy (30 px) than to a (50 px): dummy owns the touch, so it is a
+  // 'hold' on the enemy fort, never a grab of the farther player fort, never a pan.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 250, 200));
+  assert.equal(input.gesture?.type, 'hold', 'near miss closest to an enemy fort holds that fort');
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 250, 240));
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 250, 280));
+  assert.equal(board.calls.panByScreen.length, 0, 'dragging from a held enemy fort never pans the map');
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 250, 280));
+  assert.deepEqual(notYours, ['dummy'], 'kid hears "not yours yet" for the enemy fort');
+
+  // Closer to a (30 px): still grabs the player fort with the full radius.
+  canvas.dispatch('pointerdown', touch(2, 'pointerdown', 230, 200));
+  assert.equal(input.gesture?.type, 'stream', 'press nearest the player fort selects it');
+  assert.equal(input.gesture.from, 'a');
+  canvas.dispatch('pointercancel', touch(2, 'pointercancel', 230, 200));
+
+  // Open water beyond every fort's radius: pans.
+  canvas.dispatch('pointerdown', touch(3, 'pointerdown', 390, 200));
+  assert.equal(input.gesture?.type, 'pan', 'empty space starts a pan');
+  canvas.dispatch('pointerup', touch(3, 'pointerup', 390, 200));
+});
+
+test('touch: nearFort prefers board.fortHitScreen over board.fortScreen and falls back when absent', () => {
+  const game = streamGame();
+  const { input, canvas, board } = setup({ game });
+  // Base projection is far away, while hit-sphere projection is near the tap.
+  board.fortScreen = (id) => ({ x: id === 'a' ? 200 : 500, y: 300, visible: true });
+  board.fortHitScreen = (id) => ({ x: id === 'a' ? 200 : 500, y: 200, visible: true });
+
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 200, 220));
+  assert.equal(input.gesture?.type, 'stream', 'nearFort uses fortHitScreen when available');
+  assert.equal(input.gesture.from, 'a');
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 200, 220));
+
+  // Removing fortHitScreen falls back cleanly to fortScreen.
+  delete board.fortHitScreen;
+  canvas.dispatch('pointerdown', touch(2, 'pointerdown', 200, 320));
+  assert.equal(input.gesture?.type, 'stream', 'nearFort falls back to fortScreen for mocks without fortHitScreen');
+  assert.equal(input.gesture.from, 'a');
+});
+
+test('BoardScene.fortHitScreen projects 3D hit-sphere center while fortScreen stays base-anchored', () => {
+  const camera = new OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
+  camera.position.set(0, 10, 10);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+
+  const rect = { left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 };
+  const topY = 2.4;
+  const fakeBoard = {
+    positions: new Map([['a', new Vector3(1, 0.2, -1)]]),
+    engine: { camera, renderer: { domElement: { getBoundingClientRect: () => rect } } },
+    fortBatch: { hitCenterY: (id) => (id === 'a' ? PLATFORM_Y + topY * 0.5 : null) },
+    _projectFort: BoardScene.prototype._projectFort,
+  };
+
+  const base = BoardScene.prototype.fortScreen.call(fakeBoard, 'a');
+  const hit = BoardScene.prototype.fortHitScreen.call(fakeBoard, 'a');
+
+  const expectedBase = new Vector3(1, 0.2, -1).project(camera);
+  const expectedHit = new Vector3(1, PLATFORM_Y + topY * 0.5, -1).project(camera);
+
+  assert.equal(base.visible, true);
+  assert.equal(hit.visible, true);
+  assert.ok(Math.abs(base.x - (expectedBase.x * 0.5 + 0.5) * 800) < 1e-9);
+  assert.ok(Math.abs(base.y - (-expectedBase.y * 0.5 + 0.5) * 600) < 1e-9);
+  assert.ok(Math.abs(hit.x - (expectedHit.x * 0.5 + 0.5) * 800) < 1e-9);
+  assert.ok(Math.abs(hit.y - (-expectedHit.y * 0.5 + 0.5) * 600) < 1e-9);
+  assert.ok(hit.y < base.y, 'elevated hit-sphere center projects higher on screen than base');
+});
+
+// --- Keyboard-only start (ported from PR #50) ------------------------------
+
+test('keyboard-only: arrows rove over your own forts, Enter picks one, then Enter sends', () => {
+  const game = createGame({
+    id: 98, name: 'Keys', aiCadence: 8,
+    towers: [
+      { id: 'a', x: 0, y: 0, owner: PLAYER, troops: 5 },
+      { id: 'c', x: 0, y: 1, owner: PLAYER, troops: 5 },
+      { id: 'b', x: 1, y: 0, owner: NEUTRAL, troops: 5 },
+      { id: 'dummy', x: 0.5, y: 0.5, owner: ENEMY, troops: 1 },
+    ],
+    links: [['a', 'b'], ['a', 'c']],
+  });
+  const { input, canvas } = setup({ game });
+  canvas.dispatch('keydown', { key: 'ArrowRight' });
+  assert.equal(input.interaction.selectedId, null);
+  assert.equal(input.interaction.focusId, 'a', 'first arrow highlights your first fort');
+  canvas.dispatch('keydown', { key: 'ArrowRight' });
+  assert.equal(input.interaction.focusId, 'c', 'only your own forts, never neutral/enemy');
+  canvas.dispatch('keydown', { key: 'ArrowRight' });
+  assert.equal(input.interaction.focusId, 'a', 'wraps around');
+  canvas.dispatch('keydown', { key: 'Enter' });
+  assert.equal(input.interaction.selectedId, 'a');
+  canvas.dispatch('keydown', { key: 'ArrowRight' });
+  assert.ok(['b', 'c'].includes(input.interaction.focusId), 'arrows now step through targets');
+  const target = input.interaction.focusId;
+  canvas.dispatch('keydown', { key: 'Enter' });
+  assert.ok(game.streams.some((s) => s.from === 'a' && s.to === target), 'Enter sends to the target');
 });
