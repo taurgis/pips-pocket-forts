@@ -85,6 +85,8 @@ export default {
       many: 'Jeszcze {count} fortów wroga', other: 'Jeszcze {count} fortu wroga',
     },
     ownership: 'Czyje są forty',
+    ownershipSummary: 'Czyje są forty: Pip {player}, wróg {enemy}, neutralne {neutral}',
+    teamPlayer: 'Pip', teamEnemy: 'Wróg', controls: 'Stan gry i wskazówki',
   },
   camera: {
     toggle: 'Przyciski kamery', label: 'Kamera', rotateLeft: 'Obróć widok w lewo', rotateRight: 'Obróć widok w prawo',

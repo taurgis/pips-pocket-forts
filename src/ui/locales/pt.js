@@ -84,6 +84,8 @@ export default {
     restart: 'Recomeçar (segure)',
     fortsLeft: { one: 'Falta {count} forte inimigo', many: 'Faltam {count} fortes inimigos', other: 'Faltam {count} fortes inimigos' },
     ownership: 'Donos dos fortes',
+    ownershipSummary: 'Donos dos fortes: Pip {player}, inimigo {enemy}, neutro {neutral}',
+    teamPlayer: 'Pip', teamEnemy: 'Inimigo', controls: 'Estado do jogo e dicas',
   },
   camera: {
     toggle: 'Botões da câmera', label: 'Câmera', rotateLeft: 'Girar para a esquerda', rotateRight: 'Girar para a direita',

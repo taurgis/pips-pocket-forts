@@ -80,6 +80,8 @@ export default {
   hud: {
     island: 'しま{number}', pause: 'ポーズ', soundOn: '音あり', soundOff: '音なし', settings: 'せってい',
     restart: 'やりなおす（長おし）', fortsLeft: 'てきのとりで あと{count}こ', ownership: 'とりでのもちぬし',
+    ownershipSummary: 'とりでのもちぬし：ピップ {player}、てき {enemy}、中立 {neutral}',
+    teamPlayer: 'ピップ', teamEnemy: 'てき', controls: 'ゲームのじょうたいとヒント',
   },
   camera: {
     toggle: 'カメラボタン', label: 'カメラ', rotateLeft: '左にまわす', rotateRight: '右にまわす',

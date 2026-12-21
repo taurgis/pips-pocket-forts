@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { nl } from '../src/ui/locales/nl.js';
 import { fr } from '../src/ui/locales/fr.js';
 import { de } from '../src/ui/locales/de.js';
@@ -98,4 +99,31 @@ test('browser language detection picks the first supported language', () => {
   assert.equal(detectBrowserLocale({ languages: ['ja-JP'] }), 'ja');
   assert.equal(detectBrowserLocale({ languages: ['sv-SE'] }), 'nl', 'unsupported falls back to Dutch');
   assert.equal(detectBrowserLocale({}), 'nl');
+});
+
+test('all four bundled locales define HUD team, ownership summary, and landmark keys', () => {
+  for (const locale of LOCALE_IDS) {
+    setLocale(locale);
+    assert.ok(t('hud.teamPlayer').length > 0, `${locale} hud.teamPlayer`);
+    assert.ok(t('hud.teamEnemy').length > 0, `${locale} hud.teamEnemy`);
+    assert.ok(t('hud.controls').length > 0, `${locale} hud.controls`);
+    const summary = t('hud.ownershipSummary', { player: 2, enemy: 3, neutral: 4 });
+    assert.match(summary, /2/, `${locale} ownershipSummary player count`);
+    assert.match(summary, /3/, `${locale} ownershipSummary enemy count`);
+    assert.match(summary, /4/, `${locale} ownershipSummary neutral count`);
+    assert.notEqual(summary, 'hud.ownershipSummary');
+  }
+});
+
+test('HUD markup uses valid ARIA roles, landmarks, and non-color cues', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /class="ownership-track"[^>]*role="img"/, '.ownership-track must have role="img"');
+  assert.match(html, /class="score-chip score-player"[^>]*>[\s\S]*data-i18n="hud\.teamPlayer"/, 'player score chip has text label');
+  assert.match(html, /class="score-chip score-enemy"[^>]*>[\s\S]*data-i18n="hud\.teamEnemy"/, 'enemy score chip has text label');
+  assert.match(html, /<aside id="game-bottom"[^>]*aria-label="[^"]+"[\s\S]*id="forts-left"[\s\S]*<\/aside>/, '#forts-left sits inside labeled <aside id="game-bottom"> landmark');
+  assert.match(html, /id="camera-controls"[^>]*role="region"[^>]*aria-label="[^"]+"/, '#camera-controls has role="region" and aria-label');
+  assert.match(html, /id="camera-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="camera-controls"/, '#camera-toggle keeps aria-expanded and aria-controls');
+  assert.match(css, /\.legend-dot\.enemy\s*\{[^}]*transform:\s*rotate\(45deg\)/, '.legend-dot.enemy uses distinct diamond shape');
+  assert.match(css, /#own-enemy\s*\{[^}]*repeating-linear-gradient\(/, '#own-enemy uses diagonal stripe pattern');
 });

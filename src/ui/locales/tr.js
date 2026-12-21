@@ -78,6 +78,8 @@ export default {
   hud: {
     island: 'ADA {number}', pause: 'Duraklat', soundOn: 'Ses açık', soundOff: 'Ses kapalı', settings: 'Ayarlar',
     restart: 'Yeniden başla (basılı tut)', fortsLeft: 'Kalan düşman kalesi: {count}', ownership: 'Kale sahipleri',
+    ownershipSummary: 'Kale sahipleri: Pip {player}, düşman {enemy}, tarafsız {neutral}',
+    teamPlayer: 'Pip', teamEnemy: 'Düşman', controls: 'Oyun durumu ve ipuçları',
   },
   camera: {
     toggle: 'Kamera düğmeleri', label: 'Kamera', rotateLeft: 'Görüntüyü sola çevir', rotateRight: 'Görüntüyü sağa çevir',

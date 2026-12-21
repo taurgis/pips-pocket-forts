@@ -102,6 +102,10 @@ export default {
       other: 'Faltan {count} fuertes enemigos',
     },
     ownership: 'De quién es cada fuerte',
+    ownershipSummary: 'De quién es cada fuerte: Pip {player}, enemigo {enemy}, neutral {neutral}',
+    teamPlayer: 'Pip',
+    teamEnemy: 'Rival',
+    controls: 'Estado del juego y pistas',
   },
   camera: {
     toggle: 'Botones de cámara',

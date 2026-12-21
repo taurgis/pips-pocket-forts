@@ -374,15 +374,21 @@ export class UI {
 
   updateHUD(game, isEnemy) {
     let player = 0, enemy = 0, neutral = 0;
-    for (const tower of game.towers) {
+    const towers = game?.towers || [];
+    for (const tower of towers) {
       if (tower.owner === 'player') player++;
       else if (isEnemy(tower.owner)) enemy++;
       else neutral++;
     }
-    const total = game.towers.length || 1;
+    const total = towers.length || 1;
     document.getElementById('own-player').style.width = `${player / total * 100}%`;
     document.getElementById('own-enemy').style.width = `${enemy / total * 100}%`;
     document.getElementById('own-neutral').style.width = `${neutral / total * 100}%`;
+    const track = document.getElementById('ownership-track');
+    if (track) {
+      const summary = t('hud.ownershipSummary', { player, enemy, neutral });
+      if (track.getAttribute('aria-label') !== summary) track.setAttribute('aria-label', summary);
+    }
     const scorePlayer = document.getElementById('score-player');
     const scoreEnemy = document.getElementById('score-enemy');
     if (scorePlayer) scorePlayer.textContent = String(player);

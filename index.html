@@ -138,16 +138,16 @@
 
     <header id="game-hud" class="game-hud is-hidden">
       <div class="hud-group"><button id="pause-button" class="hud-button" type="button" data-i18n-aria="hud.pause" aria-label="Pauze"><svg class="icon"><use href="#icon-pause"/></svg></button><button id="restart-button" class="hud-button optional-hud" type="button" data-i18n-aria="hud.restart" aria-label="Opnieuw"><svg class="icon"><use href="#icon-restart"/></svg></button></div>
-      <div class="mission-pill"><small id="hud-level-number">EILAND 1</small><strong id="hud-level-name">Zonnig Begin</strong><div class="score-row"><span class="score-chip score-player"><i class="legend-dot player"></i><b id="score-player">1</b></span><span class="score-chip score-enemy"><i class="legend-dot enemy"></i><b id="score-enemy">1</b></span></div><div class="ownership-track" data-i18n-aria="hud.ownership" aria-label="Bezit van fortjes"><i id="own-player"></i><i id="own-enemy"></i><i id="own-neutral"></i></div></div>
+      <div class="mission-pill"><small id="hud-level-number">EILAND 1</small><strong id="hud-level-name">Zonnig Begin</strong><div class="score-row"><span class="score-chip score-player"><i class="legend-dot player" aria-hidden="true"></i><span class="score-label" data-i18n="hud.teamPlayer">Pip</span><b id="score-player">1</b></span><span class="score-chip score-enemy"><i class="legend-dot enemy" aria-hidden="true"></i><span class="score-label" data-i18n="hud.teamEnemy">Vijand</span><b id="score-enemy">1</b></span></div><div id="ownership-track" class="ownership-track" role="img" data-i18n-aria="hud.ownership" aria-label="Bezit van fortjes"><i id="own-player"></i><i id="own-enemy"></i><i id="own-neutral"></i></div></div>
       <div class="hud-group"><button id="game-sound" class="hud-button" type="button" data-i18n-aria="hud.soundOn" aria-label="Geluid aan"><svg class="icon"><use href="#icon-sound"/></svg></button><button id="settings-button" class="hud-button" type="button" data-i18n-aria="hud.settings" aria-label="Instellingen"><svg class="icon"><use href="#icon-settings"/></svg></button></div>
     </header>
 
-    <div id="game-bottom" class="game-bottom is-hidden">
-      <div id="forts-left" class="forts-left"><span class="legend-dot enemy"></span><span>3</span></div>
+    <aside id="game-bottom" class="game-bottom is-hidden" data-i18n-aria="hud.controls" aria-label="Spelstatus en tips">
+      <div id="forts-left" class="forts-left"><span class="legend-dot enemy" aria-hidden="true"></span><span>3</span></div>
       <div class="coach-card"><svg class="pip-avatar small"><use href="#pip-fox"/></svg><p id="coach-text" aria-live="polite" data-i18n="coach.drag">Sleep van een blauw fortje naar een ander fortje.</p><button id="coach-read" class="icon-button" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon"><use href="#icon-book"/></svg></button></div>
-    </div>
+    </aside>
 
-    <div id="camera-controls" role="group" data-i18n-aria="camera.label" aria-label="Camera">
+    <div id="camera-controls" role="region" data-i18n-aria="camera.label" aria-label="Camera">
       <button type="button" id="camera-toggle" class="hud-button camera-toggle" aria-expanded="false" aria-controls="camera-controls" data-i18n-aria="camera.toggle" aria-label="Cameraknoppen"><svg class="icon"><use href="#icon-eye"/></svg></button>
       <button type="button" class="hud-button camera-button" data-camera="rotate-left" data-i18n-aria="camera.rotateLeft" aria-label="Draai beeld linksom"><svg class="icon"><use href="#icon-rotate-left"/></svg></button>
       <button type="button" class="hud-button camera-button" data-camera="rotate-right" data-i18n-aria="camera.rotateRight" aria-label="Draai beeld rechtsom"><svg class="icon"><use href="#icon-rotate-right"/></svg></button>

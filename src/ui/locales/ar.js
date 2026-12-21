@@ -89,6 +89,8 @@ export default {
       few: 'بقيت {count} حصون للعدو', many: 'بقي {count} حصنًا للعدو', other: 'بقي {count} حصن للعدو',
     },
     ownership: 'مَن يملك الحصون',
+    ownershipSummary: 'مَن يملك الحصون: بيب {player}، العدو {enemy}، محايد {neutral}',
+    teamPlayer: 'بيب', teamEnemy: 'العدو', controls: 'حالة اللعبة والنصائح',
   },
   camera: {
     toggle: 'أزرار الكاميرا', label: 'الكاميرا', rotateLeft: 'تدوير المنظر لليسار', rotateRight: 'تدوير المنظر لليمين',
