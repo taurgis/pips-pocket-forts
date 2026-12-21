@@ -1,3 +1,4 @@
+import { distanceToRoad } from '../src/render/board/road-curves.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -363,8 +364,11 @@ test('CadetBatch keeps the BoardScene API and derives each animal from group.fro
     const off = evalLinkCurve(curve.arc, curve.sWave, 0.5);
     const expX = midX + (dz / L) * off;
     const expZ = midZ - (dx / L) * off;
-    assert.ok(Math.abs(matrix[12] - expX) < 1e-4, `${variant.id} x position`);
-    assert.ok(Math.abs(matrix[14] - expZ) < 1e-4, `${variant.id} z position`);
+    // The cadet walks the shared road curve by arc length: it sits ON the road
+    // centreline, within the S-wave's small arc-vs-chord midpoint shift.
+    const road = batch.roadInfoFor(groups.find((g) => g.from === expectedId), from, to).road;
+    assert.ok(distanceToRoad(road, matrix[12], matrix[14]) < 1e-3, `${variant.id} stays on the road`);
+    assert.ok(Math.hypot(matrix[12] - expX, matrix[14] - expZ) < 0.15, `${variant.id} near the road midpoint`);
   });
   assert.equal(total, groups.length);
   batch.dispose();
@@ -435,7 +439,7 @@ test('sync compacts groups with missing positions and caps at maxCadets', () => 
   const curve = linkCurveParams(ids[1], 'target', from.x, from.z, to.x, to.z, batch.fortX, batch.fortZ, batch.fortCount, batch.fortIndex.get(ids[1]) ?? -1, batch.fortIndex.get('target') ?? -1);
   const off = evalLinkCurve(curve.arc, curve.sWave, 0.5);
   const expX = (from.x + to.x) / 2 + (dz / L) * off;
-  assert.ok(Math.abs(matrix[12] - expX) < 1e-4, 'no stale matrix gaps');
+  assert.ok(Math.abs(matrix[12] - expX) < 0.15, 'no stale matrix gaps');
 
   const tiny = new CadetBatch(new THREE.Group(), 2);
   tiny.sync(ids.map((id) => valid(id)), positions, 0);

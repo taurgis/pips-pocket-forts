@@ -171,6 +171,11 @@ export class ArticulatedCadetBatch {
     this.prevElapsed = null;
   }
 
+  /** Delegates to the legacy batch, which owns pose computation. */
+  setRoadCurves(roadCurves) {
+    this.legacy.setRoadCurves(roadCurves);
+  }
+
   sync(groups, positions, elapsed, view = null) {
     let dt = 0;
     if (this.prevElapsed !== null) dt = elapsed - this.prevElapsed;

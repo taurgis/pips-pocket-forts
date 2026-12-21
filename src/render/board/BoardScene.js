@@ -19,11 +19,11 @@ import { FORT_TOP_Y, LABEL_ANCHOR_Y, LABEL_HALF_W, LABEL_VIEW_H } from './LabelB
 import {
   linkCurveParams,
   lookupRoadCurve,
-  solveRoadCurves,
   pointCurvedLinkDistance,
   evalLinkCurve,
   evalLinkCurveDerivative,
 } from '../animals/cadet-spatial.js';
+import { buildRoadNetwork } from './road-curves.js';
 import {
   createTerrainSurfaceTexture,
   createIslandSideTexture,
@@ -535,12 +535,7 @@ export class BoardScene {
     this.pathBatch = new PathBatch(this.levelRoot, Math.max(32, level.links.length * 2), this.biome.path);
     this.cadetBatch = createCadetBatch(this.levelRoot);
     this.cadetBatch.attach(this.levelRoot);
-    this.roadCurves = solveRoadCurves(this.linkObjects, this.positions, {
-      worldWidth: this.worldWidth,
-      worldDepth: this.worldDepth,
-    });
-    this.pathBatch.setRoadCurves?.(this.roadCurves);
-    this.cadetBatch.setRoadCurves?.(this.roadCurves);
+    this.rebuildRoads();
     // Wire the per-level animal-variant salt explicitly (audit R6): BOTH batches get
     // the SAME level id and the SAME explicit tower→variant map, derived with
     // animal-variants' own variantIndexFor — so a fort's habitat and its marching
@@ -691,6 +686,20 @@ export class BoardScene {
     return changed;
   }
 
+  /**
+   * Solve the road network once and hand the SAME RoadCurve objects to the road
+   * mesh and the marching animals (single source of truth, road-curves.js).
+   * Re-run whenever fort positions change (level load, layout switch).
+   */
+  rebuildRoads() {
+    this.roadCurves = buildRoadNetwork(this.linkObjects, this.positions, {
+      worldWidth: this.worldWidth,
+      worldDepth: this.worldDepth,
+    });
+    this.pathBatch?.setRoadCurves?.(this.roadCurves);
+    this.cadetBatch?.setRoadCurves?.(this.roadCurves);
+  }
+
   resize(width, height) {
     this.width = width;
     this.height = height;
@@ -701,6 +710,7 @@ export class BoardScene {
     const changed = this.computePositions(width, height);
     this.fortBatch.setPositions(this.positions);
     if (changed) {
+      this.rebuildRoads();
       // Crossing the portrait threshold changes the world dims and the default
       // pose: reset the rig instead of preserving a camera fitted for the old
       // composition (plain resizes keep the player's camera via fitCamera).
@@ -1919,7 +1929,6 @@ export class BoardScene {
       const dz = b.z - a.z;
       const L = Math.hypot(dx, dz);
       if (L < 0.8) continue;
-      const yaw = Math.atan2(dx, dz);
       const kind = linkKinds[keyFor(idA, idB)]
         || (!placedVisualBridge && this.level.family === 'bridge' ? 'bridge' : 'road');
 
