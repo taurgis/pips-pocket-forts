@@ -59,7 +59,8 @@ export function createFeature(ctx) {
   button.className = 'pip-think';
   button.innerHTML = `${GLASS}${PLAY}<span class="pip-think-count"></span>`;
   const count = button.querySelector('.pip-think-count');
-  ctx.layer.append(tint, svg, banner, button);
+  ctx.layer.append(tint, svg, button);
+  (ctx.bannerStack || ctx.layer).append(banner);
 
   let planning = false;
   let drawn = 0;

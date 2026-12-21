@@ -740,6 +740,7 @@ async function boot() {
     getLevel: () => (state === 'game' ? activeLevel() : null),
     fortScreen: (towerId) => board.fortScreen(towerId),
     layer: document.getElementById('feature-layer'),
+    bannerStack: document.getElementById('hud-banner-stack'),
     store,
     save,
     t,

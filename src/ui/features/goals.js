@@ -114,7 +114,8 @@ export function createFeature(ctx) {
   ring.className = 'pip-goal-ring';
   ring.hidden = true;
 
-  ctx.layer.append(badge, card, ring);
+  ctx.layer.append(badge, ring);
+  (ctx.bannerStack || ctx.layer).append(card);
 
   let goal = null;
   let tracker = null;

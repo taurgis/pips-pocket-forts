@@ -52,7 +52,8 @@ export function createFeature(ctx) {
   ringTo.className = 'pip-paw-ring is-to';
   ringFrom.setAttribute('aria-hidden', 'true');
   ringTo.setAttribute('aria-hidden', 'true');
-  ctx.layer.append(svg, ringFrom, ringTo, line, button);
+  ctx.layer.append(svg, ringFrom, ringTo, button);
+  (ctx.bannerStack || ctx.layer).append(line);
 
   let idle = 0;
   let offered = false;
