@@ -60,6 +60,22 @@ test('PWA public images have one precache source instead of overlapping asset in
   assert.doesNotMatch(vite, /^\s*includeAssets\s*:/m);
   assert.match(vite, /includeManifestIcons\s*:\s*false/);
   assert.match(vite, /globPatterns\s*:\s*\[[^\]]*png,[^\]]*svg/);
+  assert.match(vite, /globIgnores\s*:\s*\[[^\]]*'\*\*\/icons\/\*\*'[^\]]*\]/);
+});
+
+test('entry point loads Latin-only variable font subsets instead of full fontsource packages', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(main, /import\s+['"]@fontsource-variable\/[^'"]+['"]/);
+  const fontsImportIndex = main.indexOf("import './fonts.css';");
+  const stylesImportIndex = main.indexOf("import './styles.css';");
+  assert.ok(fontsImportIndex !== -1, 'src/main.js must import ./fonts.css');
+  assert.ok(stylesImportIndex !== -1, 'src/main.js must import ./styles.css');
+  assert.ok(fontsImportIndex < stylesImportIndex, './fonts.css must be imported before ./styles.css');
+
+  const fonts = readFileSync(new URL('../src/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(fonts, /@fontsource-variable\/bricolage-grotesque\/files\/bricolage-grotesque-latin-wght-normal\.woff2/);
+  assert.match(fonts, /@fontsource-variable\/manrope\/files\/manrope-latin-wght-normal\.woff2/);
+  assert.doesNotMatch(fonts, /-(?:cyrillic|greek|vietnamese|latin-ext)-/);
 });
 
 test('Workbox smoke parsing rejects raw URL+revision duplicates before deduplication', () => {
