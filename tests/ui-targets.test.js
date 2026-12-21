@@ -5,7 +5,13 @@
 // are additionally verified in a real browser at 1280px and 390px.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { GOALS_CSS } from '../src/ui/features/goals-css.js';
+import { HINT_PAW_CSS } from '../src/ui/features/hint-paw-css.js';
+import { PLAN_CSS } from '../src/ui/features/plan-mode-css.js';
+import { EMOTES_CSS } from '../src/ui/features/emotes-css.js';
+import { INCOMING_CSS } from '../src/ui/features/incoming-css.js';
+import { READ_LINE_CSS } from '../src/ui/features/read-line.js';
 
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 
@@ -45,7 +51,7 @@ const INTERACTIVE = [
   '.lang-entry--bar', '.lang-entry--card', '.lang-tile', '.icon-button', '.hud-button', '.camera-button',
   '.primary-button', '.secondary-button', '.segmented button', '.modal-close',
   '.map-card', '.level-button', '#play-button', '.topbar-actions .icon-button',
-  '.coach-card .icon-button', '.coach-toggle', '.gate-key', '.camera-toggle',
+  '.coach-card .icon-button', '.coach-toggle', '.gate-key', '.camera-toggle', '.switch',
 ];
 
 test('no interactive target drops below the 44px WCAG 2.5.5 floor in any media query', () => {
@@ -77,6 +83,14 @@ test('the primary play action meets the 88px guideline on desktop and mobile por
   assert.ok(pxValues(mobile.body, 'min-height').every((px) => px >= 88), 'mobile portrait #play-button min-height >= 88');
 });
 
+test('menu top-bar icon buttons (including background pause) stay >= 44px across breakpoints', () => {
+  const topbarSizes = allSizes('.topbar-actions .icon-button');
+  assert.ok(topbarSizes.length >= 2, '.topbar-actions .icon-button has explicit responsive sizing');
+  for (const { px, prop, media } of topbarSizes) {
+    assert.ok(px >= 44, `.topbar-actions .icon-button ${prop} is ${px}px (>= 44 required)${media.length ? ` in ${media.join(' / ')}` : ''}`);
+  }
+});
+
 test('standard buttons meet the 64px tier on desktop', () => {
   for (const selector of ['.primary-button', '.secondary-button']) {
     const base = rulesFor(selector).find((rule) => rule.media.length === 0);
@@ -88,4 +102,154 @@ test('standard buttons meet the 64px tier on desktop', () => {
   const hud = rules.find((rule) => rule.selector === '.hud-button' && rule.media.length === 0);
   assert.ok(hud, 'base .hud-button rule exists');
   assert.ok(pxValues(hud.body, 'width').every((px) => px >= 64), 'desktop .hud-button width >= 64');
+});
+
+test('all :hover rules are guarded by @media (hover: hover) and (pointer: fine)', () => {
+  const hoverRules = rules.filter((rule) => rule.selector.includes(':hover'));
+  assert.ok(hoverRules.length >= 7, `expected at least 7 :hover rules, found ${hoverRules.length}`);
+  for (const rule of hoverRules) {
+    assert.ok(
+      rule.media.some((m) => m.includes('hover: hover') && m.includes('pointer: fine')),
+      `${rule.selector} must be inside @media (hover: hover) and (pointer: fine)`,
+    );
+  }
+});
+
+test('buttons and non-button HUD/menu chrome guard selection and iOS callouts while grown-up text stays selectable', () => {
+  const hasProps = (selector, props) => rulesFor(selector).some((rule) => props.every((prop) => rule.body.includes(prop)));
+  const touchGuards = ['-webkit-user-select: none', 'user-select: none', '-webkit-touch-callout: none'];
+  for (const selector of ['button', '.menu', '.game-hud', '.game-bottom', '#camera-controls']) {
+    assert.ok(hasProps(selector, touchGuards), `${selector} must disable user-select and -webkit-touch-callout`);
+  }
+  for (const selector of ['.save-text', '.licence-text']) {
+    const matched = rulesFor(selector);
+    assert.ok(matched.length > 0, `${selector} rule exists`);
+    assert.ok(matched.every((rule) => !rule.body.includes('user-select: none')), `${selector} must remain selectable`);
+  }
+});
+
+test('read-line feature CSS keeps .line-read and .line-read-btn at least 44px', () => {
+  const featureRules = parseRules(READ_LINE_CSS);
+  const props = ['width', 'height', 'min-width', 'min-height'];
+  for (const selector of ['.line-read', '.line-read-btn']) {
+    const matched = featureRules.filter((rule) => rule.selector.split(',').map((s) => s.trim()).includes(selector));
+    const sizes = matched.flatMap((rule) => props.flatMap((prop) => pxValues(rule.body, prop).map((px) => ({ px, prop }))));
+    assert.ok(sizes.length > 0, `${selector} has at least one sized rule in read-line.js`);
+    for (const { px, prop } of sizes) {
+      assert.ok(px >= 44, `${selector} ${prop} is ${px}px (>= 44 required)`);
+    }
+  }
+});
+
+test('mobile control groups keep gap values of at least 8px', () => {
+  for (const selector of ['.topbar-actions', '.hud-group', '#camera-controls']) {
+    const gaps = rulesFor(selector).flatMap((rule) => pxValues(rule.body, 'gap').map((px) => ({ px, media: rule.media })));
+    assert.ok(gaps.length > 0, `${selector} declares at least one gap rule`);
+    for (const { px, media } of gaps) {
+      assert.ok(px >= 8, `${selector} gap is ${px}px (>= 8 required)${media.length ? ` in ${media.join(' / ')}` : ''}`);
+    }
+  }
+});
+
+// General CSS block parser supporting both single-line and multi-line rules
+// (with nested @media blocks) for feature stylesheets and JS-embedded CSS.
+function parseAnyCssRules(source) {
+  const clean = source.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out = [];
+  const mediaStack = [];
+  let i = 0;
+  while (i < clean.length) {
+    while (i < clean.length && /\s/.test(clean[i])) i++;
+    if (i >= clean.length) break;
+    if (clean[i] === '}') { mediaStack.pop(); i++; continue; }
+    const open = clean.indexOf('{', i);
+    if (open === -1) break;
+    const header = clean.slice(i, open).trim();
+    if (/^@media\b/i.test(header)) {
+      mediaStack.push(header);
+      i = open + 1;
+      continue;
+    }
+    if (/^@keyframes\b/i.test(header)) {
+      let depth = 1;
+      i = open + 1;
+      while (i < clean.length && depth > 0) {
+        if (clean[i] === '{') depth++;
+        else if (clean[i] === '}') depth--;
+        i++;
+      }
+      continue;
+    }
+    const close = clean.indexOf('}', open + 1);
+    if (close === -1) break;
+    out.push({ media: [...mediaStack], selector: header, body: clean.slice(open + 1, close) });
+    i = close + 1;
+  }
+  return out;
+}
+
+function loadFeatureCssSources() {
+  const featureDir = new URL('../src/ui/features/', import.meta.url);
+  const sources = [];
+  for (const name of readdirSync(featureDir).sort()) {
+    if (name.endsWith('.css')) {
+      sources.push({ name: `src/ui/features/${name}`, css: readFileSync(new URL(name, featureDir), 'utf8') });
+    }
+  }
+  sources.push(
+    { name: 'src/ui/features/goals-css.js', css: GOALS_CSS },
+    { name: 'src/ui/features/hint-paw-css.js', css: HINT_PAW_CSS },
+    { name: 'src/ui/features/plan-mode-css.js', css: PLAN_CSS },
+    { name: 'src/ui/features/emotes-css.js', css: EMOTES_CSS },
+    { name: 'src/ui/features/incoming-css.js', css: INCOMING_CSS },
+    { name: 'src/ui/features/read-line.js', css: READ_LINE_CSS },
+  );
+  return sources;
+}
+
+const FEATURE_INTERACTIVE = [
+  '.pa-nav', '.pa-slot', '.pa-result',
+  '.pd-pill', '.pd-day',
+  '.pip-goal-badge', '.pip-goal-card',
+  '.pip-paw', '.pip-think',
+  '.line-read', '.line-read-btn',
+];
+
+test('feature CSS files and JS-embedded CSS strings meet the 44px interactive target floor', () => {
+  const sources = loadFeatureCssSources();
+  const featureRules = sources.flatMap(({ name, css: src }) => parseAnyCssRules(src).map((r) => ({ ...r, file: name })));
+  const props = ['width', 'height', 'min-width', 'min-height'];
+
+  for (const selector of FEATURE_INTERACTIVE) {
+    const matching = featureRules.filter((r) => r.selector.split(',').map((s) => s.trim()).includes(selector));
+    const sizes = matching.flatMap((r) => props.flatMap((prop) => pxValues(r.body, prop).map((px) => ({ px, prop, media: r.media, file: r.file }))));
+    assert.ok(sizes.length > 0, `${selector} has at least one sized rule in feature styles`);
+    for (const { px, prop, media, file } of sizes) {
+      assert.ok(px >= 44, `${file} ${selector} ${prop} is ${px}px (>= 44 required)${media.length ? ` in ${media.join(' / ')}` : ''}`);
+    }
+  }
+
+  // Catch any future interactive rule (cursor: pointer or -btn selector) that declares < 44px.
+  for (const rule of featureRules) {
+    const targetsButton = rule.selector.split(',').some((s) => {
+      const leaf = s.trim().split(/[\s>+~]+/).pop() || '';
+      return /[\w-]*-btn\b/.test(leaf);
+    });
+    const isInteractive = /cursor\s*:\s*pointer/.test(rule.body) || targetsButton;
+    if (!isInteractive) continue;
+    for (const prop of props) {
+      for (const px of pxValues(rule.body, prop)) {
+        assert.ok(px >= 44, `${rule.file} interactive rule "${rule.selector}" ${prop} is ${px}px (>= 44 required)`);
+      }
+    }
+  }
+});
+
+test('feature CSS files and JS-embedded CSS strings use :root tokens with no system-ui or raw theme hex overrides', () => {
+  const RAW_THEME_HEX = /#(?:173f45|527078|f7f2e8|fffaf0|19b8d0|087f95|1f2937|14532d|92400e|1e3a8a|6b7280|fff7d6|fff4cf)\b/i;
+  for (const { name, css: src } of loadFeatureCssSources()) {
+    const clean = src.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(clean, /\bsystem-ui\b/, `${name} must use var(--display) or var(--body), not system-ui`);
+    assert.doesNotMatch(clean, RAW_THEME_HEX, `${name} must use :root tokens instead of raw theme hex colors`);
+  }
 });

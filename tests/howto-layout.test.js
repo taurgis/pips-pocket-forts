@@ -56,14 +56,16 @@ test('left-handed layout: store-backed switch, body class and mirrored HUD / cam
   assert.match(ui, /onSetting\('leftHanded'/);
   assert.match(ui, /classList\.toggle\('layout-left', Boolean\(this\.store\.leftHanded\)\)/);
   assert.match(main, /key === 'leftHanded'/);
+  assert.match(main, /key === 'leftHanded' && board\.mode === 'game'.*board\.fitCamera\(\)/);
   for (const selector of [
     'body.layout-left .game-hud .hud-group:first-child', 'body.layout-left .game-hud .hud-group:last-child',
     'body.layout-left #camera-controls', 'body.layout-left .coach-toggle', 'body.layout-left .pip-paw',
   ]) assert.ok(css.includes(selector), selector);
   assert.match(css, /body\.layout-left #camera-controls \{ right: auto; left: max\(14px/);
   const planCss = read('../src/ui/features/plan-mode-css.js');
-  assert.ok(planCss.includes('body.layout-left .pip-think'), 'body.layout-left .pip-think');
+  assert.match(planCss, /body\.layout-left \.pip-think \{ left: auto; right: max\(14px, env\(safe-area-inset-right\)\); \}/);
   assert.ok(planCss.includes('body.layout-left .pip-think-tip'), 'body.layout-left .pip-think-tip');
+  assert.match(read('../src/ui/features/goals-css.js'), /body\.layout-left \.pip-goal-badge \{ left: auto; right: max\(10px, env\(safe-area-inset-right\)\); \}/);
   const html = read('../index.html');
   assert.ok(!html.includes('id="forts-left"'), '#forts-left removed from DOM');
   assert.ok(!css.includes('.forts-left'), '.forts-left removed from CSS');
@@ -72,7 +74,7 @@ test('left-handed layout: store-backed switch, body class and mirrored HUD / cam
 
 test('the coach box steps aside while the ghost-hand caption shows', () => {
   const ghost = read('../src/ui/features/ghost-hand.css');
-  assert.match(ghost, /body\.gh-active \.coach-card \{ opacity: 0; pointer-events: none; \}/);
+  assert.match(ghost, /body\.gh-active \.coach-card \{ opacity: 0; visibility: hidden; pointer-events: none;/);
   assert.match(read('../src/ui/features/ghost-hand.js'), /classList\.toggle\('gh-active', next\)/);
 });
 

@@ -31,6 +31,16 @@ const REGION_ORDER = {
 export const READ_RATE = 0.85;   // slower than normal for early readers
 const READ_PITCH = 1.08;
 const MAX_READ_CHARS = 400;
+const VOICE_WAIT_MS = 1000;
+const WATCHDOG_MS_PER_CHAR = 160;
+const WATCHDOG_BUFFER_MS = 5000;
+
+/** Conservative upper bound for speech duration at `rate`, plus a safety buffer. */
+export function watchdogDelayMs(text, rate = READ_RATE) {
+  const chars = String(text || '').length;
+  const safeRate = rate > 0 ? rate : READ_RATE;
+  return Math.ceil((chars * WATCHDOG_MS_PER_CHAR) / safeRate) + WATCHDOG_BUFFER_MS;
+}
 
 const normTag = (lang) => String(lang || '').replace('_', '-').toLowerCase();
 
@@ -55,11 +65,55 @@ export function pickVoice(voices, locale) {
 
 /** One reader: speaks one line at a time, cancels the previous one. */
 export class LineReader {
-  /** @param {{ synth?: object, Utterance?: Function }} [env] injectable for tests */
-  constructor({ synth = globalThis.speechSynthesis, Utterance = globalThis.SpeechSynthesisUtterance } = {}) {
+  /**
+   * @param {{
+   *   synth?: object,
+   *   Utterance?: Function,
+   *   voiceWaitMs?: number,
+   *   watchdogMs?: (line: string) => number,
+   *   setTimer?: (fn: () => void, ms: number) => any,
+   *   clearTimer?: (id: any) => void,
+   * }} [env] injectable for tests
+   */
+  constructor({
+    synth = globalThis.speechSynthesis,
+    Utterance = globalThis.SpeechSynthesisUtterance,
+    voiceWaitMs = VOICE_WAIT_MS,
+    watchdogMs = watchdogDelayMs,
+    setTimer = (fn, ms) => setTimeout(fn, ms),
+    clearTimer = (id) => clearTimeout(id),
+  } = {}) {
     this.synth = synth || null;
     this.Utterance = Utterance || null;
     this.current = null;
+    this._pending = null;
+    this._watchdog = null;
+    this._voiceWaitMs = voiceWaitMs;
+    this._watchdogMs = watchdogMs;
+    this._setTimer = setTimer;
+    this._clearTimer = clearTimer;
+    this._supportsVoiceEvents = false;
+    this._onVoicesChanged = () => this._flushPending();
+
+    if (this.synth) {
+      // Pre-warm Chrome/Safari's async voice list on startup.
+      try { this.synth.getVoices?.(); } catch { /* ignore */ }
+      if (typeof this.synth.addEventListener === 'function') {
+        try {
+          this.synth.addEventListener('voiceschanged', this._onVoicesChanged);
+          this._supportsVoiceEvents = true;
+        } catch { /* ignore */ }
+      } else if ('onvoiceschanged' in this.synth) {
+        try {
+          const prev = this.synth.onvoiceschanged;
+          this.synth.onvoiceschanged = (event) => {
+            if (typeof prev === 'function') prev.call(this.synth, event);
+            this._onVoicesChanged();
+          };
+          this._supportsVoiceEvents = true;
+        } catch { /* ignore */ }
+      }
+    }
   }
 
   get supported() { return Boolean(this.synth && this.Utterance); }
@@ -89,18 +143,35 @@ export class LineReader {
     try { return pickVoice(this.synth.getVoices(), locale); } catch { return null; }
   }
 
-  /**
-   * @param {string} text
-   * @param {string} locale UI locale id (see src/ui/locale-list.js)
-   * @param {{ onEnd?: () => void }} [hooks]
-   * @returns {boolean} true when speech was handed to the browser
-   */
-  speak(text, locale, { onEnd = null } = {}) {
-    this.cancel();
-    const line = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_READ_CHARS);
-    if (!line || !this.supported) return false;
-    const voice = this.voiceFor(locale);
-    if (!voice) return false;
+  _clearWatchdog() {
+    if (this._watchdog == null) return;
+    this._clearTimer(this._watchdog);
+    this._watchdog = null;
+  }
+
+  _clearPending() {
+    if (!this._pending) return;
+    if (this._pending.timer != null) this._clearTimer(this._pending.timer);
+    this._pending = null;
+  }
+
+  _clearTimers() {
+    this._clearWatchdog();
+    this._clearPending();
+  }
+
+  _flushPending() {
+    const pending = this._pending;
+    if (!pending) return;
+    const voice = this.voiceFor(pending.locale);
+    if (!voice) return;
+    this._clearPending();
+    if (!this._speakWithVoice(pending.line, voice, pending.onEnd)) {
+      pending.onUnavailable?.();
+    }
+  }
+
+  _speakWithVoice(line, voice, onEnd) {
     try {
       const utterance = new this.Utterance(line);
       utterance.voice = voice;
@@ -108,20 +179,83 @@ export class LineReader {
       utterance.rate = READ_RATE;
       utterance.pitch = READ_PITCH;
       utterance.volume = 1;
-      const done = () => { if (this.current !== utterance) return; this.current = null; onEnd?.(); };
+      const done = () => {
+        if (this.current !== utterance) return;
+        this._clearTimers();
+        this.current = null;
+        onEnd?.();
+      };
       utterance.onend = done;
       utterance.onerror = done;
       this.current = utterance;
       this.synth.speak(utterance);
+      if (this.current === utterance) {
+        this._watchdog = this._setTimer(() => {
+          if (this.current !== utterance) return;
+          this._clearTimers();
+          this.current = null;
+          try { this.synth?.cancel(); } catch { /* ignore */ }
+          onEnd?.();
+        }, this._watchdogMs(line));
+      }
       return true;
     } catch {
+      this._clearTimers();
       this.current = null;
       return false;
     }
   }
 
-  /** Stops speech; a cancelled line's onEnd is NOT called (the caller restores state itself). */
+  /**
+   * @param {string} text
+   * @param {string} locale UI locale id (see src/ui/locale-list.js)
+   * @param {{ onEnd?: () => void, onUnavailable?: () => void }} [hooks]
+   * @returns {boolean} true when speech was handed to the browser or queued for voice load
+   */
+  speak(text, locale, { onEnd = null, onUnavailable = null } = {}) {
+    this.cancel();
+    const line = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_READ_CHARS);
+    if (!line || !this.supported) return false;
+    let voices = [];
+    try { voices = this.synth.getVoices() || []; } catch { return false; }
+    if (voices.length === 0) {
+      if (!this._supportsVoiceEvents) return false;
+      // iOS Safari drops speech that starts outside a user gesture. The line
+      // below may only start after voiceschanged/a timer, so unlock speech now,
+      // inside the tap, with a silent utterance.
+      this._unlockInGesture();
+      const pending = { line, locale, onEnd, onUnavailable, timer: null };
+      this._pending = pending;
+      pending.timer = this._setTimer(() => {
+        if (this._pending !== pending) return;
+        this._pending = null;
+        const voice = this.voiceFor(pending.locale);
+        if (voice) {
+          if (!this._speakWithVoice(pending.line, voice, pending.onEnd)) {
+            pending.onUnavailable?.();
+          }
+          return;
+        }
+        pending.onUnavailable?.();
+      }, this._voiceWaitMs);
+      return true;
+    }
+    const voice = pickVoice(voices, locale);
+    if (!voice) return false;
+    return this._speakWithVoice(line, voice, onEnd);
+  }
+
+  _unlockInGesture() {
+    try {
+      const silent = new this.Utterance(' ');
+      silent.volume = 0;
+      this.synth.speak(silent);
+    } catch { /* speech stays locked; the watchdog/onUnavailable still recover */ }
+  }
+
+  /** Stops speech and pending voice waits; a cancelled line's callbacks are NOT called. */
   cancel() {
+    this._clearTimers();
     this.current = null;
     try { this.synth?.cancel(); } catch { /* ignore */ }
   }

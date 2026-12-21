@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { nl } from '../src/ui/locales/nl.js';
 import { fr } from '../src/ui/locales/fr.js';
 import { de } from '../src/ui/locales/de.js';
@@ -8,7 +9,7 @@ import { LEVELS, CHAPTER_COUNT, FAMILIES, DIFFICULTY_MAX } from '../src/levels/i
 
 globalThis.document = { documentElement: { lang: '', dir: '' }, title: '' };
 const { leafKeys } = await import('./helpers/i18n-tree.mjs');
-const { setLocale, getLocale, t, levelName, detectBrowserLocale } = await import('../src/ui/i18n.js');
+const { setLocale, ensureLocale, getLocale, t, levelName, detectBrowserLocale } = await import('../src/ui/i18n.js');
 
 const DICTIONARIES = { nl, fr, de, en };
 const LOCALE_IDS = ['nl', 'fr', 'de', 'en'];
@@ -21,7 +22,20 @@ test('all four locales have exactly the same translation keys', () => {
   for (const dictionary of [nl, fr, de]) assert.deepEqual(keys(dictionary).sort(), expected);
 });
 
-test('Dutch is the default and invalid locales fall back safely', () => {
+test('every locale defines localized menu background pause and resume labels', async () => {
+  for (const locale of LOCALE_IDS) {
+    await ensureLocale(locale);
+    setLocale(locale);
+    const pauseLabel = t('menu.demoPause');
+    const resumeLabel = t('menu.demoResume');
+    assert.ok(pauseLabel.length > 2 && pauseLabel !== 'menu.demoPause', `${locale} menu.demoPause`);
+    assert.ok(resumeLabel.length > 2 && resumeLabel !== 'menu.demoResume', `${locale} menu.demoResume`);
+    assert.notEqual(pauseLabel, resumeLabel, `${locale} pause and resume labels must differ`);
+  }
+});
+
+test('Dutch is the default and invalid locales fall back safely', async () => {
+  assert.equal(await ensureLocale('nl'), true);
   setLocale('nl');
   assert.equal(getLocale(), 'nl');
   assert.equal(t('menu.play'), 'Speel nu');
@@ -30,8 +44,9 @@ test('Dutch is the default and invalid locales fall back safely', () => {
   assert.equal(document.documentElement.lang, 'nl');
 });
 
-test('all four locales name all 200 levels with unique, real translations', () => {
+test('all four locales name all 200 levels with unique, real translations', async () => {
   for (const locale of LOCALE_IDS) {
+    assert.equal(await ensureLocale(locale), true);
     setLocale(locale);
     assert.equal(getLocale(), locale);
     assert.match(t('hud.island', { number: 7 }), /7/);
@@ -49,9 +64,10 @@ test('all four locales name all 200 levels with unique, real translations', () =
   }
 });
 
-test('French level 38 is translated instead of leaking the English title', () => {
+test('French level 38 is translated instead of leaking the English title', async () => {
   assert.equal(fr.levels[38], 'Triple Pagaille');
   assert.notEqual(fr.levels[38], en.levels[38]);
+  assert.equal(await ensureLocale('fr'), true);
   setLocale('fr');
   assert.equal(levelName(38), 'Triple Pagaille');
 });
@@ -62,8 +78,9 @@ test('English locale names match the level data names (data fallback consistency
   }
 });
 
-test('chapter, family and difficulty labels exist and interpolate in every locale', () => {
+test('chapter, family and difficulty labels exist and interpolate in every locale', async () => {
   for (const locale of LOCALE_IDS) {
+    assert.equal(await ensureLocale(locale), true);
     setLocale(locale);
     const dictionary = DICTIONARIES[locale];
     assert.deepEqual(Object.keys(dictionary.chapters).map(Number).sort((a, b) => a - b),
@@ -94,4 +111,31 @@ test('browser language detection picks the first supported language', () => {
   assert.equal(detectBrowserLocale({ languages: ['ja-JP'] }), 'ja');
   assert.equal(detectBrowserLocale({ languages: ['sv-SE'] }), 'nl', 'unsupported falls back to Dutch');
   assert.equal(detectBrowserLocale({}), 'nl');
+});
+
+test('all four bundled locales define HUD team, ownership summary, and landmark keys', () => {
+  for (const locale of LOCALE_IDS) {
+    setLocale(locale);
+    assert.ok(t('hud.teamPlayer').length > 0, `${locale} hud.teamPlayer`);
+    assert.ok(t('hud.teamEnemy').length > 0, `${locale} hud.teamEnemy`);
+    assert.ok(t('hud.controls').length > 0, `${locale} hud.controls`);
+    const summary = t('hud.ownershipSummary', { player: 2, enemy: 3, neutral: 4 });
+    assert.match(summary, /2/, `${locale} ownershipSummary player count`);
+    assert.match(summary, /3/, `${locale} ownershipSummary enemy count`);
+    assert.match(summary, /4/, `${locale} ownershipSummary neutral count`);
+    assert.notEqual(summary, 'hud.ownershipSummary');
+  }
+});
+
+test('HUD markup uses valid ARIA roles, landmarks, and non-color cues', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /class="ownership-track"[^>]*role="img"/, '.ownership-track must have role="img"');
+  assert.match(html, /class="score-chip score-player"[^>]*>[\s\S]*data-i18n="hud\.teamPlayer"/, 'player score chip has text label');
+  assert.match(html, /class="score-chip score-enemy"[^>]*>[\s\S]*data-i18n="hud\.teamEnemy"/, 'enemy score chip has text label');
+  assert.match(html, /<aside id="game-bottom"[^>]*aria-label="[^"]+"[\s\S]*id="coach-card"[\s\S]*id="coach-toggle"[\s\S]*<\/aside>/, '#coach-card and #coach-toggle sit inside labeled <aside id="game-bottom"> landmark');
+  assert.match(html, /id="camera-controls"[^>]*role="region"[^>]*aria-label="[^"]+"/, '#camera-controls has role="region" and aria-label');
+  assert.match(html, /id="camera-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="camera-controls"/, '#camera-toggle keeps aria-expanded and aria-controls');
+  assert.match(css, /\.legend-dot\.enemy\s*\{[^}]*transform:\s*rotate\(45deg\)/, '.legend-dot.enemy uses distinct diamond shape');
+  assert.match(css, /#own-enemy\s*\{[^}]*repeating-linear-gradient\(/, '#own-enemy uses diagonal stripe pattern');
 });

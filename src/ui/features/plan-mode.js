@@ -10,6 +10,7 @@
 import { registerFeatureMessages } from '../i18n.js';
 import { PLAN_CSS } from './plan-mode-css.js';
 import { MAX_QUEUED, createPlanQueue } from './plan-logic.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('plan', {
   nl: { think: 'Denktijd: zet de tijd stil', resume: 'Verder spelen', banner: 'Denktijd, de tijd staat stil', queued: 'Klaar: {n}' },
@@ -22,14 +23,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const GLASS = '<svg class="t-glass" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 3 6.5 5 9-2 2.5-5 4-5 9M17 3c0 5-3 6.5-5 9 2 2.5 5 4 5 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19c.8-1.6 2-2.4 3-2.4s2.2.8 3 2.4z" fill="currentColor"/></svg>';
 const PLAY = '<svg class="t-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
-
 export function createFeature(ctx) {
   injectStyle('pip-think-style', PLAN_CSS);
   const queue = createPlanQueue();
@@ -40,16 +33,23 @@ export function createFeature(ctx) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'pip-think-svg');
   svg.setAttribute('aria-hidden', 'true');
-  const lines = [];
-  const dots = [];
+  const slots = [];
   for (let i = 0; i < MAX_QUEUED; i++) {
     const line = document.createElementNS(SVG_NS, 'line');
     const dot = document.createElementNS(SVG_NS, 'circle');
     dot.setAttribute('r', '7');
     line.style.display = dot.style.display = 'none';
     svg.append(line, dot);
-    lines.push(line);
-    dots.push(dot);
+    slots.push({
+      line,
+      dot,
+      ax: NaN,
+      ay: NaN,
+      bx: NaN,
+      by: NaN,
+      visible: false,
+      severs: false,
+    });
   }
   const banner = document.createElement('div');
   banner.className = 'pip-think-banner';
@@ -69,7 +69,8 @@ export function createFeature(ctx) {
   tipClose.className = 'pip-think-tip-close';
   tipClose.textContent = '\u00d7';
   tip.append(tipText, tipClose);
-  ctx.layer.append(tint, svg, banner, tip, button);
+  ctx.layer.append(tint, svg, tip, button);
+  (ctx.bannerStack || ctx.layer).append(banner);
 
   let planning = false;
   let drawn = 0;
@@ -102,7 +103,13 @@ export function createFeature(ctx) {
       : ctx.t('features.plan.banner');
   }
   function hideGhosts() {
-    for (let i = 0; i < drawn; i++) lines[i].style.display = dots[i].style.display = 'none';
+    for (let i = 0; i < drawn; i++) {
+      const slot = slots[i];
+      if (slot.visible) {
+        slot.visible = false;
+        slot.line.style.display = slot.dot.style.display = 'none';
+      }
+    }
     drawn = 0;
   }
 
@@ -168,11 +175,15 @@ export function createFeature(ctx) {
     onEvent(name) {
       if (name === 'levelStart') {
         leave(false);
-        const ready = Number(ctx.getLevel()?.id) >= 2;
+        const ready = typeof ctx.getLevel === 'function' ? Number(ctx.getLevel()?.id) >= 2 : true;
         button.classList.toggle('is-ready', ready);
         if (ready && !ctx.store?.planModeSeen) showTip();
         else hideTip();
       } else if (name === 'levelEnd' || name === 'menu') reset();
+      else if (name === 'locale') {
+        label();
+        if (planning) paintCount();
+      }
     },
     update() {
       if (!planning) return;
@@ -186,19 +197,34 @@ export function createFeature(ctx) {
         const ay = a.y;
         const aVisible = a.visible;
         const b = ctx.fortScreen(items[i].to);
-        const show = aVisible && b.visible;
-        const line = lines[i];
-        const dot = dots[i];
-        line.style.display = dot.style.display = show ? '' : 'none';
+        const bx = b.x;
+        const by = b.y;
+        const show = Boolean(aVisible && b.visible);
+        const slot = slots[i];
+        const { line, dot } = slot;
+        if (slot.visible !== show) {
+          slot.visible = show;
+          line.style.display = dot.style.display = show ? '' : 'none';
+        }
         if (!show) continue;
-        line.setAttribute('x1', ax); line.setAttribute('y1', ay);
-        line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
-        dot.setAttribute('cx', b.x); dot.setAttribute('cy', b.y);
-        const severs = items[i].severs;
-        line.classList.toggle('is-sever', severs);
-        dot.classList.toggle('is-sever', severs);
+        if (slot.ax !== ax) { slot.ax = ax; line.setAttribute('x1', ax); }
+        if (slot.ay !== ay) { slot.ay = ay; line.setAttribute('y1', ay); }
+        if (slot.bx !== bx) { slot.bx = bx; line.setAttribute('x2', bx); dot.setAttribute('cx', bx); }
+        if (slot.by !== by) { slot.by = by; line.setAttribute('y2', by); dot.setAttribute('cy', by); }
+        const severs = Boolean(items[i].severs);
+        if (slot.severs !== severs) {
+          slot.severs = severs;
+          line.classList.toggle('is-sever', severs);
+          dot.classList.toggle('is-sever', severs);
+        }
       }
-      for (let i = total; i < drawn; i++) lines[i].style.display = dots[i].style.display = 'none';
+      for (let i = total; i < drawn; i++) {
+        const slot = slots[i];
+        if (slot.visible) {
+          slot.visible = false;
+          slot.line.style.display = slot.dot.style.display = 'none';
+        }
+      }
       drawn = total;
     },
     dispose() {

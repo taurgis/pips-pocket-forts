@@ -6,19 +6,22 @@
 
 import { applyTranslations, getLocale, levelName, t, formatTime, localeDir } from './i18n.js';
 import { languageEntryHtml, languageGridHtml, bindLanguageGrid, endonym } from './language-picker.js';
-import { LEVELS, CHAPTER_COUNT, DIFFICULTY_MAX, chapterOf, levelsOfChapter } from '../levels/index.js';
+import {
+  LEVEL_COUNT, CHAPTER_SIZE, CHAPTER_COUNT, chapterOf, levelsOfChapter, getLevel,
+} from '../levels/catalog.js';
 import { biomeForLevel } from '../render/biomes/biome-variants.js';
-import { exportSave, importSave } from '../platform/store.js';
+import { exportSave, importSaveDetailed, getStorageHealth } from '../platform/store.js';
 import { LIMIT_CHOICES, BREAK_CHOICES, EXTRA_MINUTES, minutesToday } from '../platform/play-limits.js';
-import { numberWords } from './number-words.js';
 import {
   makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft, GATE_MAX_DIGITS,
 } from './parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
+import { focusScreen, bindTablist } from './focus-manager.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
-const RESTART_HOLD_MS = 800;
+export const RESTART_HOLD_MS = 800;
+const GATED_MODALS = new Set(['grownups', 'about', 'reset']);
 const cap = (text) => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
 
 // `data-icon` lets CSS mirror direction-implying icons (arrow/back) in right-to-left languages.
@@ -28,9 +31,11 @@ const pip = (className = '') => `<svg class="pip-avatar ${className}" aria-hidde
 const FLAG_ICON = '<svg class="icon result-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>';
 const stars = (count, className = '') => `<div class="result-stars ${className}" aria-label="${t('result.stars')}: ${count}">${[1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('')}</div>`;
 export class UI {
-  constructor(store, callbacks) {
+  constructor(store, callbacks, backNav = null) {
     this.store = store;
     this.callbacks = callbacks;
+    this.backNav = backNav;
+    this.modalStack = [];
     this.modalType = null;
     this.modalData = null;
     this.lastFocus = null;
@@ -38,15 +43,24 @@ export class UI {
     this.coachKey = 'coach.drag';
     this.coachCollapsed = false;
     this.activeChapter = null;
+    this.chapterTabsEl = null;
+    this.chapterPanelEl = null;
+    this.chapterTablist = null;
+    this.activeLevel = null;
+    this.fortsLeftCount = null;
     this.elements = {};
     this.gate = createGateState();
     this.gateInput = '';
     this.gateOpen = false; // true once a grown-up solved the gate, until the modal closes
     this.gateTimer = null;
     this.readAvailable = true; // false when the device has no voice for the current language
+    this.demoPaused = false;
     this.inviteEl = null;
     this.inviteTimer = null;
     this.renderedType = null;
+    this.recoveryTimer = null;
+    this.recoveryLastFocus = null;
+    this.onViewportResize = null;
     const elementIds = [
       'menu', 'level-select', 'game-hud', 'game-bottom',
       'modal', 'modal-card', 'level-grid', 'level-dots',
@@ -54,6 +68,8 @@ export class UI {
       'hud-level-number', 'hud-level-name', 'coach-card', 'coach-text',
       'coach-toggle', 'toast', 'capture-vignette', 'install-button',
       'map-progress', 'loading', 'unsupported', 'update-banner', 'update-button',
+      'context-recovery', 'recovery-title', 'recovery-text', 'recovery-progress',
+      'recovery-actions', 'recovery-reload', 'boot-error', 'boot-error-reload',
     ];
     for (const id of elementIds) {
       this.elements[id] = document.getElementById(id);
@@ -79,11 +95,18 @@ export class UI {
     on('settings-button', 'click', () => this.callbacks.onSettings());
     on('menu-settings', 'click', () => this.callbacks.onSettings());
     on('menu-sound', 'click', () => this.callbacks.onToggleSound());
+    on('menu-demo-pause', 'click', () => this.callbacks.onToggleDemoPause?.());
     on('game-sound', 'click', () => this.callbacks.onToggleSound());
     on('menu-read', 'click', () => this.callbacks.onRead());
     on('coach-read', 'click', () => this.callbacks.onRead(this.elements['coach-text'].textContent));
     on('coach-toggle', 'click', () => this.setCoachCollapsed(!this.coachCollapsed));
     on('menu-language', 'click', () => this.showLanguage());
+    this.elements['modal-card'].addEventListener('focusin', (event) => {
+      const target = event.target;
+      if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    });
     document.addEventListener('keydown', (event) => this.keyDown(event));
   }
 
@@ -93,15 +116,36 @@ export class UI {
    */
   bindRestartHold(button) {
     let timer = null;
+    let raf = 0;
     let fired = false;
-    const cancel = () => { clearTimeout(timer); timer = null; button.classList.remove('holding'); };
+    const stopProgress = () => {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      button.style.removeProperty('--hold-progress');
+    };
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = null;
+      stopProgress();
+      button.classList.remove('holding');
+    };
     const start = () => {
       if (timer) return;
       fired = false;
+      const startedAt = performance.now();
+      button.style.setProperty('--hold-progress', '0');
       button.classList.add('holding');
+      const tick = () => {
+        if (!timer) return;
+        const progress = Math.min(1, Math.max(0, (performance.now() - startedAt) / RESTART_HOLD_MS));
+        button.style.setProperty('--hold-progress', progress.toFixed(4));
+        if (progress < 1) raf = requestAnimationFrame(tick);
+        else raf = 0;
+      };
+      raf = requestAnimationFrame(tick);
       timer = setTimeout(() => {
         timer = null;
         fired = true;
+        stopProgress();
         button.classList.remove('holding');
         this.callbacks.onRestart();
       }, RESTART_HOLD_MS);
@@ -119,6 +163,22 @@ export class UI {
   }
 
   keyDown(event) {
+    const blockingOverlay = [this.elements['boot-error'], this.elements['context-recovery']]
+      .find((el) => el && !el.classList.contains('is-hidden'));
+    if (blockingOverlay) {
+      if (event.key === 'Escape') { event.preventDefault(); return; }
+      if (event.key === 'Tab') {
+        const focusable = [...blockingOverlay.querySelectorAll('button:not(:disabled)')]
+          .filter((el) => !el.closest('.is-hidden'));
+        if (!focusable.length) { blockingOverlay.focus({ preventScroll: true }); event.preventDefault(); return; }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) { last.focus(); event.preventDefault(); }
+        else if (!event.shiftKey && document.activeElement === last) { first.focus(); event.preventDefault(); }
+        else if (!blockingOverlay.contains(document.activeElement)) { first.focus(); event.preventDefault(); }
+      }
+      return;
+    }
     if (!this.modalType) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -131,7 +191,8 @@ export class UI {
       if (event.key === 'Enter' && event.target === document.body) { event.preventDefault(); this.gatePress('ok'); return; }
     }
     if (event.key !== 'Tab') return;
-    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled), [href], textarea, [tabindex="0"]')];
+    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled):not([tabindex="-1"]), [href], textarea, [tabindex="0"]')]
+      .filter((el) => !el.closest('[hidden], .is-hidden, .corner-pane:not(.active)'));
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -143,25 +204,37 @@ export class UI {
     applyTranslations(document);
     this.syncLanguageEntry();
     this.setSound(this.store.muted);
+    this.setDemoPaused(this.demoPaused);
     document.body.classList.toggle('layout-left', Boolean(this.store.leftHanded));
     for (const id of ['menu-read', 'coach-read']) document.getElementById(id)?.classList.toggle('is-hidden', !this.store.readAloud);
     if (this.store.soundChosen) this.hideSoundInvite();
+    else if (this.inviteEl) {
+      const inviteText = this.inviteEl.querySelector('span');
+      if (inviteText) inviteText.textContent = t('soundInvite.text');
+      this.placeSoundInvite();
+    }
     document.querySelectorAll('[data-camera], .hud-button, .icon-button:not(.labeled), .coach-toggle').forEach((button) => {
       const label = button.getAttribute('aria-label');
       if (label) button.title = label;
     });
     this.elements['coach-text'].textContent = t(this.coachKey);
+    if (!this.elements['game-hud'].classList.contains('is-hidden') && this.activeLevel) {
+      this.setLevel(this.activeLevel);
+      if (this.fortsLeftCount !== null) {
+        document.getElementById('score-enemy')?.setAttribute('aria-label', t('hud.fortsLeft', { count: this.fortsLeftCount }));
+      }
+    }
     if (!this.elements.menu.classList.contains('is-hidden')) this.updateMenu();
     if (!this.elements['level-select'].classList.contains('is-hidden')) this.renderLevelGrid();
     if (this.modalType) this.renderModal(false);
   }
 
   updateMenu() {
-    const index = Math.min(this.store.unlocked, LEVELS.length) - 1;
-    const level = LEVELS[index];
-    this.elements['play-subtitle'].textContent = t(this.store.beaten.length ? 'menu.continue' : 'menu.newGame', { number: index + 1 });
-    this.elements['menu-level-name'].textContent = levelName(level.id);
-    this.elements['menu-level-number'].textContent = String(level.id).padStart(2, '0');
+    const index = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    const levelId = index + 1;
+    this.elements['play-subtitle'].textContent = t(this.store.beaten.length ? 'menu.continue' : 'menu.newGame', { number: levelId });
+    this.elements['menu-level-name'].textContent = levelName(levelId);
+    this.elements['menu-level-number'].textContent = String(levelId).padStart(2, '0');
     const mapCard = this.elements['menu-level-number'].parentElement;
     if (mapCard) {
       let badge = mapCard.querySelector('.menu-stars-badge');
@@ -183,14 +256,19 @@ export class UI {
     // beaten, current when the next playable level sits in that chapter.
     for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
       const dot = document.createElement('i');
-      const ids = levelsOfChapter(chapter).map((item) => item.id);
-      if (ids.every((id) => this.store.beaten.includes(id))) dot.className = 'done';
-      if (chapterOf(level.id) === chapter) dot.className = 'current';
+      const firstId = (chapter - 1) * CHAPTER_SIZE + 1;
+      const lastId = firstId + CHAPTER_SIZE - 1;
+      let allDone = true;
+      for (let id = firstId; id <= lastId; id++) {
+        if (!this.store.beaten.includes(id)) { allDone = false; break; }
+      }
+      if (allDone) dot.className = 'done';
+      if (chapterOf(levelId) === chapter) dot.className = 'current';
       this.elements['level-dots'].append(dot);
     }
   }
 
-  showMenu() {
+  showMenu(focusTarget = null) {
     this.hideModal(false);
     this.elements.menu.classList.remove('is-hidden');
     this.elements['level-select'].classList.add('is-hidden');
@@ -199,6 +277,8 @@ export class UI {
     document.body.dataset.screen = 'menu';
     this.updateMenu();
     this.maybeInviteSound();
+    const target = focusTarget || this.elements.menu.querySelector('h1') || document.getElementById('play-button');
+    focusScreen(target);
   }
 
   showGame(level) {
@@ -223,88 +303,203 @@ export class UI {
     this.hideSoundInvite();
     document.body.dataset.screen = 'map';
     // Open the map on the chapter holding the next playable level.
-    const currentIndex = Math.min(this.store.unlocked, LEVELS.length) - 1;
-    this.activeChapter = chapterOf(LEVELS[currentIndex].id);
+    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    this.activeChapter = chapterOf(currentIndex + 1);
     this.renderLevelGrid();
+    focusScreen(this.elements['level-select'].querySelector('h2') || document.getElementById('map-back'));
   }
 
-  renderLevelGrid() {
+  scrollBehavior() {
+    const reduced = Boolean(this.store.reducedMotion)
+      || document.body?.classList?.contains('calm-motion')
+      || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    return reduced ? 'auto' : 'smooth';
+  }
+
+  renderLevelGrid({ focusCurrent = false } = {}) {
     const grid = this.elements['level-grid'];
-    grid.replaceChildren();
-    // The 120 levels are grouped into six chapters of 20. Chapters stack
-    // vertically; each chapter reuses the responsive .level-grid CSS class.
     grid.style.display = 'block';
-    const currentIndex = Math.min(this.store.unlocked, LEVELS.length) - 1;
-    if (!this.activeChapter) this.activeChapter = chapterOf(LEVELS[currentIndex].id);
-    const chapter = this.activeChapter;
+    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    const currentLevel = getLevel(currentIndex + 1);
+    const currentChapter = chapterOf(currentLevel.id);
+    if (!this.activeChapter) this.activeChapter = currentChapter;
+
+    if (!this.chapterTabsEl || !grid.contains(this.chapterTabsEl) || !this.chapterPanelEl || !grid.contains(this.chapterPanelEl)) {
+      this.chapterTablist?.destroy();
+      grid.replaceChildren();
+      this.chapterTabsEl = this.renderChapterTabs();
+      this.chapterPanelEl = document.createElement('div');
+      this.chapterPanelEl.id = 'chapter-panel';
+      this.chapterPanelEl.setAttribute('role', 'tabpanel');
+      grid.append(this.chapterTabsEl, this.chapterPanelEl);
+      this.chapterTablist = bindTablist(this.chapterTabsEl, {
+        onSelect: (tab) => {
+          this.activeChapter = Number(tab.dataset.chapter);
+          this.renderChapterPanel();
+        },
+      });
+    }
+
+    this.syncChapterTabs();
+    this.chapterTablist.sync(this.activeChapter - 1);
+    this.renderChapterPanel({ focusCurrent });
+  }
+
+  renderChapterPanel({ focusCurrent = false } = {}) {
+    if (!this.chapterPanelEl) return;
+    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    const currentLevel = getLevel(currentIndex + 1);
+    const currentChapter = chapterOf(currentLevel.id);
+    const chapter = this.activeChapter || currentChapter;
     const levels = levelsOfChapter(chapter);
 
-    grid.append(this.renderChapterTabs());
+    this.chapterPanelEl.setAttribute('aria-labelledby', `chapter-tab-${chapter}`);
+    this.chapterPanelEl.replaceChildren();
 
     const header = document.createElement('div');
-    header.style.cssText = 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:18px 2px 0;';
+    header.className = 'chapter-header';
+    const headingGroup = document.createElement('div');
+    headingGroup.className = 'chapter-heading-group';
     const title = document.createElement('h3');
-    title.style.cssText = 'margin:0;font-family:var(--display);font-size:22px;font-weight:850;';
+    title.className = 'chapter-title';
     title.textContent = `${chapter}. ${t(`chapters.${chapter}`)}`;
     const range = document.createElement('span');
-    range.style.cssText = 'font-size:12px;font-weight:700;opacity:.7;';
+    range.className = 'chapter-range';
     range.textContent = t('select.chapterRange', { first: levels[0].id, last: levels[levels.length - 1].id });
-    header.append(title, range);
-    grid.append(header);
+    headingGroup.append(title, range);
+    header.append(headingGroup);
+
+    if (chapter !== currentChapter) {
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.className = 'jump-current-button';
+      const num = String(currentLevel.id).padStart(2, '0');
+      jump.innerHTML = `<span>${t('select.jumpToCurrent', { number: num })}</span>${icon('arrow', 'small')}`;
+      jump.addEventListener('click', () => {
+        this.activeChapter = currentChapter;
+        this.renderLevelGrid({ focusCurrent: true });
+      });
+      header.append(jump);
+    }
 
     const chapterGrid = document.createElement('div');
     chapterGrid.className = 'level-grid';
-    chapterGrid.style.marginTop = '14px';
     for (const level of levels) chapterGrid.append(this.renderLevelButton(level, currentIndex));
-    grid.append(chapterGrid);
 
-    this.elements['map-progress'].textContent = `${this.store.beaten.length} / ${LEVELS.length}`;
+    this.chapterPanelEl.append(header, chapterGrid);
+    this.elements['map-progress'].textContent = `${this.store.beaten.length} / ${LEVEL_COUNT}`;
+
+    const behavior = this.scrollBehavior();
+    const activeTab = this.chapterTabsEl?.querySelector('.chapter-tab.active');
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ behavior, inline: 'center', block: 'nearest' });
+    }
+    if (focusCurrent) {
+      const currentTile = chapterGrid.querySelector('.level-button.current');
+      if (currentTile) {
+        if (typeof currentTile.scrollIntoView === 'function') {
+          currentTile.scrollIntoView({ behavior, block: 'center', inline: 'nearest' });
+        }
+        if (typeof currentTile.focus === 'function') {
+          currentTile.focus({ preventScroll: true });
+        }
+      }
+    }
   }
 
-  // Six chapter chips with per-chapter progress and stars; the active chip shows its grid.
+  // Horizontally scrollable biome-themed chapter pills; locked chapters remain selectable for preview.
   renderChapterTabs() {
     const tabs = document.createElement('div');
     tabs.className = 'chapter-tabs';
-    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', t('select.title'));
     for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
       const levels = levelsOfChapter(chapter);
       const done = levels.filter((level) => this.store.beaten.includes(level.id)).length;
       const earnedStars = levels.reduce((sum, level) => sum + Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0)), 0);
+      const chapterLocked = levels.every((level) => level.id > this.store.unlocked);
       const active = chapter === this.activeChapter;
+      const biome = biomeForLevel(levels[0]);
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `chapter-tab${active ? ' active' : ''}`;
-      button.setAttribute('aria-pressed', String(active));
-      button.setAttribute('aria-label', `${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })} (${done}/${levels.length})`);
-      button.textContent = String(chapter);
+      button.id = `chapter-tab-${chapter}`;
+      button.dataset.chapter = String(chapter);
+      button.className = `chapter-tab${active ? ' active' : ''}${chapterLocked ? ' locked' : ''}`;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', String(active));
+      button.setAttribute('aria-controls', 'chapter-panel');
+      button.setAttribute('tabindex', active ? '0' : '-1');
+
+      const accent = document.createElement('span');
+      accent.className = 'chapter-tab-biome';
+      accent.setAttribute('aria-hidden', 'true');
+      accent.style.background = `linear-gradient(90deg, ${biome.grass}, ${biome.sky})`;
+      button.append(accent);
+
+      const titleRow = document.createElement('span');
+      titleRow.className = 'chapter-tab-title';
+      if (chapterLocked) titleRow.insertAdjacentHTML('beforeend', icon('lock', 'chapter-tab-lock'));
+      const label = document.createElement('span');
+      label.textContent = `${chapter}. ${t(`chapters.${chapter}`)}`;
+      titleRow.append(label);
+      button.append(titleRow);
+
       const progress = document.createElement('small');
+      progress.className = 'chapter-tab-meta';
       progress.textContent = earnedStars > 0 ? `${done}/${levels.length} · ★${earnedStars}` : `${done}/${levels.length}`;
-      button.append(progress);
-      button.addEventListener('click', () => {
-        this.activeChapter = chapter;
-        this.renderLevelGrid();
-      });
+      // Extra context for screen readers AFTER the visible text, so the
+      // accessible name still starts with what is on screen (WCAG 2.5.3).
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      const starText = earnedStars > 0 ? `, ${t('select.stars', { count: earnedStars })}` : '';
+      const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
+      sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
+      button.append(progress, sr);
       tabs.append(button);
     }
     return tabs;
   }
 
+  syncChapterTabs() {
+    if (!this.chapterTabsEl) return;
+    this.chapterTabsEl.setAttribute('aria-label', t('select.title'));
+    for (const button of this.chapterTabsEl.querySelectorAll('[role="tab"]')) {
+      const chapter = Number(button.dataset.chapter);
+      const levels = levelsOfChapter(chapter);
+      const done = levels.filter((level) => this.store.beaten.includes(level.id)).length;
+      const earnedStars = levels.reduce((sum, level) => sum + Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0)), 0);
+      const chapterLocked = levels.every((level) => level.id > this.store.unlocked);
+      button.classList.toggle('locked', chapterLocked);
+      const titleRow = button.querySelector('.chapter-tab-title');
+      if (titleRow) {
+        const lockEl = titleRow.querySelector('.chapter-tab-lock');
+        if (chapterLocked && !lockEl) titleRow.insertAdjacentHTML('afterbegin', icon('lock', 'chapter-tab-lock'));
+        else if (!chapterLocked && lockEl) lockEl.remove();
+        const label = titleRow.querySelector('span');
+        if (label) label.textContent = `${chapter}. ${t(`chapters.${chapter}`)}`;
+      }
+      const progress = button.querySelector('.chapter-tab-meta');
+      if (progress) progress.textContent = earnedStars > 0 ? `${done}/${levels.length} · ★${earnedStars}` : `${done}/${levels.length}`;
+      const sr = button.querySelector('.sr-only');
+      if (sr) {
+        const starText = earnedStars > 0 ? `, ${t('select.stars', { count: earnedStars })}` : '';
+        const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
+        sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
+      }
+    }
+  }
+
   renderLevelButton(level, currentIndex) {
-    // LEVELS is ordered by id 1..120, so the global index is id - 1.
+    // LEVELS is ordered by id 1..200, so the global index is id - 1.
     const index = level.id - 1;
     const locked = index + 1 > this.store.unlocked;
     const done = this.store.beaten.includes(level.id);
     const current = index === currentIndex;
     const count = Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0));
-    const familyLabel = t(`families.${level.family}`);
-    const difficultyLabel = t('select.difficulty', { level: level.difficulty, max: DIFFICULTY_MAX });
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `level-button${locked ? ' locked' : ''}${done ? ' done' : ''}${current && !locked ? ' current' : ''}`;
     button.disabled = locked;
-    button.title = `${familyLabel} · ${difficultyLabel}`;
-    button.setAttribute('aria-label', `${level.id}. ${levelName(level.id)} — ${familyLabel} — ${difficultyLabel}${locked ? ` — ${t('select.locked', { number: index })}` : done ? ` — ${t('select.completed')}` : ''}`);
     if (!locked) {
       const biome = biomeForLevel(level);
       const strip = document.createElement('span');
@@ -328,55 +523,49 @@ export class UI {
     name.className = 'level-name';
     name.textContent = levelName(level.id);
     button.append(name);
-    if (!locked) {
-      // One compact meta row: localized family caption plus a difficulty meter
-      // of DIFFICULTY_MAX pips (filled count = difficulty). The exact value is
-      // always in the aria-label; the pips are a glanceable, color-independent
-      // shape cue so the grid stays calm for children.
-      const meta = document.createElement('span');
-      meta.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;';
-      const family = document.createElement('span');
-      family.style.cssText = 'font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-      family.textContent = familyLabel;
-      const meter = document.createElement('span');
-      meter.setAttribute('role', 'img');
-      meter.setAttribute('aria-label', difficultyLabel);
-      meter.style.cssText = 'display:inline-flex;gap:2px;flex:none;';
-      for (let pip = 1; pip <= DIFFICULTY_MAX; pip++) {
-        const dot = document.createElement('i');
-        dot.style.cssText = `width:4px;height:4px;border-radius:50%;background:${pip <= level.difficulty ? 'var(--teal-dark)' : 'rgba(23,63,69,.18)'};`;
-        meter.append(dot);
-      }
-      meta.append(family, meter);
-      button.append(meta);
-    }
     const starRow = document.createElement('span');
     starRow.className = 'level-stars';
     starRow.innerHTML = [1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('');
     button.append(starRow);
+    const sr = document.createElement('span');
+    sr.className = 'sr-only';
+    const status = locked
+      ? `${level.id} — ${t('select.locked', { number: index })}`
+      : `${done ? ` — ${t('select.completed')}` : ''} — ${t('select.stars', { count })}`;
+    sr.textContent = status;
+    button.append(sr);
     if (!locked) button.addEventListener('click', () => this.callbacks.onSelectLevel(index));
     return button;
   }
 
   setLevel(level) {
+    this.activeLevel = level || null;
+    if (!level) return;
     this.elements['hud-level-number'].textContent = t('hud.island', { number: level.id });
     this.elements['hud-level-name'].textContent = levelName(level.id);
   }
 
   updateHUD(game, isEnemy) {
     let player = 0, enemy = 0, neutral = 0;
-    for (const tower of game.towers) {
+    const towers = game?.towers || [];
+    for (const tower of towers) {
       if (tower.owner === 'player') player++;
       else if (isEnemy(tower.owner)) enemy++;
       else neutral++;
     }
-    const total = game.towers.length || 1;
+    const total = towers.length || 1;
     document.getElementById('own-player').style.width = `${player / total * 100}%`;
     document.getElementById('own-enemy').style.width = `${enemy / total * 100}%`;
     document.getElementById('own-neutral').style.width = `${neutral / total * 100}%`;
+    const track = document.getElementById('ownership-track');
+    if (track) {
+      const summary = t('hud.ownershipSummary', { player, enemy, neutral });
+      if (track.getAttribute('aria-label') !== summary) track.setAttribute('aria-label', summary);
+    }
     const scorePlayer = document.getElementById('score-player');
     const scoreEnemy = document.getElementById('score-enemy');
     if (scorePlayer) scorePlayer.textContent = String(player);
+    this.fortsLeftCount = enemy;
     if (scoreEnemy) {
       scoreEnemy.textContent = String(enemy);
       scoreEnemy.setAttribute('aria-label', t('hud.fortsLeft', { count: enemy }));
@@ -416,6 +605,17 @@ export class UI {
       button.title = label;
       button.setAttribute('aria-pressed', String(!muted));
     }
+  }
+
+  setDemoPaused(paused) {
+    this.demoPaused = Boolean(paused);
+    const button = document.getElementById('menu-demo-pause');
+    if (!button) return;
+    const label = t(this.demoPaused ? 'menu.demoResume' : 'menu.demoPause');
+    button.querySelector('use')?.setAttribute('href', this.demoPaused ? '#icon-play' : '#icon-pause');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.setAttribute('aria-pressed', String(this.demoPaused));
   }
 
   /**
@@ -475,7 +675,7 @@ export class UI {
     button.classList.toggle('is-hidden', !handler);
     this.placeSoundInvite();
     button.onclick = this.installHandler;
-    if (this.modalType === 'settings' || this.modalType === 'grownups') this.renderModal(false);
+    if (this.modalType === 'settings' || this.modalType === 'grownups' || this.modalType === 'volume') this.renderModal(false);
   }
 
   showToast(text, duration = 1800, tone = 'info') {
@@ -503,11 +703,48 @@ export class UI {
    */
   showUpdate(apply) {
     const banner = this.elements['update-banner'];
-    this.elements['update-button'].onclick = () => {
+    const button = this.elements['update-button'];
+    let applying = false;
+    button.disabled = false;
+    button.onclick = () => {
+      if (applying) return; // a double tap must not reload twice
+      applying = true;
+      button.disabled = true;
       banner.classList.add('is-hidden');
       apply();
     };
     banner.classList.remove('is-hidden');
+  }
+
+  /**
+   * Invite a grown-up to turn on crash reports after the game hit an error
+   * while they are off. Never covers a running match: it waits until the
+   * player is back on a menu screen.
+   * @param {{ onOpen: () => void, onDismiss: () => void }} handlers
+   */
+  showCrashPrompt({ onOpen, onDismiss }) {
+    if (this.crashPrompt || typeof document === 'undefined') return;
+    const banner = document.createElement('div');
+    banner.id = 'crash-prompt';
+    banner.className = 'update-banner crash-prompt is-hidden';
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+    banner.innerHTML = `${icon('warn')}<span>${t('crash.prompt')}</span><button type="button" class="update-button crash-open">${t('crash.open')}</button><button type="button" class="crash-close" aria-label="${t('crash.dismiss')}">${icon('close')}</button>`;
+    document.body.append(banner);
+    this.crashPrompt = banner;
+    const close = () => { observer?.disconnect(); banner.remove(); };
+    banner.querySelector('.crash-open').onclick = () => { close(); onOpen(); };
+    banner.querySelector('.crash-close').onclick = () => { close(); onDismiss(); };
+    const sync = () => banner.classList.toggle('is-hidden', document.body.dataset.screen === 'game');
+    const observer = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null;
+    observer?.observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    sync();
+  }
+
+  /** Open the grown-ups corner (behind the gate) on the About section. */
+  openCrashSettings() {
+    this.gateInput = '';
+    this.openModal('gate', { next: 'grownups', back: null, section: 'about', challenge: makeChallenge() });
   }
 
   flashCapture() {
@@ -517,25 +754,139 @@ export class UI {
     vignette.classList.add('flash');
   }
 
+  clearModalStack() {
+    const entries = this.modalStack.splice(0);
+    for (let i = entries.length - 1; i >= 0; i--) {
+      entries[i].unregister?.();
+    }
+  }
+
+  pushModalBackEntry(type, data, { replace = false } = {}) {
+    const entry = { type, data, unregister: null };
+    const onBack = () => this.handleModalBack(entry);
+    if (replace && this.modalStack.length) {
+      this.modalStack[this.modalStack.length - 1] = entry;
+      entry.unregister = this.backNav?.replaceTop(`modal:${type}`, onBack) || null;
+    } else {
+      this.modalStack.push(entry);
+      entry.unregister = this.backNav?.push(`modal:${type}`, onBack) || null;
+    }
+  }
+
+  handleModalBack(entry) {
+    const index = this.modalStack.indexOf(entry);
+    if (index === -1) return;
+    this.modalStack.splice(index);
+    if (entry.type === 'result') {
+      this.callbacks.onEscape('result');
+      return;
+    }
+    const prev = this.modalStack.length ? this.modalStack[this.modalStack.length - 1] : null;
+    const explicitBack = entry.data?.back;
+    if (entry.type === 'grownups' && prev && !GATED_MODALS.has(prev.type)) {
+      this.gateOpen = false;
+    }
+    const target = explicitBack
+      ? { type: explicitBack.type, data: explicitBack.data || {} }
+      : (prev ? { type: prev.type, data: prev.data || {} } : null);
+    if (!target) {
+      this.closeModal();
+      return;
+    }
+    // Enforce the parental gate on every popstate transition so back/forward
+    // never re-opens grown-ups pages after gateOpen resets to false.
+    if (GATED_MODALS.has(target.type) && !this.gateOpen) {
+      this.closeModal();
+      return;
+    }
+    clearInterval(this.gateTimer);
+    this.modalType = target.type;
+    this.modalData = target.data;
+    this.renderModal();
+  }
+
+  stepBackModal(fallbackType, fallbackData = {}) {
+    if (this.modalStack.length > 1) {
+      const popped = this.modalStack.pop();
+      popped.unregister?.();
+      const top = this.modalStack[this.modalStack.length - 1];
+      if (fallbackType) {
+        top.type = fallbackType;
+        top.data = fallbackData;
+      }
+      clearInterval(this.gateTimer);
+      this.modalType = top.type;
+      this.modalData = top.data;
+      this.renderModal();
+      return;
+    }
+    if (fallbackType) this.goto(fallbackType, fallbackData, { replace: true });
+    else this.closeModal();
+  }
+
+  syncViewportHeight() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const modal = this.elements.modal;
+    const height = Math.round(vv.height);
+    modal.style.setProperty('--vvh', `${height}px`);
+    // When the iOS keyboard pans the page, keep the modal on the visible part.
+    modal.style.setProperty('--vvtop', `${Math.round(vv.offsetTop || 0)}px`);
+    modal.classList.toggle('vv-short', height <= 520);
+    const active = document.activeElement;
+    const card = this.elements['modal-card'];
+    if (active && card.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) {
+      active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  attachViewportListener() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    this.syncViewportHeight();
+    if (this.onViewportResize) return;
+    this.onViewportResize = () => this.syncViewportHeight();
+    vv.addEventListener('resize', this.onViewportResize);
+    vv.addEventListener('scroll', this.onViewportResize);
+  }
+
+  detachViewportListener() {
+    const vv = window.visualViewport;
+    if (vv && this.onViewportResize) {
+      vv.removeEventListener('resize', this.onViewportResize);
+      vv.removeEventListener('scroll', this.onViewportResize);
+    }
+    this.onViewportResize = null;
+    this.elements.modal.style.removeProperty('--vvh');
+    this.elements.modal.style.removeProperty('--vvtop');
+    this.elements.modal.classList.remove('vv-short');
+  }
+
   openModal(type, data = {}) {
     clearTimeout(this.toastTimer);
     this.elements.toast.classList.remove('show');
     this.elements.toast.classList.add('is-hidden');
+    this.clearModalStack();
     this.lastFocus = document.activeElement;
     this.modalType = type;
     this.modalData = data;
+    this.pushModalBackEntry(type, data);
     this.elements.modal.classList.remove('is-hidden');
+    this.attachViewportListener();
     this.renderModal();
+    this.callbacks.onModalOpened?.(type);
   }
 
   hideModal(restoreFocus = true) {
     this.elements.modal.classList.add('is-hidden');
+    this.detachViewportListener();
     this.modalType = null;
     this.modalData = null;
     this.gateOpen = false; // leaving the modal always closes the grown-ups corner
     this.gateInput = '';
     clearInterval(this.gateTimer);
     this.renderedType = null;
+    this.clearModalStack();
     if (restoreFocus && this.lastFocus?.isConnected) this.lastFocus.focus();
   }
 
@@ -579,12 +930,35 @@ export class UI {
     document.body.classList.toggle('no-voice', !this.readAvailable);
   }
 
+  /** Three big sliders (all sound, music, effects); icons first so non-readers find them. */
+  renderVolume(card, close) {
+    const back = this.modalData?.back;
+    const vol = this.store.volumes || { master: 10, music: 10, sfx: 8 };
+    const row = (key, iconName) => `<div class="vol-row"><label class="vol-label" for="vol-${key}">${icon(iconName, 'vol-icon')}<span>${t(`settings.vol_${key}`)}</span></label><input id="vol-${key}" class="vol-slider" type="range" min="0" max="10" step="1" value="${vol[key]}" data-vol="${key}" aria-valuetext="${vol[key] * 10}%"><output class="vol-value" for="vol-${key}">${vol[key] * 10}%</output></div>`;
+    card.innerHTML = `${close}<span class="modal-kicker">${icon('sound', 'small')}${t('settings.soundGroup')}</span><h2 id="modal-title">${t('settings.volumeTitle')}</h2>
+      ${this.store.muted ? `<div class="vol-muted"><p>${t('settings.volMuted')}</p><button id="vol-unmute" class="secondary-button" type="button">${icon('sound')}${t('settings.volTurnOn')}</button></div>` : ''}
+      <div class="vol-list">${row('master', 'sound')}${row('music', 'music')}${row('sfx', 'spark')}</div>
+      <div class="modal-actions"><button id="volume-back" class="${back ? 'secondary-button' : 'primary-button'}" type="button">${back ? `${icon('back')}${t('common.back')}` : t('settings.close')}</button></div>`;
+    card.querySelectorAll('.vol-slider').forEach((input) => {
+      input.addEventListener('input', () => {
+        const step = Number(input.value);
+        input.setAttribute('aria-valuetext', `${step * 10}%`);
+        input.nextElementSibling.textContent = `${step * 10}%`;
+        input.style.setProperty('--fill', `${step * 10}%`);
+        this.callbacks.onVolume?.(input.dataset.vol, step);
+      });
+      input.style.setProperty('--fill', `${Number(input.value) * 10}%`);
+    });
+    card.querySelector('#vol-unmute')?.addEventListener('click', () => this.callbacks.onToggleSound());
+    card.querySelector('#volume-back').onclick = () => (back ? this.stepBackModal(back.type, back.data) : this.closeModal());
+  }
+
   renderLanguage(card, close) {
     const back = this.modalData?.back;
     card.innerHTML = `${close}<span class="modal-kicker lang-kicker">${icon('globe', 'small')}${t('menu.language')}</span><h2 id="modal-title">${t('language.title')}</h2>
       ${languageGridHtml(getLocale(), { chosenLabel: t('language.current'), check: icon('check') })}
       ${back ? `<div class="modal-actions"><button id="language-back" class="secondary-button" type="button">${icon('back')}${t('common.back')}</button></div>` : ''}`;
-    const leave = () => (back ? this.goto(back.type, back.data) : this.closeModal());
+    const leave = () => (back ? this.stepBackModal(back.type, back.data) : this.closeModal());
     bindLanguageGrid(card, async (id) => {
       if (id !== getLocale()) await this.callbacks.onLocale(id);
       if (this.modalType === 'language') leave();
@@ -595,10 +969,11 @@ export class UI {
   showRest() { this.openModal('rest', { origin: 'start' }); }
 
   /** Switch the open modal to another page without closing it. */
-  goto(type, data = {}) {
+  goto(type, data = {}, { replace = false } = {}) {
     clearInterval(this.gateTimer);
     this.modalType = type;
     this.modalData = data;
+    this.pushModalBackEntry(type, data, { replace });
     this.renderModal();
   }
 
@@ -625,14 +1000,14 @@ export class UI {
     card.classList.toggle('lang-card', this.modalType === 'language');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
-      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="how-note how-note--plan">${t('how.plan')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="how-note how-note--plan">${t('how.plan')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('read')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
       card.querySelector('#how-done').onclick = () => this.closeModal();
       card.querySelector('#how-read').onclick = () => this.callbacks.onRead();
       if (!this.store.readAloud) card.querySelector('#how-read').classList.add('is-hidden');
     } else if (this.modalType === 'pause') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('pause.title')}</h2><p>${t('pause.subtitle')}</p><div class="modal-actions"><button id="pause-resume" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="pause-settings" class="secondary-button" type="button">${icon('settings')}${t('hud.settings')}</button><button id="pause-restart" class="secondary-button" type="button">${icon('restart')}${t('pause.restart')}</button><button id="pause-map" class="secondary-button" type="button">${icon('map')}${t('pause.map')}</button><button id="pause-menu" class="secondary-button" type="button">${t('pause.menu')}</button></div>`;
       card.querySelector('#pause-resume').onclick = () => this.closeModal();
-      card.querySelector('#pause-settings').onclick = () => { this.modalType = 'settings'; this.renderModal(); };
+      card.querySelector('#pause-settings').onclick = () => this.goto('settings', { back: { type: 'pause', data: {} } });
       card.querySelector('#pause-restart').onclick = () => this.callbacks.onRestart();
       card.querySelector('#pause-map').onclick = () => this.callbacks.onMap('game');
       card.querySelector('#pause-menu').onclick = () => this.callbacks.onMenu();
@@ -652,8 +1027,10 @@ export class UI {
       this.renderRest(card);
     } else if (this.modalType === 'language') {
       this.renderLanguage(card, close);
+    } else if (this.modalType === 'volume') {
+      this.renderVolume(card, close);
     } else if (this.modalType === 'install-guide') {
-      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">PWA</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('installGuide.kicker')}</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
     }
     card.querySelectorAll('[data-modal-close]').forEach((button) => { button.onclick = () => this.closeModal(); });
@@ -681,9 +1058,10 @@ export class UI {
     const noVoice = !this.readAvailable;
     const tile = (id, iconName, label, on) => `<button id="${id}" class="tile-switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon(iconName, 'tile-icon')}<span class="tile-label">${label}</span><span class="tile-state" aria-hidden="true">${t(on ? 'settings.on' : 'settings.off')}</span></button>`;
     card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-cards">
-      <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row">
+      <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row tile-row--3">
         ${tile('sound-switch', this.store.muted ? 'mute' : 'sound', t('settings.sound'), !this.store.muted)}
-        ${tile('read-switch', 'book', t('grownups.readAloud'), this.store.readAloud && !noVoice)}
+        ${tile('read-switch', 'read', t('grownups.readAloud'), this.store.readAloud && !noVoice)}
+        <button id="settings-volume" class="tile-switch tile-switch--nav" type="button" aria-haspopup="dialog">${icon('sliders', 'tile-icon')}<span class="tile-label">${t('settings.volume')}</span><span class="tile-state" aria-hidden="true">${icon('chevron', 'small')}</span></button>
       </div>${noVoice ? `<p class="set-note" id="read-note">${t('settings.noVoice')}</p>` : ''}</section>
       <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row">
         ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion)}
@@ -693,6 +1071,7 @@ export class UI {
       </div><button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
       <div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelector('#settings-language').onclick = () => this.showLanguage();
+    card.querySelector('#settings-volume').onclick = () => this.goto('volume', { back: { type: 'settings', data: {} } });
     if (noVoice) {
       const read = card.querySelector('#read-switch');
       read.disabled = true;
@@ -713,7 +1092,7 @@ export class UI {
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'erase', 0, 'ok'].map((key) => {
       if (key === 'erase') return `<button type="button" class="gate-key gate-key--erase" data-gate="erase" aria-label="${t('gate.erase')}">${icon('back')}</button>`;
       if (key === 'ok') return `<button type="button" class="gate-key gate-key--ok" data-gate="ok" aria-label="${t('gate.ok')}">${icon('check')}</button>`;
-      return `<button type="button" class="gate-key" data-gate="${key}" aria-label="${numberWords(key, getLocale())}">${key}</button>`;
+      return `<button type="button" class="gate-key" data-gate="${key}">${key}</button>`;
     }).join('');
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('gate.title')}</h2><p>${t('gate.hint')}</p>
       <div class="gate-question"><small>${t(kind === 'type' ? 'gate.askType' : 'gate.askMath')}</small><strong>${words}${kind === 'type' ? '' : ' = ?'}</strong></div>
@@ -723,7 +1102,7 @@ export class UI {
       <div class="modal-actions"><button id="gate-cancel" class="secondary-button" type="button">${icon('back')}${t('gate.cancel')}</button></div>`;
     card.querySelectorAll('[data-gate]').forEach((button) => { button.onclick = () => this.gatePress(button.dataset.gate); });
     card.querySelector('#gate-cancel').onclick = () => {
-      if (data.back) this.goto(data.back.type, data.back.data);
+      if (data.back) this.stepBackModal(data.back.type, data.back.data);
       else this.closeModal();
     };
     this.updateGateDisplay();
@@ -773,10 +1152,10 @@ export class UI {
       if (data.next === 'extend') {
         this.callbacks.onExtendTime();
         this.showToast(t('rest.added', { count: EXTRA_MINUTES }), 2600, 'success');
-        if (data.back?.type === 'result') this.goto('result', { ...data.back.data, rest: null });
+        if (data.back?.type === 'result') this.stepBackModal('result', { ...data.back.data, rest: null });
         else this.closeModal();
-      } else if (data.next === 'reset') this.goto('reset');
-      else { this.cornerSection = 'time'; this.goto('grownups'); }
+      } else if (data.next === 'reset') this.goto('reset', {}, { replace: true });
+      else { this.cornerSection = data.section || 'time'; this.goto('grownups', {}, { replace: true }); }
       return;
     }
     // Calm failure: a new question, no scolding, short cooldown after three misses.
@@ -799,26 +1178,41 @@ export class UI {
     const sections = [['time', 'clock', t('grownups.time')], ['game', 'spark', t('grownups.game')], ['saves', 'save', t('grownups.saves')], ['access', 'person', t('grownups.access')], ['about', 'info', t('grownups.secAbout')]];
     if (!sections.some(([id]) => id === this.cornerSection)) this.cornerSection = 'time';
     const cur = this.cornerSection;
-    const nav = sections.map(([id, ic, label]) => `<button type="button" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></button>`).join('');
-    const pane = (id, title, body) => `<section id="pane-${id}" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="gs-${id}"><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
+    const nav = sections.map(([id, ic, label]) => `<button type="button" id="corner-tab-${id}" role="tab" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" aria-selected="${cur === id}" aria-controls="pane-${id}" tabindex="${cur === id ? '0' : '-1'}">${icon(ic)}<span>${label}</span></button>`).join('');
+    const pane = (id, title, body) => `<section id="pane-${id}" role="tabpanel" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="corner-tab-${id}"${cur === id ? '' : ' hidden'}><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
+    this.callbacks.onSave?.();
+    const sessionOnly = (this.callbacks.getStorageHealth?.() ?? getStorageHealth()) === 'sessionOnly';
+    const storageNoticeHtml = sessionOnly
+      ? `<div id="storage-status-note" class="storage-notice" role="status">${icon('warn')}<span>${t('grownups.storageSessionOnly')}</span></div>`
+      : '';
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.title')}</h2><p>${t('grownups.intro')}</p>
-      <div class="corner-shell"><nav class="corner-nav" aria-label="${t('grownups.sections')}">${nav}</nav><div class="corner-panes">
+      <div class="corner-shell"><div class="corner-nav" role="tablist" aria-label="${t('grownups.sections')}">${nav}</div><div class="corner-panes">
       ${pane('time', t('grownups.time'), `<div class="setting-row"><span class="setting-label">${t('grownups.limit')}</span>${seg('limit', LIMIT_CHOICES, p.limitMin, (v) => (v ? t('grownups.minutes', { count: v }) : t('grownups.off')), 'limit')}<p class="setting-help">${t('grownups.limitHelp', { extra: EXTRA_MINUTES })} ${t('grownups.today', { count: minutesToday(this.store) })}</p></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>`)}
       ${pane('game', t('grownups.game'), `<div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
         <div class="setting-row"><span class="setting-label">${t('settings.quality')}</span><div class="segmented">${qualityButtons}</div><span class="performance-badge">${t('settings.performance', { quality: t(`quality.${stats.tier}`), fps: stats.fps })}</span></div>
-        ${this.installHandler ? `<div class="setting-row"><span class="setting-label">PWA</span><button id="settings-install" class="secondary-button compact" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}`)}
-      ${pane('saves', t('grownups.saves'), `<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
+        ${this.installHandler ? `<div class="setting-row"><span class="setting-label">${t('grownups.installApp')}</span><button id="settings-install" class="secondary-button compact" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}`)}
+      ${pane('saves', t('grownups.saves'), `${storageNoticeHtml}<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><p id="export-message" class="setting-help" role="status"></p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.importTitle')}</span><textarea id="import-text" class="save-text" rows="3" aria-label="${t('grownups.importTitle')}" placeholder="${t('grownups.importHelp')}"></textarea><p id="import-message" class="setting-help" role="status"></p><button id="import-go" class="secondary-button compact" type="button">${t('grownups.importButton')}</button></div>
         <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}
       ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, t('settings.motionHelp'))}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
       ${pane('about', t('grownups.secAbout'), `<div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
+        ${this.callbacks.crashReportsAvailable?.() ? sw('crash-switch', t('grownups.crashReports'), Boolean(this.store.crashReports), t('grownups.crashReportsHelp')) : ''}
         <div class="setting-row support-row"><span class="setting-label">${t('grownups.support')}</span><p class="setting-help">${t('grownups.supportHelp')}</p><a class="secondary-button compact support-link" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">☕ ${t('grownups.supportButton')}</a></div>`)}
       </div></div>
       <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
-    this.callbacks.onSave?.();
-    card.querySelector('#export-text').value = exportSave();
-    card.querySelectorAll('[data-corner-tab]').forEach((button) => { button.onclick = () => { this.cornerSection = button.dataset.cornerTab; this.renderModal(false); }; });
+    card.querySelector('#export-text').value = exportSave(this.store);
+    bindTablist(card.querySelector('.corner-nav'), {
+      onSelect: (tab) => {
+        const next = tab.dataset.cornerTab;
+        this.cornerSection = next;
+        card.querySelectorAll('.corner-pane').forEach((paneEl) => {
+          const active = paneEl.id === `pane-${next}`;
+          paneEl.classList.toggle('active', active);
+          paneEl.hidden = !active;
+        });
+      },
+    });
     card.querySelectorAll('[data-limit]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('limitMin', Number(button.dataset.limit)); });
     card.querySelectorAll('[data-break]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('breakEvery', Number(button.dataset.break)); });
     card.querySelectorAll('[data-ai-mode]').forEach((button) => { button.onclick = () => this.callbacks.onAIMode(button.dataset.aiMode); });
@@ -827,25 +1221,46 @@ export class UI {
     card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);
     card.querySelector('#motion-switch').onclick = () => this.callbacks.onReducedMotion(!this.store.reducedMotion);
     card.querySelector('#left-switch').onclick = () => this.callbacks.onSetting('leftHanded', !this.store.leftHanded);
+    const crash = card.querySelector('#crash-switch');
+    if (crash) crash.onclick = () => this.callbacks.onSetting('crashReports', !this.store.crashReports);
     const install = card.querySelector('#settings-install');
     if (install) install.onclick = () => this.installHandler?.();
     card.querySelector('#export-copy').onclick = async (event) => {
       const button = event.currentTarget;
       const area = card.querySelector('#export-text');
+      const message = card.querySelector('#export-message');
+      area.focus();
       area.select();
       let copied = false;
       try {
         if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(area.value); copied = true; }
       } catch { copied = false; }
-      if (!copied) copied = document.execCommand('copy');
-      if (copied) button.textContent = t('grownups.copied');
+      if (!copied) {
+        try { copied = Boolean(document.execCommand?.('copy')); } catch { copied = false; }
+      }
+      if (copied) {
+        button.textContent = t('grownups.copied');
+        if (message) message.textContent = t('grownups.copied');
+      } else {
+        area.focus();
+        area.select();
+        if (message) message.textContent = t('grownups.copyManual');
+      }
     };
-    card.querySelector('#import-go').onclick = () => {
+    card.querySelector('#import-go').onclick = (event) => {
+      const button = event.currentTarget;
       const message = card.querySelector('#import-message');
-      if (importSave(card.querySelector('#import-text').value.trim())) {
+      const result = importSaveDetailed(card.querySelector('#import-text').value.trim());
+      if (result.status === 'ok') {
+        button.disabled = true;
+        this.callbacks.onBeforeRestoreReload?.();
         message.textContent = t('grownups.importOk');
         setTimeout(() => window.location.reload(), 900);
-      } else message.textContent = t('grownups.importBad');
+      } else if (result.status === 'storage_failed') {
+        message.textContent = t('grownups.importStorageFailed');
+      } else {
+        message.textContent = t('grownups.importBad');
+      }
     };
     card.querySelector('#reset-go').onclick = () => this.openGate('reset', { type: 'grownups', data: {} });
     card.querySelector('#about-go').onclick = () => this.goto('about');
@@ -858,7 +1273,7 @@ export class UI {
       <section class="corner-section"><h3>${t('about.privacyTitle')}</h3><ul class="about-list"><li>${t('about.p1')}</li><li>${t('about.p2')}</li><li>${t('about.p3')}</li></ul></section>
       <section class="corner-section"><h3>${t('about.licences')}</h3><p class="setting-help">${t('about.licencesText')}</p><button id="licence-show" class="secondary-button compact" type="button">${t('about.showFull')}</button><pre id="licence-text" class="licence-text is-hidden" tabindex="0"></pre></section>
       <div class="modal-actions"><button id="about-done" class="primary-button" type="button">${icon('back')}${t('grownups.back')}</button></div>`;
-    const back = () => this.goto('grownups');
+    const back = () => this.stepBackModal('grownups');
     card.querySelector('#about-back').onclick = back;
     card.querySelector('#about-done').onclick = back;
     card.querySelector('#licence-show').onclick = async (event) => {
@@ -880,7 +1295,7 @@ export class UI {
   renderReset(card) {
     card.innerHTML = `${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.resetAsk')}</h2><p>${t('grownups.resetText')}</p>
       <div class="modal-actions"><button id="reset-no" class="primary-button" type="button">${t('grownups.resetNo')}</button><button id="reset-yes" class="secondary-button danger" type="button">${t('grownups.resetYes')}</button></div>`;
-    card.querySelector('#reset-no').onclick = () => this.goto('grownups');
+    card.querySelector('#reset-no').onclick = () => this.stepBackModal('grownups');
     card.querySelector('#reset-yes').onclick = () => {
       this.callbacks.onResetProgress();
       this.closeModal();
@@ -939,5 +1354,66 @@ export class UI {
     this.elements.loading.classList.add('is-hidden');
     this.elements.unsupported.classList.remove('is-hidden');
     applyTranslations(document);
+  }
+
+  showContextRecovery({ timeoutMs = 5000, onReload = () => window.location.reload() } = {}) {
+    clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = null;
+    const overlay = this.elements['context-recovery'];
+    if (!overlay) return;
+    this.recoveryLastFocus = document.activeElement;
+    const title = this.elements['recovery-title'];
+    const text = this.elements['recovery-text'];
+    const progress = this.elements['recovery-progress'];
+    const actions = this.elements['recovery-actions'];
+    const reloadBtn = this.elements['recovery-reload'];
+    if (title) title.textContent = t('recovery.title');
+    if (text) {
+      text.dataset.i18n = 'recovery.text';
+      text.textContent = t('recovery.text');
+    }
+    if (reloadBtn) {
+      const label = reloadBtn.querySelector('span');
+      if (label) label.textContent = t('recovery.reload');
+      else reloadBtn.textContent = t('recovery.reload');
+      reloadBtn.onclick = () => onReload();
+    }
+    progress?.classList.remove('is-hidden');
+    actions?.classList.add('is-hidden');
+    overlay.classList.remove('is-hidden');
+    overlay.focus?.({ preventScroll: true });
+    this.recoveryTimer = setTimeout(() => {
+      this.recoveryTimer = null;
+      if (text) {
+        text.dataset.i18n = 'recovery.stalled';
+        text.textContent = t('recovery.stalled');
+      }
+      progress?.classList.add('is-hidden');
+      actions?.classList.remove('is-hidden');
+      reloadBtn?.focus?.({ preventScroll: true });
+    }, timeoutMs);
+  }
+
+  hideContextRecovery(restoreFocus = true) {
+    clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = null;
+    this.elements['context-recovery']?.classList.add('is-hidden');
+    if (restoreFocus && this.recoveryLastFocus?.isConnected) {
+      this.recoveryLastFocus.focus?.({ preventScroll: true });
+    }
+    this.recoveryLastFocus = null;
+  }
+
+  showBootError(onReload = () => window.location.reload()) {
+    clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = null;
+    this.elements.loading?.classList.add('done', 'is-hidden');
+    this.elements['context-recovery']?.classList.add('is-hidden');
+    applyTranslations(document);
+    const overlay = this.elements['boot-error'];
+    const reloadBtn = this.elements['boot-error-reload'];
+    if (reloadBtn) reloadBtn.onclick = () => onReload();
+    overlay?.classList.remove('is-hidden');
+    (reloadBtn || overlay)?.focus?.({ preventScroll: true });
   }
 }

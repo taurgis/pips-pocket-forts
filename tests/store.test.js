@@ -22,7 +22,7 @@ function installStorage() {
   return ls;
 }
 
-const { loadStore, saveStore, getLastLoadInfo, exportSave, importSave } = await import('../src/platform/store.js');
+const { loadStore, saveStore, getLastLoadInfo, getStorageHealth, exportSave, importSave, importSaveDetailed } = await import('../src/platform/store.js');
 
 test('round trip save and load via main slot', () => {
   installStorage();
@@ -321,4 +321,86 @@ test('planModeSeen defaults false, survives round trip, and resets with progress
   const { resetProgress } = await import('../src/platform/store.js');
   const cleared = resetProgress(loadStore());
   assert.equal(cleared.planModeSeen, false);
+});
+
+test('storage health tracks ok, recovered, sessionOnly, and recovers on later write', () => {
+  const ls = installStorage();
+  const s = loadStore();
+  assert.equal(getStorageHealth(), 'ok');
+
+  s.beaten = [1];
+  assert.equal(saveStore(s), true);
+  s.beaten = [1, 2];
+  assert.equal(saveStore(s), true);
+
+  // Corrupt main so loadStore recovers from backup.
+  ls.setItem(MAIN, '{"broken');
+  loadStore();
+  assert.equal(getLastLoadInfo().recovered, true);
+  assert.equal(getStorageHealth(), 'recovered');
+
+  // Blocked write transitions to sessionOnly.
+  ls.failWrites = true;
+  assert.equal(saveStore(s), false);
+  assert.equal(getStorageHealth(), 'sessionOnly');
+
+  // Later successful write transitions back to ok.
+  ls.failWrites = false;
+  assert.equal(saveStore(s), true);
+  assert.equal(getStorageHealth(), 'ok');
+});
+
+test('read-back verification mismatch marks storage health as sessionOnly', () => {
+  const ls = installStorage();
+  const origSetItem = ls.setItem.bind(ls);
+  ls.setItem = (k, v) => {
+    if (k === MAIN) origSetItem(k, 'truncated-write');
+    else origSetItem(k, v);
+  };
+  assert.equal(saveStore(loadStore()), false);
+  assert.equal(getStorageHealth(), 'sessionOnly');
+});
+
+test('exportSave(liveStore) serializes live in-memory state even when storage is blocked', () => {
+  const ls = installStorage();
+  ls.failWrites = true;
+  const live = loadStore();
+  live.unlocked = 7;
+  live.beaten = [1, 2, 3, 4, 5, 6];
+  live.stars = { 1: 3, 2: 2 };
+  assert.equal(saveStore(live), false);
+
+  // Without argument, exportSave() still reads storage (empty defaults).
+  const fromStorage = JSON.parse(exportSave());
+  assert.deepEqual(fromStorage.data.beaten, []);
+
+  // With live store, exportSave(live) serializes the live in-memory progress.
+  const fromLive = JSON.parse(exportSave(live));
+  assert.deepEqual(fromLive.data.beaten, [1, 2, 3, 4, 5, 6]);
+  assert.equal(fromLive.data.unlocked, 7);
+  assert.equal(fromLive.data.stars['1'], 3);
+});
+
+test('importSaveDetailed separates ok, invalid, and storage_failed outcomes', () => {
+  const ls = installStorage();
+  const s = loadStore();
+  s.beaten = [1, 2, 3];
+  s.stars = { 1: 3, 2: 3, 3: 2 };
+  const validBackup = exportSave(s);
+
+  // Invalid text returns status: invalid without touching storage.
+  assert.deepEqual(importSaveDetailed('not-valid-backup'), { ok: false, status: 'invalid' });
+  assert.equal(importSave('not-valid-backup'), false);
+
+  // Valid text with blocked storage returns status: storage_failed.
+  ls.failWrites = true;
+  assert.deepEqual(importSaveDetailed(validBackup), { ok: false, status: 'storage_failed' });
+  assert.equal(getStorageHealth(), 'sessionOnly');
+  assert.equal(importSave(validBackup), false);
+
+  // Valid text with working storage returns status: ok and persists data.
+  ls.failWrites = false;
+  assert.deepEqual(importSaveDetailed(validBackup), { ok: true, status: 'ok' });
+  assert.equal(getStorageHealth(), 'ok');
+  assert.deepEqual(loadStore().beaten, [1, 2, 3]);
 });
