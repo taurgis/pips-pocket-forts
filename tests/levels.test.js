@@ -19,12 +19,16 @@ const ORIGINAL_REFERENCE = JSON.parse(
 
 // Expected difficulty bands per chapter for variant groups 1-5/6-10/11-15/16-20.
 const EXPECTED_BANDS = {
-  1: [1, 2, 2, 3],
-  2: [3, 4, 4, 5],
-  3: [5, 5, 6, 6],
-  4: [6, 7, 7, 8],
-  5: [8, 8, 9, 9],
-  6: [9, 9, 10, 10],
+  1: [1, 1, 2, 2],
+  2: [2, 3, 3, 4],
+  3: [4, 4, 5, 5],
+  4: [5, 5, 6, 6],
+  5: [6, 6, 7, 7],
+  6: [7, 7, 8, 8],
+  7: [8, 8, 8, 9],
+  8: [9, 9, 9, 9],
+  9: [9, 9, 10, 10],
+  10: [10, 10, 10, 10],
 };
 
 function assertConnected(level) {
@@ -47,10 +51,10 @@ function assertConnected(level) {
   assert.equal(visited.size, level.towers.length, `level ${level.id} graph must be connected`);
 }
 
-test('campaign contains 120 unique, playable graph definitions with ids 1..120', () => {
-  assert.equal(LEVELS.length, 120);
-  assert.deepEqual(LEVELS.map((level) => level.id), Array.from({ length: 120 }, (_, i) => i + 1));
-  assert.equal(new Set(LEVELS.map((level) => level.id)).size, 120);
+test('campaign contains 200 unique, playable graph definitions with ids 1..200', () => {
+  assert.equal(LEVELS.length, 200);
+  assert.deepEqual(LEVELS.map((level) => level.id), Array.from({ length: 200 }, (_, i) => i + 1));
+  assert.equal(new Set(LEVELS.map((level) => level.id)).size, 200);
   for (const level of LEVELS) {
     assert.ok(level.towers.some((tower) => tower.owner === 'player'), `level ${level.id} needs a player`);
     assert.ok(level.towers.some((tower) => isEnemy(tower.owner)), `level ${level.id} needs an enemy`);
@@ -73,8 +77,8 @@ test('campaign contains 120 unique, playable graph definitions with ids 1..120',
   }
 });
 
-test('metadata: six chapters of 20 with valid family, aiStyle and difficulty', () => {
-  assert.equal(CHAPTER_COUNT, 6);
+test('metadata: ten chapters of 20 with valid family, aiStyle and difficulty', () => {
+  assert.equal(CHAPTER_COUNT, 10);
   assert.equal(CHAPTER_SIZE, 20);
   for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
     const levels = levelsOfChapter(chapter);
@@ -93,7 +97,7 @@ test('metadata: six chapters of 20 with valid family, aiStyle and difficulty', (
   }
 });
 
-test('difficulty is nondecreasing across ids 1..120 and matches the chapter bands', () => {
+test('difficulty is nondecreasing across ids 1..200 and matches the chapter bands', () => {
   for (let i = 1; i < LEVELS.length; i++) {
     assert.ok(LEVELS[i].difficulty >= LEVELS[i - 1].difficulty,
       `difficulty drops at id ${LEVELS[i].id}: ${LEVELS[i - 1].difficulty} -> ${LEVELS[i].difficulty}`);

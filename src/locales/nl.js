@@ -32,10 +32,19 @@ export const nl = {
     106: 'Legendarische Zigzagheuvel', 107: 'Koninklijke Kringheuvel', 108: 'Opperste Krabwoud', 109: 'Legendarische Diadeemeiland', 110: 'Felle Wormgaard',
     111: 'Grote Doolhofbos', 112: 'Legendarische Sterheuvel', 113: 'Opperste Vonkwoud', 114: 'Epische Kringtuin', 115: 'Koninklijke Roostertuin',
     116: 'Felle Wormbaai', 117: 'Epische Doolhoflaan', 118: 'Felle Klauwheuvel', 119: 'Epische Diamantbocht', 120: 'Grote Webveld',
+    121: 'Houten Baai 121', 122: 'Houten Eiland 122', 123: 'Houten Bos 123', 124: 'Houten Heuvel 124', 125: 'Boog Vallei 125', 126: 'Boog Tuin 126', 127: 'Boog Kust 127', 128: 'Boog Laan 128', 129: 'Rivier Poort 129', 130: 'Rivier Bocht 130',
+    131: 'Rivier Berg 131', 132: 'Rivier Weide 132', 133: 'Plank Kloof 133', 134: 'Plank Park 134', 135: 'Plank Piek 135', 136: 'Plank Kamp 136', 137: 'Brug Pad 137', 138: 'Brug Veld 138', 139: 'Brug Rots 139', 140: 'Brug Hof 140',
+    141: 'Diepe Baai 141', 142: 'Diepe Eiland 142', 143: 'Diepe Bos 143', 144: 'Diepe Heuvel 144', 145: 'Geheime Vallei 145', 146: 'Geheime Tuin 146', 147: 'Geheime Kust 147', 148: 'Geheime Laan 148', 149: 'Lantaarn Poort 149', 150: 'Lantaarn Bocht 150',
+    151: 'Lantaarn Berg 151', 152: 'Lantaarn Weide 152', 153: 'Steen Kloof 153', 154: 'Steen Park 154', 155: 'Steen Piek 155', 156: 'Steen Kamp 156', 157: 'Flank Pad 157', 158: 'Flank Veld 158', 159: 'Flank Rots 159', 160: 'Flank Hof 160',
+    161: 'Wolk Baai 161', 162: 'Wolk Eiland 162', 163: 'Wolk Bos 163', 164: 'Wolk Heuvel 164', 165: 'Zweef Vallei 165', 166: 'Zweef Tuin 166', 167: 'Zweef Kust 167', 168: 'Zweef Laan 168', 169: 'Ballon Poort 169', 170: 'Ballon Bocht 170',
+    171: 'Ballon Berg 171', 172: 'Ballon Weide 172', 173: 'Hemel Kloof 173', 174: 'Hemel Park 174', 175: 'Hemel Piek 175', 176: 'Hemel Kamp 176', 177: 'Wind Pad 177', 178: 'Wind Veld 178', 179: 'Wind Rots 179', 180: 'Wind Hof 180',
+    181: 'Grote Baai 181', 182: 'Grote Eiland 182', 183: 'Grote Bos 183', 184: 'Grote Heuvel 184', 185: 'Meester Vallei 185', 186: 'Meester Tuin 186', 187: 'Meester Kust 187', 188: 'Meester Laan 188', 189: 'Kroon Poort 189', 190: 'Kroon Bocht 190',
+    191: 'Kroon Berg 191', 192: 'Kroon Weide 192', 193: 'Sterren Kloof 193', 194: 'Sterren Park 194', 195: 'Sterren Piek 195', 196: 'Sterren Kamp 196', 197: 'Eind Pad 197', 198: 'Eind Veld 198', 199: 'Eind Rots 199', 200: 'Eind Hof 200',
   },
   chapters: {
     1: 'Zonnige Stapjes', 2: 'Dappere Paden', 3: 'Slimme Baaien',
     4: 'Machtige Doolhoven', 5: 'Epische Eilanden', 6: 'Legendenlanden',
+    7: 'Houten Bruggen', 8: 'Geheime Tunnels', 9: 'Ballonhutten', 10: 'Grote Strategie',
   },
   families: {
     spiral: 'Spiraal', ring: 'Ring', web: 'Web', bridge: 'Brug', star: 'Ster', zigzag: 'Zigzag',
@@ -51,7 +60,7 @@ export const nl = {
     capture: 'Je hebt een fortje veroverd! Ga zo door!', lost: 'Geen zorg—bescherm je blauwe fortjes!',
     idleHint: 'Tip: sleep van een blauw fortje naar een buur om te beginnen!',
   },
-  toast: { captured: 'Fortje veroverd!', combo: 'Dubbele verovering! ×{count}', superCombo: 'Super-reeks! ×{count}!', tierUp: 'Fort versterkt! Sneller nieuwe dieren!', comeback: 'Kom op! Je fortjes verzamelen extra moed!', lost: 'Blauw fortje heeft hulp nodig!', stopped: 'Mars gestopt', invalid: 'Die fortjes zijn niet verbonden', speech: 'Voorlezen is offline niet beschikbaar in deze browser.', offlineReady: 'Klaar om offline te spelen!', installed: 'Pocket Forts staat op je beginscherm!' },
+  toast: { captured: 'Fortje veroverd!', combo: 'Dubbele verovering! ×{count}', superCombo: 'Super-reeks! ×{count}!', tierUp: 'Fort versterkt! Sneller nieuwe dieren!', comeback: 'Kom op! Je fortjes verzamelen extra moed!', lost: 'Blauw fortje heeft hulp nodig!', stopped: 'Mars gestopt', invalid: 'Die fortjes zijn niet verbonden', speech: 'Voorlezen is offline niet beschikbaar in deze browser.', offlineReady: 'Klaar om offline te spelen!', installed: 'Pocket Forts staat op je beginscherm!', balloon: 'Ballonhut! Vlieg over alle paden heen!', tunnel: 'Geheime tunnel ontdekt! Extra snel!' },
   pause: { title: 'Even een pauze', subtitle: 'Je eiland wacht op je.', resume: 'Verder spelen', restart: 'Opnieuw beginnen', map: 'Eilandenkaart', menu: 'Hoofdmenu' },
   settings: {
     title: 'Instellingen voor ouders', language: 'Taal', ai: 'Computertegenstander', auto: 'Automatisch', relaxed: 'Rustig', tactician: 'Slim',

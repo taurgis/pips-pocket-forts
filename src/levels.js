@@ -17,6 +17,7 @@
 // Biome is deliberately NOT pinned on level data: src/game/biome-variants.js already
 // maps every id to a deterministic theme ((id - 1) % BIOME_IDS.length).
 import { EXTRA_LEVELS, EXTRA_FAMILIES, EXTRA_AI_STYLES } from './levels-extra.js';
+import { MASTER_LEVELS } from './levels-master.js';
 
 const ORIGINAL_LEVELS = [
   {
@@ -710,11 +711,11 @@ const ORIGINAL_LEVELS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Campaign metadata: six chapters of 20 levels, topology families, AI styles
-// and a nondecreasing 1..10 difficulty curve across ids 1..120.
+// Campaign metadata: ten chapters of 20 levels (200 total), topology families,
+// AI styles, and a nondecreasing 1..10 difficulty curve across ids 1..200.
 // ---------------------------------------------------------------------------
 export const CHAPTER_SIZE = 20;
-export const CHAPTER_COUNT = 6;
+export const CHAPTER_COUNT = 10;
 export const DIFFICULTY_MAX = 10;
 // The 12 topology families and 5 AI styles are shared with the extra-level
 // generator so UI labels and tests use one source of truth.
@@ -725,17 +726,20 @@ export function chapterOf(id) { return Math.ceil(id / CHAPTER_SIZE); }
 export function variantOf(id) { return ((id - 1) % CHAPTER_SIZE) + 1; }
 
 // Difficulty bands per chapter, indexed by variant group (1-5, 6-10, 11-15,
-// 16-20). The bands are nondecreasing within and across chapters, so difficulty
-// never decreases as id increases: 1,2,2,3 | 3,4,4,5 | 5,5,6,6 | 6,7,7,8 |
-// 8,8,9,9 | 9,9,10,10.
+// 16-20). Nondecreasing across all 200 levels so macro difficulty climbs
+// smoothly while individual chapters use Sawtooth cadence/troop breathers.
 const DIFFICULTY_BANDS = [
   null,
-  [1, 2, 2, 3], // chapter 1 (ids 1..20)
-  [3, 4, 4, 5], // chapter 2 (ids 21..40)
-  [5, 5, 6, 6], // chapter 3 (ids 41..60)
-  [6, 7, 7, 8], // chapter 4 (ids 61..80)
-  [8, 8, 9, 9], // chapter 5 (ids 81..100)
-  [9, 9, 10, 10], // chapter 6 (ids 101..120)
+  [1, 1, 2, 2],   // chapter 1 (ids 1..20)
+  [2, 3, 3, 4],   // chapter 2 (ids 21..40)
+  [4, 4, 5, 5],   // chapter 3 (ids 41..60)
+  [5, 5, 6, 6],   // chapter 4 (ids 61..80)
+  [6, 6, 7, 7],   // chapter 5 (ids 81..100)
+  [7, 7, 8, 8],   // chapter 6 (ids 101..120)
+  [8, 8, 8, 9],   // chapter 7 (ids 121..140) — Wooden Arch Bridges
+  [9, 9, 9, 9],   // chapter 8 (ids 141..160) — Secret Tunnels
+  [9, 9, 10, 10], // chapter 9 (ids 161..180) — Balloon Treehouses
+  [10, 10, 10, 10], // chapter 10 (ids 181..200) — Grand Strategy
 ];
 
 export function difficultyFor(chapter, variant) {
@@ -806,18 +810,21 @@ function withCampaignMetadata(level) {
   };
 }
 
-// The single shipped campaign: original ids 1..40 (data preserved, metadata
-// added) followed by extra ids 41..120 (generator metadata preserved, only
-// `difficulty` added from the same band table). 120 levels total.
+// The single shipped campaign: original ids 1..40, extra ids 41..120,
+// and master strategic ids 121..200 (200 levels across 10 chapters).
 export const LEVELS = [
   ...ORIGINAL_LEVELS.map(withCampaignMetadata),
   ...EXTRA_LEVELS.map((level) => ({
     ...level,
     difficulty: difficultyFor(level.chapter, level.variant),
   })),
+  ...MASTER_LEVELS.map((level) => ({
+    ...level,
+    difficulty: difficultyFor(level.chapter, level.variant),
+  })),
 ];
 
-/** All levels in one chapter (1..6), in id order. */
+/** All levels in one chapter (1..10), in id order. */
 export function levelsOfChapter(chapter) {
   return LEVELS.filter((level) => level.chapter === chapter);
 }

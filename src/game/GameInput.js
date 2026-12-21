@@ -396,9 +396,20 @@ export class GameInput {
 
   updateValidTargets() {
     const game = this.getGame();
-    this.validIds = game && this.selectedId
-      ? game.links.filter((link) => link.a === this.selectedId || link.b === this.selectedId).map((link) => link.a === this.selectedId ? link.b : link.a)
-      : [];
+    if (!game || !this.selectedId) {
+      this.validIds = [];
+      this.focusId = null;
+      return;
+    }
+    const source = towerById(game, this.selectedId);
+    if (source?.special === 'balloon') {
+      // Balloon Treehouses can launch troops over the whole island to any other fort.
+      this.validIds = game.towers.filter((tower) => tower.id !== this.selectedId).map((tower) => tower.id);
+    } else {
+      this.validIds = game.links
+        .filter((link) => link.a === this.selectedId || link.b === this.selectedId)
+        .map((link) => link.a === this.selectedId ? link.b : link.a);
+    }
     if (this.focusId && !this.validIds.includes(this.focusId)) this.focusId = null;
   }
 

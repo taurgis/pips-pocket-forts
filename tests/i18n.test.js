@@ -11,7 +11,7 @@ const { setLocale, getLocale, t, levelName } = await import('../src/i18n.js');
 
 const DICTIONARIES = { nl, fr, de, en };
 const LOCALE_IDS = ['nl', 'fr', 'de', 'en'];
-const LEVEL_IDS = Array.from({ length: 120 }, (_, i) => i + 1);
+const LEVEL_IDS = Array.from({ length: 200 }, (_, i) => i + 1);
 
 function keys(object, prefix = '') {
   return Object.entries(object).flatMap(([key, value]) => value && typeof value === 'object'
@@ -33,7 +33,7 @@ test('Dutch is the default and invalid locales fall back safely', () => {
   assert.equal(document.documentElement.lang, 'nl');
 });
 
-test('all four locales name all 120 levels with unique, real translations', () => {
+test('all four locales name all 200 levels with unique, real translations', () => {
   for (const locale of LOCALE_IDS) {
     setLocale(locale);
     assert.equal(getLocale(), locale);
@@ -41,14 +41,14 @@ test('all four locales name all 120 levels with unique, real translations', () =
     // Every level id has its own key in this locale, so t() never needs the
     // English fallback and never surfaces a raw "levels.N" key.
     assert.deepEqual(Object.keys(DICTIONARIES[locale].levels).map(Number).sort((a, b) => a - b),
-      LEVEL_IDS, `${locale} must define level names 1..120`);
+      LEVEL_IDS, `${locale} must define level names 1..200`);
     const names = LEVEL_IDS.map((id) => {
       const name = levelName(id);
       assert.ok(name.length > 2, `${locale} level ${id} name too short`);
       assert.notEqual(name, `levels.${id}`, `${locale} level ${id} fell back to a raw key`);
       return name;
     });
-    assert.equal(new Set(names).size, 120, `${locale} level names must be unique`);
+    assert.equal(new Set(names).size, 200, `${locale} level names must be unique`);
   }
 });
 

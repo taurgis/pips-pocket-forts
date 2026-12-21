@@ -175,6 +175,7 @@ function attachBattleEvents(battle) {
       audio.capture(captureStreak);
       if (captureStreak >= 3) ui.showToast(t('toast.superCombo', { count: captureStreak }), 2100, 'success');
       else if (captureStreak === 2) ui.showToast(t('toast.combo', { count: captureStreak }), 2000, 'success');
+      else if (event.tower.special === 'balloon') ui.showToast(t('toast.balloon'), 2400, 'success');
       else ui.showToast(t('toast.captured'), 1800, 'capture');
       ui.setCoach('coach.capture');
       navigator.vibrate?.(captureStreak >= 2 ? [25, 35, 35] : 25);

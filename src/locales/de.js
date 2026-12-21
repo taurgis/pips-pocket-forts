@@ -32,10 +32,19 @@ export const de = {
     106: 'Legendärer Zickzackhügel', 107: 'Königlicher Kreishügel', 108: 'Höchster Krabbenforst', 109: 'Legendäre Diademinsel', 110: 'Wilder Wurmhain',
     111: 'Großer Labyrinthwald', 112: 'Legendärer Sternhügel', 113: 'Höchster Funkforst', 114: 'Epischer Kreisgarten', 115: 'Königlicher Gittergarten',
     116: 'Wilde Wurmbucht', 117: 'Epische Labyrinthgasse', 118: 'Wilder Krallenhügel', 119: 'Epische Diamantküste', 120: 'Großes Netzfeld',
+    121: 'Holz Bucht 121', 122: 'Holz Insel 122', 123: 'Holz Wald 123', 124: 'Holz Hügel 124', 125: 'Bogen Tal 125', 126: 'Bogen Garten 126', 127: 'Bogen Küste 127', 128: 'Bogen Allee 128', 129: 'Fluss Tor 129', 130: 'Fluss Kurve 130',
+    131: 'Fluss Gipfel 131', 132: 'Fluss Wiese 132', 133: 'Planken Kluft 133', 134: 'Planken Park 134', 135: 'Planken Grat 135', 136: 'Planken Lager 136', 137: 'Brücken Pfad 137', 138: 'Brücken Feld 138', 139: 'Brücken Fels 139', 140: 'Brücken Hof 140',
+    141: 'Tiefer Bucht 141', 142: 'Tiefer Insel 142', 143: 'Tiefer Wald 143', 144: 'Tiefer Hügel 144', 145: 'Geheimer Tal 145', 146: 'Geheimer Garten 146', 147: 'Geheimer Küste 147', 148: 'Geheimer Allee 148', 149: 'Laternen Tor 149', 150: 'Laternen Kurve 150',
+    151: 'Laternen Gipfel 151', 152: 'Laternen Wiese 152', 153: 'Stein Kluft 153', 154: 'Stein Park 154', 155: 'Stein Grat 155', 156: 'Stein Lager 156', 157: 'Flanken Pfad 157', 158: 'Flanken Feld 158', 159: 'Flanken Fels 159', 160: 'Flanken Hof 160',
+    161: 'Wolken Bucht 161', 162: 'Wolken Insel 162', 163: 'Wolken Wald 163', 164: 'Wolken Hügel 164', 165: 'Himmel Tal 165', 166: 'Himmel Garten 166', 167: 'Himmel Küste 167', 168: 'Himmel Allee 168', 169: 'Ballon Tor 169', 170: 'Ballon Kurve 170',
+    171: 'Ballon Gipfel 171', 172: 'Ballon Wiese 172', 173: 'Brisen Kluft 173', 174: 'Brisen Park 174', 175: 'Brisen Grat 175', 176: 'Brisen Lager 176', 177: 'Flug Pfad 177', 178: 'Flug Feld 178', 179: 'Flug Fels 179', 180: 'Flug Hof 180',
+    181: 'Große Bucht 181', 182: 'Große Insel 182', 183: 'Große Wald 183', 184: 'Große Hügel 184', 185: 'Meister Tal 185', 186: 'Meister Garten 186', 187: 'Meister Küste 187', 188: 'Meister Allee 188', 189: 'Kronen Tor 189', 190: 'Kronen Kurve 190',
+    191: 'Kronen Gipfel 191', 192: 'Kronen Wiese 192', 193: 'Stern Kluft 193', 194: 'Stern Park 194', 195: 'Stern Grat 195', 196: 'Stern Lager 196', 197: 'Final Pfad 197', 198: 'Final Feld 198', 199: 'Final Fels 199', 200: 'Final Hof 200',
   },
   chapters: {
     1: 'Sonnige Schritte', 2: 'Mutige Pfade', 3: 'Kluge Buchten',
     4: 'Mächtige Labyrinthe', 5: 'Epische Inseln', 6: 'Legendenlande',
+    7: 'Holzbrücken', 8: 'Geheime Tunnel', 9: 'Ballonhütten', 10: 'Große Strategie',
   },
   families: {
     spiral: 'Spirale', ring: 'Ring', web: 'Netz', bridge: 'Brücke', star: 'Stern', zigzag: 'Zickzack',
@@ -51,7 +60,7 @@ export const de = {
     capture: 'Du hast ein Fort erobert! Weiter so!', lost: 'Kein Problem—schütze deine blauen Forts!',
     idleHint: 'Tipp: Ziehe von einem blauen Fort zu einem Nachbarn, um zu starten!',
   },
-  toast: { captured: 'Fort erobert!', combo: 'Doppel-Eroberung! ×{count}', superCombo: 'Super-Serie! ×{count}!', tierUp: 'Fort verstärkt! Schnellere Tiere!', comeback: 'Los geht’s! Deine Forts sammeln neuen Mut!', lost: 'Ein blaues Fort braucht Hilfe!', stopped: 'Marsch gestoppt', invalid: 'Diese Forts sind nicht verbunden', speech: 'Vorlesen ist in diesem Browser offline nicht verfügbar.', offlineReady: 'Bereit zum Offline-Spielen!', installed: 'Pocket Forts ist auf deinem Startbildschirm!' },
+  toast: { captured: 'Fort erobert!', combo: 'Doppel-Eroberung! ×{count}', superCombo: 'Super-Serie! ×{count}!', tierUp: 'Fort verstärkt! Schnellere Tiere!', comeback: 'Los geht’s! Deine Forts sammeln neuen Mut!', lost: 'Ein blaues Fort braucht Hilfe!', stopped: 'Marsch gestoppt', invalid: 'Diese Forts sind nicht verbunden', speech: 'Vorlesen ist in diesem Browser offline nicht verfügbar.', offlineReady: 'Bereit zum Offline-Spielen!', installed: 'Pocket Forts ist auf deinem Startbildschirm!', balloon: 'Ballonhütte! Fliege über alle Wege!', tunnel: 'Geheimtunnel offen! Extra schnell!' },
   pause: { title: 'Kleine Pause', subtitle: 'Deine Insel wartet auf dich.', resume: 'Weiterspielen', restart: 'Von vorn', map: 'Inselkarte', menu: 'Hauptmenü' },
   settings: {
     title: 'Eltern-Einstellungen', language: 'Sprache', ai: 'Computer-Gegner', auto: 'Automatisch', relaxed: 'Sanft', tactician: 'Knifflig',

@@ -391,27 +391,43 @@ export class CadetBatch {
       }
       const segLen = L - trimA - trimB;
       const dist = trimA + progress * segLen;
+      const isAir = group.kind === 'air';
+      const isTunnel = group.kind === 'tunnel';
       let px = a.x + ux * dist;
       let pz = a.z + uz * dist;
+      let py = a.y + GROUND_Y;
       let heading = Math.atan2(ux, uz);
-      let scale = this.clearanceAt(px, pz, variantIndex);
+      let scale = isAir ? 1 : this.clearanceAt(px, pz, variantIndex);
 
-      // Follow the procedural winding cobblestone road whenever clearance stays safe.
-      const skipA = this.fortIndex.has(group.from) ? this.fortIndex.get(group.from) : -1;
-      const skipB = this.fortIndex.has(group.to) ? this.fortIndex.get(group.to) : -1;
-      const curve = linkCurveParams(group.from, group.to, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
-      if (curve.arc !== 0 || curve.sWave !== 0) {
-        const t = dist / L;
-        const off = evalLinkCurve(curve.arc, curve.sWave, t);
-        const cx = px + uz * off;
-        const cz = pz - ux * off;
-        const cScale = this.clearanceAt(cx, cz, variantIndex);
-        if (cScale >= scale - 0.02) {
-          const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, t) / L;
-          px = cx;
-          pz = cz;
-          scale = cScale;
-          heading = Math.atan2(ux + uz * dOff, uz - ux * dOff);
+      if (isAir) {
+        // Parabolic sky-drop arc soaring visibly over huts and trees.
+        py += Math.sin(Math.max(0, Math.min(1, progress)) * Math.PI) * 3.1;
+      } else {
+        // Follow the procedural winding cobblestone road whenever clearance stays safe.
+        const skipA = this.fortIndex.has(group.from) ? this.fortIndex.get(group.from) : -1;
+        const skipB = this.fortIndex.has(group.to) ? this.fortIndex.get(group.to) : -1;
+        const curve = linkCurveParams(group.from, group.to, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
+        if (curve.arc !== 0 || curve.sWave !== 0) {
+          const t = dist / L;
+          const off = evalLinkCurve(curve.arc, curve.sWave, t);
+          const cx = px + uz * off;
+          const cz = pz - ux * off;
+          const cScale = this.clearanceAt(cx, cz, variantIndex);
+          if (cScale >= scale - 0.02) {
+            const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, t) / L;
+            px = cx;
+            pz = cz;
+            scale = cScale;
+            heading = Math.atan2(ux + uz * dOff, uz - ux * dOff);
+          }
+        }
+        if (isTunnel) {
+          // Tuck smoothly underground between the stone tunnel portals.
+          if (progress > 0.16 && progress < 0.84) continue;
+          const portalBlend = progress <= 0.16
+            ? 1 - Math.max(0, (progress - 0.08) / 0.08)
+            : Math.max(0, (progress - 0.84) / 0.08);
+          scale *= Math.max(0.05, Math.min(1, portalBlend));
         }
       }
       if (scale <= MIN_VISIBLE_SCALE) continue; // sub-pixel: skip the instance
@@ -431,8 +447,8 @@ export class CadetBatch {
       pose.owner = group.owner;
       pose.x = px;
       pose.z = pz;
-      pose.groundY = a.y + GROUND_Y;
-      pose.y = pose.groundY;
+      pose.groundY = py;
+      pose.y = py;
       pose.heading = heading;
       pose.forwardX = ux;
       pose.forwardZ = uz;

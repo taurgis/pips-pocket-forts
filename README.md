@@ -8,7 +8,7 @@
 [![Languages](https://img.shields.io/badge/languages-NL%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20EN-blue)](#languages--privacy)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/taurgis)
 
-A mobile- and desktop-friendly, offline-playable **3D tactical tower-capture game (PWA)** designed for kids aged ~7 and up. Help Pip and his animal friends connect forts across floating islands, outsmart a fair adaptive opponent, and capture every enemy fort — with **zero ads, accounts, tracking, loot boxes, or FOMO**.
+A mobile- and desktop-friendly, offline-playable **3D tactical tower-capture game (PWA)** designed for kids aged ~7 and up. Help Pip and his animal friends connect forts across **200 islands** (10 chapters), outsmart a fair adaptive opponent using **Wooden Arch Bridges**, **Secret Tunnels**, and **Balloon Treehouses**, and capture every enemy fort — with **zero ads, accounts, tracking, loot boxes, or FOMO**.
 
 ## Screenshots
 
@@ -20,7 +20,8 @@ A mobile- and desktop-friendly, offline-playable **3D tactical tower-capture gam
 
 | Feature | Details |
 | --- | --- |
-| **120-Level Campaign & 12 Biomes** | Hand-crafted and procedurally balanced islands with high-contrast terrain, sky domes, and biome landmarks (meadow, desert pyramids, neon holo-deck, winter snow, ancient forest arch, obsidian boss pillars, and more). |
+| **200-Level Campaign & 10 Chapters** | Kishōtenketsu + Sawtooth pacing across **200 islands** and 12 distinct high-contrast biomes (meadow, desert pyramids, neon holo-deck, winter snow, ancient forest arch, obsidian boss pillars, and more). |
+| **Bridges, Tunnels & Balloon Treehouses** | Chapters 7–10 introduce **Wooden Arch Bridges** (`+22%` crossing speed), **Secret Tunnels** (`+45%` speed, clash-immune flanking), **Balloon Treehouses** (sky-drop bypass over roads to ANY fort), and **Grand Strategy** combining all three. |
 | **5 Animal Species & Custom Huts** | Articulated squirrels, hedgehogs, foxes, rabbits, and owls marching in and out of matching habitats (treehouses, cottages, fox dens, rabbit burrows, and owl nests) with smooth doorway animations. |
 | **Kid-Friendly Tactical Depth** | Tower Tiers (at **12** and **28** troops for faster player regrowth and stream cadence), mid-road 1:1 troop clashes, heroic comeback courage when trailing, and an adaptive AI director that avoids unfair rushing or snowballing. |
 | **Winding Cobblestone Roads & Juicy Feedback** | Curved brick roads that light up in the owner’s color with animated directional chevrons, magnetic drag snapping, capture shockwaves, confetti bursts, combo toasts, and synthesized audio. |
@@ -88,7 +89,7 @@ See [CLI parity and flags](docs/reference/cli-parity-flags.md) and `npm run orac
 - `src/game/BoardScene.js`, `FortBatch.js`, `CadetBatch.js`, `ArticulatedCadetBatch.js`, `PathBatch.js`, `LabelBatch.js` — Three.js scene, instanced rendering, curved cobblestone roads, and HUD labels.
 - `src/game/biome-variants.js`, `biome-geometry.js`, `animal-variants.js`, `animal-rig.js`, `animal-motion.js` — Biomes, landmarks, animal rigs, and doorway/gait animation.
 - `src/engine/` — WebGL engine, procedural textures, quality manager, post-processing, and Web Audio synthesizer.
-- `src/levels.js` + `src/levels-extra.js` — The 120 campaign levels and metadata.
+- `src/levels.js` + `src/levels-extra.js` + `src/levels-master.js` — The 200 campaign levels (10 chapters, including Bridges, Tunnels, and Balloon Treehouses).
 - `src/locales/` — NL / FR / DE / EN translations; `src/i18n.js`, `src/speech.js`, `src/ui.js`, `src/pwa.js`.
 - `tests/` — Unit, geometry, animation, biome, compatibility, and level-oracle regression tests.
 - `tools/` — Level CLI, verification oracle, clearance/animation/label/audio proofs, and asset generators.

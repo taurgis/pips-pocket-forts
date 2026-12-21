@@ -32,10 +32,19 @@ export const en = {
     106: 'Legendary Zigzag Hill', 107: 'Royal Circle Hill', 108: 'Supreme Crab Forest', 109: 'Legendary Tiara Isle', 110: 'Fierce Worm Grove',
     111: 'Grand Maze Wood', 112: 'Legendary Star Hill', 113: 'Supreme Sparkle Forest', 114: 'Epic Circle Garden', 115: 'Royal Lattice Garden',
     116: 'Fierce Worm Cove', 117: 'Epic Maze Lane', 118: 'Fierce Claw Hill', 119: 'Epic Diamond Bay', 120: 'Grand Web Field',
+    121: 'Timber Bay 121', 122: 'Timber Isle 122', 123: 'Timber Wood 123', 124: 'Timber Hill 124', 125: 'Arch Vale 125', 126: 'Arch Garden 126', 127: 'Arch Coast 127', 128: 'Arch Lane 128', 129: 'River Gate 129', 130: 'River Bend 130',
+    131: 'River Peak 131', 132: 'River Meadow 132', 133: 'Plank Cove 133', 134: 'Plank Park 134', 135: 'Plank Ridge 135', 136: 'Plank Camp 136', 137: 'Bridge Trail 137', 138: 'Bridge Field 138', 139: 'Bridge Cliff 139', 140: 'Bridge Court 140',
+    141: 'Deep Bay 141', 142: 'Deep Isle 142', 143: 'Deep Wood 143', 144: 'Deep Hill 144', 145: 'Secret Vale 145', 146: 'Secret Garden 146', 147: 'Secret Coast 147', 148: 'Secret Lane 148', 149: 'Lantern Gate 149', 150: 'Lantern Bend 150',
+    151: 'Lantern Peak 151', 152: 'Lantern Meadow 152', 153: 'Stone Cove 153', 154: 'Stone Park 154', 155: 'Stone Ridge 155', 156: 'Stone Camp 156', 157: 'Flank Trail 157', 158: 'Flank Field 158', 159: 'Flank Cliff 159', 160: 'Flank Court 160',
+    161: 'Cloud Bay 161', 162: 'Cloud Isle 162', 163: 'Cloud Wood 163', 164: 'Cloud Hill 164', 165: 'Sky Vale 165', 166: 'Sky Garden 166', 167: 'Sky Coast 167', 168: 'Sky Lane 168', 169: 'Balloon Gate 169', 170: 'Balloon Bend 170',
+    171: 'Balloon Peak 171', 172: 'Balloon Meadow 172', 173: 'Breeze Cove 173', 174: 'Breeze Park 174', 175: 'Breeze Ridge 175', 176: 'Breeze Camp 176', 177: 'Drift Trail 177', 178: 'Drift Field 178', 179: 'Drift Cliff 179', 180: 'Drift Court 180',
+    181: 'Grand Bay 181', 182: 'Grand Isle 182', 183: 'Grand Wood 183', 184: 'Grand Hill 184', 185: 'Master Vale 185', 186: 'Master Garden 186', 187: 'Master Coast 187', 188: 'Master Lane 188', 189: 'Crown Gate 189', 190: 'Crown Bend 190',
+    191: 'Crown Peak 191', 192: 'Crown Meadow 192', 193: 'Star Cove 193', 194: 'Star Park 194', 195: 'Star Ridge 195', 196: 'Star Camp 196', 197: 'Final Trail 197', 198: 'Final Field 198', 199: 'Final Cliff 199', 200: 'Final Court 200',
   },
   chapters: {
     1: 'Sunny Steps', 2: 'Brave Trails', 3: 'Clever Coves',
     4: 'Mighty Mazes', 5: 'Epic Isles', 6: 'Legend Lands',
+    7: 'Wooden Bridges', 8: 'Secret Tunnels', 9: 'Balloon Forts', 10: 'Grand Strategy',
   },
   families: {
     spiral: 'Spiral', ring: 'Ring', web: 'Web', bridge: 'Bridge', star: 'Star', zigzag: 'Zigzag',
@@ -51,7 +60,7 @@ export const en = {
     capture: 'You captured a fort! Keep going!', lost: 'No worries—protect your blue forts!',
     idleHint: 'Tip: drag from a blue fort to a neighbor to start!',
   },
-  toast: { captured: 'Fort captured!', combo: 'Double capture! ×{count}', superCombo: 'Super streak! ×{count}!', tierUp: 'Fort upgraded! Faster new animals!', comeback: 'Keep going! Your forts rally with extra courage!', lost: 'Blue fort needs help!', stopped: 'March stopped', invalid: 'Those forts are not connected', speech: 'Read-aloud is not available offline in this browser.', offlineReady: 'Ready to play offline!', installed: 'Pocket Forts is on your home screen!' },
+  toast: { captured: 'Fort captured!', combo: 'Double capture! ×{count}', superCombo: 'Super streak! ×{count}!', tierUp: 'Fort upgraded! Faster new animals!', comeback: 'Keep going! Your forts rally with extra courage!', lost: 'Blue fort needs help!', stopped: 'March stopped', invalid: 'Those forts are not connected', speech: 'Read-aloud is not available offline in this browser.', offlineReady: 'Ready to play offline!', installed: 'Pocket Forts is on your home screen!', balloon: 'Balloon Fort! Soar over every road!', tunnel: 'Secret tunnel open! Extra fast!' },
   pause: { title: 'Take a little break', subtitle: 'Your island will wait for you.', resume: 'Keep playing', restart: 'Start again', map: 'Island map', menu: 'Main menu' },
   settings: {
     title: 'Grown-up settings', language: 'Language', ai: 'Computer opponent', auto: 'Auto', relaxed: 'Gentle', tactician: 'Tricky',

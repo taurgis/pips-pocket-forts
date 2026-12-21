@@ -543,6 +543,7 @@ export class BoardScene {
     this.effects = new Effects(this.levelRoot, QUALITY_PRESETS.high.particles, { budget: this.particleBudget });
     this.setupShockwaves();
     this.buildEnvironment();
+    this.buildSpecialFeatures();
     this.setQuality(preset);
     this.resetCamera();
   }
@@ -565,6 +566,13 @@ export class BoardScene {
     this.shakeTime = 0;
     this.shakeStrength = 0;
     for (const sw of this.shockwaves) sw.active = false;
+    if (this.specialGroup) {
+      disposeObject(this.specialGroup);
+      this.specialGroup.removeFromParent();
+      this.specialGroup = null;
+      this.specialBalloons = [];
+      this.skyArcMesh = null;
+    }
     if (this.environment) disposeEnvironment(this.environment);
     this.levelRoot.removeFromParent();
     this.levelRoot = null;
@@ -1735,6 +1743,7 @@ export class BoardScene {
       for (const update of this.featureUpdaters) update(elapsed, this.reducedMotion);
     }
     this.updateBalloon(elapsed);
+    this.updateSpecialFeatures(elapsed, game);
     if (this.mode === 'menu' && !this.reducedMotion) {
       this.levelRoot.position.y = Math.sin(elapsed * 0.72) * 0.11;
       this.levelRoot.rotation.y = Math.sin(elapsed * 0.2) * 0.045;
@@ -1818,6 +1827,173 @@ export class BoardScene {
 
   celebrate() {
     if (!this.reducedMotion && this.effects) this.effects.confetti(new THREE.Vector3(0, 0, 0), 160);
+  }
+
+  /**
+   * Build 3D landmarks for special strategic mechanics:
+   * - Wooden Arch Bridges with flowing blue stream under `'bridge'` links
+   * - Stone Tunnel Portals with warm glowing lanterns at both ends of `'tunnel'` links
+   * - Floating Balloon Treehouses tethered above `level.balloonIds` forts
+   * - Lightweight sky-arc dot pool shown when airborne Balloon streams are active
+   */
+  buildSpecialFeatures() {
+    this.specialGroup = new THREE.Group();
+    this.specialBalloons = [];
+    this.skyArcMesh = null;
+    this.levelRoot.add(this.specialGroup);
+
+    const linkKinds = this.level.linkKinds || {};
+    const balloonIds = Array.isArray(this.level.balloonIds) ? this.level.balloonIds : [];
+    const woodMat = new THREE.MeshStandardMaterial({ color: '#b57b47', roughness: 0.78 });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: '#7a4d29', roughness: 0.85 });
+    const waterMat = new THREE.MeshStandardMaterial({ color: '#45b7dc', roughness: 0.25, metalness: 0.1 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: '#8a9199', roughness: 0.88 });
+    const tunnelDarkMat = new THREE.MeshBasicMaterial({ color: '#1b2230' });
+    const lanternMat = new THREE.MeshBasicMaterial({ color: '#ffd966' });
+    const ropeMat = new THREE.MeshBasicMaterial({ color: '#6b4e31' });
+
+    const keyFor = (a, b) => (String(a) < String(b) ? `${a}|${b}` : `${b}|${a}`);
+    let placedVisualBridge = false;
+
+    for (const [idA, idB] of this.level.links || []) {
+      const a = this.positions.get(idA);
+      const b = this.positions.get(idB);
+      if (!a || !b) continue;
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const L = Math.hypot(dx, dz);
+      if (L < 0.8) continue;
+      const yaw = Math.atan2(dx, dz);
+      const kind = linkKinds[keyFor(idA, idB)]
+        || (!placedVisualBridge && this.level.family === 'bridge' ? 'bridge' : 'road');
+
+      if (kind === 'bridge') {
+        placedVisualBridge = true;
+        const midX = (a.x + b.x) / 2;
+        const midZ = (a.z + b.z) / 2;
+        const bridge = new THREE.Group();
+        bridge.position.set(midX, 0.21, midZ);
+        bridge.rotation.y = yaw;
+        const water = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 1.05), waterMat);
+        water.position.y = 0.01;
+        bridge.add(water);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 1.48), woodMat);
+        deck.position.y = 0.14;
+        bridge.add(deck);
+        for (const side of [-0.42, 0.42]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.48), darkWoodMat);
+          rail.position.set(side, 0.42, 0);
+          bridge.add(rail);
+          for (const zOff of [-0.62, 0, 0.62]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.1), darkWoodMat);
+            post.position.set(side, 0.28, zOff);
+            bridge.add(post);
+          }
+        }
+        this.specialGroup.add(bridge);
+      } else if (kind === 'tunnel') {
+        const ux = dx / L;
+        const uz = dz / L;
+        for (const end of [0, 1]) {
+          const pos = end === 0 ? a : b;
+          const dir = end === 0 ? 1 : -1;
+          const portal = new THREE.Group();
+          portal.position.set(pos.x + ux * dir * 1.15, 0.2, pos.z + uz * dir * 1.15);
+          portal.rotation.y = yaw + (end === 1 ? Math.PI : 0);
+          const arch = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.72, 0.44), stoneMat);
+          arch.position.y = 0.36;
+          portal.add(arch);
+          const opening = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.46, 0.48), tunnelDarkMat);
+          opening.position.y = 0.24;
+          portal.add(opening);
+          const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), lanternMat);
+          lantern.position.set(0.36, 0.62, 0.24);
+          portal.add(lantern);
+          this.specialGroup.add(portal);
+        }
+      }
+    }
+
+    // Floating Balloon Treehouses marking forts that can air-drop anywhere.
+    for (const id of balloonIds) {
+      const pos = this.positions.get(id);
+      if (!pos) continue;
+      const rig = new THREE.Group();
+      rig.position.set(pos.x, 2.55, pos.z);
+      const canopy = new THREE.Mesh(
+        new THREE.SphereGeometry(0.72, 14, 12),
+        new THREE.MeshStandardMaterial({ color: '#ff6f61', roughness: 0.45 }),
+      );
+      canopy.scale.set(1, 1.15, 1);
+      rig.add(canopy);
+      const stripe = new THREE.Mesh(
+        new THREE.TorusGeometry(0.71, 0.09, 8, 20),
+        new THREE.MeshStandardMaterial({ color: '#ffd166', roughness: 0.42 }),
+      );
+      stripe.rotation.x = Math.PI / 2;
+      rig.add(stripe);
+      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.32), darkWoodMat);
+      basket.position.y = -1.05;
+      rig.add(basket);
+      for (const side of [-0.12, 0.12]) {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.72, 4), ropeMat);
+        rope.position.set(side, -0.68, 0);
+        rig.add(rope);
+      }
+      this.specialGroup.add(rig);
+      this.specialBalloons.push({ rig, baseY: 2.55, phase: pos.x * 0.7 + pos.z * 0.5 });
+    }
+
+    // Sky-arc dot pool for active Balloon Treehouse air streams.
+    if (balloonIds.length > 0) {
+      const maxDots = 96;
+      const dotGeo = new THREE.SphereGeometry(0.11, 8, 6);
+      const dotMat = new THREE.MeshBasicMaterial({ color: '#fff3a6', toneMapped: false });
+      this.skyArcMesh = new THREE.InstancedMesh(dotGeo, dotMat, maxDots);
+      this.skyArcMesh.count = 0;
+      this.skyArcMesh.frustumCulled = false;
+      this.specialGroup.add(this.skyArcMesh);
+    }
+  }
+
+  updateSpecialFeatures(elapsed, game) {
+    if (!this.specialGroup) return;
+    if (this.specialBalloons?.length && !this.reducedMotion) {
+      for (const item of this.specialBalloons) {
+        item.rig.position.y = item.baseY + Math.sin(elapsed * 2.1 + item.phase) * 0.16;
+        item.rig.rotation.y = Math.sin(elapsed * 0.9 + item.phase) * 0.14;
+      }
+    }
+    if (!this.skyArcMesh) return;
+    const airStreams = (game?.streams || []).filter((s) => s.kind === 'air');
+    let count = 0;
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    const dotsPerStream = 12;
+    for (const stream of airStreams) {
+      const a = this.positions.get(stream.from);
+      const b = this.positions.get(stream.to);
+      if (!a || !b) continue;
+      color.set(ownerInfo(stream.owner).light);
+      for (let i = 0; i < dotsPerStream && count < 96; i++) {
+        const flow = this.reducedMotion ? 0 : (elapsed * 0.45) % 1;
+        const t = ((i + 0.5) / dotsPerStream + flow) % 1;
+        dummy.position.set(
+          a.x + (b.x - a.x) * t,
+          a.y + 0.45 + Math.sin(t * Math.PI) * 3.1,
+          a.z + (b.z - a.z) * t,
+        );
+        const s = 0.75 + Math.sin(t * Math.PI) * 0.45;
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        this.skyArcMesh.setMatrixAt(count, dummy.matrix);
+        this.skyArcMesh.setColorAt(count, color);
+        count++;
+      }
+    }
+    this.skyArcMesh.count = count;
+    this.skyArcMesh.instanceMatrix.needsUpdate = true;
+    if (this.skyArcMesh.instanceColor) this.skyArcMesh.instanceColor.needsUpdate = true;
   }
 
   hitTest(raycaster) { return this.fortBatch?.hitTest(raycaster) || null; }

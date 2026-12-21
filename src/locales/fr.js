@@ -32,10 +32,19 @@ export const fr = {
     106: 'Colline Légendaire de Zigzag', 107: 'Colline Royale de Ronde', 108: 'Sylve Suprême de Crabe', 109: 'Île Légendaire de Tiare', 110: 'Bosquet Féroce de Ver',
     111: 'Forêt Grande de Labyrinthe', 112: 'Colline Légendaire d’Étoile', 113: 'Sylve Suprême d’Étincelle', 114: 'Roseraie Épique de Ronde', 115: 'Roseraie Royale de Treillis',
     116: 'Crique Féroce de Ver', 117: 'Allée Épique de Labyrinthe', 118: 'Colline Féroce de Griffe', 119: 'Baie Épique de Diamant', 120: 'Plaine Grande de Toile',
+    121: 'Bois Baie 121', 122: 'Bois Île 122', 123: 'Bois Bois 123', 124: 'Bois Colline 124', 125: 'Arche Vallée 125', 126: 'Arche Jardin 126', 127: 'Arche Côte 127', 128: 'Arche Allée 128', 129: 'Rivière Porte 129', 130: 'Rivière Courbe 130',
+    131: 'Rivière Pic 131', 132: 'Rivière Pré 132', 133: 'Planche Crique 133', 134: 'Planche Parc 134', 135: 'Planche Crête 135', 136: 'Planche Camp 136', 137: 'Pont Sentier 137', 138: 'Pont Champ 138', 139: 'Pont Roc 139', 140: 'Pont Cour 140',
+    141: 'Profond Baie 141', 142: 'Profond Île 142', 143: 'Profond Bois 143', 144: 'Profond Colline 144', 145: 'Secret Vallée 145', 146: 'Secret Jardin 146', 147: 'Secret Côte 147', 148: 'Secret Allée 148', 149: 'Lanterne Porte 149', 150: 'Lanterne Courbe 150',
+    151: 'Lanterne Pic 151', 152: 'Lanterne Pré 152', 153: 'Pierre Crique 153', 154: 'Pierre Parc 154', 155: 'Pierre Crête 155', 156: 'Pierre Camp 156', 157: 'Flanc Sentier 157', 158: 'Flanc Champ 158', 159: 'Flanc Roc 159', 160: 'Flanc Cour 160',
+    161: 'Nuage Baie 161', 162: 'Nuage Île 162', 163: 'Nuage Bois 163', 164: 'Nuage Colline 164', 165: 'Ciel Vallée 165', 166: 'Ciel Jardin 166', 167: 'Ciel Côte 167', 168: 'Ciel Allée 168', 169: 'Ballon Porte 169', 170: 'Ballon Courbe 170',
+    171: 'Ballon Pic 171', 172: 'Ballon Pré 172', 173: 'Brise Crique 173', 174: 'Brise Parc 174', 175: 'Brise Crête 175', 176: 'Brise Camp 176', 177: 'Vent Sentier 177', 178: 'Vent Champ 178', 179: 'Vent Roc 179', 180: 'Vent Cour 180',
+    181: 'Grand Baie 181', 182: 'Grand Île 182', 183: 'Grand Bois 183', 184: 'Grand Colline 184', 185: 'Maître Vallée 185', 186: 'Maître Jardin 186', 187: 'Maître Côte 187', 188: 'Maître Allée 188', 189: 'Couronne Porte 189', 190: 'Couronne Courbe 190',
+    191: 'Couronne Pic 191', 192: 'Couronne Pré 192', 193: 'Étoile Crique 193', 194: 'Étoile Parc 194', 195: 'Étoile Crête 195', 196: 'Étoile Camp 196', 197: 'Final Sentier 197', 198: 'Final Champ 198', 199: 'Final Roc 199', 200: 'Final Cour 200',
   },
   chapters: {
     1: 'Pas Ensoleillés', 2: 'Sentiers Courageux', 3: 'Criques Malignes',
     4: 'Labyrinthes Puissants', 5: 'Îles Épiques', 6: 'Terres Légendaires',
+    7: 'Ponts en Bois', 8: 'Tunnels Secrets', 9: 'Forts Ballons', 10: 'Grande Stratégie',
   },
   families: {
     spiral: 'Spirale', ring: 'Anneau', web: 'Toile', bridge: 'Pont', star: 'Étoile', zigzag: 'Zigzag',
@@ -51,7 +60,7 @@ export const fr = {
     capture: 'Tu as conquis un fort ! Continue !', lost: 'Pas de souci—protège tes forts bleus !',
     idleHint: 'Astuce : glisse d’un fort bleu vers un voisin pour commencer !',
   },
-  toast: { captured: 'Fort conquis !', combo: 'Double capture ! ×{count}', superCombo: 'Super série ! ×{count} !', tierUp: 'Fort amélioré ! Animaux plus rapides !', comeback: 'Courage ! Tes forts reprennent des forces !', lost: 'Un fort bleu a besoin d’aide !', stopped: 'Marche arrêtée', invalid: 'Ces forts ne sont pas reliés', speech: 'La lecture audio hors ligne n’est pas disponible dans ce navigateur.', offlineReady: 'Prêt à jouer hors ligne !', installed: 'Pocket Forts est sur ton écran d’accueil !' },
+  toast: { captured: 'Fort conquis !', combo: 'Double capture ! ×{count}', superCombo: 'Super série ! ×{count} !', tierUp: 'Fort amélioré ! Animaux plus rapides !', comeback: 'Courage ! Tes forts reprennent des forces !', lost: 'Un fort bleu a besoin d’aide !', stopped: 'Marche arrêtée', invalid: 'Ces forts ne sont pas reliés', speech: 'La lecture audio hors ligne n’est pas disponible dans ce navigateur.', offlineReady: 'Prêt à jouer hors ligne !', installed: 'Pocket Forts est sur ton écran d’accueil !', balloon: 'Fort Ballon ! Survole tous les chemins !', tunnel: 'Tunnel secret ! Extra rapide !' },
   pause: { title: 'Petite pause', subtitle: 'Ton île t’attendra.', resume: 'Continuer à jouer', restart: 'Recommencer', map: 'Carte des îles', menu: 'Menu principal' },
   settings: {
     title: 'Réglages parents', language: 'Langue', ai: 'Adversaire ordinateur', auto: 'Auto', relaxed: 'Doux', tactician: 'Malin',

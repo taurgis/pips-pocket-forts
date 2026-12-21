@@ -102,8 +102,15 @@ export function policy(game, mode = 'kid') {
     if (target.owner === PLAYER) continue;
     const sources = linked(game, target.id)
       .filter((source) => source.owner === PLAYER && source.troops >= cfg.minTroops
-        && (target.owner === NEUTRAL ? !attacked(source) : true))
-      .sort((a, b) => b.troops - a.troops);
+        && (target.owner === NEUTRAL ? !attacked(source) : true));
+    // Owned Balloon Treehouses can sky-drop troops onto ANY enemy or neutral fort.
+    for (const source of game.towers) {
+      if (source.owner !== PLAYER || source.special !== 'balloon' || source.id === target.id) continue;
+      if (source.troops < cfg.minTroops || sources.some((entry) => entry.id === source.id)) continue;
+      if (target.owner === NEUTRAL && attacked(source)) continue;
+      sources.push(source);
+    }
+    sources.sort((a, b) => b.troops - a.troops);
     if (!sources.length) continue;
     const available = sources.reduce((sum, source) => sum + source.troops, 0);
     if (target.owner === NEUTRAL) {

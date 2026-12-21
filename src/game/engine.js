@@ -116,7 +116,61 @@ export const GROUP_SPEED = 0.4;
 /** Base seconds between dispatched troops on an open stream. */
 export const STREAM_INTERVAL = 1;
 
-const ENEMY_REGROWTH_BY_CHAPTER = [REGROWTH_INTERVAL, 2.35, 2.25, 2.18, 2.15, 2.12, 2.05];
+/** Canonical sorted key for an undirected road pair. */
+export function linkKey(a, b) {
+  const first = String(a);
+  const second = String(b);
+  return first < second ? `${first}|${second}` : `${second}|${first}`;
+}
+
+/**
+ * Determine the travel medium for a directed pair: `'road'`, `'bridge'`,
+ * `'tunnel'`, or `'air'` (when launching from a Balloon Treehouse to a non-linked fort).
+ *
+ * @param {GameState} game - Active simulation state.
+ * @param {string} fromId - Origin tower ID.
+ * @param {string} toId - Destination tower ID.
+ * @returns {'road'|'bridge'|'tunnel'|'air'}
+ */
+export function linkKind(game, fromId, toId) {
+  const link = game.links.find(
+    (entry) => (entry.a === fromId && entry.b === toId) || (entry.a === toId && entry.b === fromId),
+  );
+  if (link) return link.kind || 'road';
+  const from = towerById(game, fromId);
+  if (from?.special === 'balloon' && fromId !== toId) return 'air';
+  return 'road';
+}
+
+/**
+ * Return true if troops can legally travel from `fromId` to `toId`
+ * (either via a ground road/bridge/tunnel, or via sky-drop from a Balloon Treehouse).
+ *
+ * @param {GameState} game - Active simulation state.
+ * @param {string} fromId - Origin tower ID.
+ * @param {string} toId - Destination tower ID.
+ * @returns {boolean}
+ */
+export function canReach(game, fromId, toId) {
+  if (fromId === toId) return false;
+  if (connected(game, fromId, toId)) return true;
+  const from = towerById(game, fromId);
+  const to = towerById(game, toId);
+  return Boolean(from && to && from.special === 'balloon');
+}
+
+const ENEMY_REGROWTH_BY_CHAPTER = [
+  REGROWTH_INTERVAL,
+  2.35, 2.25, 2.18, 2.15, 2.12, 2.05,
+  2.05, 2.02, 2.0, 1.98,
+];
+
+const KIND_SPEED_MULTIPLIER = {
+  road: 1,
+  bridge: 1.22,
+  tunnel: 1.45,
+  air: 0.88,
+};
 
 /**
  * Compute a tower's tier (1, 2, or 3) from its current garrison count.
@@ -140,7 +194,8 @@ export function towerTier(tower) {
  */
 export function enemyRegrowthForChapter(chapter) {
   if (!Number.isInteger(chapter) || chapter < 1) return REGROWTH_INTERVAL;
-  return ENEMY_REGROWTH_BY_CHAPTER[Math.min(6, chapter)];
+  const lastIndex = ENEMY_REGROWTH_BY_CHAPTER.length - 1;
+  return ENEMY_REGROWTH_BY_CHAPTER[Math.min(lastIndex, chapter)];
 }
 
 /**
@@ -202,8 +257,13 @@ export function createGame(level, options = {}) {
     neutralRegrowth: options.neutralRegrowthInterval ?? NEUTRAL_REGROWTH_INTERVAL,
     clash: options.enableClash ?? true,
   };
+  const balloonIds = Array.isArray(level.balloonIds) ? level.balloonIds : [];
+  const linkKinds = level.linkKinds && typeof level.linkKinds === 'object' ? level.linkKinds : {};
   const towers = level.towers.map((sourceTower) => {
-    const tower = { ...sourceTower, growth: 0, initialTroops: sourceTower.troops, tier: 1 };
+    const special = (balloonIds.includes(sourceTower.id) || sourceTower.special === 'balloon')
+      ? 'balloon'
+      : null;
+    const tower = { ...sourceTower, growth: 0, initialTroops: sourceTower.troops, tier: 1, special };
     if (rules.tiers) tower.tier = towerTier(tower);
     return tower;
   });
@@ -211,7 +271,7 @@ export function createGame(level, options = {}) {
     level,
     rules,
     towers,
-    links: level.links.map(([a, b]) => ({ a, b })),
+    links: level.links.map(([a, b]) => ({ a, b, kind: linkKinds[linkKey(a, b)] || 'road' })),
     groups: [],
     streams: [],
     time: 0,
@@ -290,7 +350,7 @@ export function toggleStream(game, fromId, toId, owner) {
   const from = towerById(game, fromId);
   const to = towerById(game, toId);
   if (!from || !to || fromId === toId || from.owner !== owner) return false;
-  if (!connected(game, fromId, toId)) return false;
+  if (!canReach(game, fromId, toId)) return false;
 
   const existingIndex = game.streams.findIndex((stream) => stream.from === fromId && stream.to === toId);
   if (existingIndex >= 0) {
@@ -301,8 +361,9 @@ export function toggleStream(game, fromId, toId, owner) {
 
   // timer = 0 dispatches the first troop immediately on the next step,
   // then one additional troop per STREAM_INTERVAL (scaled by player tier).
-  game.streams.push({ from: fromId, to: toId, owner, timer: 0 });
-  emit(game, 'stream', { from: fromId, to: toId, owner, action: 'opened' });
+  const kind = linkKind(game, fromId, toId);
+  game.streams.push({ from: fromId, to: toId, owner, timer: 0, kind });
+  emit(game, 'stream', { from: fromId, to: toId, owner, action: 'opened', kind });
   return 'opened';
 }
 
@@ -393,8 +454,9 @@ function pruneAndDispatchStreams(game, dt, rules) {
         ? tierStreamMultiplier(source.owner, source.tier || 1)
         : 1;
       updateTowerTier(game, source, false);
-      game.groups.push({ from: stream.from, to: stream.to, owner: stream.owner, count: 1, progress: 0 });
-      emit(game, 'send', { from: stream.from, to: stream.to, amount: 1 });
+      const kind = stream.kind || linkKind(game, stream.from, stream.to);
+      game.groups.push({ from: stream.from, to: stream.to, owner: stream.owner, count: 1, progress: 0, kind });
+      emit(game, 'send', { from: stream.from, to: stream.to, amount: 1, kind });
       stream.timer = STREAM_INTERVAL / streamMultiplier;
     } else {
       // Source fort is empty: hold timer at 0 so the next regrown troop leaves immediately.
@@ -410,10 +472,12 @@ function resolveMidRoadClashes(game) {
   for (let i = 0; i < game.groups.length; i++) {
     const groupA = game.groups[i];
     if (groupA.count <= 0) continue;
+    if (groupA.kind === 'tunnel' || groupA.kind === 'air') continue;
 
     for (let j = i + 1; j < game.groups.length; j++) {
       const groupB = game.groups[j];
       if (groupB.count <= 0) continue;
+      if (groupB.kind === 'tunnel' || groupB.kind === 'air') continue;
       if (groupA.from !== groupB.to || groupA.to !== groupB.from || groupA.owner === groupB.owner) continue;
       if (groupA.progress + groupB.progress < 1) continue;
 
@@ -437,7 +501,8 @@ function resolveMidRoadClashes(game) {
 /** Move marching troops forward, resolve mid-road clashes, and apply arrivals in order. */
 function advanceAndResolveArrivals(game, dt, rules) {
   for (const group of game.groups) {
-    group.progress += dt * GROUP_SPEED;
+    const speedMultiplier = KIND_SPEED_MULTIPLIER[group.kind || 'road'] || 1;
+    group.progress += dt * GROUP_SPEED * speedMultiplier;
   }
 
   if (rules.clash) resolveMidRoadClashes(game);

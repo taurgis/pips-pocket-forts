@@ -340,9 +340,11 @@ export class PathBatch {
     this.updateForts(positions);
 
     // Map undirected link keys to their active stream owner so connected brick roads light up.
+    // Skip airborne Balloon Treehouse streams: they render as sky-arcs in BoardScene.
     const linkOwners = new Map();
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i];
+      if (s.kind === 'air') continue;
       const aStr = String(s.from);
       const bStr = String(s.to);
       const key = aStr < bStr ? `${aStr}|${bStr}` : `${bStr}|${aStr}`;
@@ -382,6 +384,7 @@ export class PathBatch {
     const capacity = this.maxLinks * 2;
     for (let i = 0; i < streams.length; i++) {
       const stream = streams[i];
+      if (stream.kind === 'air') continue;
       const a = positions.get(stream.from);
       const b = positions.get(stream.to);
       if (!a || !b) continue;

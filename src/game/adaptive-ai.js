@@ -6,7 +6,7 @@
  * deterministic for a given seed, level, difficulty, and timestep sequence.
  */
 import {
-  toggleStream, towerById, connected, hasStream, isEnemy, PLAYER, ENEMY_OWNERS,
+  toggleStream, towerById, connected, canReach, hasStream, isEnemy, PLAYER, ENEMY_OWNERS,
 } from './engine.js';
 
 const DEFAULT_CADENCE = 3;
@@ -173,7 +173,7 @@ function openStream(game, actions, fromId, toId, owner) {
   const from = towerById(game, fromId);
   const to = towerById(game, toId);
   if (!from || !to || from.owner !== owner || fromId === toId) return false;
-  if (finiteOr(from.troops, 0) <= 0 || !connected(game, fromId, toId)) return false;
+  if (finiteOr(from.troops, 0) <= 0 || !canReach(game, fromId, toId)) return false;
   if (hasStream(game, fromId, toId)) return false; // Never accidentally toggle a line off.
   return recordToggle(game, actions, fromId, toId, owner);
 }
@@ -307,6 +307,21 @@ function attackOwner(game, ai, owner, difficulty, budget, actions) {
     for (const id of neighbors(context, target.id)) {
       const source = context.towers.get(id);
       if (!source || source.owner !== owner || threats.has(source.id)) continue;
+      const available = availableFor(context, source, owner, target.id, difficulty.prediction);
+      if (hasOwnedStream(context, source.id, target.id, owner)) {
+        existing.push({ source, available });
+        continue;
+      }
+      const lines = (context.streamsBySource.get(source.id) || [])
+        .filter((stream) => stream.owner === owner).length;
+      if (available > 0 && lines < lineLimit) fresh.push({ source, available });
+    }
+    // Allow enemy-owned Balloon Treehouses to launch occasional sky-drop raids
+    // once they have built a healthy garrison (>= 14 troops).
+    for (const source of game.towers) {
+      if (source.owner !== owner || source.special !== 'balloon' || source.id === target.id) continue;
+      if (threats.has(source.id) || finiteOr(source.troops, 0) < 14) continue;
+      if (connected(game, source.id, target.id)) continue;
       const available = availableFor(context, source, owner, target.id, difficulty.prediction);
       if (hasOwnedStream(context, source.id, target.id, owner)) {
         existing.push({ source, available });
