@@ -37,6 +37,15 @@ test('chapters 7-10 feature bridges, tunnels, balloon treehouses, and combined g
   }
 });
 
+test('balloon treehouses are never a starting fort: always neutral, one per level, reachable', () => {
+  for (const level of MASTER_LEVELS.filter((l) => l.balloonIds.length)) {
+    assert.equal(level.balloonIds.length, 1, `L${level.id} has more than one balloon fort`);
+    const tower = level.towers.find((t) => t.id === level.balloonIds[0]);
+    assert.ok(tower, `L${level.id} balloon id not a tower`);
+    assert.equal(tower.owner, 'neutral', `L${level.id} balloon fort ${tower.id} starts as ${tower.owner}; it must be won first`);
+  }
+});
+
 test('sawtooth breather variants (1 and 11) have gentler aiCadence than peaks (9, 10, 19, 20)', () => {
   for (let ch = 7; ch <= 10; ch++) {
     const levels = MASTER_LEVELS.filter((l) => l.chapter === ch);

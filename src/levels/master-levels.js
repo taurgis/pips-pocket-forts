@@ -45,13 +45,35 @@ function pickSpecialLinks(level, count) {
  * Prefers the secondary player fort `q` (when present) or the first neutral fort
  * so capturing it unlocks a dramatic shortcut over tough road networks.
  */
+/**
+ * Pick the balloon treehouse: always a NEUTRAL fort, never a starting fort, so
+ * the sky-drop is an extra option the player has to win first (a tactical
+ * choice, not a free head start). Prefers the neutral fort fewest road hops
+ * from the player's forts (reachable in the early game), then the lower
+ * garrison, then id for determinism. Returns [] when there is no neutral fort.
+ *
+ * @param {{towers: Array<{id: string, owner: string, troops?: number}>, links: Array<[string, string]>}} level
+ * @returns {string[]} zero or one tower id
+ */
 function pickBalloonFort(level) {
-  const secondPlayer = level.towers.find((tower) => tower.id === 'q' && tower.owner === 'player');
-  if (secondPlayer) return [secondPlayer.id];
-  const neutral = level.towers.find((tower) => tower.owner === 'neutral');
-  if (neutral) return [neutral.id];
-  const player = level.towers.find((tower) => tower.owner === 'player');
-  return player ? [player.id] : [];
+  const hops = new Map();
+  const queue = [];
+  for (const tower of level.towers) {
+    if (tower.owner === 'player') { hops.set(tower.id, 0); queue.push(tower.id); }
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const id = queue[head];
+    for (const [a, b] of level.links) {
+      const next = a === id ? b : b === id ? a : null;
+      if (next !== null && !hops.has(next)) { hops.set(next, hops.get(id) + 1); queue.push(next); }
+    }
+  }
+  const neutrals = level.towers
+    .filter((tower) => tower.owner === 'neutral' && hops.has(tower.id))
+    .sort((x, y) => (hops.get(x.id) - hops.get(y.id))
+      || ((x.troops || 0) - (y.troops || 0))
+      || (x.id < y.id ? -1 : 1));
+  return neutrals.length ? [neutrals[0].id] : [];
 }
 
 /**
