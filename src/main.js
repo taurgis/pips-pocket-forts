@@ -15,7 +15,7 @@ import { LEVELS } from './levels/index.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
 import { policy as runPlayerBot } from './core/level-runner.js';
-import { updatePlayerModel, getDifficulty } from './core/player-model.js';
+import { updatePlayerModel, getDifficulty, shouldUpdatePlayerModel } from './core/player-model.js';
 import { Engine } from './render/Engine.js';
 import { QualityManager, detectInitialTier, ParticleBudget } from './render/QualityManager.js';
 import { classifyDevice } from './platform/device-class.js';
@@ -302,13 +302,15 @@ function finishBattle(won) {
   const previousSkill = store.playerModel.skill;
   const previousBest = Number(store.stars[level.id]) || 0;
   const earnedStars = daily ? 0 : calculateStars(won);
-  // An easier try is a rest, not a measurement: it must not inflate the skill estimate.
-  if (!battleEasy && !daily) {
+  const alreadyBeaten = store.beaten.includes(level.id);
+  // Only Auto-mode campaign battles (excluding easier tries, daily free-play, and replay wins) update skill.
+  if (shouldUpdatePlayerModel({ aiMode: store.aiMode, battleEasy, daily, won, alreadyBeaten })) {
     store.playerModel = updatePlayerModel(store.playerModel, {
       won,
       duration: game.time,
       captures: battleStats.captures,
       towersLost: battleStats.towersLost,
+      chapter: level.chapter,
     });
   }
   const losses = won ? 0 : (lossCounts.get(level.id) || 0) + 1;
