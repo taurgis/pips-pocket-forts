@@ -84,3 +84,17 @@ test('phone menu top bar: language picker and install fold away so the gear is n
   assert.match(css, /\.topbar-actions \.lang-entry--bar, #install-button \{ display: none; \}/);
   assert.match(html, /id="menu-settings"/);
 });
+
+test('saves pane uses live export, shows storage notice, manual copy status, and safe restore lock', () => {
+  const start = ui.indexOf('renderGrownups(card, close) {');
+  const end = ui.indexOf('renderAbout(card) {');
+  const corner = ui.slice(start, end);
+  assert.match(corner, /id="storage-status-note"/);
+  assert.match(corner, /exportSave\(this\.store\)/);
+  assert.match(corner, /id="export-message"[^>]*role="status"/);
+  assert.match(corner, /grownups\.copyManual/);
+  assert.match(corner, /importSaveDetailed\(/);
+  assert.match(corner, /grownups\.importStorageFailed/);
+  assert.match(corner, /button\.disabled = true/);
+  assert.match(corner, /onBeforeRestoreReload/);
+});

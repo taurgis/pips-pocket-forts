@@ -1,8 +1,8 @@
 /** Styles for Pip's challenge (CSS string so Node tests can import the feature graph). */
 export const GOALS_CSS = `
 .pip-goal-badge { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(96px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 4px; min-width: 48px; height: 48px; padding: 0 10px 0 6px; border: 3px solid var(--ink); border-radius: 99px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font: 850 14px/1 system-ui, sans-serif; color: var(--ink); cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+body.layout-left .pip-goal-badge { left: auto; right: max(10px, env(safe-area-inset-right)); }
 .pip-goal-badge[hidden], .pip-goal-card[hidden], .pip-goal-ring[hidden] { display: none; }
-.pip-goal-badge:focus-visible, .pip-goal-card:focus-visible { outline: 3px solid var(--teal-dark); outline-offset: 3px; }
 .pip-goal-badge[data-state='failed'] { opacity: .6; border-style: dashed; }
 .pip-goal-badge[data-state='ok'] { border-color: #14532d; }
 .pip-goal-icon { width: 34px; height: 34px; display: block; flex: none; }
@@ -10,8 +10,9 @@ export const GOALS_CSS = `
 .pip-goal-mark { width: 16px; height: 16px; flex: none; }
 .pip-goal-mark svg { width: 100%; height: 100%; display: block; }
 .pip-goal-num:empty { display: none; }
-.pip-goal-card { position: absolute; left: 50%; top: calc(132px + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 10px 18px 10px 12px; border: 3px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); cursor: pointer; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
-.pip-goal-card.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+.pip-goal-card { display: none; align-items: center; gap: 12px; max-width: 100%; padding: 10px 18px 10px 12px; border: 3px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); cursor: pointer; pointer-events: none; }
+.pip-goal-card.is-on { display: flex; pointer-events: auto; }
+.pip-goal-card[hidden] { display: none; }
 .pip-goal-card .pip-goal-icon { width: 64px; height: 64px; }
 .pip-goal-text { display: flex; flex-direction: column; gap: 2px; text-align: start; }
 .pip-goal-text small { font: 800 11px/1.1 system-ui, sans-serif; letter-spacing: .5px; text-transform: uppercase; opacity: .65; }
@@ -30,5 +31,8 @@ export const GOALS_CSS = `
 @media (max-width: 480px) {
   .pip-goal-card .pip-goal-icon { width: 52px; height: 52px; }
   .pip-goal-text strong { font-size: 15px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .pip-goal-badge { top: calc(64px + env(safe-area-inset-top)); }
 }
 `;

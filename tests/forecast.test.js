@@ -106,3 +106,99 @@ test('forecast hand cases', () => {
   assert.equal(forecastStream(mk(5, 'player', 3), 'p', 't', out), false);
   assert.equal(forecastStream(mk(5, 'neutral', 3), 'e', 't', out), false);
 });
+
+test('forecast chips expose defender counts in aria-label and avoid redundant DOM writes', async () => {
+  const prevDocument = globalThis.document;
+  const makeEl = (tag) => {
+    const attrs = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      className: '',
+      hidden: false,
+      style: {},
+      dataset: {},
+      children: [],
+      textContent: '',
+      innerHTML: '',
+      ariaLabelWrites: 0,
+      append(...nodes) { this.children.push(...nodes); },
+      appendChild(node) { this.children.push(node); return node; },
+      setAttribute(name, value) {
+        if (name === 'aria-label') this.ariaLabelWrites++;
+        attrs.set(name, String(value));
+      },
+      getAttribute(name) { return attrs.get(name) ?? null; },
+      remove() { this.removed = true; },
+    };
+    return el;
+  };
+  globalThis.document = {
+    documentElement: { lang: 'en', dir: 'ltr' },
+    title: '',
+    createElement: (tag) => makeEl(tag),
+  };
+  try {
+    const { setLocale, t } = await import('../src/ui/i18n.js');
+    const { createFeature } = await import('../src/ui/features/forecast.js');
+    setLocale('en');
+
+    const game = createGame({
+      id: 992,
+      name: 'ForecastA11y',
+      aiCadence: 8,
+      towers: [
+        { id: 'p', x: 0, y: 0, owner: 'player', troops: 5 },
+        { id: 'strong', x: 1, y: 0, owner: 'enemy', troops: 60 },
+        { id: 'weak', x: 0, y: 1, owner: 'neutral', troops: 1 },
+      ],
+      links: [['p', 'strong'], ['p', 'weak']],
+    });
+    const layer = makeEl('div');
+    const feature = createFeature({
+      layer,
+      getGame: () => game,
+      t,
+      fortScreen: () => ({ visible: true, x: 100, y: 100 }),
+    });
+
+    feature.onEvent('select', { towerId: 'p' });
+    const chips = layer.children[0].children;
+    assert.equal(chips.length, 2);
+
+    const strongChip = chips.find((chip) => chip.dataset.state === 'no');
+    const weakChip = chips.find((chip) => chip.dataset.state === 'yes');
+    assert.ok(strongChip, 'strong enemy chip rendered');
+    assert.ok(weakChip, 'weak neutral chip rendered');
+    assert.equal(strongChip.getAttribute('role'), 'img');
+    assert.equal(weakChip.getAttribute('role'), 'img');
+
+    const strongNeed = Number(strongChip.children[1].textContent);
+    assert.ok(strongNeed > 0, 'strong enemy chip shows remaining defenders');
+    assert.equal(
+      strongChip.getAttribute('aria-label'),
+      `${t('features.forecast.no')}, ${t('features.forecast.need', { n: strongNeed })}`,
+    );
+    assert.equal(weakChip.children[1].textContent, '');
+    assert.equal(weakChip.getAttribute('aria-label'), t('features.forecast.yes'));
+
+    // Unchanged state and defender count should not rewrite aria-label.
+    const writesBefore = strongChip.ariaLabelWrites;
+    feature.update(0.25);
+    assert.equal(strongChip.ariaLabelWrites, writesBefore);
+
+    // Changing defender count while verdict remains 'no' must refresh aria-label.
+    towerById(game, 'strong').troops = 40;
+    feature.update(0.25);
+    const updatedNeed = Number(strongChip.children[1].textContent);
+    assert.notEqual(updatedNeed, strongNeed);
+    assert.equal(strongChip.ariaLabelWrites, writesBefore + 1);
+    assert.equal(
+      strongChip.getAttribute('aria-label'),
+      `${t('features.forecast.no')}, ${t('features.forecast.need', { n: updatedNeed })}`,
+    );
+
+    feature.dispose();
+  } finally {
+    globalThis.document = prevDocument;
+  }
+});
