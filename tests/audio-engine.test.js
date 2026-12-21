@@ -175,7 +175,7 @@ test('manager API is node-safe before any gesture; mood/theme/calm/mute state is
   assert.deepEqual(audio.getStats(), {
     state: 'locked', mood: 'menu', theme: 'menu', pendingTheme: null, bpm: THEMES.menu.bpm, bar: 0, phrase: 0, role: null,
     muted: false, paused: false, ducked: false, calm: false, intensity: 0.3, tension: 0, musicGain: 0, voiceGain: 0,
-    nextNoteIn: 0, voicesDenied: 0, songs: 0,
+    nextNoteIn: 0, pipLines: 0, pipDropped: 0, voicesDenied: 0, songs: 0,
   });
   audio.setMood('bogus');
   assert.equal(audio.mood, 'menu');

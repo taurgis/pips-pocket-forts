@@ -22,6 +22,8 @@ import { createFeature as createIncoming } from './incoming.js';
 
 import { createFeature as createForecast } from './forecast.js';
 
+import { createFeature as createReadLine } from './read-line.js';
+
 /**
  * Events emitted by main.js:
  * - `levelStart` { level, game, index }
@@ -44,6 +46,7 @@ const FEATURES = [
   createHintPaw,
   createIncoming,
   createForecast,
+  createReadLine,
 ];
 
 /**
@@ -58,6 +61,7 @@ const FEATURES = [
  * @property {(key: string, vars?: object) => string} t translate
  * @property {() => boolean} calmMotion reduced-motion preference
  * @property {object} audio AudioManager (play existing cues only)
+ * @property {(text: string) => void} [read] read a line aloud (device voice; honours mute)
  * @property {object} levels LEVELS array
  */
 

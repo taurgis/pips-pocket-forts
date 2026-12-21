@@ -19,6 +19,7 @@
 //     buses plus the record() hook (window.__PIP__.recordAudio) -> WebM upload.
 // Returns a JSON-serializable summary; artifacts are PUT to /upload/<name>.
 (async () => {
+  const PIP_LINES = [{ text: 'Hi, I am Pip! Drag to a neighbor fort.', at: 0.4, mood: 'cheer' }, { text: 'Which fort is next?', at: 3.5 }];
   const out = { startedAt: new Date().toISOString(), env: {}, scenarios: [], live: null, variation: null, errors: [] };
   const A = window.__PIP_AUDIO__;
   const LIB = window.__PIP_AUDIO_LIB__;
@@ -77,7 +78,7 @@
         opts: {
           seconds: opts.seconds, mood: opts.mood, solo: opts.solo || null, sfx: !!opts.sfx,
           ducked: !!opts.ducked, paused: !!opts.paused, muted: !!opts.muted,
-          voice: !!opts.voiceUrl, sampleRate: opts.sampleRate,
+          voice: !!(opts.pip && opts.pip.length), sampleRate: opts.sampleRate,
         },
         stats: r.stats,
         renderSeconds: r.seconds,
@@ -109,10 +110,10 @@
   // 3) Routing: each solo bus must be non-silent; the full mix contains them.
   await run('solo-music', { seconds: 6, mood: 'battle', solo: 'music', sampleRate: 22050 }, true);
   await run('solo-sfx', { seconds: 6, mood: 'menu', solo: 'sfx', sfx: sfxList, sampleRate: 22050 }, true);
-  await run('solo-voice', { seconds: 6, mood: 'menu', solo: 'voice', voiceUrl: '/dist/audio/guide-nl.mp3', sampleRate: 22050 }, true);
+  await run('solo-pip', { seconds: 6, mood: 'menu', solo: 'sfx', pip: PIP_LINES, sampleRate: 22050 }, true);
   await run('mix-music-sfx', { seconds: 6, mood: 'battle', sfx: sfxList, sampleRate: 22050 }, false);
   // Worst-case true-peak check: loudest mood + SFX + voice together.
-  await run('mix-full', { seconds: 8, mood: 'celebrate', sfx: sfxList, voiceUrl: '/dist/audio/guide-nl.mp3', sampleRate: 22050 }, true);
+  await run('mix-full', { seconds: 8, mood: 'celebrate', sfx: sfxList, pip: PIP_LINES, sampleRate: 22050 }, true);
   // 4) Duck / pause / mute on the music bus (solo music for exact RMS ratios).
   const base = await run('gain-base', { seconds: 6, mood: 'menu', solo: 'music', sampleRate: 22050 }, false);
   const duck = await run('gain-ducked', { seconds: 6, mood: 'menu', solo: 'music', ducked: true, sampleRate: 22050 }, false);
@@ -122,8 +123,8 @@
   if (base && paused && base.stats.rms > 0) out.pauseDb = 20 * Math.log10(paused.stats.rms / base.stats.rms);
   if (muted) out.mutedPeak = muted.stats.peak;
   // 5) Read-aloud scenario: voice bus + music, ducked vs not.
-  await run('voice-with-music', { seconds: 8, mood: 'menu', voiceUrl: '/dist/audio/guide-nl.mp3', sampleRate: 22050 }, false);
-  await run('voice-with-ducked-music', { seconds: 8, mood: 'menu', sfx: sfxList, voiceUrl: '/dist/audio/guide-nl.mp3', ducked: true, sampleRate: 22050 }, true);
+  await run('voice-with-music', { seconds: 8, mood: 'menu', pip: PIP_LINES, sampleRate: 22050 }, false);
+  await run('voice-with-ducked-music', { seconds: 8, mood: 'menu', sfx: sfxList, pip: PIP_LINES, ducked: true, sampleRate: 22050 }, true);
   // 6) Live proof on the real-time graph: analyser taps + the record() hook.
   try {
     if (A.context && A.context.state !== 'running') { try { await A.context.resume(); } catch (e) { /* gesture may be required */ } }
@@ -148,12 +149,8 @@
     const live = { stateBefore: PIP.getAudioStats() };
     live.musicRmsLive = await tap(A._graph.music, 1500);
     live.masterRmsLive = await tap(A._graph.master, 1500);
-    const el = new Audio('/dist/audio/guide-nl.mp3');
-    const src = A.connectVoice(el);
-    live.voiceSourceConnected = !!src;
-    try { await el.play(); } catch (e) { live.voicePlayError = String((e && e.message) || e); }
-    live.voiceRmsLive = await tap(A._graph.voiceGain, 1500);
-    try { el.pause(); } catch (e) { /* ignore */ }
+    live.pipStarted = A.pipSay('Hi, I am Pip! Drag from a blue fort to a neighbor.', 'cheer');
+    live.pipRmsLive = await tap(A._graph.sfx, 1500);
     const blob = await PIP.recordAudio(6);
     live.recordBytes = blob.size;
     live.recordUpload = await upload('live-record.webm', blob);

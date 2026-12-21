@@ -11,7 +11,8 @@
 // files, no autoplay before a user gesture. Public API used by src/main.js:
 // ensure, setMuted, setMood, setTheme, setPaused, setDucked, setCalm,
 // updateBattle, click/drag/send/capture/clash/tierUp/lost/win/lose,
-// liftoff/landing/tunnel/bridge, connectVoice, record, getStats, destroy.
+// liftoff/landing/tunnel/bridge, pipSay (Pip's procedural chirp voice on the
+// SFX bus), connectVoice, record, getStats, destroy.
 
 import { THEMES } from './music/themes.js';
 import { MusicEngine } from './music/engine.js';
@@ -23,6 +24,7 @@ import {
 } from './music/sequencer.js';
 import { hashSeed, mulberry32, midiToFrequency } from './music/theory.js';
 import { sfxPlan } from './sfx.js';
+import { PipVoiceGate, planPipLine, playPipPlan } from './pip-voice.js';
 
 export const MOODS = Object.freeze(['menu', 'battle', 'celebrate']);
 
@@ -160,6 +162,7 @@ export class AudioManager {
     this._lastBattleAt = 0;
     this._lastSfxAt = Object.create(null);
     this.sfxBudget = new VoiceBudget(SFX_VOICE_CAP, 2);
+    this._pipGate = new PipVoiceGate();
     this.sequencer = createSequencer(0);
     this.nextNoteTime = 0;
     this._sfxRng = mulberry32(1);
@@ -432,6 +435,21 @@ export class AudioManager {
   tunnel() { this._sfx('tunnel', { minGap: 0.5 }); }
   bridge() { this._sfx('bridge', { minGap: 0.4 }); }
 
+  /**
+   * Pip says a line as procedural "animalese" blips (pip-voice.js) on the SFX bus.
+   * Dropped when muted, locked/suspended, still talking or rate limited.
+   * @returns {boolean} true when the line started
+   */
+  pipSay(text, mood = 'auto') {
+    if (!this.context || !this._graph || this.muted || this.context.state !== 'running') return false;
+    const now = this.context.currentTime;
+    const plan = this._pipGate.request(text, mood, now, { muted: this.muted });
+    if (!plan) return false;
+    playPipPlan(this.context, this._graph.sfx, plan, now + 0.02);
+    this._dip(now, 0.75, plan.duration);
+    return true;
+  }
+
   // Routes an HTMLMediaElement (read-aloud guide) into the voice bus, so master
   // mute and the compressor apply to it and music can duck underneath.
   connectVoice(element) {
@@ -467,12 +485,12 @@ export class AudioManager {
    * examples). Options: seconds, theme (id; default from mood), mood, seed,
    * intensity, tension (fixed levels, or { intensityTo } for a ramp), paused,
    * ducked, muted, solo ('music'|'sfx'|'voice'|null), sfx (list of
-   * { name, at, opts } effects), voiceUrl, sampleRate, tail.
+   * { name, at, opts } effects), pip (list of { text, at, mood } Pip lines), voiceUrl, sampleRate, tail.
    * Returns { buffer, channels, stats, ... } with analyzeSamples() stats.
    */
   async renderOffline({
     seconds = 20, theme = null, mood = 'menu', seed = 1, intensity = 0.4, intensityTo = null, tension = 0,
-    paused = false, ducked = false, muted = false, solo = null, sfx = [], voiceUrl = null,
+    paused = false, ducked = false, muted = false, solo = null, sfx = [], pip = [], voiceUrl = null,
     sampleRate = 22050, tail = 1, lookahead = LOOKAHEAD_S, tick = SCHEDULER_INTERVAL_MS / 1000,
   } = {}) {
     const OfflineCtx = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
@@ -514,6 +532,7 @@ export class AudioManager {
       now += tick;
     }
     this._renderSfx(ctx, g, sfx, THEMES[themeId], seed, seconds);
+    for (const line of pip) if (line.at < seconds) playPipPlan(ctx, g.sfx, planPipLine(line.text, line.mood), line.at);
     const buffer = await ctx.startRendering();
     const channels = [];
     for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
@@ -549,6 +568,8 @@ export class AudioManager {
       musicGain: this.music?.gain.value || 0,
       voiceGain: this.voiceGain?.gain.value || 0,
       nextNoteIn: this.context ? Math.max(0, this.nextNoteTime - this.context.currentTime) : 0,
+      pipLines: this._pipGate.lines,
+      pipDropped: this._pipGate.dropped,
       voicesDenied: (engine?.voicesDenied ?? 0) + this.sfxBudget.denied,
       songs: engine?.songs ?? 0,
     };

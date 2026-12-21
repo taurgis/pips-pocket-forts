@@ -84,7 +84,7 @@ export class UI {
     on('menu-sound', 'click', () => this.callbacks.onToggleSound());
     on('game-sound', 'click', () => this.callbacks.onToggleSound());
     on('menu-read', 'click', () => this.callbacks.onRead());
-    on('coach-read', 'click', () => this.callbacks.onRead());
+    on('coach-read', 'click', () => this.callbacks.onRead(this.elements['coach-text'].textContent));
     document.querySelectorAll('[data-locale]').forEach((button) => button.addEventListener('click', () => this.callbacks.onLocale(button.dataset.locale)));
     document.addEventListener('keydown', (event) => this.keyDown(event));
   }
@@ -385,7 +385,9 @@ export class UI {
 
   setCoach(key, hint = false) {
     this.coachKey = key;
-    this.elements['coach-text'].textContent = t(key);
+    const line = t(key);
+    this.elements['coach-text'].textContent = line;
+    if (key !== this.pipCoachKey) { this.pipCoachKey = key; this.callbacks.onPipSay?.(line); }
     const card = this.elements['coach-text'].closest('.coach-card');
     if (card) card.classList.toggle('coach-hint', Boolean(hint));
   }
@@ -446,6 +448,7 @@ export class UI {
     const toast = this.elements.toast;
     clearTimeout(this.toastTimer);
     toast.textContent = text;
+    if (tone === 'success' || tone === 'lost') this.callbacks.onPipSay?.(text, tone === 'success' ? 'cheer' : 'calm'); // Pip's own cheers
     toast.classList.remove('toast--capture', 'toast--lost', 'toast--success');
     if (tone === 'capture') toast.classList.add('toast--capture');
     else if (tone === 'lost') toast.classList.add('toast--lost');
@@ -511,7 +514,10 @@ export class UI {
   showHow() { this.openModal('how'); }
   showPause() { this.openModal('pause'); }
   showSettings() { this.openModal('settings'); }
-  showResult(data) { this.openModal('result', data); }
+  showResult(data) {
+    this.openModal('result', data);
+    this.callbacks.onPipSay?.(t(data.won ? 'result.winSubtitle' : 'result.loseSubtitle'), data.won ? 'cheer' : 'calm');
+  }
   showInstallGuide() { this.openModal('install-guide'); }
   /** Kind "Pip is tired" screen shown instead of starting an island once today's limit is used up. */
   showRest() { this.openModal('rest', { origin: 'start' }); }
@@ -806,8 +812,9 @@ export class UI {
     const actions = stop
       ? `<button id="result-menu" class="primary-button" type="button">${t('rest.menu')}</button><button id="result-more" class="secondary-button" type="button">${icon('lock')}${t('result.restMore')}</button>`
       : `${nextHtml}<button id="result-retry" class="${retryClass}" type="button">${icon('restart')}${t(won ? 'result.replay' : 'result.retry')}</button>${easier}<button id="result-map" class="secondary-button" type="button">${icon('map')}${t('result.map')}</button>`;
-    card.innerHTML = `${pip(won ? 'modal-hero' : 'modal-hero pip-oops')}<span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p>${subtitle}</p>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}${tipHtml}<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${data.captures}</strong></div></div>${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions">${actions}</div>`;
+    card.innerHTML = `${pip(won ? 'modal-hero' : 'modal-hero pip-oops')}<span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p>${subtitle}${this.store.readAloud ? `<button id="result-read" class="icon-button line-read" type="button" aria-label="${t('menu.read')}">${icon('sound')}</button>` : ''}</p>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}${tipHtml}<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${data.captures}</strong></div></div>${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions">${actions}</div>`;
     const on = (id, handler) => { const el = card.querySelector(id); if (el) el.onclick = handler; };
+    on('#result-read', () => this.callbacks.onRead(`${title}. ${subtitle}`));
     on('#result-next', () => this.callbacks.onNext());
     on('#result-retry', () => this.callbacks.onRestart());
     on('#result-easier', () => this.callbacks.onEasierTry());

@@ -2,7 +2,7 @@
  * @file Application entry point for Pip's Pocket Forts.
  *
  * Wires together the pure simulation engine, adaptive AI, Three.js BoardScene,
- * pointer/keyboard input, HUD UI, audio, speech guide, PWA registration, and
+ * pointer/keyboard input, HUD UI, audio, read-aloud, PWA registration, and
  * the fixed-timestep (1/60 s) frame loop with presentation-only interpolation.
  */
 
@@ -26,9 +26,9 @@ import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
 import { loadStore, saveStore, resetProgress } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
-import { setLocale, detectBrowserLocale, t } from './ui/i18n.js';
+import { setLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
-import { SpeechGuide } from './audio/speech.js';
+import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
 import {
   createRenderView,
@@ -44,7 +44,7 @@ const store = loadStore();
 // The player's own choice wins; otherwise follow the device language.
 setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
-const speech = new SpeechGuide();
+const reader = new LineReader();
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const calmMotion = () => store.reducedMotion || motionQuery.matches;
 
@@ -90,7 +90,7 @@ let postFXPromise = null;
 let particleBudget = null;
 
 function save() { saveStore(store); }
-function stopGuide() { speech.cancel(); audio.setDucked(false); }
+function stopGuide() { reader.cancel(); audio.setDucked(false); }
 
 // Keep the attract screen in daylight: a dark biome fights the light menu copy
 // and makes the first impression unnecessarily harsh for young children.
@@ -389,24 +389,26 @@ function closeMap() {
   } else showMenu();
 }
 
-async function readGuide() {
+/** Read one line aloud with the device voice (per-line read-aloud); no line = the how-to text. */
+function readGuide(line) {
   stopGuide();
-  audio.ensure();
-  if (state === 'game' && !paused && game?.phase === 'playing') {
-    paused = true;
-    input.enabled = false;
-    input.reset();
-    audio.setPaused(true);
-    ui.showHow();
+  if (store.muted) { ui.showToast(t('hud.soundOff')); return; }
+  let text = typeof line === 'string' ? line : '';
+  if (!text) {
+    if (state === 'game' && !paused && game?.phase === 'playing') {
+      paused = true;
+      input.enabled = false;
+      input.reset();
+      audio.setPaused(true);
+      ui.showHow();
+    }
+    text = [t('how.title'), ...[1, 2, 3].map((step) => `${t(`how.step${step}Title`)}. ${t(`how.step${step}Text`)}`), t('how.stop')].join(' ');
   }
+  audio.ensure();
   audio.setDucked(true);
-  const played = await speech.play((element) => { speech.source = audio.connectVoice(element); });
-  const restore = () => audio.setDucked(false);
-  if (!played) {
-    restore();
+  if (!reader.speak(text, getLocale(), { onEnd: () => audio.setDucked(false) })) {
+    audio.setDucked(false);
     ui.showToast(t('toast.speech'));
-  } else if (speech.audio) {
-    for (const event of ['ended', 'pause', 'error']) speech.audio.addEventListener(event, restore, { once: true });
   }
 }
 
@@ -482,7 +484,7 @@ const callbacks = {
     if (store.muted) stopGuide();
     if (!store.muted) audio.ensure();
     audio.setMuted(store.muted);
-    if (!store.muted) audio.capture(1); // short friendly chirp: the tap itself is the gesture
+    if (!store.muted) { audio.capture(1); audio.pipSay(t('soundInvite.text'), 'ask'); } // short friendly chirp: the tap itself is the gesture
     save();
     ui.refresh();
   },
@@ -534,6 +536,7 @@ const callbacks = {
     ui.refresh();
   },
   onRead: readGuide,
+  onPipSay: (text, mood) => audio.pipSay(text, mood),
   getQualityStats: () => quality?.getStats() || { tier: 'medium', fps: 60 },
 };
 
@@ -714,6 +717,7 @@ async function boot() {
     t,
     calmMotion,
     audio,
+    read: readGuide,
     levels: LEVELS,
   });
   for (const button of document.querySelectorAll('[data-camera]')) {

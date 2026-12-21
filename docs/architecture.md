@@ -36,8 +36,8 @@ hiermee vervangen.
 ## Topologie
 
 Een Vite-app zonder backend. `index.html` + `src/styles.css` + ES-modules onder `src/`, met
-`public/` voor de ES5-compat-bootstrap (`public/unsupported.js`), voorlees-audio
-(`public/audio/guide-{nl,fr,de,en}.mp3`) en iconen. `vite.config.js` zet `base: './'`,
+`public/` voor de ES5-compat-bootstrap (`public/unsupported.js`), en iconen
+(voorlezen gebeurt live met `speechSynthesis`, zie `docs/research/pip-voice-read-aloud.md`). `vite.config.js` zet `base: './'`,
 `build.target: 'es2022'`, `sourcemap: true` en de VitePWA-plugin (manifest + workbox).
 Productie is een immutable `dist/` die je naar een statische HTTPS-host uploadt.
 
@@ -60,7 +60,8 @@ src/ui/ui.js                   DOM-chrome: menu, levelgrid met hoofdstuk-tabblad
 src/ui/i18n.js + src/locales/  t()-dictionary NL/FR/DE/EN (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
 src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen)
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop
-src/audio/speech.js               SpeechGuide: geprecachete guide-{locale}.mp3 via de WebAudio-voicebus
+src/audio/read-aloud.js           LineReader: voorlezen per regel via speechSynthesis (apparaatstem, geen opnames)
+src/audio/pip-voice.js            Pip-stem: procedurele syllabe-piepjes op de SFX-bus (AudioManager.pipSay)
 src/levels/index.js               LEVELS = 120 levels (ids 1..40 handgetuned + 41..120 uit levels-extra.js), hoofdstuk-/familiemetadata
 src/levels/generated-levels.js         deterministische geseede generator voor ids 41..120 (hoofdstukken 3..6)
 src/core/simulation.js          pure simulatie — geen DOM, geen three, geen imports uit andere gamemodules
@@ -274,15 +275,15 @@ Dependency-regels:
 - **Audio**: `AudioManager` is volledig procedureel (WebAudio): 96 BPM, vier 8-maat-
   frasen A/B/A′/B′ van 20 s (80 s-cyclus), C-majeur-pentatonische melodieën, moods
   `menu`/`battle`/`celebrate` gequantiseerd op maatlijnen, scheduler met 50 ms interval en
-  250 ms lookahead. SFX: `click/drag/send/capture/lost/win/lose`. De voicebus
-  (`connectVoice`) routeert de voorleesgidsen (`SpeechGuide`, geprecachete
-  `public/audio/guide-{locale}.mp3`) met ducking; mute wordt bewaard in de store;
+  250 ms lookahead. SFX: `click/drag/send/capture/lost/win/lose`. Pip praat met procedurele
+  piepjes (`pipSay`, `pip-voice.js`); voorlezen per regel loopt via `speechSynthesis`
+  (`read-aloud.js`) met muziek-ducking; mute wordt bewaard in de store;
   `record(seconds)` bestaat voor audio-proofs. Pure helpers zijn Node-testbaar.
 
 ## PWA en offline
 
 - `vite.config.js` → VitePWA: `registerType: 'autoUpdate'`, `devOptions.enabled: true`,
-  manifest zoals boven, workbox `globPatterns: ['**/*.{js,css,html,png,svg,woff2,mp3}']`,
+  manifest zoals boven, workbox `globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}']`,
   `maximumFileSizeToCacheInBytes: 6 MiB`, `navigateFallback: 'index.html'`,
   `cleanupOutdatedCaches`, `clientsClaim`, `skipWaiting`.
 - `src/platform/pwa.js`: `registerSW({ immediate: true })` en `beforeinstallprompt` →
@@ -327,7 +328,7 @@ pijlers, elk in de code afdwingbaar:
 | `node tools/verify-levels.mjs [--seeds N] [--gate-levels 1-5] [--stalemate-idle 60] [--json]` | Synthetische regelchecks + campaign-oracle op live pariteit; exit 0 = alles groen, 1 = falen, 2 = foutieve opties; env `LEVEL=<id>`, `DEBUG=1` |
 | `npm run verify` | `test && build && lint:compat && node tools/verify-levels.mjs` — de volledige poort |
 | `npm run oracle -- <list\|run\|check\|trace\|script\|sweep> …` (`node tools/level-cli.mjs`) | Headless level-lab op dezelfde gedeelde runner; `--json` draagt `config.parity: 'live'` of `'custom'` (sensitiviteitsas, nooit winbewijs) |
-| `npm run audio` / `npm run icons` | `python3 tools/generate_audio.py` / `python3 tools/make_icons.py` (eenmalig gegenereerde assets) |
+| `npm run icons` | `python3 tools/make_icons.py` (eenmalig gegenereerde assets) |
 | `tests/helpers/pwa-offline-smoke.mjs`, `tools/label-proof.*`, `tools/audio-proof/`, `tools/spacing-*.mjs` | Browser-/bewijs-harnassen (o.a. agent-browser, immutable proof-dists); geen onderdeel van `npm run verify` |
 
 Oracle-gates (`evaluateLevelGates` in `level-runner.js`): **winnable** (elke gesampelde

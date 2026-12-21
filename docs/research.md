@@ -46,6 +46,7 @@ Every statement is marked as either:
 | [air-routes-balloons.md](research/air-routes-balloons.md) | Luchtroutes leesbaar maken: luchtballonnen; ballonfort nooit startfort |
 | [audio-music-glowup.md](research/audio-music-glowup.md) | Procedurele adaptieve muziek en SFX voor kinderen |
 | [ai-dynamics.md](research/ai-dynamics.md) | Slimmere AI: forecasting, utility, persoonlijkheden, eerlijke DDA, startaantallen |
+| [pip-voice-read-aloud.md](research/pip-voice-read-aloud.md) | Pip-stem (procedurele "animalese"-piepjes), voorlezen per regel met `speechSynthesis` op iOS 15, licentie van `say`-mp3's, mp3's verwijderd |
 | [copyright-licensing.md](research/copyright-licensing.md) | Copyright-/licentie-audit en open punten |
 | [improvement-roadmap-2026-12.md](research/improvement-roadmap-2026-12.md) | Verbeterplan: onboarding zonder tekst, hulp na verlies, AI-telegraphing, ouderhoek, album, toegankelijkheid; gefaseerde backlog |
 | [cvd/palette-report.md](reference/cvd/palette-report.md) | R9: kleurenblind-audit (Machado 2009, CIEDE2000, WCAG) van alle eigenaarskleuren, vóór/na en `tools/cvd-check.mjs` |
