@@ -941,3 +941,17 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
 @media (max-width: 359px) {
   #menu-demo-pause { display: none; }
 }
+
+/* Tablet landscape (e.g. 1024×768, 1180×820): Settings fits without a few
+   pixels of scroll. Only trims vertical rhythm; phones keep their own rules. */
+@media (min-width: 701px) and (max-height: 860px) {
+  .modal-card:not(.corner-card) { padding-top: 22px; padding-bottom: 22px; }
+  .modal-card:not(.corner-card) .settings-cards { margin-top: 10px; }
+  .modal-card:not(.corner-card) .grownups-entry { margin-top: 10px; }
+  .modal-card:not(.corner-card) > .modal-actions { margin-top: 10px; }
+}
+/* Same, with Safari's toolbars showing (~1024×700): tighter cards. */
+@media (min-width: 701px) and (max-height: 760px) {
+  .modal-card:not(.corner-card) .settings-cards { gap: 8px; }
+  .modal-card:not(.corner-card) .set-card { padding: 8px 12px 10px; }
+}
