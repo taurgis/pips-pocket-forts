@@ -4,7 +4,11 @@
  * "Kładka" for Span in level names, "Lotny" for Drift (177–180), "Pip ziewa" for "Pip is tired".
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Małe forty, wielkie pomysły' },
+  app: { title: 'Pip’s Pocket Forts — Małe forty, wielkie pomysły', withPip: 'z Pipem' },
+  board: {
+    region: 'Plansza do gry 3D',
+    canvas: 'Plansza do gry. Przeciągaj między fortami albo użyj strzałek i Enter. WASD przesuwa kamerę, Q i E obracają, plus i minus przybliżają, R resetuje widok.',
+  },
   menu: {
     eyebrow: 'MALUTKA PRZYGODA STRATEGICZNA', line1: 'Małe forty.', line2: 'Sprytne ruchy.',
     description: 'Pomóż Pipowi zdobyć wyspy. Narysuj drogę i patrz, jak maszeruje twoja mała drużyna!',
@@ -176,7 +180,8 @@ export default {
     every: { one: 'po każdej wyspie', few: 'co {count} wyspy', many: 'co {count} wysp', other: 'co {count} wyspy' },
     breakHelp: 'Miłe przypomnienie, żeby się rozciągnąć i napić wody.',
     today: 'Dziś zagrano: {count} min',
-    game: 'Gra', readAloud: 'Głos czytający', readAloudHelp: 'Pokazuje lub ukrywa przyciski „Przeczytaj mi”.',
+    game: 'Gra',
+    installApp: 'Aplikacja na tym urządzeniu', readAloud: 'Głos czytający', readAloudHelp: 'Pokazuje lub ukrywa przyciski „Przeczytaj mi”.',
     saves: 'Zapisy', exportTitle: 'Kopia zapasowa postępów',
     exportHelp: 'Skopiuj ten tekst i zachowaj go w bezpiecznym miejscu. Później wklej go poniżej, aby przywrócić postępy.',
     copy: 'Kopiuj', copied: 'Skopiowano!', importTitle: 'Przywróć postępy', importHelp: 'Wklej tutaj kopię zapasową.',
@@ -225,6 +230,7 @@ export default {
   language: { title: 'Wybierz język', button: 'Język: {name}', current: 'Wybrany' },
   quality: { high: 'Wysoka', medium: 'Zrównoważona', low: 'Oszczędzanie baterii' },
   installGuide: {
+    kicker: 'Aplikacja na ekranie głównym',
     title: 'Dodaj do ekranu początkowego',
     subtitle: 'Graj w Pocket Forts jak w prawdziwą aplikację, nawet offline.',
     step1Title: 'Dotknij „Udostępnij”', step1Text: 'Naciśnij przycisk Udostępnij w Safari.',

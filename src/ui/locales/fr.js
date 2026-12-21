@@ -1,5 +1,9 @@
 export const fr = {
-  app: { title: 'Pip’s Pocket Forts — Petits forts, grandes idées' },
+  app: { title: 'Pip’s Pocket Forts — Petits forts, grandes idées', withPip: 'avec Pip' },
+  board: {
+    region: 'Plateau de jeu 3D',
+    canvas: 'Plateau de jeu. Glisse entre les forts ou utilise les flèches et Entrée. WASD déplace la caméra, Q et E tournent, plus et moins zooment, R réinitialise la vue.',
+  },
   menu: {
     eyebrow: 'UNE PETITE AVENTURE STRATÉGIQUE', line1: 'Petits forts.', line2: 'Grandes idées.',
     description: 'Aide Pip à conquérir les îles. Trace un chemin et regarde ta petite équipe avancer !',
@@ -106,6 +110,7 @@ export const fr = {
     breakHelp: 'Un rappel amical pour s’étirer et boire de l’eau.',
     today: 'Joué aujourd’hui : {count} min',
     game: 'Le jeu',
+    installApp: 'Appli sur cet appareil',
     readAloud: 'Voix de lecture',
     readAloudHelp: 'Affiche ou masque les boutons « Lis-moi ».',
     saves: 'Sauvegardes',
@@ -171,7 +176,7 @@ export const fr = {
   },
   language: { title: 'Choisis ta langue', button: 'Langue : {name}', current: 'Choisie' },
   quality: { high: 'Élevés', medium: 'Équilibrés', low: 'Économie d’énergie' },
-  installGuide: { title: 'Ajouter à l’écran d’accueil', subtitle: 'Joue à Pocket Forts comme une vraie appli, même hors ligne.', step1Title: 'Touche Partager', step1Text: 'Appuie sur le bouton Partager dans Safari.', step2Title: 'Sur l’écran d’accueil', step2Text: 'Fais défiler et choisis « Sur l’écran d’accueil ».', gotIt: 'Compris !' },
+  installGuide: { kicker: 'Appli sur l’écran d’accueil', title: 'Ajouter à l’écran d’accueil', subtitle: 'Joue à Pocket Forts comme une vraie appli, même hors ligne.', step1Title: 'Touche Partager', step1Text: 'Appuie sur le bouton Partager dans Safari.', step2Title: 'Sur l’écran d’accueil', step2Text: 'Fais défiler et choisis « Sur l’écran d’accueil ».', gotIt: 'Compris !' },
   unsupported: { title: 'Ce navigateur doit être mis à jour', text: 'Pocket Forts nécessite WebGL 2. Essaie un navigateur récent ou active l’accélération matérielle.' },
   loading: 'Ton île se construit…', common: { close: 'Fermer', back: 'Retour', on: 'Activé', off: 'Désactivé' },
 };

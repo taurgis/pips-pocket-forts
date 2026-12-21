@@ -3,7 +3,11 @@
  * Native review wanted: 요새 for "fort", 친구들 for "crew", AI levels 순하게/까다롭게, 어른 코너, Pip의 발 (hint button), level-name adjectives (산들, 보송보송, 꾀많은), 옆쪽 (Flank) in levels 157–160.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 작은 요새, 큰 생각' },
+  app: { title: 'Pip’s Pocket Forts — 작은 요새, 큰 생각', withPip: '핍과 함께' },
+  board: {
+    region: '3D 게임 보드',
+    canvas: '게임 보드. 요새 사이를 드래그하거나 방향키와 Enter 키를 사용하세요. WASD로 카메라 이동, Q와 E로 회전, 플러스와 마이너스로 확대/축소, R로 시점을 초기화합니다.',
+  },
   menu: {
     eyebrow: '작은 전략 모험', line1: '작은 요새.', line2: '똑똑한 작전.',
     description: 'Pip을 도와 섬들을 차지해요. 길을 그리고 작은 친구들이 행진하는 걸 지켜봐요!',
@@ -159,7 +163,8 @@ export default {
     every: '섬 {count}개마다',
     breakHelp: '기지개를 켜고 물을 마시도록 다정하게 알려 줍니다.',
     today: '오늘 논 시간: {count}분',
-    game: '게임', readAloud: '읽어 주기 목소리', readAloudHelp: '“읽어 주세요” 버튼을 보이거나 숨깁니다.',
+    game: '게임',
+    installApp: '이 기기의 앱', readAloud: '읽어 주기 목소리', readAloudHelp: '“읽어 주세요” 버튼을 보이거나 숨깁니다.',
     saves: '저장', exportTitle: '진행 상황 백업',
     exportHelp: '이 텍스트를 복사해서 안전한 곳에 보관하세요. 나중에 아래에 붙여 넣으면 복원됩니다.',
     copy: '복사', copied: '복사했습니다!',
@@ -202,6 +207,7 @@ export default {
   language: { title: '언어를 골라요', button: '언어: {name}', current: '선택됨' },
   quality: { high: '높음', medium: '균형', low: '배터리 절약' },
   installGuide: {
+    kicker: '홈 화면 앱',
     title: '홈 화면에 추가', subtitle: 'Pocket Forts를 진짜 앱처럼, 오프라인에서도 즐기세요.',
     step1Title: '공유 누르기', step1Text: 'Safari에서 공유 버튼을 누르세요.',
     step2Title: '홈 화면에 추가', step2Text: '아래로 내려서 “홈 화면에 추가”를 고르세요.',

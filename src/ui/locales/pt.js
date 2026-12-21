@@ -6,7 +6,11 @@
  * "Pata do Pip"; "Tempo para pensar"; "Bonzinho/Esperto" AI modes; "backup"; level names 121–200.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Fortes pequenos, grandes ideias' },
+  app: { title: 'Pip’s Pocket Forts — Fortes pequenos, grandes ideias', withPip: 'com Pip' },
+  board: {
+    region: 'Tabuleiro de jogo 3D',
+    canvas: 'Tabuleiro de jogo. Arraste entre fortes ou use as setas e Enter. WASD move a câmera, Q e E giram, mais e menos dão zoom, R redefine a visão.',
+  },
   menu: {
     eyebrow: 'UMA PEQUENA AVENTURA DE ESTRATÉGIA', line1: 'Fortes pequenos.', line2: 'Jogadas geniais.',
     description: 'Ajude o Pip a conquistar as ilhas. Desenhe um caminho e veja sua turminha marchar!',
@@ -163,7 +167,8 @@ export default {
     every: { one: 'depois de cada ilha', many: 'a cada {count} ilhas', other: 'a cada {count} ilhas' },
     breakHelp: 'Um lembrete simpático para se alongar e beber água.',
     today: 'Jogado hoje: {count} min',
-    game: 'O jogo', readAloud: 'Voz de leitura', readAloudHelp: 'Mostra ou esconde os botões “Ler para mim”.',
+    game: 'O jogo',
+    installApp: 'App neste dispositivo', readAloud: 'Voz de leitura', readAloudHelp: 'Mostra ou esconde os botões “Ler para mim”.',
     saves: 'Progresso salvo', exportTitle: 'Fazer backup do progresso',
     exportHelp: 'Copie este texto e guarde-o em um lugar seguro. Mais tarde, cole-o abaixo para restaurar.',
     copy: 'Copiar', copied: 'Copiado!', importTitle: 'Restaurar progresso', importHelp: 'Cole um backup aqui.',
@@ -200,6 +205,7 @@ export default {
   language: { title: 'Escolha seu idioma', button: 'Idioma: {name}', current: 'Escolhido' },
   quality: { high: 'Alto', medium: 'Equilibrado', low: 'Economia de bateria' },
   installGuide: {
+    kicker: 'App na tela inicial',
     title: 'Adicionar à Tela de Início', subtitle: 'Jogue Pocket Forts como um app de verdade, até sem internet.',
     step1Title: 'Toque em Compartilhar', step1Text: 'Toque no botão Compartilhar no Safari.',
     step2Title: 'Adicionar à Tela de Início', step2Text: 'Role para baixo e escolha “Adicionar à Tela de Início”.',

@@ -63,13 +63,18 @@ export function createFeature(ctx) {
   // Last written geometry: DOM is touched only when something moved.
   let fx = -1; let fy = -1; let tx = -1; let ty = -1;
 
+  function updateCaption() {
+    if (!kind) return;
+    captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+  }
+
   function setShown(next) {
     if (next === shown) return;
     shown = next;
     root.classList.toggle('gh-on', next);
     document.body.classList.toggle('gh-active', next); // the coach box would repeat the caption
     if (next) {
-      captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+      updateCaption();
       fx = -1;
     }
   }
@@ -130,7 +135,7 @@ export function createFeature(ctx) {
           // Tap-tap variant: after the child taps the suggested source, the paw taps the target.
           tapMode = Boolean(move && payload.towerId === move.from);
           fx = -1;
-          if (shown) captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+          if (shown) updateCaption();
           root.classList.toggle('gh-tap', tapMode);
           break;
         case 'capture':
@@ -138,6 +143,9 @@ export function createFeature(ctx) {
           break;
         case 'idle':
           machine.idle(payload.seconds);
+          break;
+        case 'locale':
+          if (shown) updateCaption();
           break;
         default:
       }

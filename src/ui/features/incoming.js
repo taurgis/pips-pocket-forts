@@ -106,6 +106,14 @@ export function createFeature(ctx) {
   return {
     onEvent(name) {
       if (name === 'levelStart' || name === 'levelEnd' || name === 'menu') reset();
+      else if (name === 'locale') {
+        const bubbleLabel = ctx.t('features.incoming.bubble');
+        for (const slot of pool) slot.el.setAttribute('aria-label', bubbleLabel);
+        if (senseState.id !== null) {
+          sense.textContent = ctx.t('features.incoming.sense');
+          senseState.x = NaN;
+        }
+      }
     },
     update(dt) {
       const game = ctx.getGame();

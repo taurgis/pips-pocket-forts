@@ -1,5 +1,9 @@
 export const en = {
-  app: { title: "Pip’s Pocket Forts — Tiny forts, big ideas" },
+  app: { title: "Pip’s Pocket Forts — Tiny forts, big ideas", withPip: 'with Pip' },
+  board: {
+    region: '3D game board',
+    canvas: 'Game board. Drag between forts or use arrow keys and Enter. WASD pans the camera, Q and E rotate, plus and minus zoom, R resets the view.',
+  },
   menu: {
     eyebrow: 'A TINY STRATEGY ADVENTURE', line1: 'Small forts.', line2: 'Big brain moves.',
     description: 'Help Pip conquer the islands. Draw a path and watch your tiny crew march!',
@@ -106,6 +110,7 @@ export const en = {
     breakHelp: 'A friendly reminder to stretch and drink some water.',
     today: 'Played today: {count} min',
     game: 'The game',
+    installApp: 'App on this device',
     readAloud: 'Read-aloud voice',
     readAloudHelp: 'Shows or hides the “Read to me” buttons.',
     saves: 'Saves',
@@ -171,7 +176,7 @@ export const en = {
   },
   language: { title: 'Pick your language', button: 'Language: {name}', current: 'Chosen' },
   quality: { high: 'High', medium: 'Balanced', low: 'Battery saver' },
-  installGuide: { title: 'Add to Home Screen', subtitle: 'Play Pocket Forts like a real app, even offline.', step1Title: 'Tap Share', step1Text: 'Press the Share button in Safari.', step2Title: 'Add to Home Screen', step2Text: 'Scroll down and choose “Add to Home Screen”.', gotIt: 'Got it!' },
+  installGuide: { kicker: 'Home screen app', title: 'Add to Home Screen', subtitle: 'Play Pocket Forts like a real app, even offline.', step1Title: 'Tap Share', step1Text: 'Press the Share button in Safari.', step2Title: 'Add to Home Screen', step2Text: 'Scroll down and choose “Add to Home Screen”.', gotIt: 'Got it!' },
   unsupported: { title: 'This browser needs a quick update', text: 'Pocket Forts needs WebGL 2. Try a newer browser or turn on hardware acceleration.' },
   loading: 'Building your island…', common: { close: 'Close', back: 'Back', on: 'On', off: 'Off' },
 };

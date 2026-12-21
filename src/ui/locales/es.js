@@ -5,7 +5,11 @@
  * "fuerte con globo", "la pata de Pip", "Tiempo para pensar", "Movimiento suave", level names 41–120.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Fuertes pequeños, grandes ideas' },
+  app: { title: 'Pip’s Pocket Forts — Fuertes pequeños, grandes ideas', withPip: 'con Pip' },
+  board: {
+    region: 'Tablero de juego 3D',
+    canvas: 'Tablero de juego. Arrastra entre fuertes o usa las flechas y Enter. WASD mueve la cámara, Q y E giran, más y menos acercan o alejan, R restablece la vista.',
+  },
   menu: {
     eyebrow: 'UNA PEQUEÑA AVENTURA DE ESTRATEGIA',
     line1: 'Fuertes pequeños.',
@@ -240,6 +244,7 @@ export default {
     breakHelp: 'Un recordatorio amable para estirarse y beber agua.',
     today: 'Jugado hoy: {count} min',
     game: 'El juego',
+    installApp: 'App en este dispositivo',
     readAloud: 'Voz de lectura',
     readAloudHelp: 'Muestra u oculta los botones “Léemelo”.',
     saves: 'Copias de seguridad',
@@ -314,6 +319,7 @@ export default {
     low: 'Ahorro de batería',
   },
   installGuide: {
+    kicker: 'App en la pantalla de inicio',
     title: 'Añadir a la pantalla de inicio',
     subtitle: 'Juega a Pocket Forts como una app de verdad, incluso sin internet.',
     step1Title: 'Toca Compartir',

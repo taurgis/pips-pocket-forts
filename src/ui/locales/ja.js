@@ -4,7 +4,11 @@
  * ピップのおてて (Pip's paw), おまかせ／やさしい／てごわい (AI modes), level-name wordplay.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 小さなとりで、大きなアイデア' },
+  app: { title: 'Pip’s Pocket Forts — 小さなとりで、大きなアイデア', withPip: 'ピップといっしょ' },
+  board: {
+    region: '3Dゲームボード',
+    canvas: 'ゲームボード。とりでの間をドラッグするか、矢印キーとEnterキーを使います。WASDでカメラ移動、QとEで回転、プラスとマイナスでズーム、Rで視点をリセットします。',
+  },
   menu: {
     eyebrow: '小さなさくせんアドベンチャー', line1: '小さなとりで。', line2: 'ひらめきで大かつやく！',
     description: 'ピップといっしょに、しまをとろう！道をなぞると、小さななかまたちがてくてく歩いていくよ！',
@@ -160,7 +164,8 @@ export default {
     limitHelp: '時間になっても、お子さまは今のしまを最後まで遊べます。そのあとピップがおやすみします。保護者の方は{extra}分延長できます。',
     breakEvery: '休憩のお知らせ', every: '{count}島ごと',
     breakHelp: 'ストレッチや水分補給をやさしく呼びかけます。', today: '今日のプレイ：{count}分',
-    game: 'ゲーム', readAloud: '読み上げ音声', readAloudHelp: '「読みあげ」ボタンの表示／非表示を切り替えます。',
+    game: 'ゲーム',
+    installApp: 'この端末のアプリ', readAloud: '読み上げ音声', readAloudHelp: '「読みあげ」ボタンの表示／非表示を切り替えます。',
     saves: 'セーブデータ', exportTitle: '進行状況をバックアップ',
     exportHelp: 'このテキストをコピーして、安全な場所に保管してください。復元するときは、下に貼り付けます。',
     copy: 'コピー', copied: 'コピーしました！', importTitle: '進行状況を復元',
@@ -196,6 +201,7 @@ export default {
   language: { title: 'ことばをえらんでね', button: 'ことば：{name}', current: 'せんたく中' },
   quality: { high: 'きれい', medium: 'ふつう', low: 'せつでん' },
   installGuide: {
+    kicker: 'ホーム画面アプリ',
     title: 'ホーム画面に追加', subtitle: 'オフラインでも、本物のアプリのように Pocket Forts を遊べます。',
     step1Title: '共有をタップ', step1Text: 'Safari の共有ボタンを押します。',
     step2Title: 'ホーム画面に追加', step2Text: '下にスクロールして「ホーム画面に追加」を選びます。',

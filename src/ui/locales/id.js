@@ -3,7 +3,11 @@
  * Native review wanted: "Tapak Pip" (Pip's paw hint), "barisan" for a march, "Pojok Orang Tua", "Cerdik" (Tricky AI), "Gerakan tenang" (Calm motion), "progres" vs "kemajuan", playful level names 1–120.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Benteng mungil, ide besar' },
+  app: { title: 'Pip’s Pocket Forts — Benteng mungil, ide besar', withPip: 'bersama Pip' },
+  board: {
+    region: 'Papan permainan 3D',
+    canvas: 'Papan permainan. Seret antar benteng atau gunakan tombol panah dan Enter. WASD menggeser kamera, Q dan E memutar, plus dan minus memperbesar, R mengatur ulang tampilan.',
+  },
   menu: {
     eyebrow: 'PETUALANGAN STRATEGI MUNGIL', line1: 'Benteng kecil.', line2: 'Langkah cerdas.',
     description: 'Bantu Pip merebut pulau-pulau. Gambar jalan, lalu lihat pasukan kecilmu berbaris!',
@@ -164,7 +168,8 @@ export default {
     every: 'setiap {count} pulau',
     breakHelp: 'Pengingat ramah untuk meregangkan badan dan minum air.',
     today: 'Dimainkan hari ini: {count} mnt',
-    game: 'Permainan', readAloud: 'Suara pembaca', readAloudHelp: 'Menampilkan atau menyembunyikan tombol “Bacakan”.',
+    game: 'Permainan',
+    installApp: 'Aplikasi di perangkat ini', readAloud: 'Suara pembaca', readAloudHelp: 'Menampilkan atau menyembunyikan tombol “Bacakan”.',
     saves: 'Simpanan', exportTitle: 'Cadangkan progres',
     exportHelp: 'Salin teks ini dan simpan di tempat aman. Nanti tempel di bawah untuk memulihkan.',
     copy: 'Salin', copied: 'Tersalin!', importTitle: 'Pulihkan progres', importHelp: 'Tempel cadangan di sini.',
@@ -202,6 +207,7 @@ export default {
   language: { title: 'Pilih bahasamu', button: 'Bahasa: {name}', current: 'Dipilih' },
   quality: { high: 'Tinggi', medium: 'Seimbang', low: 'Hemat baterai' },
   installGuide: {
+    kicker: 'Aplikasi layar beranda',
     title: 'Tambah ke Layar Utama', subtitle: 'Mainkan Pocket Forts seperti aplikasi sungguhan, bahkan offline.',
     step1Title: 'Ketuk Bagikan', step1Text: 'Tekan tombol Bagikan di Safari.',
     step2Title: 'Tambah ke Layar Utama', step2Text: 'Gulir ke bawah dan pilih “Tambah ke Layar Utama”.',

@@ -90,16 +90,16 @@
   </svg>
 
   <div id="app">
-    <main id="scene-wrap" aria-label="3D game board">
-      <canvas id="game-canvas" tabindex="0" aria-label="Game board. Drag between forts or use arrow keys and Enter. WASD pans the camera, Q and E rotate, plus and minus zoom, R resets the view."></canvas>
+    <main id="scene-wrap" data-i18n-aria="board.region" aria-label="3D-spelbord">
+      <canvas id="game-canvas" tabindex="0" data-i18n-aria="board.canvas" aria-label="Spelbord. Sleep tussen fortjes of gebruik de pijltjestoetsen en Enter. WASD verschuift de camera, Q en E draaien, plus en min zoomen, R zet het beeld terug."></canvas>
     </main>
     <div class="scene-shade" aria-hidden="true"></div>
     <div id="scene-fade" class="scene-fade" aria-hidden="true"></div>
     <div id="feature-layer" class="feature-layer"></div>
 
-    <section id="menu" class="screen menu is-hidden" aria-label="Main menu">
+    <section id="menu" class="screen menu is-hidden" data-i18n-aria="pause.menu" aria-label="Hoofdmenu">
       <header class="menu-topbar">
-        <div class="brand"><svg class="brand-mark"><use href="#fort-mark"/></svg><div><strong>POCKET FORTS</strong><span>with Pip</span></div></div>
+        <div class="brand"><svg class="brand-mark"><use href="#fort-mark"/></svg><div><strong>POCKET FORTS</strong><span data-i18n="app.withPip">met Pip</span></div></div>
         <div class="topbar-actions">
           <button id="menu-language" class="lang-entry lang-entry--bar" type="button" aria-haspopup="dialog" aria-label="Taal: Nederlands"><svg class="icon small"><use href="#icon-globe"/></svg><span class="lang-entry-name" lang="nl">Nederlands</span><svg class="icon small lang-entry-chevron"><use href="#icon-chevron"/></svg></button>
           <button id="menu-read" class="icon-button labeled" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon"><use href="#icon-book"/></svg><span data-i18n="menu.read">Voorlezen</span></button>
@@ -128,7 +128,7 @@
       </footer>
     </section>
 
-    <section id="level-select" class="screen level-select is-hidden" aria-label="Island map">
+    <section id="level-select" class="screen level-select is-hidden" data-i18n-aria="menu.map" aria-label="Eilandenkaart">
       <div class="panel-shell">
         <header class="panel-header"><button id="map-back" class="icon-button" type="button" data-i18n-aria="select.back" aria-label="Terug"><svg class="icon" data-icon="back"><use href="#icon-back"/></svg></button><div><span class="eyebrow-simple">POCKET FORTS</span><h2 data-i18n="select.title">Kies een eiland</h2><p data-i18n="select.subtitle">Elk eiland is een nieuwe puzzel.</p></div><div class="panel-header-spacer"></div></header>
         <div id="level-grid" class="level-grid"></div>

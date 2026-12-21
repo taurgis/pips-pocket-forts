@@ -121,6 +121,10 @@ export function createFeature(ctx) {
       } else if (name === 'stream' || name === 'levelEnd' || name === 'menu' || name === 'pause' || name === 'levelStart') {
         // A stream opening/closing ends selection in GameInput; stay safe and hide.
         if (name !== 'stream' || payload.owner === 'player') { selectedId = null; hideAll(); }
+      } else if (name === 'locale') {
+        for (const chip of chips.values()) {
+          if (chip.state >= 0) chip.el.setAttribute('aria-label', ctx.t(`features.forecast.${KEYS[chip.state]}`));
+        }
       }
     },
     update(dt) {

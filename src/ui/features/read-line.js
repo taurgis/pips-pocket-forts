@@ -39,12 +39,15 @@ export function createFeature(ctx) {
 
   function sync() {
     ensure();
-    if (button) button.hidden = !ctx.store.readAloud;
+    if (button) {
+      button.hidden = !ctx.store.readAloud;
+      button.setAttribute('aria-label', ctx.t('menu.read'));
+    }
   }
 
   return {
     onEvent(name) {
-      if (name === 'levelStart' || name === 'resume' || name === 'idle' || name === 'menu') sync();
+      if (name === 'levelStart' || name === 'resume' || name === 'idle' || name === 'menu' || name === 'locale') sync();
     },
   };
 }

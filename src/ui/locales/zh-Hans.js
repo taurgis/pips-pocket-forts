@@ -3,7 +3,11 @@
  * Native review wanted: 城堡 for "fort", 小队 for "crew", Pip的爪印 for "Pip's paw", 思考时间, 回放/再玩一次, sticker feat wording (snipe, justEnough, stopBig), level-name puns.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 小小城堡，大大妙计' },
+  app: { title: 'Pip’s Pocket Forts — 小小城堡，大大妙计', withPip: '和皮普一起' },
+  board: {
+    region: '3D 游戏棋盘',
+    canvas: '游戏棋盘。在城堡之间拖动，或使用方向键和回车键。WASD 移动视角，Q 和 E 旋转，加号和减号缩放，R 重置视角。',
+  },
   menu: {
     eyebrow: '一场小小的策略冒险',
     line1: '小小城堡。',
@@ -234,6 +238,7 @@ export default {
     breakHelp: '友好地提醒孩子伸伸懒腰、喝点水。',
     today: '今天已玩：{count}分钟',
     game: '游戏',
+    installApp: '此设备上的应用',
     readAloud: '朗读声音',
     readAloudHelp: '显示或隐藏“读给我听”按钮。',
     saves: '存档',
@@ -308,6 +313,7 @@ export default {
     low: '省电',
   },
   installGuide: {
+    kicker: '主屏幕应用',
     title: '添加到主屏幕',
     subtitle: '像真正的应用一样玩 Pocket Forts，没网也能玩。',
     step1Title: '点“分享”',
