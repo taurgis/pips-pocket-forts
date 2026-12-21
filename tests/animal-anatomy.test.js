@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
 import { RIG_SPECS, SPECIES_IDS, CADET_SCALE, VARIANT_TO_SPECIES } from '../src/render/animals/animal-rig-data.js';
 import { buildSpeciesRig } from '../src/render/animals/animal-rig.js';
 import { ANIMAL_VARIANTS } from '../src/render/animals/animal-variants.js';
@@ -32,10 +31,6 @@ const EXPECTED_LEGS = {
   rabbit: ['FL', 'FR', 'HL', 'HR'],
   owl: ['L', 'R'],
 };
-
-// Vertex counts are independent of radii/lengths for fixed segment counts.
-const CYL = new THREE.CylinderGeometry(1, 1, 1, 4, 1, true).toNonIndexed().attributes.position.count;
-const FOOT = new THREE.SphereGeometry(1, 4, 3).toNonIndexed().attributes.position.count;
 
 function partVertices(geometry, partIndex) {
   const pos = geometry.attributes.position.array;
@@ -89,32 +84,35 @@ test('leg chains per species: exact count, unique ids, correct parenting and pla
   }
 });
 
-test('real geometry: every leg chain has exactly one thigh cylinder and one shin cylinder + ONE foot sphere', () => {
-  for (const species of SPECIES_IDS) {
-    const spec = RIG_SPECS[species];
-    const rig = buildSpeciesRig(species, COLORS[species]);
-    const idx = new Map(spec.parts.map((p, i) => [p.name, i]));
-    for (const part of spec.parts) {
-      if (part.role !== 'thigh' && part.role !== 'shin') continue;
-      const verts = partVertices(rig.body, idx.get(part.name));
-      if (part.role === 'thigh') {
-        assert.equal(verts.length, CYL, `${species}/${part.name}: exactly one thigh cylinder (got ${verts.length}, want ${CYL})`);
-      } else {
-        assert.equal(verts.length, CYL + FOOT,
-          `${species}/${part.name}: exactly one shin cylinder + ONE foot sphere (got ${verts.length}, want ${CYL}+${FOOT})`);
-        // foot bottom sits exactly at the chain bottom (hip - L1 - L2), scaled
-        const thigh = spec.parts.find((p) => p.name === part.parent);
-        const expectedBottom = (thigh.pivot[1] - thigh.L1 - part.L2) * CADET_SCALE;
-        const minY = Math.min(...verts.map((v) => v[1]));
-        assert.ok(Math.abs(minY - expectedBottom) < 1e-6,
-          `${species}/${part.name}: foot bottom ${minY} != chain bottom ${expectedBottom}`);
-        // the foot reaches forward of the shin cylinder (visible toe)
-        const maxZ = Math.max(...verts.map((v) => v[2]));
-        assert.ok(maxZ > part.pivot[2] * CADET_SCALE, `${species}/${part.name}: foot toe reaches forward`);
+test('real geometry: every leg chain has a thigh mesh, a shin mesh with a foot, foot bottom at the chain bottom', () => {
+  for (const tier of ['low', 'medium', 'high']) {
+    for (const species of SPECIES_IDS) {
+      const spec = RIG_SPECS[species];
+      const rig = buildSpeciesRig(species, COLORS[species], tier);
+      const idx = new Map(spec.parts.map((p, i) => [p.name, i]));
+      for (const part of spec.parts) {
+        if (part.role !== 'thigh' && part.role !== 'shin') continue;
+        const verts = partVertices(rig.body, idx.get(part.name));
+        assert.ok(verts.length >= 12, `${species}/${tier}/${part.name}: has real geometry (${verts.length} verts)`);
+        const hip = spec.parts.find((p) => p.name === (part.role === 'thigh' ? part.name : part.parent)).pivot;
+        for (const vert of verts) {
+          assert.ok(Math.abs(vert[0] - hip[0] * CADET_SCALE) < 0.2, `${species}/${part.name}: stays within its leg column`);
+        }
+        if (part.role === 'shin') {
+          // foot bottom sits exactly at the chain bottom (hip - L1 - L2), scaled
+          const thigh = spec.parts.find((p) => p.name === part.parent);
+          const expectedBottom = (thigh.pivot[1] - thigh.L1 - part.L2) * CADET_SCALE;
+          const minY = Math.min(...verts.map((v) => v[1]));
+          assert.ok(Math.abs(minY - expectedBottom) < 1e-6,
+            `${species}/${tier}/${part.name}: foot bottom ${minY} != chain bottom ${expectedBottom}`);
+          // the foot reaches forward of the shin (visible toe)
+          const maxZ = Math.max(...verts.map((v) => v[2]));
+          assert.ok(maxZ > part.pivot[2] * CADET_SCALE, `${species}/${part.name}: foot toe reaches forward`);
+        }
       }
+      rig.body.dispose();
+      rig.accent.dispose();
     }
-    rig.body.dispose();
-    rig.accent.dispose();
   }
 });
 

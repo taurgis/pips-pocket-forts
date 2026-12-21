@@ -318,10 +318,10 @@ function pointSegmentDistance(px, pz, a, b) {
  * fetch still renders marching cadets. The fallback is a real code path, not a
  * claim: it is exercised by tests/biome-integration.test.js.
  */
-function createCadetBatch(parent) {
+function createCadetBatch(parent, tier) {
   if (BoardScene.articulatedCadets !== false) {
     try {
-      return new ArticulatedCadetBatch(parent);
+      return new ArticulatedCadetBatch(parent, 160, { tier });
     } catch (error) {
       console.warn('Articulated cadets unavailable; using legacy CadetBatch fallback', error);
     }
@@ -533,7 +533,7 @@ export class BoardScene {
     this.fortBatch.load(level.towers, this.positions);
     this.fortBatch.setReducedMotion(this.reducedMotion);
     this.pathBatch = new PathBatch(this.levelRoot, Math.max(32, level.links.length * 2), this.biome.path);
-    this.cadetBatch = createCadetBatch(this.levelRoot);
+    this.cadetBatch = createCadetBatch(this.levelRoot, this.preset?.tier);
     this.cadetBatch.attach(this.levelRoot);
     this.roadCurves = solveRoadCurves(this.linkObjects, this.positions, {
       worldWidth: this.worldWidth,
@@ -746,6 +746,7 @@ export class BoardScene {
     }
     const activeBudget = this.particleBudget;
     this.fortBatch?.setQuality(preset);
+    this.cadetBatch?.setQuality?.(preset);
     this.effects?.setQuality(preset, activeBudget);
     if (this.sun) {
       this.sun.castShadow = preset.shadows;

@@ -104,10 +104,12 @@ export class ArticulatedCadetBatch {
     // pose, so the derived footOffsetY lift under-covered them).
     // options.envelope = 'scale' keeps the old behavior for A/B measurement
     // (options.motionEnvelopeScale, default 1.5).
+    // Geometry LOD tier (tessellation only; identical silhouette/envelope).
+    this.geometryTier = options.tier || 'medium';
     const envelopeMode = options.envelope || 'swept';
     this.variants = ANIMAL_VARIANTS.map((variant) => {
       const species = VARIANT_TO_SPECIES[variant.id];
-      const rig = buildSpeciesRig(species, variant.colors);
+      const rig = buildSpeciesRig(species, variant.colors, this.geometryTier);
       const partTex = createPartTexture(maxCadets, rig.partCount);
       const materials = createArticulatedMaterials(partTex);
       const body = this.make(rig.body, materials.body, maxCadets, false);
@@ -144,6 +146,27 @@ export class ArticulatedCadetBatch {
     });
     // Pick up the freshly registered bands immediately.
     this.legacy.rebuildDerived();
+  }
+
+  /**
+   * Swap the animal geometry to a quality tier's tessellation (same parts,
+   * pivots and silhouette, so poses/envelope stay valid). No-op when unchanged.
+   * @param {{tier: string}} preset quality preset (QUALITY_PRESETS entry)
+   */
+  setQuality(preset) {
+    const tier = preset?.tier;
+    if (!tier || tier === this.geometryTier) return;
+    this.geometryTier = tier;
+    for (const variant of this.variants) {
+      const rig = buildSpeciesRig(variant.species, ANIMAL_VARIANTS.find((a) => a.id === variant.id).colors, tier);
+      for (const [mesh, geometry] of [[variant.body, rig.body], [variant.accent, rig.accent]]) {
+        geometry.setAttribute('aInstanceRow', this._rowAttr);
+        const old = mesh.geometry;
+        mesh.geometry = geometry;
+        old.dispose();
+      }
+      variant.rig = rig;
+    }
   }
 
   make(geometry, material, count, colors) {
