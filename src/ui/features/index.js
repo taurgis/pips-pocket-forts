@@ -22,6 +22,8 @@ import { createFeature as createIncoming } from './incoming.js';
 
 import { createFeature as createForecast } from './forecast.js';
 
+import { createFeature as createDaily } from './daily.js';
+
 /**
  * Events emitted by main.js:
  * - `levelStart` { level, game, index }
@@ -44,6 +46,7 @@ const FEATURES = [
   createHintPaw,
   createIncoming,
   createForecast,
+  createDaily,
 ];
 
 /**
@@ -59,6 +62,7 @@ const FEATURES = [
  * @property {() => boolean} calmMotion reduced-motion preference
  * @property {object} audio AudioManager (play existing cues only)
  * @property {object} levels LEVELS array
+ * @property {(level: object) => void} startCustomLevel start a non-campaign level (free play: no stars/unlocks)
  */
 
 /**

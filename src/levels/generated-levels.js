@@ -301,7 +301,7 @@ function makePlan(spec) {
   if (spec.aiStyle === 'chaos' && tier >= 2) enemyColors = 3;
   // The robustness class is an explicit topology choice, not an aiStyle
   // personality or a hidden troop/owner mutation during play.
-  if (SINGLE_ENEMY_IDS.has(spec.id)) enemyColors = 1;
+  if (SINGLE_ENEMY_IDS.has(spec.id) || spec.singleEnemy) enemyColors = 1;
   return {
     tier,
     enemyColors,
@@ -436,3 +436,14 @@ export function generateExtraLevels(seed = DEFAULT_SEED) {
 }
 
 export const EXTRA_LEVELS = generateExtraLevels(DEFAULT_SEED);
+
+/**
+ * Build ONE island with the campaign generator (same geometry validator, route
+ * pass and clarity pass as ids 41..120) from an explicit seed and spec
+ * `{ id, chapter 3..6, variant, family, aiStyle, singleEnemy? }`. Used by the
+ * daily island (src/levels/daily.js); pure and deterministic.
+ */
+export function buildExtraLevel(seed, spec) {
+  const rng = makeRng(seed);
+  return clarify(addMultiEnemyRoutes(buildLevel(rng, spec)));
+}
