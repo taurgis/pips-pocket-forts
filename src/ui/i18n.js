@@ -15,7 +15,7 @@ import { nl } from './locales/nl.js';
 import { fr } from './locales/fr.js';
 import { de } from './locales/de.js';
 import { en } from './locales/en.js';
-import { LEVELS } from '../levels/index.js';
+import { ORIGINAL_LEVELS } from '../levels/catalog.js';
 import { LOCALES, LOCALE_IDS, matchLocale } from './locale-list.js';
 
 /** The four bundled locales; feature modules register their own copy for these. */
@@ -167,20 +167,20 @@ export function t(key, variables = {}) {
   return text;
 }
 
-// English data names from the level definitions, used only when a locale is
+// English data names from the authored level definitions, used only when a locale is
 // missing a key: the UI should never show a raw "levels.N" key.
-const dataNames = new Map(LEVELS.map((level) => [level.id, level.name]));
+const dataNames = new Map(ORIGINAL_LEVELS.map((level) => [level.id, level.name]));
 
 /**
  * Look up the localized display name for a campaign level.
  *
- * @param {number} id - Level ID (1..120).
+ * @param {number} id - Level ID (1..200).
  * @returns {string}
  */
 export function levelName(id) {
   const key = `levels.${id}`;
   const text = t(key);
-  return text === key ? (dataNames.get(id) ?? key) : text;
+  return text === key ? (dataNames.get(id) ?? en.levels?.[id] ?? key) : text;
 }
 
 /**

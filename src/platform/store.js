@@ -6,7 +6,7 @@
  */
 
 import { createPlayerModel } from '../core/player-model.js';
-import { LEVELS } from '../levels/index.js';
+import { LEVEL_COUNT } from '../levels/catalog.js';
 import { FEAT_IDS } from '../core/sticker-feats.js';
 import { LIMIT_CHOICES, BREAK_CHOICES } from './play-limits.js';
 import { LOCALE_IDS } from '../ui/locale-list.js';
@@ -111,7 +111,7 @@ function isPlainObject(value) {
  */
 function sanitize(input) {
   const saved = isPlainObject(input) ? input : {};
-  const maxLevel = LEVELS.length;
+  const maxLevel = LEVEL_COUNT;
   const isLevelId = (id) => Number.isInteger(id) && id >= 1 && id <= maxLevel;
 
   const beaten = [...new Set(Array.isArray(saved.beaten) ? saved.beaten.filter(isLevelId) : [])]

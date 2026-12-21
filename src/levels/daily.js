@@ -19,7 +19,7 @@
  * (day, band) where fewer than two profiles win. `dailyIsland` re-rolls the
  * layout with that salt — no clock or randomness at runtime.
  */
-import { buildExtraLevel } from './generated-levels.js';
+import { buildExtraLevel } from './extra-generator.js';
 import { DAILY_SALTS } from './daily-salts.js';
 
 /** Same order as render/biomes `BIOME_IDS` (checked by tests; `levels/` may not import render/). */
