@@ -6,6 +6,8 @@
  * dependencies. `src/platform/pwa.js` binds the real `registerSW` entry point.
  */
 
+/** After tapping Update, reload at the latest after this long (ms). */
+const UPDATE_RELOAD_FALLBACK_MS = 2500;
 /** How often an open app checks GitHub Pages for a new version. */
 export const UPDATE_CHECK_MS = 30 * 60 * 1000;
 
@@ -93,6 +95,7 @@ export function initPWA(
     win = typeof window !== 'undefined' ? window : null,
     doc = typeof document !== 'undefined' ? document : null,
     setIntervalFn = typeof setInterval === 'function' ? setInterval : null,
+    setTimeoutFn = typeof setTimeout === 'function' ? setTimeout : null,
     updateCheckMs = UPDATE_CHECK_MS,
   } = deps;
   const nav = 'nav' in deps
@@ -112,17 +115,35 @@ export function initPWA(
   const location = 'location' in deps ? deps.location : (win?.location ?? null);
   let updatePending = false;
   let reloadPending = false;
+  let registrationRef = null;
+  // Apply a waiting version. VitePWA's update(true) only reloads on workbox's
+  // 'controlling' event, which an iOS home-screen app (standalone) can miss,
+  // so the "Update" button seemed to do nothing. Belt and braces: also tell
+  // the waiting worker to activate, reload on controllerchange, and reload
+  // anyway after a short wait so a tap always does something.
+  const applyUpdate = () => {
+    let reloaded = false;
+    const reload = () => {
+      if (reloaded) return;
+      reloaded = true;
+      location?.reload();
+    };
+    nav?.serviceWorker?.addEventListener?.('controllerchange', reload, { once: true });
+    try { Promise.resolve(update(true)).catch(() => {}); } catch { /* fall back below */ }
+    try { registrationRef?.waiting?.postMessage({ type: 'SKIP_WAITING' }); } catch { /* worker gone */ }
+    if (typeof setTimeoutFn === 'function') setTimeoutFn(reload, UPDATE_RELOAD_FALLBACK_MS);
+  };
   const update = registerSW({
     immediate: true,
     onNeedRefresh() {
       if (isHidden() && canApply()) {
         updatePending = false;
-        update(true);
+        applyUpdate();
       } else {
         updatePending = true;
         onUpdateReady?.(() => {
           updatePending = false;
-          update(true);
+          applyUpdate();
         });
       }
     },
@@ -134,6 +155,7 @@ export function initPWA(
     },
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
+      registrationRef = registration;
       // An installed app can stay open for days: look for a new version every
       // 30 minutes and whenever the child comes back to the app.
       const check = () => {
@@ -157,7 +179,7 @@ export function initPWA(
       location?.reload();
     } else if (updatePending) {
       updatePending = false;
-      update(true);
+      applyUpdate();
     }
   });
 

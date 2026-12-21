@@ -633,3 +633,48 @@ test('tools/compat-lint.mjs validates dist/sw.js, Workbox precache entries, and 
     }
   }
 });
+
+test('tapping Update always reloads: SKIP_WAITING to the waiting worker, controllerchange, and a fallback timer', () => {
+  // iOS home-screen apps can miss workbox's 'controlling' event, so update(true)
+  // alone left the banner gone and nothing else happening.
+  const h = makeHarness({ visibilityState: 'visible' });
+  const swListeners = {};
+  const nav = { onLine: true, serviceWorker: { addEventListener: (type, fn) => { swListeners[type] = fn; } } };
+  const timers = [];
+  let reloads = 0;
+  const posted = [];
+  const applyCallbacks = [];
+  initPWA(
+    { onUpdateReady: (apply) => applyCallbacks.push(apply) },
+    {
+      registerSW: h.registerSW, win: h.win, doc: h.doc, nav,
+      setIntervalFn: () => {}, setTimeoutFn: (fn, ms) => timers.push({ fn, ms }),
+      location: { reload: () => { reloads += 1; } },
+    },
+  );
+  h.getSwOptions().onRegisteredSW('/sw.js', { update: async () => {}, waiting: { postMessage: (m) => posted.push(m) } });
+  h.getSwOptions().onNeedRefresh();
+  applyCallbacks[0]();
+  assert.deepEqual(h.updateCalls, [true], 'workbox path still used');
+  assert.deepEqual(posted, [{ type: 'SKIP_WAITING' }], 'waiting worker told to activate');
+  assert.equal(reloads, 0, 'no reload before the new worker or the fallback');
+  swListeners.controllerchange();
+  assert.equal(reloads, 1, 'reloads when the new worker takes control');
+  assert.ok(timers.length === 1 && timers[0].ms <= 3000, 'short fallback timer');
+  timers[0].fn();
+  assert.equal(reloads, 1, 'never reloads twice');
+
+  // Without controllerchange the fallback still reloads.
+  const h2 = makeHarness({ visibilityState: 'visible' });
+  const timers2 = [];
+  let reloads2 = 0;
+  const apply2 = [];
+  initPWA(
+    { onUpdateReady: (apply) => apply2.push(apply) },
+    { registerSW: h2.registerSW, win: h2.win, doc: h2.doc, nav: { onLine: true }, setIntervalFn: () => {}, setTimeoutFn: (fn) => timers2.push(fn), location: { reload: () => { reloads2 += 1; } } },
+  );
+  h2.getSwOptions().onNeedRefresh();
+  apply2[0]();
+  timers2[0]();
+  assert.equal(reloads2, 1);
+});
