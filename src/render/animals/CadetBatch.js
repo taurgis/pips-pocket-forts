@@ -177,6 +177,7 @@ export class CadetBatch {
     this.levelId = 0;
     this.towerVariants = null;
     this.variantCache = new Map();
+    this.linkInsetCache = new Map();
     this.materials = createCadetMaterials();
 
     // Animation-ready pose pipeline state.
@@ -249,6 +250,7 @@ export class CadetBatch {
     this.levelId = levelId;
     this.towerVariants = towerVariants;
     this.variantCache.clear();
+    this.linkInsetCache.clear();
   }
 
   /** Install solved non-overlapping curves so marching animals match the exact roads. */
@@ -256,6 +258,7 @@ export class CadetBatch {
     this.roadCurves = roadCurves || null;
     this.roadVersion++;
     this.fallbackRoads.clear();
+    this.linkInsetCache.clear();
   }
 
   /**
@@ -335,6 +338,7 @@ export class CadetBatch {
     this.fortCircles = ANIMAL_VARIANTS.map((variant, index) => fortCirclesForVariant(index, variant.id));
     // Quick-reject reach per (cadet variant, fort variant) pair.
     this.reachTable = this.variants.map((cadet) => this.fortCircles.map((circles) => fortReach(circles, cadet.bands)));
+    this.linkInsetCache.clear();
   }
 
   /** Rebuild the flat fort arrays from the positions map (once per sync). */
@@ -388,6 +392,88 @@ export class CadetBatch {
   }
 
   /**
+   * Cached direction- and height/shape-aware trim geometry for one directed
+   * link and cadet variant. Reused across frames when endpoint coordinates and
+   * tower variants match; overwritten in place on coordinate or variant change.
+   * Returns null for degenerate links (L < 1e-6).
+   */
+  linkTrimFor(fromId, toId, a, b, variantIndex) {
+    const fromVariant = this.variantIndexForTower(fromId);
+    const toVariant = this.variantIndexForTower(toId);
+    const key = `${fromId}>${toId}#${variantIndex}`;
+    let entry = this.linkInsetCache.get(key);
+    if (
+      entry
+      && entry.ax === a.x && entry.az === a.z
+      && entry.bx === b.x && entry.bz === b.z
+      && entry.fromVariant === fromVariant
+      && entry.toVariant === toVariant
+    ) {
+      return entry;
+    }
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const L = Math.hypot(dx, dz);
+    if (L < 1e-6) return null;
+    const ux = dx / L;
+    const uz = dz / L;
+
+    // Direction- and height/shape-aware clearance insets at both ends.
+    const bands = this.variants[variantIndex].bands;
+    const circlesA = this.fortCircles[fromVariant];
+    const circlesB = this.fortCircles[toVariant];
+    const insetA = fullScaleInset(bands, circlesA, ux, uz);
+    const insetB = fullScaleInset(bands, circlesB, -ux, -uz);
+    // Symmetric while uncapped (preserves the geometric midpoint exactly and
+    // keeps full scale everywhere on the segment). On capped short links the
+    // segment is placed between the two near-invisible hard zones (cap <
+    // VISIBILITY_FLOOR), asymmetrically when needed, so the cadet stays
+    // visible for its whole shorter march instead of vanishing near the
+    // forts. Links whose hard zones overlap are physically hopeless (fort
+    // habitats overlap) and fall back to the symmetric cap; the 120-level
+    // sweep reports those as level-design conflicts.
+    const cap = MAX_TRIM_FRACTION * L;
+    let trimA;
+    let trimB;
+    if (Math.max(insetA, insetB) <= cap) {
+      trimA = Math.max(insetA, insetB);
+      trimB = trimA;
+    } else {
+      const hardA = fullScaleInset(bands, circlesA, ux, uz, CLEARANCE_MARGIN, VISIBILITY_FLOOR);
+      const hardB = fullScaleInset(bands, circlesB, -ux, -uz, CLEARANCE_MARGIN, VISIBILITY_FLOOR);
+      const MIN_SEGMENT = 0.05;
+      if (hardA + hardB <= L - MIN_SEGMENT) {
+        // Longest visible segment: start at the full-scale inset when it
+        // fits, else at the hard-zone boundary (partial but visible scale).
+        trimA = Math.min(Math.max(insetA, hardA), L - hardB - MIN_SEGMENT);
+        trimB = Math.min(Math.max(insetB, hardB), L - trimA - MIN_SEGMENT);
+      } else {
+        trimA = cap;
+        trimB = cap;
+      }
+    }
+    const segLen = L - trimA - trimB;
+    if (!entry) {
+      entry = { ax: a.x, az: a.z, bx: b.x, bz: b.z, fromVariant, toVariant, L, ux, uz, trimA, trimB, segLen };
+      this.linkInsetCache.set(key, entry);
+    } else {
+      entry.ax = a.x;
+      entry.az = a.z;
+      entry.bx = b.x;
+      entry.bz = b.z;
+      entry.fromVariant = fromVariant;
+      entry.toVariant = toVariant;
+      entry.L = L;
+      entry.ux = ux;
+      entry.uz = uz;
+      entry.trimA = trimA;
+      entry.trimB = trimB;
+      entry.segLen = segLen;
+    }
+    return entry;
+  }
+
+  /**
    * Compute per-cadet pose records (the animation-ready pipeline). Never
    * touches GPU buffers: a rig agent may call this instead of sync() and
    * render this.poses with its own articulated meshes. Simulation state
@@ -410,48 +496,10 @@ export class CadetBatch {
       const variantIndex = this.variantIndexForGroup(group);
       const variant = this.variants[variantIndex];
       if (variant.count >= this.maxCadets) continue;
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const L = Math.hypot(dx, dz);
-      if (L < 1e-6) continue;
-      const ux = dx / L;
-      const uz = dz / L;
+      const trim = this.linkTrimFor(group.from, group.to, a, b, variantIndex);
+      if (!trim) continue;
+      const { L, ux, uz, trimA, trimB, segLen } = trim;
       const progress = resolveRenderProgress(view, group);
-
-      // Direction- and height/shape-aware clearance insets at both ends.
-      const circlesA = this.fortCircles[this.variantIndexForTower(group.from)];
-      const circlesB = this.fortCircles[this.variantIndexForTower(group.to)];
-      const insetA = fullScaleInset(variant.bands, circlesA, ux, uz);
-      const insetB = fullScaleInset(variant.bands, circlesB, -ux, -uz);
-      // Symmetric while uncapped (preserves the geometric midpoint exactly and
-      // keeps full scale everywhere on the segment). On capped short links the
-      // segment is placed between the two near-invisible hard zones (cap <
-      // VISIBILITY_FLOOR), asymmetrically when needed, so the cadet stays
-      // visible for its whole shorter march instead of vanishing near the
-      // forts. Links whose hard zones overlap are physically hopeless (fort
-      // habitats overlap) and fall back to the symmetric cap; the 120-level
-      // sweep reports those as level-design conflicts.
-      const cap = MAX_TRIM_FRACTION * L;
-      let trimA;
-      let trimB;
-      if (Math.max(insetA, insetB) <= cap) {
-        trimA = Math.max(insetA, insetB);
-        trimB = trimA;
-      } else {
-        const hardA = fullScaleInset(variant.bands, circlesA, ux, uz, CLEARANCE_MARGIN, VISIBILITY_FLOOR);
-        const hardB = fullScaleInset(variant.bands, circlesB, -ux, -uz, CLEARANCE_MARGIN, VISIBILITY_FLOOR);
-        const MIN_SEGMENT = 0.05;
-        if (hardA + hardB <= L - MIN_SEGMENT) {
-          // Longest visible segment: start at the full-scale inset when it
-          // fits, else at the hard-zone boundary (partial but visible scale).
-          trimA = Math.min(Math.max(insetA, hardA), L - hardB - MIN_SEGMENT);
-          trimB = Math.min(Math.max(insetB, hardB), L - trimA - MIN_SEGMENT);
-        } else {
-          trimA = cap;
-          trimB = cap;
-        }
-      }
-      const segLen = L - trimA - trimB;
       const dist = trimA + progress * segLen;
       const isAir = false; // air groups are skipped above (balloons); branch kept to avoid merge churn
       let px = a.x + ux * dist;
@@ -600,6 +648,7 @@ export class CadetBatch {
     disposeObject(this.group, { disposeTextures: false });
     this.group.removeFromParent();
     this.variantCache.clear();
+    this.linkInsetCache.clear();
     this.motion = new WeakMap();
     this.poses.length = 0;
     this.poseCount = 0;

@@ -750,3 +750,200 @@ test('triangle and draw-call budgets stay within the audited envelopes', () => {
   assert.equal(pathMeshes, 3, 'PathBatch keeps three draw calls (merged roads, merged overlays, arrows)');
   path.dispose();
 });
+
+// ---------------------------------------------------------------------------
+// linkInsetCache + hoisted clearanceScaleAt regressions
+// ---------------------------------------------------------------------------
+
+test('linkInsetCache: repeated-frame pose parity across long, short, and degenerate links', () => {
+  const positions = makePositions([
+    ['A', 0, 0],
+    ['B', 8, 0],     // normal long link
+    ['C', 2.4, 0],   // short link (hits MAX_TRIM_FRACTION cap -> VISIBILITY_FLOOR branch)
+    ['D', 0.4, 0],   // ultra-short overlapping hard-zone link (symmetric cap fallback)
+    ['E', 0, 0],     // degenerate link from A -> E (L = 0 < 1e-6)
+  ]);
+  const groups = [
+    { from: 'A', to: 'B', owner: 'player', count: 1, progress: 0.1 },
+    { from: 'A', to: 'B', owner: 'enemy', count: 1, progress: 0.2, variant: 'owl-nest' },
+    { from: 'A', to: 'C', owner: 'player', count: 1, progress: 0.3 },
+    { from: 'A', to: 'D', owner: 'player', count: 1, progress: 0.4 },
+    { from: 'A', to: 'E', owner: 'player', count: 1, progress: 0.5 },
+  ];
+
+  const cached = new CadetBatch(new THREE.Group(), 16);
+  cached.reducedMotion = true;
+
+  const snapshot = (batch) => batch.poses.slice(0, batch.poseCount).map((p) => ({
+    groupIndex: p.groupIndex,
+    variantIndex: p.variantIndex,
+    x: p.x,
+    y: p.y,
+    z: p.z,
+    heading: p.heading,
+    distance: p.distance,
+    segmentDistance: p.segmentDistance,
+    segmentLength: p.segmentLength,
+    linkLength: p.linkLength,
+    insetA: p.insetA,
+    insetB: p.insetB,
+    scale: p.scale,
+  }));
+
+  // Frame 0 populates the cache.
+  cached.computePoses(groups, positions, 0);
+  assert.ok(cached.linkInsetCache.size >= 3, 'valid links populate linkInsetCache');
+  const firstKey = `A>B#${variantIndexFor('A', 0)}`;
+  const cachedEntryRef = cached.linkInsetCache.get(firstKey);
+  assert.ok(cachedEntryRef, 'expected directed link + variant key in linkInsetCache');
+
+  // Repeated frames with advancing progress must match a fresh uncached batch exactly.
+  for (let frame = 1; frame <= 4; frame++) {
+    for (const g of groups) g.progress = (g.progress + 0.15) % 1;
+    const elapsed = frame * 0.1;
+    cached.computePoses(groups, positions, elapsed);
+    assert.strictEqual(cached.linkInsetCache.get(firstKey), cachedEntryRef, 'cache entry reused across frames');
+
+    const fresh = new CadetBatch(new THREE.Group(), 16);
+    fresh.reducedMotion = true;
+    fresh.computePoses(groups, positions, elapsed);
+    assert.deepEqual(snapshot(cached), snapshot(fresh), `frame ${frame}: cached poses match fresh batch exactly`);
+    // Degenerate link A -> E is never emitted.
+    assert.ok(!cached.poses.slice(0, cached.poseCount).some((p) => p.groupIndex === 4),
+      'degenerate link (L < 1e-6) is skipped');
+    fresh.dispose();
+  }
+  cached.dispose();
+});
+
+test('linkInsetCache: invalidates on registry overrides, coordinate updates, lifecycle hooks, and dispose', () => {
+  const batch = new CadetBatch(new THREE.Group(), 8);
+  batch.reducedMotion = true;
+  const positions = makePositions([['A', 0, 0], ['B', 8, 0]]);
+  const group = { from: 'A', to: 'B', owner: 'player', count: 1, progress: 0.5 };
+  const key = `A>B#${variantIndexFor('A', 0)}`;
+
+  batch.computePoses([group], positions, 0);
+  const entryRef = batch.linkInsetCache.get(key);
+  assert.ok(entryRef, 'cache entry created on first computePoses');
+  const baseInset = batch.poses[0].insetA;
+  const baseLen = batch.poses[0].linkLength;
+
+  // In-place coordinate mutation without calling setLevelContext must recompute and overwrite in place.
+  positions.get('B').set(10, 0.2, 0);
+  batch.computePoses([group], positions, 0.1);
+  assert.strictEqual(batch.linkInsetCache.get(key), entryRef, 'coordinate change overwrites entry in place');
+  assert.ok(Math.abs(batch.poses[0].linkLength - 10) < 1e-9, 'updated link length reflected');
+  assert.notEqual(batch.poses[0].linkLength, baseLen);
+
+  // Degenerate coordinate update returns null and skips the group.
+  positions.get('B').set(0, 0.2, 0);
+  batch.computePoses([group], positions, 0.2);
+  assert.equal(batch.poseCount, 0, 'degenerate coordinates skip the group');
+  positions.get('B').set(8, 0.2, 0);
+  batch.computePoses([group], positions, 0.3);
+  assert.equal(batch.poseCount, 1, 'restored coordinates emit the group again');
+
+  // setRoadCurves clears the cache.
+  assert.ok(batch.linkInsetCache.size > 0);
+  batch.setRoadCurves(null);
+  assert.equal(batch.linkInsetCache.size, 0, 'setRoadCurves clears linkInsetCache');
+
+  // setLevelContext clears the cache and picks up new tower variants.
+  batch.computePoses([group], positions, 0.4);
+  assert.ok(batch.linkInsetCache.size > 0);
+  batch.setLevelContext(1, new Map([['A', 'owl-nest'], ['B', 'cottage']]));
+  assert.equal(batch.linkInsetCache.size, 0, 'setLevelContext clears linkInsetCache');
+
+  // Clearance registry overrides clear the cache via rebuildDerived on the next sync.
+  batch.setLevelContext(0, null);
+  batch.computePoses([group], positions, 0.5);
+  try {
+    const variantId = ANIMAL_VARIANTS[variantIndexFor('A', 0)].id;
+    const wideBands = batch.variants[variantIndexFor('A', 0)].bands.map((b) => ({ ...b, r: b.r + 0.4 }));
+    registerCadetBands(variantId, wideBands);
+    batch.computePoses([group], positions, 0.6);
+    assert.ok(batch.poses[0].insetA > baseInset + 0.3, 'registerCadetBands invalidates cached insets');
+
+    registerHabitatCircles(variantId, [{ y0: 0.26, y1: 3.0, ox: 0, oz: 0, r: 1.7 }]);
+    batch.computePoses([group], positions, 0.7);
+    assert.ok(batch.poses[0].insetA > baseInset + 0.6, 'registerHabitatCircles invalidates cached insets');
+  } finally {
+    resetClearanceRegistry();
+  }
+
+  // dispose clears the cache.
+  assert.ok(batch.linkInsetCache.size > 0);
+  batch.dispose();
+  assert.equal(batch.linkInsetCache.size, 0, 'dispose clears linkInsetCache');
+});
+
+test('clearanceScaleAt: exact parity with reference oracle including >64 circles buffer growth', () => {
+  const referenceScaleAt = (px, pz, bands, fortCircles, fortX, fortZ, count, margin = CLEARANCE_MARGIN) => {
+    const ok = (s) => {
+      for (let f = 0; f < count; f++) {
+        const circles = fortCircles[f];
+        const fx = fortX[f];
+        const fz = fortZ[f];
+        for (const circle of circles) {
+          const dx = px - (fx + circle.ox);
+          const dz = pz - (fz + circle.oz);
+          const dist = Math.sqrt(dx * dx + dz * dz);
+          for (const band of bands) {
+            const lo = CADET_ORIGIN_Y + s * band.h0;
+            const hi = CADET_ORIGIN_Y + CADET_BOB_MAX + s * band.h1;
+            if (!(lo <= circle.y1 && circle.y0 <= hi)) continue;
+            if (dist < circle.r + s * band.r + margin) return false;
+          }
+        }
+      }
+      return true;
+    };
+    const SCAN_STEP = 0.02;
+    for (let s = 1; s > 0; s -= SCAN_STEP) {
+      if (ok(s)) return s;
+    }
+    return 0;
+  };
+
+  const bands = [
+    { h0: 0, h1: 0.3, r: 0.25 },
+    { h0: 0.3, h1: 0.8, r: 0.5 },
+    { h0: 0.8, h1: 1.3, r: 0.2 },
+  ];
+
+  // Build 10 forts with 8 circles each (80 circles total > initial 64-element Float64Array).
+  const fortCircles = [];
+  const fortX = new Float32Array(10);
+  const fortZ = new Float32Array(10);
+  for (let f = 0; f < 10; f++) {
+    fortX[f] = f * 3.0;
+    fortZ[f] = (f % 2) * 0.4;
+    const circles = [];
+    for (let c = 0; c < 8; c++) {
+      circles.push({
+        y0: 0.26 + c * 0.25,
+        y1: 0.56 + c * 0.25,
+        ox: (c % 3 - 1) * 0.08,
+        oz: ((c + 1) % 3 - 1) * 0.08,
+        r: 0.95 - c * 0.06,
+      });
+    }
+    fortCircles.push(circles);
+  }
+
+  let sawFull = false;
+  let sawPartial = false;
+  let sawZero = false;
+  for (let x = -1.5; x <= 4.5; x += 0.125) {
+    for (const z of [0, 0.3, 1.5]) {
+      const actual = clearanceScaleAt(x, z, bands, fortCircles, fortX, fortZ, fortCircles.length);
+      const expected = referenceScaleAt(x, z, bands, fortCircles, fortX, fortZ, fortCircles.length);
+      assert.equal(actual, expected, `exact parity at (${x}, ${z}): actual=${actual} expected=${expected}`);
+      if (actual === 1) sawFull = true;
+      else if (actual === 0) sawZero = true;
+      else sawPartial = true;
+    }
+  }
+  assert.ok(sawFull && sawPartial && sawZero, 'exercised full (1), partial (0<s<1), and blocked (0) paths');
+});
