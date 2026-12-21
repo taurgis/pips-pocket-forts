@@ -6,6 +6,20 @@ export default defineConfig({
   build: {
     target: ['es2021', 'safari15'],
     sourcemap: true,
+    chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'three',
+              test: (id) => /node_modules[\\/]three[\\/]/.test(id)
+                && !/examples[\\/]jsm[\\/](postprocessing|shaders)[\\/]/.test(id),
+            },
+          ],
+        },
+      },
+    },
   },
   plugins: [
     VitePWA({

@@ -527,9 +527,9 @@ const callbacks = {
     stopGuide();
     const request = ++localeRequest;
     // Lazy languages load first (a few ms from the offline cache) so the UI
-    // never flashes English; a newer tap wins over a slower older one.
-    await ensureLocale(locale);
-    if (request !== localeRequest) return;
+    // never flashes raw keys; a newer tap wins over a slower older one.
+    const loaded = await ensureLocale(locale);
+    if (request !== localeRequest || !loaded) return;
     store.locale = setLocale(locale);
     store.localeChosen = true;
     save();
@@ -673,8 +673,11 @@ function frame(dt, elapsed) {
 
 async function boot() {
   applyMotion();
-  // A lazy-loaded language (e.g. Arabic) must be in memory before the first render.
-  if (!(await ensureLocale(getLocale()))) setLocale('en');
+  // The active language must be in memory before the first UI render.
+  if (!(await ensureLocale(getLocale()))) {
+    await ensureLocale('en');
+    setLocale('en');
+  }
   ui = new UI(store, callbacks);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
@@ -763,6 +766,8 @@ async function boot() {
   showMenu();
   engine.start();
   ui.finishLoading();
+  // Hydrate heavy optional UI features (album, daily, goals) after first paint.
+  requestAnimationFrame(() => { setTimeout(() => { features.loadDeferred?.(); }, 0); });
 
   // Production diagnostics lockdown (audit M5): by default window.__PIP__
   // exposes only a frozen, read-only snapshot API (getState/getRenderInfo/
