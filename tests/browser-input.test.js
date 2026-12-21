@@ -289,15 +289,33 @@ test('two-finger twist beyond deadzone unlocks smoothly with no jump on the unlo
   assert.ok(Math.abs(board.calls.rotateBy[0][0] - 0.06) < 1e-9, 'smooth per-frame rotation after unlock');
 });
 
-test('wheel, keyboard, and camera-button zoom omit anchor coordinates', () => {
+test('keyboard and camera-button zoom omit anchors; wheel zooms around the cursor', () => {
   const { input, canvas, board } = setup();
-  canvas.dispatch('wheel', { deltaY: -120, deltaMode: 0 });
   canvas.dispatch('keydown', { key: '+' });
   input.cameraAction('zoom-out');
-  assert.equal(board.calls.zoomBy.length, 3);
-  for (const args of board.calls.zoomBy) {
-    assert.equal(args.length, 1, 'non-pinch zoom callers pass only factor');
-  }
+  assert.equal(board.calls.zoomBy.length, 2);
+  for (const args of board.calls.zoomBy) assert.equal(args.length, 1, 'non-pointer zoom callers pass only factor');
+  canvas.dispatch('wheel', { deltaY: -120, deltaMode: 0, clientX: 300, clientY: 200 });
+  const wheel = board.calls.zoomBy[2];
+  assert.ok(wheel[0] > 1, 'wheel up zooms in');
+  assert.ok(Number.isFinite(wheel[1]) && Number.isFinite(wheel[2]), 'wheel passes the cursor anchor');
+});
+
+test('trackpad pinch (ctrl+wheel) zooms at a natural rate around the cursor', () => {
+  const { canvas, board } = setup();
+  // A 2x macOS pinch in Chromium is roughly deltaY -69 in total.
+  for (let i = 0; i < 10; i++) canvas.dispatch('wheel', { deltaY: -6.9, deltaMode: 0, ctrlKey: true, clientX: 300, clientY: 200 });
+  const total = board.calls.zoomBy.reduce((product, args) => product * args[0], 1);
+  assert.ok(total > 1.8 && total < 2.2, `2x pinch gives ~2x zoom (got ${total.toFixed(2)})`);
+  assert.ok(board.calls.zoomBy.every((args) => Number.isFinite(args[1])), 'anchored at the cursor');
+});
+
+test('touch: a wobbly tap (under 12px) on a fort is still a tap, not a cancel or a pan', () => {
+  const { canvas, board } = setup();
+  canvas.dispatch('pointerdown', touch(31, 'pointerdown', 100, 100));
+  canvas.dispatch('pointermove', touch(31, 'pointermove', 109, 104));
+  canvas.dispatch('pointerup', touch(31, 'pointerup', 109, 104));
+  assert.equal(board.calls.panByScreen.length, 0, 'no pan');
 });
 
 test('child-safety gate: an accidental second finger or resting thumb never moves the camera', () => {

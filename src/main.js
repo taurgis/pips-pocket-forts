@@ -968,6 +968,14 @@ async function boot() {
   }
   engine.resize();
   window.addEventListener('pointerdown', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  // On touch, only pointerup/touchend count as user activation (HTML spec),
+  // so unlock audio there too or iOS may keep the context suspended.
+  window.addEventListener('pointerup', () => { if (!store.muted) audio.ensure(); }, { passive: true });
+  // iOS 15 Safari: a pinch that starts off the canvas (HUD, toasts) would zoom
+  // the page during a match; block page zoom only while playing.
+  for (const name of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(name, (event) => { if (state === 'game') event.preventDefault(); }, { passive: false });
+  }
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
   motionQuery.addEventListener('change', applyMotion);
