@@ -10,7 +10,7 @@ import {
   LEVEL_COUNT, CHAPTER_SIZE, CHAPTER_COUNT, chapterOf, levelsOfChapter, getLevel,
 } from '../levels/catalog.js';
 import { biomeForLevel } from '../render/biomes/biome-variants.js';
-import { exportSave, importSave } from '../platform/store.js';
+import { exportSave, importSaveDetailed, getStorageHealth } from '../platform/store.js';
 import { LIMIT_CHOICES, BREAK_CHOICES, EXTRA_MINUTES, minutesToday } from '../platform/play-limits.js';
 import {
   makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft, GATE_MAX_DIGITS,
@@ -943,6 +943,11 @@ export class UI {
     const cur = this.cornerSection;
     const nav = sections.map(([id, ic, label]) => `<button type="button" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></button>`).join('');
     const pane = (id, title, body) => `<section id="pane-${id}" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="gs-${id}"><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
+    this.callbacks.onSave?.();
+    const sessionOnly = (this.callbacks.getStorageHealth?.() ?? getStorageHealth()) === 'sessionOnly';
+    const storageNoticeHtml = sessionOnly
+      ? `<div id="storage-status-note" class="storage-notice" role="status">${icon('warn')}<span>${t('grownups.storageSessionOnly')}</span></div>`
+      : '';
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.title')}</h2><p>${t('grownups.intro')}</p>
       <div class="corner-shell"><nav class="corner-nav" aria-label="${t('grownups.sections')}">${nav}</nav><div class="corner-panes">
       ${pane('time', t('grownups.time'), `<div class="setting-row"><span class="setting-label">${t('grownups.limit')}</span>${seg('limit', LIMIT_CHOICES, p.limitMin, (v) => (v ? t('grownups.minutes', { count: v }) : t('grownups.off')), 'limit')}<p class="setting-help">${t('grownups.limitHelp', { extra: EXTRA_MINUTES })} ${t('grownups.today', { count: minutesToday(this.store) })}</p></div>
@@ -950,7 +955,7 @@ export class UI {
       ${pane('game', t('grownups.game'), `<div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
         <div class="setting-row"><span class="setting-label">${t('settings.quality')}</span><div class="segmented">${qualityButtons}</div><span class="performance-badge">${t('settings.performance', { quality: t(`quality.${stats.tier}`), fps: stats.fps })}</span></div>
         ${this.installHandler ? `<div class="setting-row"><span class="setting-label">PWA</span><button id="settings-install" class="secondary-button compact" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}`)}
-      ${pane('saves', t('grownups.saves'), `<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
+      ${pane('saves', t('grownups.saves'), `${storageNoticeHtml}<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><p id="export-message" class="setting-help" role="status"></p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.importTitle')}</span><textarea id="import-text" class="save-text" rows="3" aria-label="${t('grownups.importTitle')}" placeholder="${t('grownups.importHelp')}"></textarea><p id="import-message" class="setting-help" role="status"></p><button id="import-go" class="secondary-button compact" type="button">${t('grownups.importButton')}</button></div>
         <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}
       ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, t('settings.motionHelp'))}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
@@ -958,8 +963,7 @@ export class UI {
         <div class="setting-row support-row"><span class="setting-label">${t('grownups.support')}</span><p class="setting-help">${t('grownups.supportHelp')}</p><a class="secondary-button compact support-link" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">☕ ${t('grownups.supportButton')}</a></div>`)}
       </div></div>
       <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
-    this.callbacks.onSave?.();
-    card.querySelector('#export-text').value = exportSave();
+    card.querySelector('#export-text').value = exportSave(this.store);
     card.querySelectorAll('[data-corner-tab]').forEach((button) => { button.onclick = () => { this.cornerSection = button.dataset.cornerTab; this.renderModal(false); }; });
     card.querySelectorAll('[data-limit]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('limitMin', Number(button.dataset.limit)); });
     card.querySelectorAll('[data-break]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('breakEvery', Number(button.dataset.break)); });
@@ -974,20 +978,39 @@ export class UI {
     card.querySelector('#export-copy').onclick = async (event) => {
       const button = event.currentTarget;
       const area = card.querySelector('#export-text');
+      const message = card.querySelector('#export-message');
+      area.focus();
       area.select();
       let copied = false;
       try {
         if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(area.value); copied = true; }
       } catch { copied = false; }
-      if (!copied) copied = document.execCommand('copy');
-      if (copied) button.textContent = t('grownups.copied');
+      if (!copied) {
+        try { copied = Boolean(document.execCommand?.('copy')); } catch { copied = false; }
+      }
+      if (copied) {
+        button.textContent = t('grownups.copied');
+        if (message) message.textContent = t('grownups.copied');
+      } else {
+        area.focus();
+        area.select();
+        if (message) message.textContent = t('grownups.copyManual');
+      }
     };
-    card.querySelector('#import-go').onclick = () => {
+    card.querySelector('#import-go').onclick = (event) => {
+      const button = event.currentTarget;
       const message = card.querySelector('#import-message');
-      if (importSave(card.querySelector('#import-text').value.trim())) {
+      const result = importSaveDetailed(card.querySelector('#import-text').value.trim());
+      if (result.status === 'ok') {
+        button.disabled = true;
+        this.callbacks.onBeforeRestoreReload?.();
         message.textContent = t('grownups.importOk');
         setTimeout(() => window.location.reload(), 900);
-      } else message.textContent = t('grownups.importBad');
+      } else if (result.status === 'storage_failed') {
+        message.textContent = t('grownups.importStorageFailed');
+      } else {
+        message.textContent = t('grownups.importBad');
+      }
     };
     card.querySelector('#reset-go').onclick = () => this.openGate('reset', { type: 'grownups', data: {} });
     card.querySelector('#about-go').onclick = () => this.goto('about');

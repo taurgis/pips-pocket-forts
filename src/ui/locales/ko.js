@@ -105,6 +105,8 @@ export default {
     installed: 'Pocket Forts가 홈 화면에 생겼어요!',
     balloon: '풍선 요새! 모든 길 위로 날아가요!',
     tunnel: '비밀 터널이 열렸어요! 엄청 빨라요!',
+    saveSessionOnly: "이 브라우저에서는 진행 상황을 저장할 수 없습니다. 이번 세션 동안만 유지됩니다.",
+    saveRecovered: "저장된 진행 상황을 백업에서 복구했습니다.",
   },
   pause: {
     title: '잠깐 쉬어요', subtitle: '섬이 기다려 줄 거예요.', resume: '계속하기',
@@ -175,6 +177,9 @@ export default {
     supportHelp: 'Pocket Forts가 마음에 드시나요? 커피 한 잔이 새 섬을 만드는 힘이 됩니다. 새 탭에서 웹사이트가 열립니다.',
     supportButton: '커피 한 잔 사 주기',
     back: '뒤로', done: '완료',
+    storageSessionOnly: "지금은 이 브라우저에 진행 상황을 저장할 수 없습니다. 탭을 닫기 전에 아래 백업 텍스트를 복사해 두세요.",
+    copyManual: "자동으로 복사하지 못했습니다. 텍스트가 선택되어 있으니 직접 복사해 주세요.",
+    importStorageFailed: "올바른 백업이지만 지금은 이 브라우저에 저장할 수 없습니다.",
   },
   gate: {
     title: '어른용', askMath: '계속하려면 문제를 푸세요', askType: '이 숫자를 입력하세요',

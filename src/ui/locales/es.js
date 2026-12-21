@@ -147,6 +147,8 @@ export default {
     installed: '¡Pocket Forts ya está en tu pantalla de inicio!',
     balloon: '¡Fuerte con globo! ¡Vuela sobre todos los caminos!',
     tunnel: '¡Túnel secreto abierto! ¡Superrápido!',
+    saveSessionOnly: "No se puede guardar el progreso en este navegador. Solo se conservará durante esta sesión.",
+    saveRecovered: "Tu progreso guardado se recuperó desde una copia de seguridad.",
   },
   pause: {
     title: 'Tómate un descanso',
@@ -271,6 +273,9 @@ export default {
     supportButton: 'Invítame a un café',
     back: 'Atrás',
     done: 'Listo',
+    storageSessionOnly: "Este navegador no puede guardar el progreso ahora mismo. Copia el texto de respaldo de abajo antes de cerrar esta pestaña.",
+    copyManual: "No se pudo copiar automáticamente. El texto está seleccionado para que puedas copiarlo manualmente.",
+    importStorageFailed: "La copia de seguridad es válida, pero este navegador no pudo guardarla ahora mismo.",
   },
   gate: {
     title: 'Para adultos',

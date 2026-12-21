@@ -112,6 +112,8 @@ export default {
     speech: 'Este aparelho não tem voz de leitura para este idioma.',
     offlineReady: 'Tudo pronto para jogar sem internet!', installed: 'Pocket Forts está na sua tela inicial!',
     balloon: 'Forte de balão! Voe por cima de tudo!', tunnel: 'Túnel secreto aberto! Superrápido!',
+    saveSessionOnly: "Não é possível salvar o progresso neste navegador. Ele ficará apenas nesta sessão.",
+    saveRecovered: "Seu progresso salvo foi restaurado a partir de um backup.",
   },
   pause: {
     title: 'Uma pausinha', subtitle: 'Sua ilha vai esperar por você.', resume: 'Continuar jogando',
@@ -177,6 +179,9 @@ export default {
     about: 'Sobre, licenças e privacidade', support: 'Apoie quem fez o jogo',
     supportHelp: 'Gostando de Pocket Forts? Um café ajuda a criar novas ilhas. Abre um site em uma nova aba.',
     supportButton: 'Ofereça um café', back: 'Voltar', done: 'Pronto',
+    storageSessionOnly: "Este navegador não consegue salvar o progresso agora. Copie o texto de backup abaixo antes de fechar esta aba.",
+    copyManual: "Não foi possível copiar automaticamente. O texto está selecionado para você copiar manualmente.",
+    importStorageFailed: "O backup é válido, mas este navegador não conseguiu salvá-lo agora.",
   },
   gate: {
     title: 'Para adultos', askMath: 'Resolva para continuar', askType: 'Digite este número',

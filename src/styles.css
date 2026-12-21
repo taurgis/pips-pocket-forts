@@ -660,6 +660,8 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 .setting-row--switch .setting-label { margin-bottom: 0; }
 .setting-row--switch .switch { flex: none; }
 .setting-help--lead { margin: 6px 0 0; }
+.storage-notice { margin-top: 12px; padding: 10px 12px; display: flex; align-items: flex-start; gap: 8px; border: 2px solid #b87414; border-radius: 14px; background: #fff4d6; color: var(--ink); font-size: 12px; font-weight: 750; line-height: 1.45; }
+.storage-notice .icon { flex: none; width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: #9a5d08; stroke-width: 2; stroke-linejoin: round; }
 .danger-zone { margin-top: 18px; padding: 12px 14px 14px; border: 2.5px solid #c8402f; border-radius: 16px; background: #fdecea; }
 .danger-zone h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; color: #a2301f; font-size: 13px; font-weight: 900; }
 .danger-zone h4 .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }

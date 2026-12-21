@@ -106,6 +106,8 @@ export default {
     installed: 'Pocket Forts ada di layar utamamu!',
     balloon: 'Benteng balon! Terbang di atas semua jalan!',
     tunnel: 'Terowongan rahasia terbuka! Super cepat!',
+    saveSessionOnly: "Progres tidak bisa disimpan di browser ini dan hanya bertahan untuk sesi ini.",
+    saveRecovered: "Progres tersimpanmu berhasil dipulihkan dari cadangan.",
   },
   pause: {
     title: 'Istirahat sebentar', subtitle: 'Pulaumu akan menunggumu.', resume: 'Lanjut main',
@@ -178,6 +180,9 @@ export default {
     about: 'Tentang, lisensi & privasi', support: 'Dukung pembuatnya',
     supportHelp: 'Suka Pocket Forts? Secangkir kopi membantu pulau-pulau baru terus hadir. Membuka situs web di tab baru.',
     supportButton: 'Belikan saya kopi', back: 'Kembali', done: 'Selesai',
+    storageSessionOnly: "Browser ini tidak bisa menyimpan progres saat ini. Salin teks cadangan di bawah sebelum menutup tab ini.",
+    copyManual: "Tidak bisa menyalin otomatis. Teks sudah dipilih agar kamu bisa menyalinnya sendiri.",
+    importStorageFailed: "Cadangan valid, tetapi browser ini tidak bisa menyimpannya saat ini.",
   },
   gate: {
     title: 'Untuk orang tua', askMath: 'Jawab ini untuk lanjut', askType: 'Ketik angka ini',

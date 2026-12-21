@@ -25,7 +25,7 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
-import { loadStore, saveStore, resetProgress } from './platform/store.js';
+import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
@@ -43,6 +43,10 @@ import {
 const DT = 1 / 60;
 const canvas = document.getElementById('game-canvas');
 const store = loadStore();
+const initialLoadInfo = getLastLoadInfo();
+let storageHealth = getStorageHealth();
+let saveWarningShown = false;
+let saveLocked = false;
 // The player's own choice wins; otherwise follow the device language.
 setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
@@ -103,7 +107,20 @@ let postFXPromise = null;
 // One caller-owned allocation per quality tier, shared by weather and effects.
 let particleBudget = null;
 
-function save() { saveStore(store); }
+function save() {
+  if (saveLocked) return false;
+  const ok = saveStore(store);
+  storageHealth = getStorageHealth();
+  if (ok) {
+    saveWarningShown = false;
+    return true;
+  }
+  if (!saveWarningShown) {
+    saveWarningShown = true;
+    ui?.showToast(t('toast.saveSessionOnly'), 4200);
+  }
+  return false;
+}
 function stopGuide() { reader.cancel(); audio.setDucked(false); }
 
 // Keep the attract screen in daylight: a dark biome fights the light menu copy
@@ -553,6 +570,11 @@ const callbacks = {
     ui.refresh();
   },
   onSave: save,
+  getStorageHealth: () => {
+    storageHealth = getStorageHealth();
+    return storageHealth;
+  },
+  onBeforeRestoreReload: () => { saveLocked = true; },
   onExtendTime: () => { grantExtraTime(store); save(); },
   onResetProgress: () => {
     resetProgress(store);
@@ -879,6 +901,9 @@ async function boot() {
   ui.finishLoading();
   // Hydrate heavy optional UI features (album, daily, goals) after first paint.
   requestAnimationFrame(() => { setTimeout(() => { features.loadDeferred?.(); }, 0); });
+  if (initialLoadInfo.recovered) {
+    ui.showToast(t('toast.saveRecovered'), 4000);
+  }
 
   // Production diagnostics lockdown (audit M5): by default window.__PIP__
   // exposes only a frozen, read-only snapshot API (getState/getRenderInfo/

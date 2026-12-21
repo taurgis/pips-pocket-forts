@@ -141,6 +141,8 @@ export default {
     installed: 'Pocket Forts 已经在你的主屏幕上了！',
     balloon: '气球城堡！飞过所有的路！',
     tunnel: '秘密地道打开了！超快！',
+    saveSessionOnly: "当前浏览器无法保存进度，进度仅在本次游玩期间保留。",
+    saveRecovered: "已从备份恢复你的游戏进度。",
   },
   pause: {
     title: '休息一下吧',
@@ -265,6 +267,9 @@ export default {
     supportButton: '请我喝杯咖啡',
     back: '返回',
     done: '完成',
+    storageSessionOnly: "当前浏览器暂时无法保存进度。关闭此标签页前，请先复制下方的备份文本。",
+    copyManual: "无法自动复制。文本已选中，请手动复制。",
+    importStorageFailed: "备份有效，但当前浏览器暂时无法保存。",
   },
   gate: {
     title: '大人专用',
