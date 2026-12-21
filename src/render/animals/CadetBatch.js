@@ -35,6 +35,7 @@ import {
   roadMatches,
   sampleRoad,
 } from '../board/road-curves.js';
+import { UNDERGROUND_Y } from '../board/road-grade.js';
 import { collectRenderGroups, resolveRenderProgress } from '../render-interpolation.js';
 
 const GROUND_Y = CADET_GROUND_Y; // foot height above the positions-map plane (0.14)
@@ -480,7 +481,14 @@ export class CadetBatch {
         px = sample.x + fwdZ * lateral;
         pz = sample.z - fwdX * lateral;
         heading = Math.atan2(fwdX, fwdZ);
+        // Bridges lift and tunnels sink the animals with the road (sample.y is the
+        // profile offset); they shrink into the portal while sinking underground.
+        py += sample.y;
         scale = this.clearanceAt(px, pz, variantIndex);
+        if (sample.y < -0.02) {
+          if (sample.y <= UNDERGROUND_Y) continue;
+          scale *= Math.max(0.05, 1 - (-0.02 - sample.y) / (-0.02 - UNDERGROUND_Y));
+        }
         if (isTunnel) {
           // Tuck smoothly underground between the stone tunnel portals.
           if (progress > 0.16 && progress < 0.84) continue;

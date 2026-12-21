@@ -1,226 +1,218 @@
 import * as THREE from 'three';
 import { ownerInfo } from '../palette.js';
 import {
-  ROAD_THIRD_ZONE,
-  OVERLAY_THIRD_ZONE,
-  OVERLAY_ENDPOINT_INSET,
-  ROAD_ENDPOINT_TUCK,
   ARROW_BASE_DIST,
   ARROW_ZONE_INNER,
   ARROW_ZONE_OUTER,
   smoothstep,
-  splitLinkSegments,
-  linkCurveParams,
-  lookupRoadCurve,
-  evalLinkCurve,
-  evalLinkCurveDerivative,
 } from '../animals/cadet-spatial.js';
+import { buildRoadNetwork } from './road-curves.js';
+import { sampleRoad, roadKey } from './road-geometry.js';
+import { ROAD_TOP, buildRoadMeshData } from './road-mesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
-const ROAD_Y = 0.2; // road ribbon center; top = 0.315 (ROAD_TOP_Y in cadet-spatial)
-const FURNITURE_Y = 0.325; // overlay strip / arrow center; tops stay <= FURNITURE_TOP_Y (0.336)
-const MAX_TRIM_FRACTION = 0.48; // per-side inset cap: segments never invert on short links
-const ARROW_SCALE_SPAN = 0.3; // link-length range over which the arrow reaches full size
+const ARROW_LIFT = 0.004; // arrow centre above the road top (squashed flat; top stays <= FURNITURE_TOP_Y)
 const ARROW_MIN_LINK = 2.2; // below this link length the arrow scales to zero
+const ARROW_SCALE_SPAN = 0.3; // link-length range over which the arrow reaches full size
 const IDLE_ROAD_COLOR = '#b4b1a6'; // warm storybook cobblestone grey when unconnected/idle
 
 /**
- * Storybook cobblestone brick roads, glowing flowing stream overlays and
- * direction arrows: three instanced draw calls.
+ * Storybook roads, glowing flowing stream overlays and direction arrows:
+ * three draw calls, independent of the number of links.
  *
- * Connected roads render as winding grey brick paths (Yellow Brick Road style);
- * active supply streams light up the bricks in the owner's vibrant color with
- * animated directional chevrons curving seamlessly from source to target.
+ * Roads are ONE merged, indexed ribbon mesh built once per level from the
+ * shared RoadCurves (road-curves.js): the ribbon is offset along the true curve
+ * normal (constant width on bends) and carries the height profile, so bridges
+ * arch over crossing roads and tunnels dip under them with the road itself.
+ * Bridge rails/embankments and tunnel portals live in the same buffers.
+ * Active supply streams tint the bricks in the owner's colour and flow as
+ * animated chevrons on a second merged ribbon (one strip per road direction).
  *
- * Clipping invariants preserved (see cadet-spatial.js & tests/cadet-clipping.test.js):
- *   - Roads and overlays split around third forts (ROAD_THIRD_ZONE / OVERLAY_THIRD_ZONE).
- *   - Road top = 0.2 + 0.23/2 = 0.315 (ROAD_TOP_Y).
- *   - Overlay strip & arrow tops <= FURNITURE_TOP_Y (0.336) < CADET_ORIGIN_Y (0.34).
- *   - Road instance scaleVec.y === d1 - d0.
+ * sync() is allocation-free in steady state: it only rewrites the small
+ * per-vertex tint attributes of roads whose owner changed, and the arrow
+ * instances.
+ *
+ * Clipping invariants (see cadet-spatial.js & tests/cadet-clipping.test.js):
+ *   - Roads and overlays are cut around third forts (ROAD_THIRD_ZONE / OVERLAY_THIRD_ZONE).
+ *   - Road top = ROAD_TOP (+ per-road bias <= 0.006) + the road's height profile.
+ *   - Overlay strip / arrow tops stay <= FURNITURE_TOP_Y above the (raised) road.
  */
 export class PathBatch {
   constructor(parent, maxLinks = 32, pathColor = '#fff0c7') {
     this.group = new THREE.Group();
-    this.group.name = 'Instanced roads and supply lines';
+    this.group.name = 'Merged roads and supply lines';
     parent.add(this.group);
     this.maxLinks = maxLinks;
     this.pathColor = pathColor;
     this.dummy = new THREE.Object3D();
     this.color = new THREE.Color();
     this.quaternion = new THREE.Quaternion();
-    // Reused per-sync buffers (allocation-free steady state).
-    this.segOut = new Float32Array(128);
-    this.segCuts = new Float32Array(128);
+    this.sample = { x: 0, y: 0, z: 0, tx: 0, tz: 1 };
     this.fortX = new Float32Array(32);
     this.fortZ = new Float32Array(32);
     this.fortId = new Array(32);
     this.fortIndex = new Map();
     this.fortCount = 0;
     this.roadCurves = null;
+    this.context = {};
+    this.recs = [];
+    this.recByKey = new Map();
+    this.dirty = true;
+    this.ownNetwork = false;
+    this.signature = '';
 
-    // 1. Winding storybook cobblestone road ribbon (width 0.56, len 1 along Y, thickness 0.23 along Z).
-    const roadGeo = new THREE.BoxGeometry(0.56, 1, 0.23, 1, 24, 1);
-    this.baseCurve = new Float32Array(maxLinks * 4);
-    this.baseCurveAttr = new THREE.InstancedBufferAttribute(this.baseCurve, 4);
-    this.baseCurveAttr.setUsage(THREE.DynamicDrawUsage);
-    roadGeo.setAttribute('aCurve', this.baseCurveAttr);
-    this.baseActive = new Float32Array(maxLinks);
-    this.baseActiveAttr = new THREE.InstancedBufferAttribute(this.baseActive, 1);
-    this.baseActiveAttr.setUsage(THREE.DynamicDrawUsage);
-    roadGeo.setAttribute('aActive', this.baseActiveAttr);
-
+    // 1. Merged road ribbon.
     this.baseMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-      },
+      uniforms: { uTime: { value: 0 }, uMound: { value: new THREE.Vector3(0.05, 0.2, 0.07) } },
       vertexShader: /* glsl */`
-        attribute vec4 aCurve;
-        attribute float aActive;
-        varying vec3 vLocalPos;
-        varying vec3 vNormal;
-        varying float vLen;
-        varying float vT;
-        varying float vActive;
-        varying vec3 vColor;
+        attribute vec3 aRoad;
+        attribute float aStyle;
+        attribute vec4 aDyn;
+        varying vec3 vRoad;
+        varying vec3 vNormalO;
+        varying float vStyle;
+        varying vec4 vDyn;
+        varying float vHeight;
         void main() {
-          float t = mix(aCurve.z, aCurve.w, position.y + 0.5);
-          float s1 = sin(3.14159265 * t);
-          float curveOff = aCurve.x * s1 + aCurve.y * sin(6.2831853 * t) * s1;
-          vec3 curved = position;
-          curved.x += curveOff;
-          vLocalPos = position;
-          vNormal = normal;
-          vT = t;
-          vActive = aActive;
-          #ifdef USE_INSTANCING
-            vLen = length(instanceMatrix[1].xyz);
-            vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(curved, 1.0);
-          #else
-            vLen = 1.0;
-            vec4 mvPosition = modelViewMatrix * vec4(curved, 1.0);
-          #endif
-          #ifdef USE_INSTANCING_COLOR
-            vColor = instanceColor;
-          #else
-            vColor = vec3(0.71, 0.69, 0.65);
-          #endif
-          gl_Position = projectionMatrix * mvPosition;
+          vRoad = aRoad;
+          vNormalO = normal;
+          vStyle = aStyle;
+          vDyn = aDyn;
+          vHeight = position.y;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: /* glsl */`
         uniform float uTime;
-        varying vec3 vLocalPos;
-        varying vec3 vNormal;
-        varying float vLen;
-        varying float vT;
-        varying float vActive;
-        varying vec3 vColor;
+        uniform vec3 uMound;
+        varying vec3 vRoad;
+        varying vec3 vNormalO;
+        varying float vStyle;
+        varying vec4 vDyn;
+        varying float vHeight;
         float hash21(vec2 p) {
           p = fract(p * vec2(123.34, 456.21));
           p += dot(p, p + 45.32);
           return fract(p.x * p.y);
         }
         void main() {
-          // Running-bond storybook brick grid along road length & width.
-          float across = (vLocalPos.x + 0.28) / 0.56;
-          float rowPos = (vLocalPos.y + 0.5) * max(0.5, vLen) * 3.2;
-          float row = floor(rowPos);
-          float fy = fract(rowPos);
-          float stagger = mod(row, 2.0) * 0.5;
-          float colPos = across * 3.0 + stagger;
-          float col = floor(colPos);
-          float fx = fract(colPos);
-
-          float mortarX = smoothstep(0.0, 0.08, fx) * smoothstep(1.0, 0.92, fx);
-          float mortarY = smoothstep(0.0, 0.09, fy) * smoothstep(1.0, 0.91, fy);
-          float brickMask = mortarX * mortarY;
-
-          float brickTone = 0.90 + 0.19 * hash21(vec2(col, row));
-          float isTop = step(0.5, abs(vNormal.z));
-          float curb = smoothstep(0.215, 0.245, abs(vLocalPos.x));
-
-          // Idle stone grey with warm dark mortar vs glowing active owner bricks.
-          vec3 mortarColor = mix(vec3(0.36, 0.34, 0.30), vColor * 0.42, vActive);
-          vec3 curbColor = mix(vec3(0.84, 0.82, 0.76), mix(vColor, vec3(1.0), 0.55), vActive);
-          vec3 brickColor = vColor * brickTone;
-
-          // Subtle shimmer pulse traveling along active bricks.
-          float glowWave = 0.5 + 0.5 * sin(vT * 18.0 - uTime * 5.0);
-          brickColor = mix(brickColor, mix(brickColor, vec3(1.0), 0.26), vActive * glowWave * 0.42);
-
-          vec3 topCol = mix(mortarColor, brickColor, brickMask);
-          topCol = mix(topCol, curbColor, curb);
-          // Crisp dark border around outer curbs so roads pop on snow, sand, grass & holo-decks.
-          float outerEdge = smoothstep(0.252, 0.278, abs(vLocalPos.x));
-          topCol = mix(topCol, vec3(0.24, 0.25, 0.28), outerEdge * 0.72);
-
-          // Gentle sunlit bevel shading on the road sides.
-          vec3 sideCol = mix(vColor * 0.62, curbColor * 0.78, 0.35);
-          vec3 finalCol = mix(sideCol, topCol, isTop);
-          gl_FragColor = vec4(finalCol, 1.0);
+          float across = vRoad.x / 0.56 + 0.5;
+          float s = vRoad.y;
+          float isTop = step(0.5, vNormalO.y);
+          float act = vDyn.a;
+          vec3 owner = vDyn.rgb;
+          vec3 col;
+          if (vStyle < 0.5) {
+            // Storybook cobblestone: running-bond bricks with light curbs.
+            float rowPos = s * 3.2;
+            float row = floor(rowPos);
+            float fy = fract(rowPos);
+            float colPos = across * 3.0 + mod(row, 2.0) * 0.5;
+            float bc = floor(colPos);
+            float fx = fract(colPos);
+            float mortarX = smoothstep(0.0, 0.08, fx) * smoothstep(1.0, 0.92, fx);
+            float mortarY = smoothstep(0.0, 0.09, fy) * smoothstep(1.0, 0.91, fy);
+            float brickMask = mortarX * mortarY;
+            float brickTone = 0.90 + 0.19 * hash21(vec2(bc, row));
+            float curb = smoothstep(0.215, 0.245, abs(vRoad.x));
+            vec3 mortarColor = mix(vec3(0.36, 0.34, 0.30), owner * 0.42, act);
+            vec3 curbColor = mix(vec3(0.84, 0.82, 0.76), mix(owner, vec3(1.0), 0.55), act);
+            vec3 brickColor = owner * brickTone;
+            float glowWave = 0.5 + 0.5 * sin(vRoad.z * 18.0 - uTime * 5.0);
+            brickColor = mix(brickColor, mix(brickColor, vec3(1.0), 0.26), act * glowWave * 0.42);
+            vec3 topCol = mix(mortarColor, brickColor, brickMask);
+            topCol = mix(topCol, curbColor, curb);
+            float outerEdge = smoothstep(0.252, 0.278, abs(vRoad.x));
+            topCol = mix(topCol, vec3(0.24, 0.25, 0.28), outerEdge * 0.72);
+            vec3 sideCol = mix(owner * 0.62, curbColor * 0.78, 0.35);
+            col = mix(sideCol, topCol, isTop);
+          } else if (vStyle < 2.5) {
+            // Wooden deck (bridge) / sunlit boardwalk: planks across the road.
+            float boardPos = s * (vStyle < 1.5 ? 5.0 : 4.0);
+            float board = floor(boardPos);
+            float fb = fract(boardPos);
+            float gap = smoothstep(0.0, 0.07, fb) * smoothstep(1.0, 0.93, fb);
+            float grain = 0.5 + 0.5 * sin(across * 26.0 + hash21(vec2(board, 3.0)) * 6.28);
+            vec3 wood = vStyle < 1.5 ? vec3(0.74, 0.50, 0.28) : vec3(0.83, 0.66, 0.42);
+            wood *= 0.9 + 0.2 * hash21(vec2(board, 1.0)) + 0.05 * grain;
+            vec3 gapCol = vec3(0.24, 0.16, 0.10);
+            vec3 top = mix(gapCol, wood, gap);
+            top = mix(top, mix(top, owner, 0.5), act);
+            col = mix(top * 0.7, top, isTop);
+          } else if (vStyle < 3.5) {
+            // Stepping stones: round flat stones with gaps (cut out of the ribbon).
+            float cell = s * 1.85;
+            float cid = floor(cell);
+            float jitter = (hash21(vec2(cid, 7.0)) - 0.5) * 0.28;
+            vec2 q = vec2((across - 0.5 - jitter) / 0.5, (fract(cell) - 0.5) / 0.37);
+            float d = length(q);
+            if (isTop < 0.5 || d > 1.0) discard;
+            vec3 stone = vec3(0.62, 0.62, 0.60) * (0.88 + 0.2 * hash21(vec2(cid, 2.0)));
+            stone = mix(stone, mix(owner, vec3(1.0), 0.25), act * 0.7);
+            col = mix(stone, stone * 0.62, smoothstep(0.72, 1.0, d));
+          } else if (vStyle < 5.5) {
+            if (vStyle < 4.5) {
+              // Stone blocks (bridge embankment / tunnel portal).
+              float bs = vRoad.y * 2.6 + vHeight * 0.0;
+              float rowB = floor(vHeight * 5.5);
+              float fxB = fract(bs + mod(rowB, 2.0) * 0.5);
+              float fyB = fract(vHeight * 5.5);
+              float mortar = smoothstep(0.0, 0.06, fxB) * smoothstep(1.0, 0.94, fxB) * smoothstep(0.0, 0.08, fyB) * smoothstep(1.0, 0.92, fyB);
+              vec3 stone = vec3(0.50, 0.50, 0.52) * (0.9 + 0.16 * hash21(vec2(floor(bs), rowB)));
+              col = mix(vec3(0.27, 0.28, 0.31), stone, mortar);
+              col = mix(col * 0.78, col, isTop);
+            } else {
+              col = vec3(0.07, 0.09, 0.13);
+            }
+          } else if (vStyle < 6.5) {
+            col = vec3(1.0, 0.84, 0.38);
+          } else if (vStyle > 7.5) {
+            // Grassy hill over a tunnel mouth.
+            col = uMound * (0.92 + 0.14 * hash21(floor(vec2(vRoad.x, vRoad.y) * 4.0)));
+            col = mix(col * 0.72, col * 1.08, isTop);
+          } else {
+            // Bridge rails: darker wood.
+            col = vec3(0.47, 0.30, 0.17) * (0.9 + 0.2 * hash21(vec2(floor(s * 6.0), 5.0)));
+            col = mix(col * 0.8, col, isTop);
+          }
+          gl_FragColor = vec4(col, 1.0);
         }
       `,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
-    this.base = this.make(roadGeo, this.baseMaterial, maxLinks, true);
-    this.base.receiveShadow = true;
+    this.base = new THREE.Mesh(new THREE.BufferGeometry(), this.baseMaterial);
+    this.base.name = 'Roads';
+    this.base.frustumCulled = false;
+    this.group.add(this.base);
 
-    // 2. Flat winding overlay strip (width 0.24, thickness 0.02, unit length along +Z) with
-    //    animated scrolling directional chevrons flowing from source -> target.
-    const activeCapacity = maxLinks * 2;
-    const activeGeo = new THREE.BoxGeometry(0.24, 0.02, 1, 1, 1, 24);
-    this.activeCurve = new Float32Array(activeCapacity * 4);
-    this.activeCurveAttr = new THREE.InstancedBufferAttribute(this.activeCurve, 4);
-    this.activeCurveAttr.setUsage(THREE.DynamicDrawUsage);
-    activeGeo.setAttribute('aCurve', this.activeCurveAttr);
-
+    // 2. Merged overlay ribbon (flowing chevrons), one strip per road direction.
     this.activeMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-      },
+      uniforms: { uTime: { value: 0 } },
       vertexShader: /* glsl */`
-        attribute vec4 aCurve;
-        varying vec3 vLocalPos;
-        varying float vLen;
-        varying vec3 vColor;
+        attribute vec2 aStrip;
+        attribute vec4 aDyn;
+        varying vec2 vStrip;
+        varying vec4 vDyn;
         void main() {
-          float t = mix(aCurve.z, aCurve.w, position.z + 0.5);
-          float s1 = sin(3.14159265 * t);
-          float curveOff = aCurve.x * s1 + aCurve.y * sin(6.2831853 * t) * s1;
-          vec3 curved = position;
-          curved.x += curveOff;
-          vLocalPos = position;
-          // Extract z-axis instance scale (segment length) from instanceMatrix column 2.
-          #ifdef USE_INSTANCING
-            vLen = length(instanceMatrix[2].xyz);
-            vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(curved, 1.0);
-          #else
-            vLen = 1.0;
-            vec4 mvPosition = modelViewMatrix * vec4(curved, 1.0);
-          #endif
-          #ifdef USE_INSTANCING_COLOR
-            vColor = instanceColor;
-          #else
-            vColor = vec3(1.0);
-          #endif
-          gl_Position = projectionMatrix * mvPosition;
+          vStrip = aStrip;
+          vDyn = aDyn;
+          vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          // Inactive strips collapse outside the clip volume (no fragments).
+          gl_Position = aDyn.a > 0.5 ? p : vec4(2.0, 2.0, 2.0, 1.0);
         }
       `,
       fragmentShader: /* glsl */`
         uniform float uTime;
-        varying vec3 vLocalPos;
-        varying float vLen;
-        varying vec3 vColor;
+        varying vec2 vStrip;
+        varying vec4 vDyn;
         void main() {
-          // Repeats ~1.6 bright directional chevrons per world unit along +Z.
-          float along = (vLocalPos.z + 0.5) * max(0.5, vLen) * 1.6;
-          float across = abs(vLocalPos.x) / 0.12;
-          float flow = fract(along + across * 0.42 - uTime * 2.2);
+          float across = abs(vStrip.x);
+          float flow = fract(vStrip.y * 1.6 + across * 0.42 - uTime * 2.2);
           float chevron = smoothstep(0.16, 0.34, flow) * (1.0 - smoothstep(0.54, 0.78, flow));
           float edgeFade = 1.0 - smoothstep(0.75, 1.0, across);
-          vec3 col = mix(vColor * 0.94, mix(vColor, vec3(1.0), 0.78), chevron);
+          vec3 col = mix(vDyn.rgb * 0.94, mix(vDyn.rgb, vec3(1.0), 0.78), chevron);
           gl_FragColor = vec4(col, 0.55 + 0.45 * max(chevron, edgeFade * 0.6));
         }
       `,
@@ -231,31 +223,35 @@ export class PathBatch {
       polygonOffsetUnits: -2,
       toneMapped: false,
     });
-    this.active = this.make(activeGeo, this.activeMaterial, activeCapacity, true);
+    this.active = new THREE.Mesh(new THREE.BufferGeometry(), this.activeMaterial);
+    this.active.name = 'Supply streams';
+    this.active.frustumCulled = false;
+    this.group.add(this.active);
 
-    // 3. Flat direction chevron pointing +Z: bolder cone rotated onto +Z and squashed flat (top 0.3346 <= FURNITURE_TOP_Y).
+    // 3. Flat direction chevron pointing +Z (instanced, one per active stream).
     const chevron = new THREE.ConeGeometry(0.16, 0.36, 8).rotateX(Math.PI / 2).scale(1, 0.06, 1);
-    this.arrows = this.make(
+    this.arrows = new THREE.InstancedMesh(
       chevron,
       new THREE.MeshBasicMaterial({ color: '#ffffff', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
-      activeCapacity,
-      true,
+      maxLinks * 2,
     );
+    this.arrows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.arrows.frustumCulled = false;
+    this.arrows.count = 0;
+    for (let i = 0; i < maxLinks * 2; i++) this.arrows.setColorAt(i, this.color.set('#ffffff'));
+    this.group.add(this.arrows);
   }
 
-  make(geometry, material, count, colors) {
-    const mesh = new THREE.InstancedMesh(geometry, material, count);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false;
-    mesh.count = 0;
-    if (colors) for (let i = 0; i < count; i++) mesh.setColorAt(i, this.color.set('#ffffff'));
-    this.group.add(mesh);
-    return mesh;
-  }
-
-  /** Install solved non-overlapping curves from BoardScene. */
-  setRoadCurves(roadCurves) {
+  /**
+   * Install the shared road network. `context` = { positions, biomeId, seed }
+   * (positions are needed to cut roads around third forts).
+   */
+  setRoadCurves(roadCurves, context = {}) {
     this.roadCurves = roadCurves || null;
+    this.context = context;
+    this.ownNetwork = false;
+    this.dirty = true;
+    if (context.positions) this.rebuild(context.positions);
   }
 
   /** Rebuild the flat fort arrays from the positions map (once per sync). */
@@ -280,181 +276,159 @@ export class PathBatch {
     this.fortId.length = cap;
   }
 
-  /**
-   * Rendered sub-segments of one link as flat [d0, d1, ...] distances along
-   * the link from a, split around third forts. Returns the segment count.
-   */
-  linkSegments(a, b, idA, idB, endpointInset, zone) {
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const L = Math.hypot(dx, dz);
-    if (L < 1e-6) return 0;
-    const trim = Math.min(endpointInset, MAX_TRIM_FRACTION * L);
-    const skipA = this.fortIndex.has(idA) ? this.fortIndex.get(idA) : -1;
-    const skipB = this.fortIndex.has(idB) ? this.fortIndex.get(idB) : -1;
-    return splitLinkSegments(
-      a.x, a.z, b.x, b.z,
-      this.fortX, this.fortZ, this.fortCount, skipA, skipB,
-      zone, trim, trim, this.segOut, this.segCuts,
-    );
+  /** Build the merged geometry from the installed network (called on level/layout changes). */
+  rebuild(positions) {
+    this.updateForts(positions);
+    const forts = [];
+    for (const [id, p] of positions) forts.push({ id: String(id), x: p.x, z: p.z });
+    const data = buildRoadMeshData(this.roadCurves || new Map(), forts, {
+      biomeId: this.context.biomeId, seed: this.context.seed || 0,
+    });
+    this.applyGeometry(this.base, data.road, [['position', 3], ['normal', 3], ['aRoad', 3], ['aStyle', 1], ['aDyn', 4]]);
+    this.applyGeometry(this.active, data.strips, [['position', 3], ['aStrip', 2], ['aDyn', 4]]);
+    this.recs = data.recs;
+    this.recByKey.clear();
+    for (const rec of this.recs) {
+      rec.owner = null;
+      rec.fwdOwner = null;
+      rec.revOwner = null;
+      rec.nextOwner = null;
+      rec.nextFwd = null;
+      rec.nextRev = null;
+      this.recByKey.set(rec.key, rec);
+    }
+    this.dirty = false;
+    this.paintedRoads = this.recs.length;
   }
 
-  /** Winding cobblestone road sub-segment [d0, d1] along a->b. */
-  writeRoadSegment(index, a, b, d0, d1, curve, L, isActive) {
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const ux = dx / L;
-    const uz = dz / L;
-    // 'YXZ': Rx(+pi/2) maps +Y -> +Z (forward) and +X -> +X (perp right = uz, -ux),
-    // keeping thickness Z vertical and scaleVec.y === d1 - d0.
-    this.dummy.rotation.set(Math.PI / 2, Math.atan2(ux, uz), 0, 'YXZ');
-    this.dummy.position.set(a.x + ux * (d0 + d1) / 2, ROAD_Y, a.z + uz * (d0 + d1) / 2);
-    this.dummy.scale.set(1, d1 - d0, 1);
-    this.dummy.updateMatrix();
-    this.base.setMatrixAt(index, this.dummy.matrix);
-    const o = index * 4;
-    this.baseCurve[o] = curve.arc;
-    this.baseCurve[o + 1] = curve.sWave;
-    this.baseCurve[o + 2] = d0 / L;
-    this.baseCurve[o + 3] = d1 / L;
-    this.baseActive[index] = isActive ? 1 : 0;
+  applyGeometry(mesh, data, attributes) {
+    const old = mesh.geometry;
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, size] of attributes) {
+      const attribute = new THREE.BufferAttribute(data[name], size);
+      if (name === 'aDyn') attribute.setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute(name, attribute);
+    }
+    geometry.setIndex(new THREE.BufferAttribute(data.index, 1));
+    geometry.computeBoundingSphere();
+    mesh.geometry = geometry;
+    old.dispose();
   }
 
-  /** Flat winding overlay strip sub-segment [d0, d1] along a->b (yaw-only, stays flat). */
-  writeStripSegment(mesh, index, a, b, d0, d1, curve, L) {
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const ux = dx / L;
-    const uz = dz / L;
-    this.quaternion.setFromAxisAngle(UP, Math.atan2(ux, uz));
-    this.dummy.position.set(a.x + ux * (d0 + d1) / 2, FURNITURE_Y, a.z + uz * (d0 + d1) / 2);
-    this.dummy.quaternion.copy(this.quaternion);
-    this.dummy.scale.set(1, 1, d1 - d0);
-    this.dummy.updateMatrix();
-    mesh.setMatrixAt(index, this.dummy.matrix);
-    const o = index * 4;
-    this.activeCurve[o] = curve.arc;
-    this.activeCurve[o + 1] = curve.sWave;
-    this.activeCurve[o + 2] = d0 / L;
-    this.activeCurve[o + 3] = d1 / L;
+  /** Networks built here (tests / no BoardScene): rebuild when links or positions change. */
+  ensureNetwork(links, positions) {
+    if (this.roadCurves && !this.ownNetwork) {
+      if (this.dirty) this.rebuild(positions);
+      return;
+    }
+    let sig = `${links.length}:`;
+    for (const [id, p] of positions) sig += `${id}@${p.x.toFixed(3)},${p.z.toFixed(3)};`;
+    for (let i = 0; i < links.length; i++) sig += `${links[i].a}-${links[i].b},`;
+    if (this.ownNetwork && sig === this.signature && !this.dirty) return;
+    this.signature = sig;
+    this.ownNetwork = true;
+    this.roadCurves = buildRoadNetwork(links, positions, { worldWidth: 16.5, worldDepth: 13.0, seed: this.context.seed || 0 });
+    this.rebuild(positions);
+  }
+
+  paintRoad(rec, owner) {
+    const attr = this.base.geometry.getAttribute('aDyn');
+    const array = attr.array;
+    if (owner) this.color.set(ownerInfo(owner).color); else this.color.set(IDLE_ROAD_COLOR);
+    const a = owner ? 1 : 0;
+    for (let v = rec.vStart; v < rec.vStart + rec.vCount; v++) {
+      array[v * 4] = this.color.r;
+      array[v * 4 + 1] = this.color.g;
+      array[v * 4 + 2] = this.color.b;
+      array[v * 4 + 3] = a;
+    }
+    attr.needsUpdate = true;
+  }
+
+  paintStrip(strip, owner) {
+    const attr = this.active.geometry.getAttribute('aDyn');
+    const array = attr.array;
+    if (owner) this.color.set(ownerInfo(owner).color);
+    const on = owner ? 1 : 0;
+    for (let v = strip.start; v < strip.start + strip.count; v++) {
+      array[v * 4] = this.color.r;
+      array[v * 4 + 1] = this.color.g;
+      array[v * 4 + 2] = this.color.b;
+      array[v * 4 + 3] = on;
+    }
+    attr.needsUpdate = true;
   }
 
   sync(links, streams, positions, elapsed = 0, reducedMotion = false) {
     const timeVal = reducedMotion ? 0 : elapsed;
-    if (this.baseMaterial) this.baseMaterial.uniforms.uTime.value = timeVal;
-    if (this.activeMaterial) this.activeMaterial.uniforms.uTime.value = timeVal;
+    this.baseMaterial.uniforms.uTime.value = timeVal;
+    this.activeMaterial.uniforms.uTime.value = timeVal;
     const arrowPulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 5.2) * 0.08;
+    this.ensureNetwork(links, positions);
     this.updateForts(positions);
 
-    // Map undirected link keys to their active stream owner so connected brick roads light up.
-    // Skip airborne Balloon Treehouse streams: they render as sky-arcs in BoardScene.
-    const linkOwners = new Map();
-    for (let i = 0; i < streams.length; i++) {
-      const s = streams[i];
-      if (s.kind === 'air') continue;
-      const aStr = String(s.from);
-      const bStr = String(s.to);
-      const key = aStr < bStr ? `${aStr}|${bStr}` : `${bStr}|${aStr}`;
-      if (!linkOwners.has(key)) linkOwners.set(key, s.owner);
+    for (let i = 0; i < this.recs.length; i++) {
+      const rec = this.recs[i];
+      rec.nextOwner = null;
+      rec.nextFwd = null;
+      rec.nextRev = null;
     }
 
-    // Roads: endpoint tuck unchanged; split around third forts; gently curved.
-    let roadCount = 0;
-    for (let i = 0; i < links.length && roadCount < this.maxLinks; i++) {
-      const link = links[i];
-      const a = positions.get(link.a);
-      const b = positions.get(link.b);
-      if (!a || !b) continue;
-      const L = Math.hypot(b.x - a.x, b.z - a.z);
-      if (L < 1e-6) continue;
-      const skipA = this.fortIndex.has(link.a) ? this.fortIndex.get(link.a) : -1;
-      const skipB = this.fortIndex.has(link.b) ? this.fortIndex.get(link.b) : -1;
-      const curve = lookupRoadCurve(this.roadCurves, link.a, link.b)
-        || linkCurveParams(link.a, link.b, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
-      const aStr = String(link.a);
-      const bStr = String(link.b);
-      const key = aStr < bStr ? `${aStr}|${bStr}` : `${bStr}|${aStr}`;
-      const activeOwner = linkOwners.get(key) || null;
-      const roadColor = activeOwner ? ownerInfo(activeOwner).color : IDLE_ROAD_COLOR;
-
-      const segs = this.linkSegments(a, b, link.a, link.b, ROAD_ENDPOINT_TUCK, ROAD_THIRD_ZONE);
-      for (let s = 0; s < segs && roadCount < this.maxLinks; s++) {
-        this.writeRoadSegment(roadCount, a, b, this.segOut[s * 2], this.segOut[s * 2 + 1], curve, L, Boolean(activeOwner));
-        this.base.setColorAt(roadCount, this.color.set(roadColor));
-        roadCount++;
-      }
-    }
-    this.base.count = roadCount;
-
-    // Active stream overlays (flat winding strips) + direction arrows (flat chevrons).
-    let activeCount = 0;
+    // Active roads light up in the owner's colour; airborne balloon streams render as sky arcs elsewhere.
     let arrowCount = 0;
     const capacity = this.maxLinks * 2;
     for (let i = 0; i < streams.length; i++) {
       const stream = streams[i];
       if (stream.kind === 'air') continue;
-      const a = positions.get(stream.from);
-      const b = positions.get(stream.to);
-      if (!a || !b) continue;
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const L = Math.hypot(dx, dz);
-      if (L < 1e-6) continue;
-      const info = ownerInfo(stream.owner);
-      const skipA = this.fortIndex.has(stream.from) ? this.fortIndex.get(stream.from) : -1;
-      const skipB = this.fortIndex.has(stream.to) ? this.fortIndex.get(stream.to) : -1;
-      const curve = lookupRoadCurve(this.roadCurves, stream.from, stream.to)
-        || linkCurveParams(stream.from, stream.to, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
-
-      const segs = this.linkSegments(a, b, stream.from, stream.to, OVERLAY_ENDPOINT_INSET, OVERLAY_THIRD_ZONE);
-      for (let s = 0; s < segs && activeCount < capacity; s++) {
-        this.writeStripSegment(this.active, activeCount, a, b, this.segOut[s * 2], this.segOut[s * 2 + 1], curve, L);
-        this.active.setColorAt(activeCount, this.color.set(info.color));
-        activeCount++;
-      }
-
-      // Arrow chevron past the overlay end near the target fort, following the curve & tangent.
-      const ux = dx / L;
-      const uz = dz / L;
-      const linkScale = Math.max(0, Math.min(1, (L - ARROW_MIN_LINK) / ARROW_SCALE_SPAN));
-      const dist = ARROW_BASE_DIST + 0.14 * linkScale;
-      const along = L - dist;
-      const t = Math.max(0, Math.min(1, along / L));
-      const off = evalLinkCurve(curve.arc, curve.sWave, t);
-      const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, t) / L;
-      const px = a.x + ux * along + uz * off;
-      const pz = a.z + uz * along - ux * off;
-      // Scale down near ANY fort (target included: dist >= ARROW_BASE_DIST
-      // already clears it, so the factor stays 1 there).
-      let factor = 1;
-      for (let f = 0; f < this.fortCount; f++) {
-        const ddx = px - this.fortX[f];
-        const ddz = pz - this.fortZ[f];
-        const d = Math.sqrt(ddx * ddx + ddz * ddz);
-        const f2 = smoothstep(ARROW_ZONE_INNER, ARROW_ZONE_OUTER, d);
-        if (f2 < factor) factor = f2;
-      }
-      const scale = linkScale * factor * arrowPulse;
-      if (scale <= 0.01 || arrowCount >= capacity) continue;
-      this.quaternion.setFromAxisAngle(UP, Math.atan2(ux + uz * dOff, uz - ux * dOff));
-      this.dummy.position.set(px, FURNITURE_Y, pz);
-      this.dummy.quaternion.copy(this.quaternion);
-      this.dummy.scale.set(scale, 1, scale);
-      this.dummy.updateMatrix();
-      this.arrows.setMatrixAt(arrowCount, this.dummy.matrix);
-      this.arrows.setColorAt(arrowCount, this.color.set(info.light));
-      arrowCount++;
+      const rec = this.recByKey.get(roadKey(stream.from, stream.to));
+      if (!rec) continue;
+      const forward = String(stream.from) === rec.lo;
+      if (!rec.nextOwner) rec.nextOwner = stream.owner;
+      if (forward) { if (!rec.nextFwd) rec.nextFwd = stream.owner; } else if (!rec.nextRev) rec.nextRev = stream.owner;
+      if (arrowCount < capacity && this.writeArrow(arrowCount, stream, rec, !forward, positions, arrowPulse)) arrowCount++;
     }
-    this.active.count = activeCount;
     this.arrows.count = arrowCount;
 
-    this.baseCurveAttr.needsUpdate = true;
-    this.baseActiveAttr.needsUpdate = true;
-    this.activeCurveAttr.needsUpdate = true;
-    for (const mesh of [this.base, this.active, this.arrows]) {
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    for (let i = 0; i < this.recs.length; i++) {
+      const rec = this.recs[i];
+      if (rec.nextOwner !== rec.owner) { rec.owner = rec.nextOwner; this.paintRoad(rec, rec.owner); }
+      if (rec.nextFwd !== rec.fwdOwner) { rec.fwdOwner = rec.nextFwd; this.paintStrip(rec.fwd, rec.fwdOwner); }
+      if (rec.nextRev !== rec.revOwner) { rec.revOwner = rec.nextRev; this.paintStrip(rec.rev, rec.revOwner); }
     }
+    this.arrows.instanceMatrix.needsUpdate = true;
+    if (this.arrows.instanceColor) this.arrows.instanceColor.needsUpdate = true;
+  }
+
+  /** Direction chevron near the target end of a stream, on the road surface. Returns true when drawn. */
+  writeArrow(index, stream, rec, reversed, positions, arrowPulse) {
+    const a = positions.get(stream.from);
+    const b = positions.get(stream.to);
+    if (!a || !b) return false;
+    const L = Math.hypot(b.x - a.x, b.z - a.z);
+    if (L < 1e-6) return false;
+    const road = rec.road;
+    const linkScale = Math.max(0, Math.min(1, (L - ARROW_MIN_LINK) / ARROW_SCALE_SPAN));
+    const dist = ARROW_BASE_DIST + 0.14 * linkScale;
+    const sample = this.sample;
+    sampleRoad(road, road.length - dist, reversed, sample);
+    // Scale down near ANY fort (target included: dist >= ARROW_BASE_DIST already clears it).
+    let factor = 1;
+    for (let f = 0; f < this.fortCount; f++) {
+      const ddx = sample.x - this.fortX[f];
+      const ddz = sample.z - this.fortZ[f];
+      const f2 = smoothstep(ARROW_ZONE_INNER, ARROW_ZONE_OUTER, Math.sqrt(ddx * ddx + ddz * ddz));
+      if (f2 < factor) factor = f2;
+    }
+    const scale = linkScale * factor * arrowPulse;
+    if (scale <= 0.01) return false;
+    this.quaternion.setFromAxisAngle(UP, Math.atan2(sample.tx, sample.tz));
+    this.dummy.position.set(sample.x, ROAD_TOP + rec.bias + sample.y + ARROW_LIFT, sample.z);
+    this.dummy.quaternion.copy(this.quaternion);
+    this.dummy.scale.set(scale, 1, scale);
+    this.dummy.updateMatrix();
+    this.arrows.setMatrixAt(index, this.dummy.matrix);
+    this.arrows.setColorAt(index, this.color.set(ownerInfo(stream.owner).light));
+    return true;
   }
 
   dispose() {

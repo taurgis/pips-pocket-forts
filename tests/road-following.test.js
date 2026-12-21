@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { CadetBatch } from '../src/render/animals/CadetBatch.js';
 import { ArticulatedCadetBatch } from '../src/render/animals/ArticulatedCadetBatch.js';
 import { PathBatch } from '../src/render/board/PathBatch.js';
-import { evalLinkCurve } from '../src/render/animals/cadet-spatial.js';
 import {
   ROAD_HALF_WIDTH,
   LANE_PATTERN,
@@ -94,29 +93,25 @@ test('mesh and animals share one curve: ribbon centreline == animal road polylin
     const level = LEVELS.find((l) => l.id === id);
     const { positions, links, roads } = setup(level, LAYOUTS[0]);
     const path = new PathBatch(new THREE.Group(), Math.max(32, links.length * 2));
-    path.setRoadCurves(roads);
+    path.setRoadCurves(roads, { positions, biomeId: 'meadow', seed: id });
     path.sync(links, [], positions);
-    // Walk the road instances in the same order sync() wrote them.
-    let index = 0;
-    for (const link of links) {
-      const a = positions.get(link.a);
-      const b = positions.get(link.b);
-      const L = Math.hypot(b.x - a.x, b.z - a.z);
-      const segs = path.linkSegments(a, b, link.a, link.b, 0.88, 1.17);
-      const road = roads.get(roadKey(link.a, link.b));
-      for (let s = 0; s < segs; s++, index++) {
-        const arc = path.baseCurve[index * 4];
-        const sWave = path.baseCurve[index * 4 + 1];
-        const t = (path.baseCurve[index * 4 + 2] + path.baseCurve[index * 4 + 3]) / 2;
-        const off = evalLinkCurve(arc, sWave, t);
-        const ux = (b.x - a.x) / L;
-        const uz = (b.z - a.z) / L;
-        const x = a.x + (b.x - a.x) * t + uz * off;
-        const z = a.z + (b.z - a.z) * t - ux * off;
-        assert.ok(distanceToRoad(road, x, z) < 2e-3, `L${id} ${link.a}-${link.b}: mesh centreline off the shared road`);
+    const pos = path.base.geometry.getAttribute('position');
+    const aRoad = path.base.geometry.getAttribute('aRoad');
+    for (const rec of path.recs) {
+      const road = roads.get(rec.key);
+      let checked = 0;
+      for (let i = rec.vStart; i < rec.vStart + rec.vCount; i++) {
+        // Top-surface vertices: reconstruct the centreline point from the lateral offset.
+        const u = aRoad.getX(i);
+        if (Math.abs(Math.abs(u) - ROAD_HALF_WIDTH) > 1e-4) continue;
+        const dist = distanceToRoad(road, pos.getX(i), pos.getZ(i));
+        // Ribbon edges sit exactly half a road width from the shared centreline (constant width).
+        assert.ok(Math.abs(dist - ROAD_HALF_WIDTH) < 0.02,
+          `L${id} ${rec.key}: ribbon edge ${dist.toFixed(3)} from the shared road, expected ${ROAD_HALF_WIDTH}`);
+        checked++;
       }
+      assert.ok(checked > 0 || road.underground, `L${id} ${rec.key}: ribbon vertices checked`);
     }
-    assert.equal(index, path.base.count);
   }
 });
 
@@ -134,8 +129,8 @@ test('uniform speed: equal progress steps cover equal road distance', () => {
     for (let i = 0; i <= 40; i++) {
       group.progress = i / 40;
       batch.computePoses([group], positions, 0);
+      if (batch.poseCount === 0) { prev = null; continue; }
       const pose = batch.poses[0];
-      if (!pose) { prev = null; continue; }
       if (prev) steps.push(Math.hypot(pose.x - prev.x, pose.z - prev.z));
       prev = { x: pose.x, z: pose.z };
     }
