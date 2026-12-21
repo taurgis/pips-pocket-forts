@@ -18,6 +18,7 @@ const ROTATE_PITCH_PER_PX = 0.0035;
 // landed. An accidental second finger or a resting thumb never moves the
 // camera; the on-screen camera buttons and keyboard remain the easy path.
 const TWO_FINGER_CONFIRM_PX = 12;
+const TWO_FINGER_ROTATE_DEADZONE = 0.15; // radians (~8.6°) before two-finger twist engages rotation
 const KEY_PAN_STEP = 0.9; // world units per key press
 const KEY_ROTATE_STEP = 0.16; // radians per key press
 const KEY_ZOOM_FACTOR = 1.18;
@@ -257,6 +258,8 @@ export class GameInput {
       type: 'two',
       ids: [idA, idB],
       confirmed: false, // child-safety gate: no camera motion until both fingers move deliberately
+      rotateUnlocked: false,
+      rotateAccum: 0,
       start: { ax: a.x, ay: a.y, bx: b.x, by: b.y },
       midX: (a.x + b.x) / 2,
       midY: (a.y + b.y) / 2,
@@ -288,6 +291,8 @@ export class GameInput {
       const bMoved = Math.hypot(b.x - gesture.start.bx, b.y - gesture.start.by);
       if (Math.min(aMoved, bMoved) < TWO_FINGER_CONFIRM_PX) return;
       gesture.confirmed = true;
+      gesture.rotateUnlocked = false;
+      gesture.rotateAccum = 0;
       gesture.midX = midX;
       gesture.midY = midY;
       gesture.dist = dist;
@@ -295,9 +300,19 @@ export class GameInput {
       return;
     }
     if (midX !== gesture.midX || midY !== gesture.midY) this.board.panByScreen(midX - gesture.midX, midY - gesture.midY);
-    if (dist !== gesture.dist) this.board.zoomBy(Math.min(1.25, Math.max(0.8, dist / gesture.dist)));
+    if (dist !== gesture.dist) {
+      const rect = this.engine?.canvasRect || this.engine?.updateCanvasRect?.() || this.canvas.getBoundingClientRect();
+      this.board.zoomBy(Math.min(1.25, Math.max(0.8, dist / gesture.dist)), midX - rect.left, midY - rect.top);
+    }
     const deltaAngle = Math.atan2(Math.sin(angle - gesture.angle), Math.cos(angle - gesture.angle));
-    if (deltaAngle) this.board.rotateBy(deltaAngle, 0);
+    if (!gesture.rotateUnlocked) {
+      gesture.rotateAccum += deltaAngle;
+      if (Math.abs(gesture.rotateAccum) > TWO_FINGER_ROTATE_DEADZONE) {
+        gesture.rotateUnlocked = true;
+      }
+    } else if (deltaAngle) {
+      this.board.rotateBy(deltaAngle, 0);
+    }
     gesture.midX = midX;
     gesture.midY = midY;
     gesture.dist = dist;
