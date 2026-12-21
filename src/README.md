@@ -18,6 +18,6 @@ Start reading at **`main.js`**: it boots the game, wires every part together and
 **Naming:** files that export a class use `PascalCase.js` (`BoardScene.js`); other modules use `kebab-case.js` (`adaptive-ai.js`).
 
 **Rules of thumb**
-- `core/` and `levels/` must never import from `render/`, `ui/` or the DOM — that keeps the rules testable in Node.
+- `core/` and `levels/` must never import from `render/`, `input/`, `ui/ui.js` or the DOM (plain locale data in `ui/locales/` is fine) — that keeps the rules testable in Node.
 - Only `platform/store.js` touches `localStorage` (enforced by `npm run lint`).
 - Stay within the Safari/iOS 15 floor (enforced by `npm run lint` and `npm run lint:compat`).
