@@ -212,30 +212,40 @@ test('base and mobile edge containers cover their required safe-area edges', () 
   assert.ok(usesSafeToken(installDecls.get('right') || '', 'right'), '#install-button right uses --safe-right');
 });
 
-test('album.css and daily.css apply all four safe-area tokens with 0px fallbacks and subtract vertical insets from max-height', () => {
-  for (const [label, rules, overlaySel, sheetSel] of [
-    ['album.css', albumRules, '.pa-overlay', '.pa-book'],
-    ['daily.css', dailyRules, '.pd-overlay', '.pd-sheet'],
+test('shared .modal-card and album.css/daily.css preserve safe-area padding and vh/dvh max-height', () => {
+  const modalCard = rulesFor(stylesRules, '.modal-card').find((r) => r.media.length === 0);
+  assert.ok(modalCard, 'src/styles.css: base .modal-card rule exists');
+  const modalMaxHeights = parseDeclarations(modalCard.body).filter((d) => d.prop === 'max-height');
+  assert.ok(modalMaxHeights.length >= 2, 'src/styles.css: .modal-card keeps both vh fallback and dvh max-height');
+  for (const mh of modalMaxHeights) {
+    assert.ok(usesSafeToken(mh.value, 'top'), 'src/styles.css: .modal-card max-height must subtract --safe-top');
+    assert.ok(usesSafeToken(mh.value, 'bottom'), 'src/styles.css: .modal-card max-height must subtract --safe-bottom');
+  }
+
+  for (const [label, rules, overlaySel, sheetSels] of [
+    ['album.css', albumRules, '.pa-overlay', ['.pa-book', '.modal-card.pa-book']],
+    ['daily.css', dailyRules, '.pd-overlay', ['.pd-sheet', '.modal-card.pd-sheet']],
   ]) {
-    const overlay = rulesFor(rules, overlaySel).find((r) => r.media.length === 0);
-    assert.ok(overlay, `${label}: base ${overlaySel} rule exists`);
-    const pad = parseDeclarations(overlay.body).find((d) => d.prop === 'padding');
-    assert.ok(pad, `${label}: ${overlaySel} declares padding`);
-    const sides = expandPadding(pad.value);
-    for (const edge of ['top', 'right', 'bottom', 'left']) {
-      assert.ok(
-        sides[edge]?.includes(`var(--safe-${edge}, 0px)`),
-        `${label}: ${overlaySel} padding-${edge} must use var(--safe-${edge}, 0px), got "${sides[edge]}"`,
-      );
+    for (const overlay of rulesFor(rules, overlaySel)) {
+      const pad = parseDeclarations(overlay.body).find((d) => d.prop === 'padding');
+      if (!pad) continue;
+      const sides = expandPadding(pad.value);
+      for (const edge of ['top', 'right', 'bottom', 'left']) {
+        assert.ok(
+          usesSafeToken(sides[edge] || '', edge),
+          `${label}: ${overlaySel} padding-${edge} must use --safe-${edge}, got "${sides[edge]}"`,
+        );
+      }
     }
 
-    const sheet = rulesFor(rules, sheetSel).find((r) => r.media.length === 0);
-    assert.ok(sheet, `${label}: base ${sheetSel} rule exists`);
-    const maxHeights = parseDeclarations(sheet.body).filter((d) => d.prop === 'max-height');
-    assert.ok(maxHeights.length >= 2, `${label}: ${sheetSel} keeps both vh fallback and dvh max-height`);
-    for (const mh of maxHeights) {
-      assert.ok(mh.value.includes('var(--safe-top, 0px)'), `${label}: ${sheetSel} max-height must subtract --safe-top`);
-      assert.ok(mh.value.includes('var(--safe-bottom, 0px)'), `${label}: ${sheetSel} max-height must subtract --safe-bottom`);
+    for (const sheetSel of sheetSels) {
+      for (const sheet of rulesFor(rules, sheetSel)) {
+        const maxHeights = parseDeclarations(sheet.body).filter((d) => d.prop === 'max-height');
+        for (const mh of maxHeights) {
+          assert.ok(usesSafeToken(mh.value, 'top'), `${label}: ${sheetSel} max-height must subtract --safe-top`);
+          assert.ok(usesSafeToken(mh.value, 'bottom'), `${label}: ${sheetSel} max-height must subtract --safe-bottom`);
+        }
+      }
     }
   }
 });

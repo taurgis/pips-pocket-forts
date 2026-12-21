@@ -19,7 +19,7 @@ import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
-const RESTART_HOLD_MS = 800;
+export const RESTART_HOLD_MS = 800;
 const GATED_MODALS = new Set(['grownups', 'about', 'reset']);
 const cap = (text) => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
 
@@ -110,15 +110,36 @@ export class UI {
    */
   bindRestartHold(button) {
     let timer = null;
+    let raf = 0;
     let fired = false;
-    const cancel = () => { clearTimeout(timer); timer = null; button.classList.remove('holding'); };
+    const stopProgress = () => {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      button.style.removeProperty('--hold-progress');
+    };
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = null;
+      stopProgress();
+      button.classList.remove('holding');
+    };
     const start = () => {
       if (timer) return;
       fired = false;
+      const startedAt = performance.now();
+      button.style.setProperty('--hold-progress', '0');
       button.classList.add('holding');
+      const tick = () => {
+        if (!timer) return;
+        const progress = Math.min(1, Math.max(0, (performance.now() - startedAt) / RESTART_HOLD_MS));
+        button.style.setProperty('--hold-progress', progress.toFixed(4));
+        if (progress < 1) raf = requestAnimationFrame(tick);
+        else raf = 0;
+      };
+      raf = requestAnimationFrame(tick);
       timer = setTimeout(() => {
         timer = null;
         fired = true;
+        stopProgress();
         button.classList.remove('holding');
         this.callbacks.onRestart();
       }, RESTART_HOLD_MS);

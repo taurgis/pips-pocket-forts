@@ -21,6 +21,7 @@ import { createStickerTracker, recordFeat, FEATS } from '../../core/sticker-feat
 import {
   pagesFor, groupOfPage, pageOfFeat, featsOnPage, ownedFeats, stickerFor, stickerSvg, HINT_ICONS,
 } from './album-art.js';
+import { openFeatureDialog } from './dialog-shell.js';
 import { MESSAGES } from './album-text.js';
 
 export { MESSAGES };
@@ -42,7 +43,6 @@ export function capResultStickers(ids, max = RESULT_STICKER_MAX) {
   return { shown, more: ids.length - shown.length };
 }
 const BOOK_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="m12 8 .9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 10.2l2.1-.3z"/></svg>';
-const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 const ARROW_ICON = (flip) => `<svg class="icon${flip ? ' pa-flip' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>`;
 
 /** @param {import('./index.js').FeatureContext} ctx */
@@ -57,8 +57,8 @@ export function createFeature(ctx) {
   const owned = () => new Set(ownedFeats(ctx.store.stickers));
 
   let tracker = null;
+  let dialog = null;
   let overlay = null;
-  let opener = null;
   let unregisterBack = null;
   let page = 1;
   let selected = '';
@@ -104,15 +104,8 @@ export function createFeature(ctx) {
   }
 
   function closeAlbum({ fromBack = false } = {}) {
-    if (!overlay) return;
-    overlay.remove();
-    overlay = null;
-    document.removeEventListener('keydown', onKey, true);
-    const unreg = unregisterBack;
-    unregisterBack = null;
-    if (!fromBack) unreg?.();
-    opener?.focus?.();
-    opener = null;
+    if (!dialog) return;
+    dialog.close({ fromBack });
   }
 
   function goto(next) {
@@ -123,28 +116,33 @@ export function createFeature(ctx) {
 
   function onKey(event) {
     if (!overlay) return;
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeAlbum(); }
-    else if (event.key === 'ArrowRight') goto(page + 1);
+    if (event.key === 'ArrowRight') goto(page + 1);
     else if (event.key === 'ArrowLeft') goto(page - 1);
   }
 
   function openAlbum(startId = '') {
-    if (overlay) return;
-    opener = document.activeElement;
+    if (dialog) return;
     selected = startId || '';
     const have = owned();
     const newest = startId || [...have].pop() || '';
     page = newest ? pageOfFeat(newest) : 1;
-    overlay = document.createElement('div');
-    overlay.className = `pa-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', text('title'));
-    overlay.innerHTML = `<div class="pa-backdrop" data-pa-close></div>
-      <section class="pa-book">
-        <header class="pa-head">
+    dialog = openFeatureDialog({
+      label: text('title'),
+      closeLabel: text('close'),
+      overlayClass: 'pa-overlay',
+      cardClass: 'pa-book',
+      calm: ctx.calmMotion(),
+      initialFocus: '.modal-close',
+      onKeyDown: onKey,
+      onClose: ({ fromBack = false } = {}) => {
+        dialog = null;
+        overlay = null;
+        const unreg = unregisterBack;
+        unregisterBack = null;
+        if (!fromBack) unreg?.();
+      },
+      contentHtml: `<header class="pa-head">
           <div><h2>${text('title')}</h2><span class="pa-count"></span></div>
-          <button type="button" class="pa-close" data-pa-close aria-label="${text('close')}">${CLOSE_ICON}</button>
         </header>
         <p class="pa-empty" hidden>${text('empty')}</p>
         <div class="pa-pager">
@@ -153,21 +151,19 @@ export function createFeature(ctx) {
           <button type="button" class="pa-next pa-nav" aria-label="${text('next')}">${ARROW_ICON(false)}</button>
         </div>
         <div class="pa-grid"></div>
-        <div class="pa-detail" aria-live="polite"></div>
-      </section>`;
-    overlay.addEventListener('click', (event) => {
-      const target = event.target.closest?.('button, [data-pa-close]');
-      if (!target) return;
-      if (target.hasAttribute('data-pa-close')) closeAlbum();
-      else if (target.classList.contains('pa-prev')) goto(page - 1);
+        <div class="pa-detail" aria-live="polite"></div>`,
+    });
+    overlay = dialog.overlay;
+    dialog.card.addEventListener('click', (event) => {
+      const target = event.target.closest?.('button');
+      if (!target || target.hasAttribute('data-dialog-close')) return;
+      if (target.classList.contains('pa-prev')) goto(page - 1);
       else if (target.classList.contains('pa-next')) goto(page + 1);
       else if (target.dataset.id) { selected = target.dataset.id; renderPage(); }
     });
-    document.body.appendChild(overlay);
-    document.addEventListener('keydown', onKey, true);
     unregisterBack = ctx.registerOverlay?.('album', () => closeAlbum({ fromBack: true })) || null;
     renderPage();
-    overlay.querySelector('.pa-close').focus();
+    dialog.focusInitial();
   }
 
   // ----- menu button --------------------------------------------------------
@@ -269,11 +265,11 @@ export function createFeature(ctx) {
   }
 
   function refreshOverlayLocale() {
-    if (!overlay) return;
-    overlay.setAttribute('aria-label', text('title'));
+    if (!dialog || !overlay) return;
+    dialog.card.setAttribute('aria-label', text('title'));
     const heading = overlay.querySelector('.pa-head h2');
     if (heading) heading.textContent = text('title');
-    overlay.querySelector('.pa-close')?.setAttribute('aria-label', text('close'));
+    dialog.closeButton?.setAttribute('aria-label', text('close'));
     const empty = overlay.querySelector('.pa-empty');
     if (empty) empty.textContent = text('empty');
     overlay.querySelector('.pa-prev')?.setAttribute('aria-label', text('prev'));
