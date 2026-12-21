@@ -506,12 +506,14 @@ test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 isl
 // Caching parity & mutation guards.
 // ---------------------------------------------------------------------------
 test('parity: cached topology and reused per-faction context match baseline multi-enemy battle traces', () => {
-  // Baseline SHA-256 digests recorded before topology/chokepoint caching and
-  // per-faction context reuse (actions, streams, aiIntent events, rngState).
+  // Baseline SHA-256 digests recorded WITHOUT topology/chokepoint caching and
+  // per-faction context reuse (actions, streams, aiIntent events, rngState), on
+  // the AI after the loop/cap/defence fixes (PR #17). Re-record them the same
+  // way (uncached code) whenever AI behaviour changes on purpose.
   const expected = {
     170: { hash: '13b0e3bf6fdcf0b9dc7e502a33535d78da5d45fb8a79944555ae4c3d041d6a01', rngState: 1710873184, decisions: 25 },
-    190: { hash: 'c0c9e81a594b07b55b71d58059af4b311c2ba22705721c53155beaa61cff3003', rngState: 1705113635, decisions: 35 },
-    200: { hash: '178c56baed252a2bd2137ec47811a48aca7b0746a8a8e23640ee3bdb2fdd51ff', rngState: 1000153953, decisions: 28 },
+    190: { hash: '33134ca89f08655286946d5e665c4ad96ba325c78035a3a34a281a01f2925194', rngState: 2357037142, decisions: 35 },
+    200: { hash: '5d2461104881cc0bc539fde3b282255c7c43b1c391620d519dbce789ef0fd356', rngState: 1552997983, decisions: 29 },
   };
   for (const [idStr, baseline] of Object.entries(expected)) {
     const levelId = Number(idStr);
