@@ -535,16 +535,6 @@ export function evalLinkCurve(arc, sWave, t) {
   return arc * s1 + sWave * Math.sin(2 * Math.PI * t) * s1;
 }
 
-/** Derivative d(offset)/dt for tangent heading along the winding road. */
-export function evalLinkCurveDerivative(arc, sWave, t) {
-  const piT = Math.PI * t;
-  const s1 = Math.sin(piT);
-  const c1 = Math.cos(piT);
-  const s2 = Math.sin(2 * piT);
-  const c2 = Math.cos(2 * piT);
-  return arc * Math.PI * c1 + sWave * Math.PI * (2 * c2 * s1 + s2 * c1);
-}
-
 /**
  * Exact minimum world-space distance from point (px, pz) to the curved road
  * polyline for link (ax, az) -> (bx, bz) with parameters { arc, sWave }.

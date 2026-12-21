@@ -674,7 +674,6 @@ export class LabelBatch {
 
   setCameraProvider(fn) { this.cameraProvider = fn || null; this._screenCache = null; this.quadH = this.fitQuadHeight(); }
   setViewportProvider(fn) { this.viewportProvider = fn || null; this._screenCache = null; this.quadH = this.fitQuadHeight(); }
-  setSafeInsetsProvider(fn) { this.safeInsetsProvider = fn || null; this._screenCache = null; }
   setUiObstaclesProvider(fn) { this.uiObstaclesProvider = fn || null; this._screenCache = null; }
 
   /** CSS-pixel rects of floating chrome labels must avoid ([] in Node / lab pages). */

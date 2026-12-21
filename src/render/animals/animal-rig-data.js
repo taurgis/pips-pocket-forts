@@ -120,21 +120,3 @@ export const VARIANT_TO_SPECIES = Object.freeze({
   'rabbit-burrow': 'rabbit',
   'owl-nest': 'owl',
 });
-
-/** Part index lookup per species: name -> index in RIG_SPECS[species].parts. */
-export function partIndexMap(species) {
-  const spec = RIG_SPECS[species];
-  if (!spec) throw new Error(`animal-rig-data: unknown species "${species}"`);
-  const map = new Map();
-  spec.parts.forEach((p, i) => map.set(p.name, i));
-  return map;
-}
-
-/** World-space (post-CADET_SCALE) rest pivot for a part, into out[0..2]. */
-export function restPivotWorld(species, partIndex, out) {
-  const p = RIG_SPECS[species].parts[partIndex].pivot;
-  out[0] = p[0] * CADET_SCALE;
-  out[1] = p[1] * CADET_SCALE;
-  out[2] = p[2] * CADET_SCALE;
-  return out;
-}

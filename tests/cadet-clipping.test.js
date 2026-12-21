@@ -47,7 +47,6 @@ import {
   resetClearanceRegistry,
   fortCirclesForVariant,
   linkCurveParams,
-  evalLinkCurveDerivative,
 } from '../src/render/animals/cadet-spatial.js';
 import {
   ANIMAL_VARIANTS,
