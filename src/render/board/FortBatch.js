@@ -811,6 +811,15 @@ export class FortBatch {
     if (this.selection.instanceColor) this.selection.instanceColor.needsUpdate = true;
   }
 
+  /** World-Y center of the 3D hit sphere for `towerId` (matches hitTest). */
+  hitCenterY(towerId) {
+    const state = this.states.find((item) => item.id === towerId);
+    if (!state) return null;
+    const habitat = this.habitats[state.variantIndex];
+    if (!habitat) return null;
+    return PLATFORM_Y + habitat.topY * 0.5;
+  }
+
   hitTest(raycaster) {
     let bestId = null;
     let bestDistance = Infinity;
