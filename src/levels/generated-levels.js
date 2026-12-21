@@ -315,12 +315,59 @@ function makePlan(spec) {
 // Fair-start budgets per chapter 3..6 (index = chapter - 3). The player's lead
 // shrinks every chapter so the computer is a real opponent rather than a target:
 // the old 72/68/64/60 starts were 6-8x the enemy fort and ended battles in ~15 s.
+// Enemy starting troops are budgeted by total enemy faction strength and
+// distributed evenly across 1, 2, or 3 enemy forts within per-fort bounds so
+// 3-enemy maps do not multiply starting troops by 3x.
 // The computer still never receives extra troops; it only plays the same rules.
 const PLAYER_START = [20, 18, 18, 19];
 const SECOND_START = [12, 12, 12, 12];
-const ENEMY_BASE = [11, 11, 12, 13];
+const ENEMY_BUDGET = [22, 24, 28, 32];
+const ENEMY_FORT_MIN = 8;
+const ENEMY_FORT_MAX = [12, 13, 14, 15];
 
-function troopsFor(plan, node) {
+function distributeEnemyBudget(totalBudget, count, minFort, maxFort) {
+  const clampedTotal = clamp(Math.round(totalBudget), count * minFort, count * maxFort);
+  const base = Math.floor(clampedTotal / count);
+  const remainder = clampedTotal - base * count;
+  // Give any +1 remainder to later forts along the backbone so e1 <= e2 <= e3
+  // with spread <= 1.
+  return Array.from({ length: count }, (_, idx) => base + (idx >= count - remainder ? 1 : 0));
+}
+
+function enemyTroopsFor(plan) {
+  let budget = ENEMY_BUDGET[plan.tier];
+  let minFort = ENEMY_FORT_MIN;
+  let maxFort = ENEMY_FORT_MAX[plan.tier];
+
+  // The base plan's second start already adds pressure on the player. On
+  // chapter-5 defense maps, keep the base backbone instead of stacking extra
+  // defense troops on top. The later route pass adds starts without changing
+  // these budgets.
+  const stackedSecondStartDefense = plan.tier === 2 && plan.secondPlayer && plan.aiStyle === 'defense';
+  if (plan.aiStyle === 'defense' && !stackedSecondStartDefense) {
+    budget += 3;
+    minFort = 10;
+    maxFort = Math.min(30, maxFort + 2);
+  } else if (plan.aiStyle === 'expansion') {
+    budget -= 2;
+    maxFort = Math.min(18, maxFort - 1);
+  }
+
+  // Sawtooth wave: variants 1 and 11 give breather relief; variants 9, 10, 19,
+  // and 20 apply moderate peak pressure.
+  const isBreather = plan.variant === 1 || plan.variant === 11;
+  const isPeak = plan.variant === 9 || plan.variant === 10 || plan.variant === 19 || plan.variant === 20;
+  if (isBreather) {
+    budget -= 2;
+  } else if (isPeak) {
+    budget += 2;
+    maxFort = Math.min(plan.aiStyle === 'expansion' ? 18 : 30, maxFort + 1);
+  }
+
+  return distributeEnemyBudget(budget, plan.enemyColors, minFort, maxFort);
+}
+
+function troopsFor(plan, node, enemyTroops) {
   if (node.role === 'p') return PLAYER_START[plan.tier];
   if (node.role === 'q') return SECOND_START[plan.tier];
   // Neutral tail reserves start stronger than 3 so the adaptive AI cannot snowball
@@ -329,14 +376,7 @@ function troopsFor(plan, node) {
   // all other styles use 6 (inside the shared 3..8 neutral budget).
   if (node.role === 'n') return plan.aiStyle === 'expansion' ? 5 : 6;
   const index = Number(node.id.slice(1)) - 1;
-  let troops = ENEMY_BASE[plan.tier] + index;
-  // The base plan's second start already adds pressure on the player. On
-  // chapter-5 defense maps, keep the base backbone instead of stacking another
-  // +2 on top. The later route pass adds starts without changing these budgets.
-  const stackedSecondStartDefense = plan.tier === 2 && plan.secondPlayer && plan.aiStyle === 'defense';
-  if (plan.aiStyle === 'defense' && !stackedSecondStartDefense) troops += 2;
-  else if (plan.aiStyle === 'expansion') troops = Math.min(18, Math.max(8, troops - 1));
-  return troops;
+  return enemyTroops[index];
 }
 
 function ownerFor(node) {
@@ -354,14 +394,15 @@ function cadenceFor(plan) {
 }
 
 function buildLevel(rng, spec) {
-  const plan = { ...makePlan(spec), aiStyle: spec.aiStyle };
+  const plan = { ...makePlan(spec), aiStyle: spec.aiStyle, variant: spec.variant };
   const layout = chooseLayout(rng, spec.family, plan.enemyColors, plan.secondPlayer);
+  const enemyTroops = enemyTroopsFor(plan);
   const towers = layout.nodes.map((node) => ({
     id: node.id,
     x: node.x,
     y: node.y,
     owner: node.role === 'q' && !plan.secondPlayer ? 'neutral' : ownerFor(node),
-    troops: troopsFor(plan, node),
+    troops: troopsFor(plan, node, enemyTroops),
   }));
   return {
     id: spec.id,

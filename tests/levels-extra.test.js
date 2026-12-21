@@ -13,7 +13,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  EXTRA_LEVELS, generateExtraLevels, DEFAULT_SEED, EXTRA_FAMILIES, EXTRA_AI_STYLES,
+  EXTRA_LEVELS, generateExtraLevels, buildExtraLevel, DEFAULT_SEED, EXTRA_FAMILIES, EXTRA_AI_STYLES,
 } from '../src/levels/generated-levels.js';
 import { simulateLevel, PROFILES, PROFILE_SETTINGS } from '../src/core/level-runner.js';
 import { PLAYER, NEUTRAL, isEnemy } from '../src/core/simulation.js';
@@ -173,6 +173,27 @@ test('troop budgets stay bounded and later difficulty does not use troop spikes'
       for (const tower of level.towers) if (isEnemy(tower.owner)) assert.ok(tower.troops >= 10);
     }
   }
+});
+
+test('3-enemy maps budget total enemy troops evenly without a starting-troop cliff', () => {
+  const threeEnemy = EXTRA_LEVELS.filter((level) => enemyColorsOf(level).size === 3);
+  assert.ok(threeEnemy.length > 0, 'expected 3-enemy levels in Chapters 5-6');
+  for (const level of threeEnemy) {
+    const playerTotal = playerTowersOf(level).reduce((sum, tower) => sum + tower.troops, 0);
+    const enemies = level.towers.filter((tower) => isEnemy(tower.owner)).map((tower) => tower.troops);
+    const enemyTotal = enemies.reduce((sum, troops) => sum + troops, 0);
+    assert.ok(Math.max(...enemies) - Math.min(...enemies) <= 1, `level ${level.id}: uneven enemy distribution ${enemies}`);
+    assert.ok(playerTotal / enemyTotal >= 0.85,
+      `level ${level.id}: 3-enemy ratio ${(playerTotal / enemyTotal).toFixed(2)} (${playerTotal} vs ${enemyTotal}) too steep`);
+  }
+
+  // Sawtooth breather (variants 1, 11) gives relief vs peak (variants 9, 10, 19, 20).
+  const enemySum = (level) => level.towers.filter((t) => isEnemy(t.owner)).reduce((s, t) => s + t.troops, 0);
+  const breather = buildExtraLevel(DEFAULT_SEED, { id: 102, chapter: 6, variant: 1, family: 'ring', aiStyle: 'balanced' });
+  const mid = buildExtraLevel(DEFAULT_SEED, { id: 102, chapter: 6, variant: 4, family: 'ring', aiStyle: 'balanced' });
+  const peak = buildExtraLevel(DEFAULT_SEED, { id: 102, chapter: 6, variant: 10, family: 'ring', aiStyle: 'balanced' });
+  assert.ok(enemySum(breather) < enemySum(mid), 'breather should have fewer total enemy troops than mid-chapter');
+  assert.ok(enemySum(mid) < enemySum(peak), 'peak should have more total enemy troops than mid-chapter');
 });
 
 test('aiCadence stays inside 4..10 with explicit nonincreasing chapter bands', () => {

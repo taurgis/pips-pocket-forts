@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MASTER_LEVELS, generateMasterLevels, MASTER_DEFAULT_SEED } from '../src/levels/master-levels.js';
+import { generateExtraLevels } from '../src/levels/generated-levels.js';
 import {
-  createGame, step, toggleStream, canReach, linkKey, linkKind, GROUP_SPEED, PLAYER, ENEMY,
+  createGame, step, toggleStream, canReach, linkKey, linkKind, GROUP_SPEED, PLAYER, ENEMY, isEnemy,
 } from '../src/core/simulation.js';
 import { en } from '../src/ui/locales/en.js';
 
@@ -54,6 +55,27 @@ test('sawtooth breather variants (1 and 11) have gentler aiCadence than peaks (9
     const avgBreather = breathers.reduce((s, l) => s + l.aiCadence, 0) / breathers.length;
     const avgPeak = peaks.reduce((s, l) => s + l.aiCadence, 0) / peaks.length;
     assert.ok(avgBreather > avgPeak, `chapter ${ch} breathers must be gentler than peaks`);
+  }
+});
+
+test('master campaign allocates enemy troop deltas across total enemy faction rather than per fort', () => {
+  const baseLevels = generateExtraLevels(MASTER_DEFAULT_SEED);
+  for (let i = 0; i < MASTER_LEVELS.length; i++) {
+    const level = MASTER_LEVELS[i];
+    const source = baseLevels[i];
+    const enemyTroops = level.towers.filter((t) => isEnemy(t.owner)).map((t) => t.troops);
+    const sourceEnemyTotal = source.towers.filter((t) => isEnemy(t.owner)).reduce((s, t) => s + t.troops, 0);
+    const masterEnemyTotal = enemyTroops.reduce((s, t) => s + t, 0);
+    const playerTotal = level.towers.filter((t) => t.owner === PLAYER).reduce((s, t) => s + t.troops, 0);
+
+    assert.ok(Math.max(...enemyTroops) - Math.min(...enemyTroops) <= 1,
+      `L${level.id}: uneven enemy fort distribution ${enemyTroops}`);
+    assert.ok(masterEnemyTotal - sourceEnemyTotal <= 3,
+      `L${level.id}: enemy delta ${masterEnemyTotal - sourceEnemyTotal} should not multiply by enemy count`);
+    if (enemyTroops.length === 3) {
+      assert.ok(playerTotal / masterEnemyTotal >= 0.75,
+        `L${level.id}: 3-enemy ratio ${(playerTotal / masterEnemyTotal).toFixed(2)} (${playerTotal} vs ${masterEnemyTotal}) too steep`);
+    }
   }
 });
 

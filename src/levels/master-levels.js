@@ -111,6 +111,20 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
     const isPeak = variant === 9 || variant === 10 || variant === 19 || variant === 20;
 
     // Clone towers and links cleanly with gentle player-friendly tuning for Ch 7..10.
+    // Allocate MASTER_ENEMY_DELTA (plus Sawtooth breather/peak relief/pressure)
+    // across the total enemy faction rather than multiplying per enemy fort.
+    const enemyTowers = source.towers.filter((tower) => tower.owner !== 'neutral' && tower.owner !== 'player');
+    const enemyCount = enemyTowers.length;
+    const currentEnemyTotal = enemyTowers.reduce((sum, tower) => sum + tower.troops, 0);
+    const totalEnemyDelta = MASTER_ENEMY_DELTA[chapter - 7] - (isBreather ? 2 : 0);
+    const clampedEnemyTotal = Math.min(
+      enemyCount * 30,
+      Math.max(enemyCount * 8, currentEnemyTotal + totalEnemyDelta),
+    );
+    const enemyBase = enemyCount ? Math.floor(clampedEnemyTotal / enemyCount) : 0;
+    const enemyRemainder = clampedEnemyTotal - enemyBase * enemyCount;
+    let enemyIdx = 0;
+
     const towers = source.towers.map((tower) => {
       let troops = tower.troops;
       if (tower.owner === 'player' && tower.id === 'p') {
@@ -118,7 +132,8 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
         // only the sawtooth breathers get a small head start.
         troops = Math.max(MASTER_MIN_START, troops + MASTER_PLAYER_DELTA[chapter - 7] + (isBreather ? 6 : 0));
       } else if (tower.owner !== 'neutral' && tower.owner !== 'player') {
-        troops = Math.max(8, troops + MASTER_ENEMY_DELTA[chapter - 7] - (isBreather ? 2 : 0));
+        troops = enemyBase + (enemyIdx >= enemyCount - enemyRemainder ? 1 : 0);
+        enemyIdx++;
       }
       return { ...tower, troops };
     });
