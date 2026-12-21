@@ -32,6 +32,7 @@ import {
 } from '../animals/cadet-spatial.js';
 import { buildRoadNetwork } from './road-curves.js';
 import { applyRiverBridges } from './road-grade.js';
+import { hillPalette, tunnelSites } from './tunnel-hill.js';
 import { BalloonFortBatch } from './BalloonFort.js';
 import { createTreeFoliageTexture } from '../textures.js';
 
@@ -664,7 +665,9 @@ export class BoardScene {
     });
     this.planWaterways();
     const moundColor = this.biome?.terrain?.top || this.biome?.grass;
-    this.pathBatch?.setRoadCurves?.(this.roadCurves, { positions: this.positions, biomeId: this.biome?.id, seed, moundColor });
+    this.pathBatch?.setRoadCurves?.(this.roadCurves, {
+      positions: this.positions, biomeId: this.biome?.id, seed, moundColor, hill: hillPalette(this.biome), tier: this.preset?.tier || 'high',
+    });
     this.cadetBatch?.setRoadCurves?.(this.roadCurves);
   }
 
@@ -685,6 +688,7 @@ export class BoardScene {
       worldDepth: this.worldDepth,
       style: styleFor(this.biome),
       tier,
+      sites: this.roadCurves ? tunnelSites(this.roadCurves) : null,
     });
   }
 

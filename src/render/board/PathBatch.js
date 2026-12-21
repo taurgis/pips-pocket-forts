@@ -63,7 +63,15 @@ export class PathBatch {
 
     // 1. Merged road ribbon.
     this.baseMaterial = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uMound: { value: new THREE.Vector3(0.05, 0.2, 0.07) } },
+      uniforms: {
+        uTime: { value: 0 },
+        uMound: { value: new THREE.Vector3(0.05, 0.2, 0.07) },
+        uRock: { value: new THREE.Vector3(0.28, 0.27, 0.25) },
+        uLeaf: { value: new THREE.Vector3(0.03, 0.2, 0.06) },
+        uDust: { value: new THREE.Vector3(0.7, 0.66, 0.5) },
+        uSnow: { value: 0 },
+        uWobble: { value: 0 },
+      },
       vertexShader: /* glsl */`
         attribute vec3 aRoad;
         attribute float aStyle;
@@ -73,18 +81,34 @@ export class PathBatch {
         varying float vStyle;
         varying vec4 vDyn;
         varying float vHeight;
+        uniform float uTime;
+        uniform float uWobble;
+        varying float vWobble;
         void main() {
           vRoad = aRoad;
           vNormalO = normal;
           vStyle = aStyle;
           vDyn = aDyn;
           vHeight = position.y;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec3 p = position;
+          vWobble = 0.0;
+          // Travelling ripple over a tunnel hill whose road carries animals (medium/high only).
+          if (uWobble > 0.0 && aStyle > 7.5 && aStyle < 8.5 && aDyn.a > 0.5 && normal.y > 0.45) {
+            float w = max(0.0, sin(aRoad.y * 4.2 - uTime * 2.4));
+            vWobble = w * w;
+            p.y += uWobble * 0.05 * vWobble * (0.5 + 0.5 * sin(aRoad.x * 7.0 + uTime));
+          }
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }
       `,
       fragmentShader: /* glsl */`
         uniform float uTime;
         uniform vec3 uMound;
+        uniform vec3 uRock;
+        uniform vec3 uLeaf;
+        uniform vec3 uDust;
+        uniform float uSnow;
+        varying float vWobble;
         varying vec3 vRoad;
         varying vec3 vNormalO;
         varying float vStyle;
@@ -167,11 +191,40 @@ export class PathBatch {
           } else if (vStyle < 6.5) {
             col = vec3(1.0, 0.84, 0.38);
           } else if (vStyle > 7.5) {
-            // Grassy hill over a tunnel mouth: soft toon-lit dome, lighter crown.
-            vec3 hill = uMound * (0.94 + 0.12 * hash21(floor(vec2(vRoad.x, vRoad.y) * 3.0)));
+            // Tunnel hill family: grassy hill (8), rock (9), foliage (10), trunk (11), dark mouth (12), keystone (13).
+            float tone = vRoad.z;
             float lit = clamp(0.5 + 0.6 * vNormalO.y + 0.2 * vNormalO.x - 0.12 * vNormalO.z, 0.42, 1.25);
-            col = hill * (lit < 0.8 ? 0.6 : lit < 1.05 ? 0.86 : 1.1);
-            col = mix(col, hill * 1.4, smoothstep(0.88, 1.0, vNormalO.y) * 0.35);
+            float band = lit < 0.8 ? 0.62 : lit < 1.05 ? 0.86 : 1.1;
+            if (vStyle > 12.5) {
+              col = vec3(0.74, 0.72, 0.66) * (0.94 + 0.1 * hash21(floor(vRoad.xy * 9.0))) * (0.8 + 0.3 * band);
+            } else if (vStyle > 11.5) {
+              // Near-black mouth: a hint of blue at the lip, pure black deep inside.
+              float depth = clamp(vRoad.z, 0.0, 1.0);
+              col = mix(vec3(0.03, 0.034, 0.055), vec3(0.0), smoothstep(0.0, 0.45, depth));
+            } else if (vStyle > 10.5) {
+              col = vec3(0.34, 0.22, 0.13) * band * (0.9 + 0.2 * hash21(floor(vRoad.xy * 5.0)));
+            } else if (vStyle > 9.5) {
+              col = uLeaf * (0.82 + 0.4 * tone) * band;
+              col = mix(col, uLeaf * 1.5 + vec3(0.05), smoothstep(0.75, 1.0, vNormalO.y) * 0.45);
+              col = mix(col, vec3(0.94, 0.97, 1.0) * band, uSnow * smoothstep(0.65, 0.95, vNormalO.y) * 0.7);
+              col *= 0.62 + 0.38 * smoothstep(0.0, 0.5, vHeight - 0.1);
+            } else if (vStyle > 8.5) {
+              // Boulders and the rocky facade around the mouth.
+              vec3 rock = uRock * (0.8 + 0.4 * tone) * (0.9 + 0.2 * hash21(floor(vRoad.xy * 6.0)));
+              col = rock * band;
+              col = mix(col, vec3(0.95, 0.97, 1.0) * band, uSnow * smoothstep(0.7, 0.95, vNormalO.y) * 0.8);
+              col *= 0.55 + 0.45 * smoothstep(0.05, 0.6, vHeight - 0.05);
+            } else {
+              // Grassy hill: tone patches, steep faces turn to rock, base is shaded so it sits in the ground.
+              vec3 hill = uMound * (0.88 + 0.26 * tone) * (0.97 + 0.06 * hash21(floor(vec2(vRoad.x, vRoad.y) * 4.0)));
+              col = hill * band;
+              col = mix(col, hill * 1.38, smoothstep(0.86, 1.0, vNormalO.y) * 0.34);
+              float steep = 1.0 - smoothstep(0.18, 0.5, vNormalO.y);
+              col = mix(col, uRock * (0.85 + 0.3 * tone) * band, steep * 0.6);
+              col = mix(col, vec3(0.95, 0.97, 1.0) * band, uSnow * smoothstep(0.55, 0.85, vNormalO.y + (vHeight - 1.0) * 0.4) * 0.9);
+              col *= 0.5 + 0.5 * smoothstep(0.05, 0.62, vHeight - 0.07);
+              col = mix(col, uDust * (0.9 + 0.2 * band), vWobble * 0.28);
+            }
           } else {
             // Bridge rails: darker wood.
             col = vec3(0.47, 0.30, 0.17) * (0.9 + 0.2 * hash21(vec2(floor(s * 6.0), 5.0)));
@@ -281,14 +334,26 @@ export class PathBatch {
   /** Build the merged geometry from the installed network (called on level/layout changes). */
   rebuild(positions) {
     this.updateForts(positions);
+    const u = this.baseMaterial.uniforms;
+    const hill = this.context.hill;
     if (this.context.moundColor) {
       this.color.set(this.context.moundColor).multiplyScalar(0.94);
-      this.baseMaterial.uniforms.uMound.value.set(this.color.r, this.color.g, this.color.b);
+      u.uMound.value.set(this.color.r, this.color.g, this.color.b);
     }
+    if (hill) {
+      this.color.set(hill.rock);
+      u.uRock.value.set(this.color.r, this.color.g, this.color.b);
+      this.color.set(hill.leaf);
+      u.uLeaf.value.set(this.color.r, this.color.g, this.color.b);
+      this.color.set(hill.dust);
+      u.uDust.value.set(this.color.r, this.color.g, this.color.b);
+      u.uSnow.value = hill.snow;
+    }
+    this.wobbleOn = this.context.tier === 'medium' || this.context.tier === 'high';
     const forts = [];
     for (const [id, p] of positions) forts.push({ id: String(id), x: p.x, z: p.z });
     const data = buildRoadMeshData(this.roadCurves || new Map(), forts, {
-      biomeId: this.context.biomeId, seed: this.context.seed || 0,
+      biomeId: this.context.biomeId, seed: this.context.seed || 0, tier: this.context.tier,
     });
     this.applyGeometry(this.base, data.road, [['position', 3], ['normal', 3], ['aRoad', 3], ['aStyle', 1], ['aDyn', 4]]);
     this.applyGeometry(this.active, data.strips, [['position', 3], ['aStrip', 2], ['aDyn', 4]]);
@@ -368,6 +433,7 @@ export class PathBatch {
   sync(links, streams, positions, elapsed = 0, reducedMotion = false) {
     const timeVal = reducedMotion ? 0 : elapsed;
     this.baseMaterial.uniforms.uTime.value = timeVal;
+    this.baseMaterial.uniforms.uWobble.value = this.wobbleOn && !reducedMotion ? 1 : 0;
     this.activeMaterial.uniforms.uTime.value = timeVal;
     const arrowPulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 5.2) * 0.08;
     this.ensureNetwork(links, positions);

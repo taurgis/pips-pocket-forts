@@ -167,6 +167,30 @@ function tierDetail(tier) {
   return TIER_DETAIL[tier] || TIER_DETAIL.low;
 }
 
+// --- tunnel sites -----------------------------------------------------------------
+
+/**
+ * Keep-out test for tunnel hills: a widening cone in front of every portal mouth,
+ * the strip between a mouth and the (south) camera, and the hill footprint itself.
+ * `sites` = { portals: [{x,z,fx,fz}], hills: [{x,z,r}] } from tunnelSites().
+ */
+export function siteBlocks(sites, x, z) {
+  for (const p of sites.portals) {
+    const dx = x - p.x;
+    const dz = z - p.z;
+    const d = dx * p.fx + dz * p.fz;
+    const lat = Math.abs(dx * p.fz - dz * p.fx);
+    if (d > -1.1 && d < 3.8 && lat < 1.05 + 0.3 * Math.max(0, d)) return true;
+    if (Math.abs(dx) < 1.1 && dz > -0.3 && dz < 1.9) return true;
+  }
+  for (const h of sites.hills) {
+    const dx = x - h.x;
+    const dz = z - h.z;
+    if (dx * dx + dz * dz < h.r * h.r) return true;
+  }
+  return false;
+}
+
 // --- play mask ---------------------------------------------------------------
 
 /** Sample a curved road into a polyline [{x,z}] (same maths as the road clearance test). */
@@ -191,7 +215,7 @@ export function roadPolyline(a, b, curve, samples = 16) {
  * Gameplay footprint: forts (points) + roads (polylines). Cheap exact distance
  * queries; everything else (flat corridor, clearances, coast margin) derives from it.
  */
-function createPlayMask(forts, roads) {
+function createPlayMask(forts, roads, sites = null) {
   const fx = new Float64Array(forts.length);
   const fz = new Float64Array(forts.length);
   forts.forEach((f, i) => { fx[i] = f.x; fz[i] = f.z; });
@@ -238,7 +262,8 @@ function createPlayMask(forts, roads) {
     /** < 0 inside the flat corridor; relief may start where this exceeds 0. */
     flatDistance: (x, z) => Math.min(roadDistance(x, z) - FLAT_ROAD, fortDistance(x, z) - FLAT_FORT),
     /** True when (x,z) clears every road and fort by the given distances. */
-    clears: (x, z, clear = TREE_CLEAR) => fortDistance(x, z) >= clear.fort && roadDistance(x, z) >= clear.road,
+    clears: (x, z, clear = TREE_CLEAR) => fortDistance(x, z) >= clear.fort && roadDistance(x, z) >= clear.road
+      && !(sites && siteBlocks(sites, x, z)),
   };
 }
 
@@ -380,10 +405,10 @@ export function polylineDistance(xs, zs, count, x, z) {
  * @param {{levelId:number, forts:{x:number,z:number}[], roads:{x:number,z:number}[][],
  *   worldWidth:number, worldDepth:number, style:object, tier?:string}} input
  */
-export function generateIsland({ levelId, forts, roads, worldWidth, worldDepth, style, tier = 'high' }) {
+export function generateIsland({ levelId, forts, roads, worldWidth, worldDepth, style, tier = 'high', sites = null }) {
   const detail = tierDetail(tier);
   const random = mulberry32(levelId * 1597 + 31);
-  const mask = createPlayMask(forts, roads);
+  const mask = createPlayMask(forts, roads, sites);
   let minX = Infinity; let maxX = -Infinity; let minZ = Infinity; let maxZ = -Infinity;
   for (const p of [...forts, ...mask.samples]) {
     minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
