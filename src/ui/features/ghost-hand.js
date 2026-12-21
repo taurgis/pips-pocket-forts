@@ -43,7 +43,6 @@ export function createFeature(ctx) {
   const machine = createGhostMachine();
 
   const root = el('gh-root');
-  root.setAttribute('aria-hidden', 'true');
   const ringFrom = el('gh-ring gh-ring-from');
   const ringTo = el('gh-ring gh-ring-to');
   const arrow = el('gh-arrow');
@@ -51,6 +50,8 @@ export function createFeature(ctx) {
   const hand = el('gh-hand', PAW);
   const caption = el('gh-caption', `${PAW}<span></span>`);
   const captionText = caption.querySelector('span');
+  for (const decorative of [arrow, ringFrom, ringTo, handPos]) decorative.setAttribute('aria-hidden', 'true');
+  caption.hidden = true;
   handPos.appendChild(hand);
   root.append(arrow, ringFrom, ringTo, handPos, caption);
   layer.appendChild(root);
@@ -63,11 +64,19 @@ export function createFeature(ctx) {
   // Last written geometry: DOM is touched only when something moved.
   let fx = -1; let fy = -1; let tx = -1; let ty = -1;
 
+  function setCaptionVisible(visible) {
+    const hadFocus = !visible && Boolean(document.activeElement && caption.contains(document.activeElement));
+    caption.hidden = !visible;
+    if (hadFocus) document.getElementById?.('game-canvas')?.focus?.();
+  }
+
   function setShown(next) {
     if (next === shown) return;
     shown = next;
     root.classList.toggle('gh-on', next);
+    if (!next) root.classList.remove('gh-off');
     document.body.classList.toggle('gh-active', next); // the coach box would repeat the caption
+    setCaptionVisible(next);
     if (next) {
       captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
       fx = -1;
@@ -85,9 +94,15 @@ export function createFeature(ctx) {
     const a = ctx.fortScreen(move.from);
     const ax = a.x; const ay = a.y; const avis = a.visible;
     const b = ctx.fortScreen(move.to);
-    if (!avis || !b.visible) { root.classList.add('gh-off'); document.body.classList.remove('gh-active'); return; }
+    if (!avis || !b.visible) {
+      root.classList.add('gh-off');
+      document.body.classList.remove('gh-active');
+      setCaptionVisible(false);
+      return;
+    }
     root.classList.remove('gh-off');
     document.body.classList.add('gh-active');
+    setCaptionVisible(true);
     const bx = b.x; const by = b.y;
     if (Math.abs(ax - fx) < 0.5 && Math.abs(ay - fy) < 0.5 && Math.abs(bx - tx) < 0.5 && Math.abs(by - ty) < 0.5) return;
     fx = ax; fy = ay; tx = bx; ty = by;
@@ -143,6 +158,7 @@ export function createFeature(ctx) {
       }
     },
     update(dt) {
+      if (machine.paused) { if (shown) setShown(false); return; }
       const visible = machine.tick(dt);
       if (!visible) { if (shown) setShown(false); return; }
       if (!shown) {
@@ -154,6 +170,6 @@ export function createFeature(ctx) {
       if (nextCalm !== calm) { calm = nextCalm; root.classList.toggle('gh-calm', calm); }
       layout();
     },
-    dispose() { root.remove(); document.body.classList.remove('gh-active'); },
+    dispose() { setCaptionVisible(false); root.remove(); document.body.classList.remove('gh-active'); },
   };
 }
