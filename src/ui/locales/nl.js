@@ -64,6 +64,7 @@ export const nl = {
   toast: { holdRestart: 'Houd de knop ingedrukt om opnieuw te beginnen', easierOn: 'Makkelijker proberen! Pip maakte de computer wat trager.', captured: 'Fortje veroverd!', combo: 'Dubbele verovering! ×{count}', superCombo: 'Super-reeks! ×{count}!', tierUp: 'Fort versterkt! Sneller nieuwe dieren!', comeback: 'Kom op! Je fortjes verzamelen extra moed!', lost: 'Blauw fortje heeft hulp nodig!', stopped: 'Mars gestopt', invalid: 'Die fortjes zijn niet verbonden', speech: 'Dit apparaat heeft geen voorleesstem voor deze taal.', offlineReady: 'Klaar om offline te spelen!', installed: 'Pocket Forts staat op je beginscherm!', balloon: 'Ballonhut! Vlieg over alle paden heen!', tunnel: 'Geheime tunnel ontdekt! Extra snel!' },
   pause: { title: 'Even een pauze', subtitle: 'Je eiland wacht op je.', resume: 'Verder spelen', restart: 'Opnieuw beginnen', map: 'Eilandenkaart', menu: 'Hoofdmenu' },
   settings: {
+    on: 'Aan', off: 'Uit', soundGroup: 'Geluid & stem', comfortGroup: 'Fijn spelen',
     leftHand: 'Linkshandige indeling', leftHandHelp: 'Zet de knoppen aan de andere kant van het scherm.',
     title: 'Instellingen', grownups: 'Ouderhoek', grownupsHelp: 'Voor ouders: speeltijd, moeilijkheid, bewaren.', language: 'Taal', ai: 'Computertegenstander', auto: 'Automatisch', relaxed: 'Rustig', tactician: 'Slim',
     aiHelp: 'Automatisch past tussen gevechten aan. De computer krijgt nooit extra troepen.', quality: 'Grafische kwaliteit', high: 'Hoog', balanced: 'Gebalanceerd', battery: 'Batterijbesparing',
@@ -92,6 +93,7 @@ export const nl = {
     aiUp: 'Het volgende gevecht wordt iets lastiger.', aiDown: 'Pip geeft je de volgende keer meer ruimte.', newBest: 'Nieuw record!',
   },
   grownups: {
+    access: 'Toegankelijkheid', secAbout: 'Info & steun', danger: 'Gevarenzone', dangerHelp: 'Pas op: dit kan niet ongedaan worden gemaakt.', sections: 'Onderdelen', accessHelp: 'Je kind kan dit ook zelf aanpassen in de snelle instellingen.',
     title: 'Ouderhoek',
     intro: 'Alleen voor ouders en begeleiders. Niets verlaat dit apparaat.',
     time: 'Speeltijd',

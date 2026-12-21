@@ -64,6 +64,7 @@ export const de = {
   toast: { holdRestart: 'Halte die Taste gedrückt, um neu zu starten', easierOn: 'Leichterer Versuch! Pip hat den Computer etwas gebremst.', captured: 'Fort erobert!', combo: 'Doppel-Eroberung! ×{count}', superCombo: 'Super-Serie! ×{count}!', tierUp: 'Fort verstärkt! Schnellere Tiere!', comeback: 'Los geht’s! Deine Forts sammeln neuen Mut!', lost: 'Ein blaues Fort braucht Hilfe!', stopped: 'Marsch gestoppt', invalid: 'Diese Forts sind nicht verbunden', speech: 'Auf diesem Gerät gibt es keine Vorlese-Stimme für diese Sprache.', offlineReady: 'Bereit zum Offline-Spielen!', installed: 'Pocket Forts ist auf deinem Startbildschirm!', balloon: 'Ballonhütte! Fliege über alle Wege!', tunnel: 'Geheimtunnel offen! Extra schnell!' },
   pause: { title: 'Kleine Pause', subtitle: 'Deine Insel wartet auf dich.', resume: 'Weiterspielen', restart: 'Von vorn', map: 'Inselkarte', menu: 'Hauptmenü' },
   settings: {
+    on: 'An', off: 'Aus', soundGroup: 'Ton & Stimme', comfortGroup: 'Angenehm spielen',
     leftHand: 'Linkshänder-Layout', leftHandHelp: 'Legt die Knöpfe auf die andere Seite des Bildschirms.',
     title: 'Einstellungen', grownups: 'Elternbereich', grownupsHelp: 'Für Eltern: Spielzeit, Schwierigkeit, Sicherung.', language: 'Sprache', ai: 'Computer-Gegner', auto: 'Automatisch', relaxed: 'Sanft', tactician: 'Knifflig',
     aiHelp: 'Automatisch passt sich zwischen den Runden an. Der Computer bekommt nie extra Truppen.', quality: 'Grafik', high: 'Hoch', balanced: 'Ausgewogen', battery: 'Energiesparen',
@@ -92,6 +93,7 @@ export const de = {
     aiUp: 'Der nächste Kampf wird etwas kniffliger.', aiDown: 'Pip lässt dir beim nächsten Mal mehr Raum.', newBest: 'Neuer Rekord!',
   },
   grownups: {
+    access: 'Barrierefreiheit', secAbout: 'Info & Unterstützung', danger: 'Gefahrenzone', dangerHelp: 'Vorsicht: Das lässt sich nicht rückgängig machen.', sections: 'Bereiche', accessHelp: 'Dein Kind kann das auch selbst in den Schnelleinstellungen ändern.',
     title: 'Elternbereich',
     intro: 'Nur für Eltern und Begleitpersonen. Nichts verlässt dieses Gerät.',
     time: 'Spielzeit',
