@@ -1165,7 +1165,6 @@ test('LabelBatch._safeInsets records #camera-controls under left in body.layout-
   }
   batch.dispose();
 });
-
 test('layout cache hits on same-width troop tick and owner change while updating aUv and stats.writes', () => {
   const viewport = { width: 1280, height: 800 };
   const camera = new THREE.OrthographicCamera(-10, 10, 6.25, -6.25, 0.1, 120);
@@ -1297,4 +1296,41 @@ test('staged lazy candidate search: unobstructed layout misses stay within local
   assert.equal(batch.collisionStats.obstacleOverlapMax, 0, 'lazy Tier 3 fallback keeps zero obstacle overlap');
   assert.ok(tier3Calls > 0, 'Tier 3 expands lazily when local tiers are obstructed');
   batch.dispose();
+});
+
+test('standalone DOM fallback in _safeInsets honors left- and right-anchored camera-controls', () => {
+  const viewport = { width: 390, height: 844 };
+  const { batch } = makeBatch();
+  const prevDoc = globalThis.document;
+  try {
+    // Left-anchored camera-controls without explicit `right` property.
+    globalThis.document = {
+      getElementById: (id) => ({
+        'game-hud': { getBoundingClientRect: () => ({ bottom: 68, height: 68 }) },
+        'game-bottom': { getBoundingClientRect: () => ({ top: 716, height: 128 }) },
+        'camera-controls': { getBoundingClientRect: () => ({ left: 14, width: 60 }) },
+      }[id] || null),
+    };
+    const leftInsets = batch._safeInsets(viewport);
+    assert.equal(leftInsets.left, 74 + batch.safeMargin);
+    assert.equal(leftInsets.right, batch.safeMargin);
+    assert.equal(leftInsets.top, 68 + batch.safeMargin);
+    assert.equal(leftInsets.bottom, 128 + batch.safeMargin);
+
+    // Right-anchored camera-controls.
+    globalThis.document = {
+      getElementById: (id) => ({
+        'game-hud': { getBoundingClientRect: () => ({ bottom: 68, height: 68 }) },
+        'game-bottom': { getBoundingClientRect: () => ({ top: 716, height: 128 }) },
+        'camera-controls': { getBoundingClientRect: () => ({ left: 336, width: 54 }) },
+      }[id] || null),
+    };
+    const rightInsets = batch._safeInsets(viewport);
+    assert.equal(rightInsets.left, batch.safeMargin);
+    assert.equal(rightInsets.right, 54 + batch.safeMargin);
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+    batch.dispose();
+  }
 });

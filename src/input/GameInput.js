@@ -18,6 +18,7 @@ const ROTATE_PITCH_PER_PX = 0.0035;
 // landed. An accidental second finger or a resting thumb never moves the
 // camera; the on-screen camera buttons and keyboard remain the easy path.
 const TWO_FINGER_CONFIRM_PX = 12;
+const TWO_FINGER_ROTATE_DEADZONE = 0.15; // radians (~8.6°) before two-finger twist engages rotation
 const KEY_PAN_STEP = 0.9; // world units per key press
 const KEY_ROTATE_STEP = 0.16; // radians per key press
 const KEY_ZOOM_FACTOR = 1.18;
@@ -55,33 +56,72 @@ export class GameInput {
   }
 
   bind() {
-    this.canvas.addEventListener('pointerdown', (event) => this.pointerDown(event));
-    this.canvas.addEventListener('pointermove', (event) => this.pointerMove(event));
-    this.canvas.addEventListener('pointerup', (event) => this.pointerUp(event));
-    this.canvas.addEventListener('pointercancel', (event) => this.pointerCancel(event));
+    this._onPointerDown = (event) => this.pointerDown(event);
+    this._onPointerMove = (event) => this.pointerMove(event);
+    this._onPointerUp = (event) => this.pointerUp(event);
+    this._onPointerCancel = (event) => this.pointerCancel(event);
+    this._onContextMenu = (event) => event.preventDefault();
+    this._onMouseDown = (event) => {
+      if (event.button === 2 || event.button === 1) event.preventDefault();
+    };
+    this._onAuxClick = (event) => {
+      if (event.button === 2 || event.button === 1) event.preventDefault();
+    };
+    this._onDragStart = (event) => event.preventDefault();
+    this._onSelectStart = (event) => event.preventDefault();
+    this._onWheel = (event) => this.wheel(event);
+    this._onKeyDown = (event) => this.keyDown(event);
+    this._onWindowBlur = () => {
+      this.cancelGesture();
+      this.pointers.clear();
+    };
+
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    this.canvas.addEventListener('pointermove', this._onPointerMove);
+    this.canvas.addEventListener('pointerup', this._onPointerUp);
+    this.canvas.addEventListener('pointercancel', this._onPointerCancel);
     // If the browser or OS steals the pointer mid-gesture (capture lost without
     // pointerup/pointercancel), clean up so no gesture stays stuck.
-    this.canvas.addEventListener('lostpointercapture', (event) => this.pointerCancel(event));
+    this.canvas.addEventListener('lostpointercapture', this._onPointerCancel);
     // Keep browser gestures off the game surface: no context menu, no native
     // drag-and-drop, no text selection starting from the canvas. DOM buttons
     // keep their native behaviour; only the canvas is guarded here.
-    this.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
-    this.canvas.addEventListener('mousedown', (event) => {
-      if (event.button === 2 || event.button === 1) event.preventDefault();
-    });
-    this.canvas.addEventListener('auxclick', (event) => {
-      if (event.button === 2 || event.button === 1) event.preventDefault();
-    });
-    this.canvas.addEventListener('dragstart', (event) => event.preventDefault());
-    this.canvas.addEventListener('selectstart', (event) => event.preventDefault());
+    this.canvas.addEventListener('contextmenu', this._onContextMenu);
+    this.canvas.addEventListener('mousedown', this._onMouseDown);
+    this.canvas.addEventListener('auxclick', this._onAuxClick);
+    this.canvas.addEventListener('dragstart', this._onDragStart);
+    this.canvas.addEventListener('selectstart', this._onSelectStart);
     // passive:false is required so wheel can be swallowed (see wheel()).
     // Note: OS/browser-level history swipes (e.g. macOS "Swipe between pages",
     // Windows touchpad edge swipes) are NOT cancelable by any web page; the
     // web-platform-controlled part is covered here plus overscroll-behavior
     // and touch-action in styles.css. No history trap is added, so the browser
     // Back button keeps working.
-    this.canvas.addEventListener('wheel', (event) => this.wheel(event), { passive: false });
-    this.canvas.addEventListener('keydown', (event) => this.keyDown(event));
+    this.canvas.addEventListener('wheel', this._onWheel, { passive: false });
+    this.canvas.addEventListener('keydown', this._onKeyDown);
+    this._window = typeof window !== 'undefined' ? window : null;
+    if (this._window) this._window.addEventListener('blur', this._onWindowBlur);
+  }
+
+  destroy() {
+    this.cancelGesture();
+    this.pointers.clear();
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    this.canvas.removeEventListener('pointerup', this._onPointerUp);
+    this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.removeEventListener('lostpointercapture', this._onPointerCancel);
+    this.canvas.removeEventListener('contextmenu', this._onContextMenu);
+    this.canvas.removeEventListener('mousedown', this._onMouseDown);
+    this.canvas.removeEventListener('auxclick', this._onAuxClick);
+    this.canvas.removeEventListener('dragstart', this._onDragStart);
+    this.canvas.removeEventListener('selectstart', this._onSelectStart);
+    this.canvas.removeEventListener('wheel', this._onWheel);
+    this.canvas.removeEventListener('keydown', this._onKeyDown);
+    if (this._window) {
+      this._window.removeEventListener('blur', this._onWindowBlur);
+      this._window = null;
+    }
   }
 
   setRay(event) {
@@ -96,22 +136,28 @@ export class GameInput {
   }
 
   /**
-   * Touch-friendly pick: the nearest fort on screen within TOUCH_RADIUS that
-   * passes `accept` (screen-space, so it works at any zoom or camera angle).
+   * Touch-friendly pick: the fort nearest the finger on screen, within
+   * TOUCH_RADIUS, owns the touch; it is returned only if it passes `accept`.
+   * So a near miss never jumps to a farther fort past a closer one, while every
+   * fort keeps the full forgiving radius (screen-space, any zoom or angle).
    */
   nearFort(event, accept) {
     const game = this.getGame();
-    if (!game || typeof this.board.fortScreen !== 'function') return null;
-    let best = null;
-    let bestDist = TOUCH_RADIUS;
+    const project = typeof this.board.fortHitScreen === 'function'
+      ? (id) => this.board.fortHitScreen(id)
+      : typeof this.board.fortScreen === 'function'
+        ? (id) => this.board.fortScreen(id)
+        : null;
+    if (!game || !project) return null;
+    let nearest = null;
+    let nearestDist = TOUCH_RADIUS;
     for (const tower of game.towers) {
-      if (!accept(tower)) continue;
-      const p = this.board.fortScreen(tower.id);
-      if (!p.visible) continue;
+      const p = project(tower.id);
+      if (!p || !p.visible) continue;
       const d = Math.hypot(p.x - event.clientX, p.y - event.clientY);
-      if (d < bestDist) { bestDist = d; best = tower.id; }
+      if (d < nearestDist) { nearestDist = d; nearest = tower; }
     }
-    return best;
+    return nearest && accept(nearest) ? nearest.id : null;
   }
 
   capture(pointerId) {
@@ -131,23 +177,10 @@ export class GameInput {
 
   pointerDown(event) {
     if (!this.enabled || !this.playing()) return;
-    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const touch = event.pointerType !== 'mouse';
 
-    // A second touch finger starts a two-finger camera gesture, unless a fort
-    // stream drag is in progress: a stream drag is never stolen by the camera.
-    if (event.pointerType !== 'mouse' && this.pointers.size === 2) {
-      if (this.gesture?.type === 'stream') {
-        this.pointers.delete(event.pointerId);
-        return;
-      }
-      this.cancelGesture();
-      this.startTwoFinger();
-      event.preventDefault();
-      return;
-    }
-    if (this.pointers.size > 2 || this.gesture) return; // One gesture at a time (also ignores mouse button chords).
-
-    if (event.pointerType === 'mouse') {
+    if (!touch) {
+      if (this.gesture) return; // One gesture at a time (also ignores mouse button chords).
       if (event.button === 2 || (event.button === 0 && (event.shiftKey || event.altKey))) {
         this.gesture = { type: 'rotate', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
         this.capture(event.pointerId);
@@ -163,16 +196,30 @@ export class GameInput {
         return;
       }
       if (event.button !== 0) return;
+    } else {
+      if (this.pointers.size >= 2) return;
+      // A second touch finger starts a two-finger camera gesture, unless a fort
+      // stream drag is in progress: a stream drag is never stolen by the camera.
+      if (this.pointers.size === 1 && !this.pointers.has(event.pointerId)) {
+        if (this.gesture?.type === 'stream') return;
+        if (this.gesture && this.gesture.type !== 'pan' && this.gesture.type !== 'hold') return;
+        this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        this.cancelGesture();
+        this.startTwoFinger();
+        event.preventDefault();
+        return;
+      }
+      if (this.gesture) return;
     }
 
     const game = this.getGame();
-    const touch = event.pointerType !== 'mouse';
     let id = this.hit(event);
-    if (touch && towerById(game, id)?.owner !== 'player') {
+    if (touch && id == null) {
       // Near miss with a finger: a selected fort's valid target first (tap-tap),
-      // then one of your own forts to drag from; anything else stays a pan.
+      // then one of your own forts to drag from, then any fort (a neutral or
+      // enemy fort becomes a 'hold': "not yours yet", never a surprise pan).
       const target = this.selectedId ? this.nearFort(event, (t) => t.id !== this.selectedId && this.validIds.includes(t.id)) : null;
-      id = target || this.nearFort(event, (t) => t.owner === 'player') || id || this.nearFort(event, () => true);
+      id = target || this.nearFort(event, (t) => t.owner === 'player') || this.nearFort(event, () => true);
     }
     if (this.selectedId && id && id !== this.selectedId) {
       const source = towerById(game, this.selectedId);
@@ -187,6 +234,7 @@ export class GameInput {
       this.focusId = null;
       this.keyboardIndex = 0;
       this.gesture = { type: 'stream', from: id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, snapId: null };
+      if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
       this.canvas.style.cursor = 'grabbing';
       this.updateValidTargets();
@@ -198,11 +246,13 @@ export class GameInput {
       // while it is still being captured: the map must not slide away. A drag
       // gets a friendly "not yours yet" hint instead; a tap simply deselects.
       this.gesture = { type: 'hold', id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
+      if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
     } else {
       // Empty ground: a press candidate that pans on drag and deselects on tap.
       // No preventDefault here so clicking the canvas still focuses it (keyboard controls).
       this.gesture = { type: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, slop: touch ? TOUCH_PAN_THRESHOLD : PAN_THRESHOLD };
+      if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
     }
   }
@@ -215,6 +265,8 @@ export class GameInput {
       type: 'two',
       ids: [idA, idB],
       confirmed: false, // child-safety gate: no camera motion until both fingers move deliberately
+      rotateUnlocked: false,
+      rotateAccum: 0,
       start: { ax: a.x, ay: a.y, bx: b.x, by: b.y },
       midX: (a.x + b.x) / 2,
       midY: (a.y + b.y) / 2,
@@ -246,6 +298,8 @@ export class GameInput {
       const bMoved = Math.hypot(b.x - gesture.start.bx, b.y - gesture.start.by);
       if (Math.min(aMoved, bMoved) < TWO_FINGER_CONFIRM_PX) return;
       gesture.confirmed = true;
+      gesture.rotateUnlocked = false;
+      gesture.rotateAccum = 0;
       gesture.midX = midX;
       gesture.midY = midY;
       gesture.dist = dist;
@@ -253,9 +307,19 @@ export class GameInput {
       return;
     }
     if (midX !== gesture.midX || midY !== gesture.midY) this.board.panByScreen(midX - gesture.midX, midY - gesture.midY);
-    if (dist !== gesture.dist) this.board.zoomBy(Math.min(1.25, Math.max(0.8, dist / gesture.dist)));
+    if (dist !== gesture.dist) {
+      const rect = this.engine?.canvasRect || this.engine?.updateCanvasRect?.() || this.canvas.getBoundingClientRect();
+      this.board.zoomBy(Math.min(1.25, Math.max(0.8, dist / gesture.dist)), midX - rect.left, midY - rect.top);
+    }
     const deltaAngle = Math.atan2(Math.sin(angle - gesture.angle), Math.cos(angle - gesture.angle));
-    if (deltaAngle) this.board.rotateBy(deltaAngle, 0);
+    if (!gesture.rotateUnlocked) {
+      gesture.rotateAccum += deltaAngle;
+      if (Math.abs(gesture.rotateAccum) > TWO_FINGER_ROTATE_DEADZONE) {
+        gesture.rotateUnlocked = true;
+      }
+    } else if (deltaAngle) {
+      this.board.rotateBy(deltaAngle, 0);
+    }
     gesture.midX = midX;
     gesture.midY = midY;
     gesture.dist = dist;
@@ -354,7 +418,10 @@ export class GameInput {
       if (gesture.ids.includes(event.pointerId)) {
         // Either finger lifting ends the gesture; the remaining finger must press again.
         this.gesture = null;
-        for (const id of gesture.ids) this.release(id);
+        for (const id of gesture.ids) {
+          this.pointers.delete(id);
+          this.release(id);
+        }
       }
       return;
     }
@@ -364,9 +431,22 @@ export class GameInput {
     this.canvas.style.cursor = 'default';
     if (gesture.type === 'stream') {
       if (!this.enabled || !this.playing()) { this.board.setDrag(false); return; }
-      let hitId = this.hit(event);
-      if (!hitId && event.pointerType !== 'mouse' && gesture.moved) hitId = this.nearFort(event, (t) => t.id !== gesture.from && this.validIds.includes(t.id));
-      const id = hitId ?? (gesture.moved && gesture.snapId && this.validIds.includes(gesture.snapId) ? gesture.snapId : null);
+      const hitId = this.hit(event);
+      let id = null;
+      if (gesture.moved) {
+        if (hitId === gesture.from) {
+          id = null; // released back on the source fort: cancel
+        } else if (hitId && this.validIds.includes(hitId)) {
+          id = hitId;
+        } else if (gesture.snapId && gesture.snapId !== gesture.from && this.validIds.includes(gesture.snapId)) {
+          id = gesture.snapId;
+        } else if (event.pointerType !== 'mouse') {
+          id = this.nearFort(event, (t) => t.id !== gesture.from && this.validIds.includes(t.id));
+        }
+        if (!id && hitId && hitId !== gesture.from) id = hitId;
+      } else {
+        id = hitId;
+      }
       this.board.setDrag(false);
       if (id && id !== gesture.from) this.attempt(gesture.from, id);
       else if (gesture.moved) this.clearSelection();
@@ -386,7 +466,10 @@ export class GameInput {
     if (gesture.type === 'two') {
       if (gesture.ids.includes(event.pointerId)) {
         this.gesture = null;
-        for (const id of gesture.ids) this.release(id);
+        for (const id of gesture.ids) {
+          this.pointers.delete(id);
+          this.release(id);
+        }
       }
       return;
     }

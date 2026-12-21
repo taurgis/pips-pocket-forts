@@ -160,11 +160,12 @@ function ensureClearanceSources() {
  * marching cadets always match (and the clearance circles follow the habitat).
  */
 export class CadetBatch {
-  constructor(parent, maxCadets = 160, renderList = null) {
+  constructor(parent, maxCadets = 160, renderList = null, options = {}) {
     if (renderList !== null && !Array.isArray(renderList)) {
       throw new TypeError('CadetBatch: renderList must be a caller-owned Array or null');
     }
     this.maxCadets = maxCadets;
+    this.headless = Boolean(options?.headless);
     // Presentation-only pool. The caller may share/reuse this exact array;
     // computePoses only clears/refills it and never clones group objects.
     this.renderList = renderList || [];
@@ -178,7 +179,7 @@ export class CadetBatch {
     this.towerVariants = null;
     this.variantCache = new Map();
     this.linkInsetCache = new Map();
-    this.materials = createCadetMaterials();
+    this.materials = this.headless ? null : createCadetMaterials();
 
     // Animation-ready pose pipeline state.
     this.poses = []; // pooled pose records, reused every frame
@@ -211,12 +212,18 @@ export class CadetBatch {
     this.reachTable = [];
 
     this.variants = ANIMAL_VARIANTS.map((variant) => {
-      const { body, accent } = createCadetGeometries(variant.id);
+      let bodyMesh = null;
+      let accentMesh = null;
+      if (!this.headless) {
+        const { body, accent } = createCadetGeometries(variant.id);
+        bodyMesh = this.make(body, this.materials.body, maxCadets, false);
+        accentMesh = this.make(accent, this.materials.accent, maxCadets, true);
+      }
       return {
         id: variant.id,
         animal: variant.animal,
-        body: this.make(body, this.materials.body, maxCadets, false),
-        accent: this.make(accent, this.materials.accent, maxCadets, true),
+        body: bodyMesh,
+        accent: accentMesh,
         count: 0,
         bands: null, // height-banded bounding circles (clearance + rig envelope)
         radius: 0, // conservative horizontal radius at scale 1
@@ -321,8 +328,17 @@ export class CadetBatch {
   rebuildDerived() {
     this.derivedVersion = clearanceRegistry.version;
     this.variants.forEach((variant) => {
-      const bands = cadetBandOverride(variant.id)
-        || cadetBands([variant.body.geometry, variant.accent.geometry]);
+      let bands = cadetBandOverride(variant.id);
+      if (!bands) {
+        if (variant.body && variant.accent) {
+          bands = cadetBands([variant.body.geometry, variant.accent.geometry]);
+        } else {
+          const { body, accent } = createCadetGeometries(variant.id);
+          bands = cadetBands([body, accent]);
+          body.dispose();
+          accent.dispose();
+        }
+      }
       variant.bands = bands;
       variant.radius = bandsMaxRadius(bands);
       variant.maxHeight = bandsMaxHeight(bands);
@@ -601,6 +617,7 @@ export class CadetBatch {
 
   /** Write all computed poses to the instanced meshes (counts, matrices, colors). */
   writePoses() {
+    if (this.headless) return;
     for (const variant of this.variants) {
       const active = variant.count > 0;
       variant.body.count = variant.accent.count = variant.count;
