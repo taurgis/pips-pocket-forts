@@ -109,7 +109,7 @@ export const BIOME_VARIANTS = deepFreeze({
     name: 'Sunny Meadow',
     // Core fields compatible with palette.js BIOMES entries (values match the original Meadow).
     sky: '#b9e3d7', grass: '#83cfa0', grassLight: '#a8e3b4', earth: '#f4d89b',
-    rock: '#8f83c5', path: '#fff0c7', fog: '#b9e3d7',
+    rock: '#8f83c5', path: '#fff0c7', fog: '#b9e3d7', outlineInk: '#2b5258',
     light: {
       hemiSky: '#fff7df', hemiGround: '#7d70a8', hemiIntensity: 1.55,
       keyColor: '#fff0d2', keyIntensity: 2.35, keyPosition: [-7, 14, 9],
@@ -134,7 +134,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'sunrise',
     name: 'Morning Sunrise',
     sky: '#f9dcc8', grass: '#a5d6a7', grassLight: '#c8e6b0', earth: '#f0cfa0',
-    rock: '#b39ddb', path: '#fff3d6', fog: '#f9dcc8',
+    rock: '#b39ddb', path: '#fff3d6', fog: '#f9dcc8', outlineInk: '#4c3b4d',
     light: {
       hemiSky: '#fff1e0', hemiGround: '#8a7fb8', hemiIntensity: 1.4,
       // Low, warm morning key light — long soft shadows, pink sky fill.
@@ -160,7 +160,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'rain',
     name: 'Drizzle Cove',
     sky: '#aebfd4', grass: '#7fb8a4', grassLight: '#9ccab8', earth: '#d9b98a',
-    rock: '#7d8aa8', path: '#e8e0c8', fog: '#aebfd4',
+    rock: '#7d8aa8', path: '#e8e0c8', fog: '#aebfd4', outlineInk: '#2d3f54',
     light: {
       hemiSky: '#dfe8f2', hemiGround: '#6b7a99', hemiIntensity: 1.7,
       // Diffuse overcast key: soft, low-intensity, high angle.
@@ -186,7 +186,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'winter',
     name: 'Snowfall Summit',
     sky: '#dfe9f5', grass: '#d8e8f8', grassLight: '#e8f2fc', earth: '#c9d6e8',
-    rock: '#8fa3c8', path: '#f4f8fd', fog: '#dfe9f5',
+    rock: '#8fa3c8', path: '#f4f8fd', fog: '#dfe9f5', outlineInk: '#395070',
     light: {
       hemiSky: '#ffffff', hemiGround: '#7d90b8', hemiIntensity: 1.5,
       keyColor: '#f4f8ff', keyIntensity: 1.6, keyPosition: [-6, 13, 8],
@@ -211,7 +211,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'night',
     name: 'Firefly Constellation',
     sky: '#263550', grass: '#6f8fb0', grassLight: '#8fa8c8', earth: '#2f3d57',
-    rock: '#1c2b4a', path: '#fff0c7', fog: '#263550',
+    rock: '#1c2b4a', path: '#fff0c7', fog: '#263550', outlineInk: '#131d33',
     light: {
       // Readability rework: moonlit-blue bounce and fill lifted so the crescent
       // play surface, forts and animals read clearly; sky/fog stay deep night.
@@ -240,7 +240,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'neon',
     name: 'Circuit Stack',
     sky: '#1c2b4a', grass: '#526890', grassLight: '#667ea8', earth: '#2b2458',
-    rock: '#1c2b4a', path: '#fffbf1', fog: '#1c2b4a',
+    rock: '#1c2b4a', path: '#fffbf1', fog: '#1c2b4a', outlineInk: '#17193a',
     light: {
       // High-contrast futuristic holo-deck: deep slate-indigo tiles so cream/grey
       // brick roads, glowing cyan/coral teams and storybook huts pop razor-clear.
@@ -268,7 +268,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'boss',
     name: 'Basalt Kettle',
     sky: '#3d1f2e', grass: '#9c7a66', grassLight: '#b39480', earth: '#4a2c2a',
-    rock: '#2e1a1f', path: '#fff0c7', fog: '#3d1f2e',
+    rock: '#2e1a1f', path: '#fff0c7', fog: '#3d1f2e', outlineInk: '#2a141b',
     light: {
       // Readability rework: lighter warm bounce + stronger camera-side fill so the
       // play surface, forts and animals stay readable for young players; the dark
@@ -297,7 +297,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'candy',
     name: 'Sugarplum Sky',
     sky: '#f5d9f0', grass: '#a8e6cf', grassLight: '#d0f5e4', earth: '#f6cfa8',
-    rock: '#c9a8e8', path: '#fff1cf', fog: '#f5d9f0',
+    rock: '#c9a8e8', path: '#fff1cf', fog: '#f5d9f0', outlineInk: '#5c3b66',
     light: {
       hemiSky: '#ffeef8', hemiGround: '#b89ad8', hemiIntensity: 1.6,
       keyColor: '#fff0f6', keyIntensity: 2.0, keyPosition: [-7, 14, 9],
@@ -322,7 +322,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'forest',
     name: 'Rootstack Reach',
     sky: '#b8d8c0', grass: '#4a7c59', grassLight: '#6f9f7f', earth: '#5a4632',
-    rock: '#6b5d4f', path: '#fff0c7', fog: '#a8c8b0',
+    rock: '#6b5d4f', path: '#fff0c7', fog: '#a8c8b0', outlineInk: '#243b2c',
     light: {
       hemiSky: '#e8f3d8', hemiGround: '#2f4a3a', hemiIntensity: 1.3,
       // Warm sun shafts filtering through the canopy, green bounce fill.
@@ -349,7 +349,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'desert',
     name: 'Dune Step Mesa',
     sky: '#f5d9a8', grass: '#e8c07a', grassLight: '#f0d09a', earth: '#c68a4e',
-    rock: '#a5683a', path: '#fff0c7', fog: '#eecf9a',
+    rock: '#a5683a', path: '#fff0c7', fog: '#eecf9a', outlineInk: '#593822',
     light: {
       hemiSky: '#fff0d0', hemiGround: '#c68a4e', hemiIntensity: 1.5,
       // Strong low warm sun, long shadows, warm bounce from the sand.
@@ -376,7 +376,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'coast',
     name: 'Crescent Tide',
     sky: '#bfe3ea', grass: '#7fc8a0', grassLight: '#a8e0c0', earth: '#f0d9a8',
-    rock: '#c8b08a', path: '#fffbf1', fog: '#bfe3ea',
+    rock: '#c8b08a', path: '#fffbf1', fog: '#bfe3ea', outlineInk: '#264e5c',
     light: {
       hemiSky: '#e8f6f8', hemiGround: '#c8b08a', hemiIntensity: 1.5,
       // Bright coastal sun, cool sky bounce off the water ribbons.
@@ -403,7 +403,7 @@ export const BIOME_VARIANTS = deepFreeze({
     id: 'crystal',
     name: 'Echo Geode',
     sky: '#2e2a4a', grass: '#9a8fc0', grassLight: '#b7abd8', earth: '#4a3f6e',
-    rock: '#3a3158', path: '#fff0c7', fog: '#2e2a4a',
+    rock: '#3a3158', path: '#fff0c7', fog: '#2e2a4a', outlineInk: '#221b3d',
     light: {
       // Readability rework: frosted-lavender bounce raised so geode floor, forts
       // and animals separate cleanly; deep purple sky and emissive cores remain.
@@ -436,6 +436,12 @@ export function isBiomeId(value) {
 /** Returns the frozen variant for a valid id, or null. */
 export function getBiomeVariant(id) {
   return isBiomeId(id) ? BIOME_VARIANTS[id] : null;
+}
+
+/** Returns the biome-harmonized outline ink hex color for a biome variant or id. */
+export function outlineInkForBiome(biomeOrId) {
+  const variant = resolveVariant(biomeOrId);
+  return variant?.outlineInk || BIOME_VARIANTS.meadow.outlineInk;
 }
 
 function resolveVariant(biomeOrId) {

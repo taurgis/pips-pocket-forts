@@ -4,7 +4,7 @@ import { disposeObject } from '../../engine/Entity.js';
 import { seededRandom } from '../canvas-textures.js';
 import { ownerInfo } from '../palette.js';
 import {
-  biomeForLevel, weatherForBiome, createWeatherState, sampleWeather,
+  biomeForLevel, outlineInkForBiome, weatherForBiome, createWeatherState, sampleWeather,
 } from '../biomes/biome-variants.js';
 import { createTerrain, tierRank, coloredMesh } from '../biomes/biome-geometry.js';
 import {
@@ -547,6 +547,9 @@ export class BoardScene {
     );
     this.fortBatch.setLevelContext(level.id, towerVariants);
     this.cadetBatch.setLevelContext(level.id, towerVariants);
+    const outlineInk = outlineInkForBiome(this.biome);
+    this.fortBatch.setOutlineColor?.(outlineInk);
+    this.cadetBatch.setOutlineColor?.(outlineInk);
     // Effects pool capacity is the high-tier total (the largest budget), the
     // same pattern as the weather mesh capacity; the shared budget clamps the
     // live limit per tier. The budget itself stays caller-owned.
@@ -556,6 +559,7 @@ export class BoardScene {
     this.buildSpecialFeatures();
     if (Array.isArray(level.balloonIds) && level.balloonIds.length > 0) {
       this.balloonFlights = new BalloonFlightBatch(this.levelRoot, { tier: preset?.tier, effects: this.effects });
+      this.balloonFlights.setOutlineColor?.(outlineInk);
       this.balloonFlights.reducedMotion = this.reducedMotion;
     }
     this.setQuality(preset);
@@ -2014,6 +2018,7 @@ export class BoardScene {
     const balloonIds = Array.isArray(this.level.balloonIds) ? this.level.balloonIds : [];
     if (!balloonIds.length) return;
     this.balloonForts = new BalloonFortBatch(this.specialGroup, Math.max(2, balloonIds.length));
+    this.balloonForts.setOutlineColor?.(outlineInkForBiome(this.biome));
     this.balloonForts.setReducedMotion(this.reducedMotion);
     this.balloonForts.load(balloonIds, this.positions);
     if (this.preset) this.balloonForts.setQuality(this.preset);

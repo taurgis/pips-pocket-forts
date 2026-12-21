@@ -183,7 +183,8 @@ export class BalloonFlightBatch {
     this.cargo.name = 'Balloon baskets';
     for (const mesh of [this.envelope, this.cargo]) { mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 6; }
     this.envelope.setColorAt(0, this.color.set('#ffffff')); // allocate instanceColor
-    this.hull = createOutlineHull(this.envelope, createOutlineMaterial({ thickness: 0.016 }));
+    this.outlineMaterial = createOutlineMaterial({ thickness: 0.016 });
+    this.hull = createOutlineHull(this.envelope, this.outlineMaterial);
     this.hull.visible = false;
 
     this.shadowFade = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
@@ -205,6 +206,12 @@ export class BalloonFlightBatch {
 
     this.group.add(this.shadow, this.trail, this.envelope, this.hull, this.cargo);
     this.setQuality({ tier });
+  }
+
+  setOutlineColor(color) {
+    if (color && this.outlineMaterial?.uniforms?.uInk) {
+      this.outlineMaterial.uniforms.uInk.value.set(color);
+    }
   }
 
   /** Tier gating: geometry detail, outline hull, trail. */

@@ -484,7 +484,10 @@ export function generateIsland({ levelId, forts, roads, worldWidth, worldDepth, 
     return Math.min(1, v);
   };
 
-  // Optional creek (river.js): relief fades out around it so the water lies on flat ground.
+  // Optional creek (river.js): relief fades out around it and a shallow recessed riverbed is carved.
+  const CREEK_DEPTH = 0.11;
+  const CREEK_BED_INNER = 0.55;
+  const CREEK_BED_OUTER = 1.08;
   let creek = null;
   const creekDistance = (x, z) => {
     if (!creek) return Infinity;
@@ -492,18 +495,32 @@ export function generateIsland({ levelId, forts, roads, worldWidth, worldDepth, 
     if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return Infinity;
     return polylineDistance(creek.river.xs, creek.river.zs, creek.river.count, x, z);
   };
+  const creekBedDistance = (x, z) => {
+    let d = creekDistance(x, z);
+    const pond = creek?.river?.pond;
+    if (pond) {
+      const pd = Math.hypot(x - pond.x, z - pond.z) - Math.max(0, pond.r - 0.35);
+      if (pd < d) d = Math.max(0, pd);
+    }
+    return d;
+  };
 
-  /** Terrain height. Exactly PLAY_Y inside the flat corridor; beach slope at the coast. */
+  /** Terrain height. Exactly PLAY_Y inside the flat corridor (outside creek); beach slope at the coast. */
   const heightAt = (x, z, insetKnown = null) => {
     const ins = insetKnown === null ? inset(x, z) : insetKnown;
     const beachW = style.beach;
+    const cd = creek ? creekBedDistance(x, z) : Infinity;
     let h = PLAY_Y;
     if (hillsOn) {
-      const flat = smoothstep(mask.flatDistance(x, z), 0.5, 2.3) * smoothstep(creekDistance(x, z), 0.7, 2.0);
+      const flat = smoothstep(mask.flatDistance(x, z), 0.5, 2.3) * smoothstep(cd, 0.7, 2.0);
       if (flat > 0) {
         const edge = hs.rim ? smoothstep(ins, 0.2, 1.4) : smoothstep(ins, beachW + 0.2, beachW + 1.9);
         h += hs.amp * relief(x, z) * flat * edge;
       }
+    }
+    if (cd < CREEK_BED_OUTER) {
+      const carve = 1 - smoothstep(cd, CREEK_BED_INNER, CREEK_BED_OUTER);
+      h -= CREEK_DEPTH * carve;
     }
     // The beach slope never intrudes on the flat corridor (roads/forts stay exactly PLAY_Y).
     const corridor = 1 - smoothstep(mask.flatDistance(x, z), 0.0, 0.6);

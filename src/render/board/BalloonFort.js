@@ -268,6 +268,12 @@ export class BalloonFortBatch {
     if (this.ids.length) this.load(this.ids, positions);
   }
 
+  setOutlineColor(color) {
+    if (color && this.materials?.outline?.uniforms?.uInk) {
+      this.materials.outline.uniforms.uInk.value.set(color);
+    }
+  }
+
   setQuality(preset) {
     const outlines = preset?.outlines !== 'none';
     for (const hull of this.hulls) hull.visible = outlines;

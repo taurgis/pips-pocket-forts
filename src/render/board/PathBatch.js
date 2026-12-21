@@ -61,190 +61,205 @@ export class PathBatch {
     this.ownNetwork = false;
     this.signature = '';
 
-    // 1. Merged road ribbon.
-    this.baseMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-        uMound: { value: new THREE.Vector3(0.05, 0.2, 0.07) },
-        uRock: { value: new THREE.Vector3(0.28, 0.27, 0.25) },
-        uLeaf: { value: new THREE.Vector3(0.03, 0.2, 0.06) },
-        uDust: { value: new THREE.Vector3(0.7, 0.66, 0.5) },
-        uSnow: { value: 0 },
-        uWobble: { value: 0 },
-      },
-      vertexShader: /* glsl */`
-        attribute vec3 aRoad;
-        attribute float aStyle;
-        attribute vec4 aDyn;
-        varying vec3 vRoad;
-        varying vec3 vNormalO;
-        varying float vStyle;
-        varying vec4 vDyn;
-        varying float vHeight;
-        uniform float uTime;
-        uniform float uWobble;
-        varying float vWobble;
-        void main() {
+    // 1. Merged road ribbon (MeshStandardMaterial + onBeforeCompile so global toon
+    // shading, scene fog, and shadow receiving apply to every road/bridge/tunnel style).
+    this.baseUniforms = {
+      uTime: { value: 0 },
+      uMound: { value: new THREE.Vector3(0.05, 0.2, 0.07) },
+      uRock: { value: new THREE.Vector3(0.28, 0.27, 0.25) },
+      uLeaf: { value: new THREE.Vector3(0.03, 0.2, 0.06) },
+      uDust: { value: new THREE.Vector3(0.7, 0.66, 0.5) },
+      uSnow: { value: 0 },
+      uWobble: { value: 0 },
+    };
+    this.baseMaterial = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      roughness: 0.9,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    this.baseMaterial.userData.uniforms = this.baseUniforms;
+    this.baseMaterial.customProgramCacheKey = () => 'path-batch-road-v1';
+    this.baseMaterial.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.baseUniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', /* glsl */`
+          #include <common>
+          attribute vec3 aRoad;
+          attribute float aStyle;
+          attribute vec4 aDyn;
+          varying vec3 vRoad;
+          varying vec3 vNormalO;
+          varying float vStyle;
+          varying vec4 vDyn;
+          varying float vHeight;
+          uniform float uTime;
+          uniform float uWobble;
+          varying float vWobble;
+        `)
+        .replace('#include <begin_vertex>', /* glsl */`
+          #include <begin_vertex>
           vRoad = aRoad;
           vNormalO = normal;
           vStyle = aStyle;
           vDyn = aDyn;
           vHeight = position.y;
-          vec3 p = position;
           vWobble = 0.0;
           // Travelling ripple over a tunnel hill whose road carries animals (medium/high only).
           if (uWobble > 0.0 && aStyle > 7.5 && aStyle < 8.5 && aDyn.a > 0.5 && normal.y > 0.45) {
             float w = max(0.0, sin(aRoad.y * 4.2 - uTime * 2.4));
             vWobble = w * w;
-            p.y += uWobble * 0.05 * vWobble * (0.5 + 0.5 * sin(aRoad.x * 7.0 + uTime));
+            transformed.y += uWobble * 0.05 * vWobble * (0.5 + 0.5 * sin(aRoad.x * 7.0 + uTime));
           }
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */`
-        uniform float uTime;
-        uniform vec3 uMound;
-        uniform vec3 uRock;
-        uniform vec3 uLeaf;
-        uniform vec3 uDust;
-        uniform float uSnow;
-        varying float vWobble;
-        varying vec3 vRoad;
-        varying vec3 vNormalO;
-        varying float vStyle;
-        varying vec4 vDyn;
-        varying float vHeight;
-        float hash21(vec2 p) {
-          p = fract(p * vec2(123.34, 456.21));
-          p += dot(p, p + 45.32);
-          return fract(p.x * p.y);
-        }
-        void main() {
-          float across = vRoad.x / 0.56 + 0.5;
-          float s = vRoad.y;
-          float isTop = step(0.5, vNormalO.y);
-          float act = vDyn.a;
-          vec3 owner = vDyn.rgb;
-          vec3 col;
-          if (vStyle < 0.5) {
-            // Storybook cobblestone: running-bond bricks with light curbs.
-            float rowPos = s * 3.2;
-            float row = floor(rowPos);
-            float fy = fract(rowPos);
-            float colPos = across * 3.0 + mod(row, 2.0) * 0.5;
-            float bc = floor(colPos);
-            float fx = fract(colPos);
-            float mortarX = smoothstep(0.0, 0.08, fx) * smoothstep(1.0, 0.92, fx);
-            float mortarY = smoothstep(0.0, 0.09, fy) * smoothstep(1.0, 0.91, fy);
-            float brickMask = mortarX * mortarY;
-            float brickTone = 0.90 + 0.19 * hash21(vec2(bc, row));
-            float curb = smoothstep(0.215, 0.245, abs(vRoad.x));
-            vec3 mortarColor = mix(vec3(0.36, 0.34, 0.30), owner * 0.42, act);
-            vec3 curbColor = mix(vec3(0.84, 0.82, 0.76), mix(owner, vec3(1.0), 0.55), act);
-            vec3 brickColor = owner * brickTone;
-            float glowWave = 0.5 + 0.5 * sin(vRoad.z * 18.0 - uTime * 5.0);
-            brickColor = mix(brickColor, mix(brickColor, vec3(1.0), 0.26), act * glowWave * 0.42);
-            vec3 topCol = mix(mortarColor, brickColor, brickMask);
-            topCol = mix(topCol, curbColor, curb);
-            float outerEdge = smoothstep(0.252, 0.278, abs(vRoad.x));
-            topCol = mix(topCol, vec3(0.24, 0.25, 0.28), outerEdge * 0.72);
-            vec3 sideCol = mix(owner * 0.62, curbColor * 0.78, 0.35);
-            col = mix(sideCol, topCol, isTop);
-          } else if (vStyle < 2.5) {
-            // Wooden deck (bridge) / sunlit boardwalk: planks across the road.
-            float boardPos = s * (vStyle < 1.5 ? 5.0 : 4.0);
-            float board = floor(boardPos);
-            float fb = fract(boardPos);
-            float gap = smoothstep(0.0, 0.07, fb) * smoothstep(1.0, 0.93, fb);
-            float grain = 0.5 + 0.5 * sin(across * 26.0 + hash21(vec2(board, 3.0)) * 6.28);
-            vec3 wood = vStyle < 1.5 ? vec3(0.74, 0.50, 0.28) : vec3(0.83, 0.66, 0.42);
-            wood *= 0.9 + 0.2 * hash21(vec2(board, 1.0)) + 0.05 * grain;
-            vec3 gapCol = vec3(0.24, 0.16, 0.10);
-            vec3 top = mix(gapCol, wood, gap);
-            top = mix(top, mix(top, owner, 0.5), act);
-            col = mix(top * 0.7, top, isTop);
-          } else if (vStyle < 3.5) {
-            // Stepping stones: round flat stones with gaps (cut out of the ribbon).
-            float cell = s * 1.85;
-            float cid = floor(cell);
-            float jitter = (hash21(vec2(cid, 7.0)) - 0.5) * 0.28;
-            vec2 q = vec2((across - 0.5 - jitter) / 0.5, (fract(cell) - 0.5) / 0.37);
-            float d = length(q);
-            if (isTop < 0.5 || d > 1.0) discard;
-            vec3 stone = vec3(0.62, 0.62, 0.60) * (0.88 + 0.2 * hash21(vec2(cid, 2.0)));
-            stone = mix(stone, mix(owner, vec3(1.0), 0.25), act * 0.7);
-            col = mix(stone, stone * 0.62, smoothstep(0.72, 1.0, d));
-          } else if (vStyle < 5.5) {
-            if (vStyle < 4.5) {
-              // Stone blocks (bridge embankment / tunnel portal).
-              float bs = vRoad.y * 2.6 + vHeight * 0.0;
-              float rowB = floor(vHeight * 5.5);
-              float fxB = fract(bs + mod(rowB, 2.0) * 0.5);
-              float fyB = fract(vHeight * 5.5);
-              float mortar = smoothstep(0.0, 0.06, fxB) * smoothstep(1.0, 0.94, fxB) * smoothstep(0.0, 0.08, fyB) * smoothstep(1.0, 0.92, fyB);
-              vec3 stone = vec3(0.50, 0.50, 0.52) * (0.9 + 0.16 * hash21(vec2(floor(bs), rowB)));
-              col = mix(vec3(0.27, 0.28, 0.31), stone, mortar);
-              col = mix(col * 0.78, col, isTop);
-            } else {
-              col = vec3(0.07, 0.09, 0.13);
-            }
-          } else if (vStyle < 6.5) {
-            col = vec3(1.0, 0.84, 0.38);
-          } else if (vStyle > 7.5) {
-            // Tunnel hill family: grassy hill (8), rock (9), foliage (10), trunk (11), dark mouth (12), keystone (13).
-            float tone = vRoad.z;
-            float lit = clamp(0.5 + 0.6 * vNormalO.y + 0.2 * vNormalO.x - 0.12 * vNormalO.z, 0.42, 1.25);
-            float band = lit < 0.8 ? 0.62 : lit < 1.05 ? 0.86 : 1.1;
-            if (vStyle > 13.5) {
-              // Burrow earth and molehills: warm dug soil with crumbly tone.
-              vec3 dirt = mix(vec3(0.50, 0.34, 0.21), vec3(0.62, 0.45, 0.29), tone) * (0.92 + 0.16 * hash21(floor(vRoad.xy * 11.0)));
-              col = dirt * (0.72 + 0.38 * band);
-              col = mix(col, vec3(0.95, 0.97, 1.0) * band, uSnow * smoothstep(0.7, 0.95, vNormalO.y) * 0.6);
-            } else if (vStyle > 12.5) {
-              col = vec3(0.74, 0.72, 0.66) * (0.94 + 0.1 * hash21(floor(vRoad.xy * 9.0))) * (0.8 + 0.3 * band);
-            } else if (vStyle > 11.5) {
-              // Near-black mouth: a hint of blue at the lip, pure black deep inside.
-              float depth = clamp(vRoad.z, 0.0, 1.0);
-              col = mix(vec3(0.03, 0.034, 0.055), vec3(0.0), smoothstep(0.0, 0.45, depth));
-            } else if (vStyle > 10.5) {
-              col = vec3(0.34, 0.22, 0.13) * band * (0.9 + 0.2 * hash21(floor(vRoad.xy * 5.0)));
-            } else if (vStyle > 9.5) {
-              col = uLeaf * (0.82 + 0.4 * tone) * band;
-              col = mix(col, uLeaf * 1.5 + vec3(0.05), smoothstep(0.75, 1.0, vNormalO.y) * 0.45);
-              col = mix(col, vec3(0.94, 0.97, 1.0) * band, uSnow * smoothstep(0.65, 0.95, vNormalO.y) * 0.7);
-              col *= 0.62 + 0.38 * smoothstep(0.0, 0.5, vHeight - 0.1);
-            } else if (vStyle > 8.5) {
-              // Boulders and the rocky facade around the mouth.
-              vec3 rock = uRock * (0.8 + 0.4 * tone) * (0.9 + 0.2 * hash21(floor(vRoad.xy * 6.0)));
-              col = rock * band;
-              col = mix(col, vec3(0.95, 0.97, 1.0) * band, uSnow * smoothstep(0.7, 0.95, vNormalO.y) * 0.8);
-              col *= 0.55 + 0.45 * smoothstep(0.05, 0.6, vHeight - 0.05);
-            } else {
-              // Grassy hill: tone patches, steep faces turn to rock, base is shaded so it sits in the ground.
-              vec3 hill = uMound * (0.88 + 0.26 * tone) * (0.97 + 0.06 * hash21(floor(vec2(vRoad.x, vRoad.y) * 4.0)));
-              col = hill * band;
-              col = mix(col, hill * 1.38, smoothstep(0.86, 1.0, vNormalO.y) * 0.34);
-              float steep = 1.0 - smoothstep(0.18, 0.5, vNormalO.y);
-              col = mix(col, uRock * (0.85 + 0.3 * tone) * band, steep * 0.6);
-              col = mix(col, vec3(0.95, 0.97, 1.0) * band, uSnow * smoothstep(0.55, 0.85, vNormalO.y + (vHeight - 1.0) * 0.4) * 0.9);
-              col *= 0.5 + 0.5 * smoothstep(0.05, 0.62, vHeight - 0.07);
-              col = mix(col, uDust * (0.9 + 0.2 * band), vWobble * 0.28);
-            }
-          } else {
-            // Bridge rails: darker wood.
-            col = vec3(0.47, 0.30, 0.17) * (0.9 + 0.2 * hash21(vec2(floor(s * 6.0), 5.0)));
-            col = mix(col * 0.8, col, isTop);
+        `);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', /* glsl */`
+          #include <common>
+          uniform float uTime;
+          uniform vec3 uMound;
+          uniform vec3 uRock;
+          uniform vec3 uLeaf;
+          uniform vec3 uDust;
+          uniform float uSnow;
+          varying float vWobble;
+          varying vec3 vRoad;
+          varying vec3 vNormalO;
+          varying float vStyle;
+          varying vec4 vDyn;
+          varying float vHeight;
+          float hash21(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
           }
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    });
+        `)
+        .replace('#include <color_fragment>', /* glsl */`
+          #include <color_fragment>
+          {
+            float across = vRoad.x / 0.56 + 0.5;
+            float s = vRoad.y;
+            float isTop = step(0.5, vNormalO.y);
+            float act = vDyn.a;
+            vec3 owner = vDyn.rgb;
+            vec3 col;
+            if (vStyle < 0.5) {
+              // Storybook cobblestone: running-bond bricks with light curbs.
+              float rowPos = s * 3.2;
+              float row = floor(rowPos);
+              float fy = fract(rowPos);
+              float colPos = across * 3.0 + mod(row, 2.0) * 0.5;
+              float bc = floor(colPos);
+              float fx = fract(colPos);
+              float mortarX = smoothstep(0.0, 0.08, fx) * smoothstep(1.0, 0.92, fx);
+              float mortarY = smoothstep(0.0, 0.09, fy) * smoothstep(1.0, 0.91, fy);
+              float brickMask = mortarX * mortarY;
+              float brickTone = 0.90 + 0.19 * hash21(vec2(bc, row));
+              float curb = smoothstep(0.215, 0.245, abs(vRoad.x));
+              vec3 mortarColor = mix(vec3(0.36, 0.34, 0.30), owner * 0.42, act);
+              vec3 curbColor = mix(vec3(0.84, 0.82, 0.76), mix(owner, vec3(1.0), 0.55), act);
+              vec3 brickColor = owner * brickTone;
+              float glowWave = 0.5 + 0.5 * sin(vRoad.z * 18.0 - uTime * 5.0);
+              brickColor = mix(brickColor, mix(brickColor, vec3(1.0), 0.26), act * glowWave * 0.42);
+              vec3 topCol = mix(mortarColor, brickColor, brickMask);
+              topCol = mix(topCol, curbColor, curb);
+              float outerEdge = smoothstep(0.252, 0.278, abs(vRoad.x));
+              topCol = mix(topCol, vec3(0.24, 0.25, 0.28), outerEdge * 0.72);
+              vec3 sideCol = mix(owner * 0.62, curbColor * 0.78, 0.35);
+              col = mix(sideCol, topCol, isTop);
+            } else if (vStyle < 2.5) {
+              // Wooden deck (bridge) / sunlit boardwalk: planks across the road.
+              float boardPos = s * (vStyle < 1.5 ? 5.0 : 4.0);
+              float board = floor(boardPos);
+              float fb = fract(boardPos);
+              float gap = smoothstep(0.0, 0.07, fb) * smoothstep(1.0, 0.93, fb);
+              float grain = 0.5 + 0.5 * sin(across * 26.0 + hash21(vec2(board, 3.0)) * 6.28);
+              vec3 wood = vStyle < 1.5 ? vec3(0.74, 0.50, 0.28) : vec3(0.83, 0.66, 0.42);
+              wood *= 0.9 + 0.2 * hash21(vec2(board, 1.0)) + 0.05 * grain;
+              vec3 gapCol = vec3(0.24, 0.16, 0.10);
+              vec3 top = mix(gapCol, wood, gap);
+              top = mix(top, mix(top, owner, 0.5), act);
+              col = mix(top * 0.7, top, isTop);
+            } else if (vStyle < 3.5) {
+              // Stepping stones: round flat stones with gaps (cut out of the ribbon).
+              float cell = s * 1.85;
+              float cid = floor(cell);
+              float jitter = (hash21(vec2(cid, 7.0)) - 0.5) * 0.28;
+              vec2 q = vec2((across - 0.5 - jitter) / 0.5, (fract(cell) - 0.5) / 0.37);
+              float d = length(q);
+              if (isTop < 0.5 || d > 1.0) discard;
+              vec3 stone = vec3(0.62, 0.62, 0.60) * (0.88 + 0.2 * hash21(vec2(cid, 2.0)));
+              stone = mix(stone, mix(owner, vec3(1.0), 0.25), act * 0.7);
+              col = mix(stone, stone * 0.62, smoothstep(0.72, 1.0, d));
+            } else if (vStyle < 5.5) {
+              if (vStyle < 4.5) {
+                // Stone blocks (bridge embankment / tunnel portal).
+                float bs = vRoad.y * 2.6 + vHeight * 0.0;
+                float rowB = floor(vHeight * 5.5);
+                float fxB = fract(bs + mod(rowB, 2.0) * 0.5);
+                float fyB = fract(vHeight * 5.5);
+                float mortar = smoothstep(0.0, 0.06, fxB) * smoothstep(1.0, 0.94, fxB) * smoothstep(0.0, 0.08, fyB) * smoothstep(1.0, 0.92, fyB);
+                vec3 stone = vec3(0.50, 0.50, 0.52) * (0.9 + 0.16 * hash21(vec2(floor(bs), rowB)));
+                col = mix(vec3(0.27, 0.28, 0.31), stone, mortar);
+                col = mix(col * 0.78, col, isTop);
+              } else {
+                col = vec3(0.07, 0.09, 0.13);
+              }
+            } else if (vStyle < 6.5) {
+              col = vec3(1.0, 0.84, 0.38);
+            } else if (vStyle > 7.5) {
+              // Tunnel hill family: grassy hill (8), rock (9), foliage (10), trunk (11), dark mouth (12), keystone (13), burrow dirt (14).
+              // Scene lights + global toon shading light these surfaces; only albedo/material masks live here.
+              float tone = vRoad.z;
+              if (vStyle > 13.5) {
+                // Burrow earth and molehills: warm dug soil with crumbly tone.
+                vec3 dirt = mix(vec3(0.50, 0.34, 0.21), vec3(0.62, 0.45, 0.29), tone) * (0.92 + 0.16 * hash21(floor(vRoad.xy * 11.0)));
+                col = dirt;
+                col = mix(col, vec3(0.95, 0.97, 1.0), uSnow * smoothstep(0.7, 0.95, vNormalO.y) * 0.6);
+              } else if (vStyle > 12.5) {
+                col = vec3(0.74, 0.72, 0.66) * (0.94 + 0.1 * hash21(floor(vRoad.xy * 9.0)));
+              } else if (vStyle > 11.5) {
+                // Near-black mouth: a hint of blue at the lip, pure black deep inside.
+                float depth = clamp(vRoad.z, 0.0, 1.0);
+                col = mix(vec3(0.03, 0.034, 0.055), vec3(0.0), smoothstep(0.0, 0.45, depth));
+              } else if (vStyle > 10.5) {
+                col = vec3(0.34, 0.22, 0.13) * (0.9 + 0.2 * hash21(floor(vRoad.xy * 5.0)));
+              } else if (vStyle > 9.5) {
+                col = uLeaf * (0.82 + 0.4 * tone);
+                col = mix(col, uLeaf * 1.5 + vec3(0.05), smoothstep(0.75, 1.0, vNormalO.y) * 0.45);
+                col = mix(col, vec3(0.94, 0.97, 1.0), uSnow * smoothstep(0.65, 0.95, vNormalO.y) * 0.7);
+                col *= 0.62 + 0.38 * smoothstep(0.0, 0.5, vHeight - 0.1);
+              } else if (vStyle > 8.5) {
+                // Boulders and the rocky facade around the mouth.
+                vec3 rock = uRock * (0.8 + 0.4 * tone) * (0.9 + 0.2 * hash21(floor(vRoad.xy * 6.0)));
+                col = rock;
+                col = mix(col, vec3(0.95, 0.97, 1.0), uSnow * smoothstep(0.7, 0.95, vNormalO.y) * 0.8);
+                col *= 0.55 + 0.45 * smoothstep(0.05, 0.6, vHeight - 0.05);
+              } else {
+                // Grassy hill: tone patches, steep faces turn to rock, base is shaded so it sits in the ground.
+                vec3 hill = uMound * (0.88 + 0.26 * tone) * (0.97 + 0.06 * hash21(floor(vec2(vRoad.x, vRoad.y) * 4.0)));
+                col = hill;
+                col = mix(col, hill * 1.38, smoothstep(0.86, 1.0, vNormalO.y) * 0.34);
+                float steep = 1.0 - smoothstep(0.18, 0.5, vNormalO.y);
+                col = mix(col, uRock * (0.85 + 0.3 * tone), steep * 0.6);
+                col = mix(col, vec3(0.95, 0.97, 1.0), uSnow * smoothstep(0.55, 0.85, vNormalO.y + (vHeight - 1.0) * 0.4) * 0.9);
+                col *= 0.5 + 0.5 * smoothstep(0.05, 0.62, vHeight - 0.07);
+                col = mix(col, uDust, vWobble * 0.28);
+              }
+            } else {
+              // Bridge rails: darker wood.
+              col = vec3(0.47, 0.30, 0.17) * (0.9 + 0.2 * hash21(vec2(floor(s * 6.0), 5.0)));
+              col = mix(col * 0.8, col, isTop);
+            }
+            diffuseColor.rgb = col;
+          }
+        `);
+    };
     this.base = new THREE.Mesh(new THREE.BufferGeometry(), this.baseMaterial);
     this.base.name = 'Roads';
     this.base.frustumCulled = false;
+    this.base.receiveShadow = true;
     this.group.add(this.base);
 
     // 2. Merged overlay ribbon (flowing chevrons), one strip per road direction.
@@ -339,7 +354,7 @@ export class PathBatch {
   /** Build the merged geometry from the installed network (called on level/layout changes). */
   rebuild(positions) {
     this.updateForts(positions);
-    const u = this.baseMaterial.uniforms;
+    const u = this.baseUniforms;
     const hill = this.context.hill;
     if (this.context.moundColor) {
       this.color.set(this.context.moundColor).multiplyScalar(0.94);
@@ -437,8 +452,8 @@ export class PathBatch {
 
   sync(links, streams, positions, elapsed = 0, reducedMotion = false) {
     const timeVal = reducedMotion ? 0 : elapsed;
-    this.baseMaterial.uniforms.uTime.value = timeVal;
-    this.baseMaterial.uniforms.uWobble.value = this.wobbleOn && !reducedMotion ? 1 : 0;
+    this.baseUniforms.uTime.value = timeVal;
+    this.baseUniforms.uWobble.value = this.wobbleOn && !reducedMotion ? 1 : 0;
     this.activeMaterial.uniforms.uTime.value = timeVal;
     const arrowPulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 5.2) * 0.08;
     this.ensureNetwork(links, positions);

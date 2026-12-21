@@ -15,7 +15,7 @@ import { RIVER_BANK, RIVER_HALF_WIDTH } from './river.js';
 
 /** Where the water edge sits inside the ribbon (half-width / (half-width + bank)). */
 const WATER_EDGE = RIVER_HALF_WIDTH / (RIVER_HALF_WIDTH + RIVER_BANK);
-const LIFT = 0.03;
+const SURFACE_LIFT = 0.075;
 const FALL_LENGTH = 2.7;
 
 const PALETTES = {
@@ -46,6 +46,7 @@ class Buf {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('aWater', new THREE.Float32BufferAttribute(this.attr, 4));
     g.setIndex(this.idx);
+    g.computeVertexNormals();
     g.computeBoundingSphere();
     return g;
   }
@@ -57,63 +58,10 @@ const smooth = (x, a, b) => {
 };
 
 function waterMaterial(palette, bankColor, uniforms) {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: uniforms.uTime,
-      uDeep: { value: new THREE.Color(palette.deep) },
-      uShallow: { value: new THREE.Color(palette.shallow) },
-      uFoam: { value: new THREE.Color(palette.foam) },
-      uBank: { value: new THREE.Color(bankColor) },
-    },
-    vertexShader: /* glsl */`
-      attribute vec4 aWater;
-      varying vec4 vW;
-      void main() {
-        vW = aWater;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */`
-      uniform float uTime;
-      uniform vec3 uDeep;
-      uniform vec3 uShallow;
-      uniform vec3 uFoam;
-      uniform vec3 uBank;
-      varying vec4 vW;
-      const float EDGE = ${WATER_EDGE.toFixed(4)};
-      void main() {
-        float a = abs(vW.x);
-        float kind = vW.z;
-        vec3 col;
-        float alpha;
-        if (kind < 1.5) {
-          // Creek / pond: flat toon water with drifting foam streaks, soft wet banks.
-          float water = 1.0 - smoothstep(EDGE - 0.035, EDGE + 0.035, a);
-          float depth = smoothstep(0.0, EDGE, a);
-          vec3 w = mix(uDeep, uShallow, floor(depth * 3.0 + 0.5) / 3.0 * 0.6 + depth * 0.4);
-          float flow = vW.y * 3.4 - uTime * 0.85 + sin(vW.x * 5.0 + vW.y * 1.1) * 1.4;
-          float streak = smoothstep(0.62, 0.7, sin(flow) * 0.5 + 0.5) * (0.35 + 0.65 * depth);
-          float ripple = kind > 0.5 ? smoothstep(0.7, 0.78, sin(a * 11.0 - uTime * 0.9) * 0.5 + 0.5) * 0.35 : 0.0;
-          w = mix(w, uFoam, max(streak * 0.5, ripple));
-          float rim = smoothstep(EDGE - 0.17, EDGE - 0.03, a);
-          w = mix(w, uFoam, rim * 0.8);
-          float bankMask = (1.0 - smoothstep(EDGE + 0.03, 1.0, a)) * 0.88;
-          col = mix(uBank, w, water);
-          alpha = max(water, bankMask) * vW.w;
-        } else {
-          // Waterfall sheet: bright top lip, falling streaks, fades into the mist below.
-          float t = vW.y;
-          float streaks = smoothstep(0.35, 0.8, sin(vW.x * 17.0 + sin(t * 6.0) * 0.6) * 0.5 + 0.5);
-          float fall = fract(t * 2.2 - uTime * 0.9 + vW.x * 0.37);
-          float band = smoothstep(0.0, 0.18, fall) * smoothstep(0.65, 0.3, fall);
-          vec3 body = mix(uShallow, uDeep, 0.35 + 0.25 * smoothstep(0.0, 0.8, t));
-          col = mix(body, uFoam, clamp(streaks * 0.38 + band * 0.42 + (1.0 - smoothstep(0.0, 0.12, t)) * 0.7, 0.0, 1.0));
-          float side = 1.0 - smoothstep(0.8, 1.0, a);
-          alpha = side * (1.0 - smoothstep(0.62, 1.0, t)) * 0.97;
-        }
-        gl_FragColor = vec4(col, alpha);
-      }
-    `,
+  const mat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    roughness: 0.72,
+    metalness: 0,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -121,6 +69,76 @@ function waterMaterial(palette, bankColor, uniforms) {
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
+  const customUniforms = {
+    uTime: uniforms.uTime,
+    uDeep: { value: new THREE.Color(palette.deep) },
+    uShallow: { value: new THREE.Color(palette.shallow) },
+    uFoam: { value: new THREE.Color(palette.foam) },
+    uBank: { value: new THREE.Color(bankColor) },
+  };
+  mat.userData.uniforms = customUniforms;
+  mat.customProgramCacheKey = () => 'water-toon-v1';
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, customUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', /* glsl */`
+        #include <common>
+        attribute vec4 aWater;
+        varying vec4 vW;
+      `)
+      .replace('#include <begin_vertex>', /* glsl */`
+        #include <begin_vertex>
+        vW = aWater;
+      `);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', /* glsl */`
+        #include <common>
+        uniform float uTime;
+        uniform vec3 uDeep;
+        uniform vec3 uShallow;
+        uniform vec3 uFoam;
+        uniform vec3 uBank;
+        varying vec4 vW;
+        const float EDGE = ${WATER_EDGE.toFixed(4)};
+      `)
+      .replace('#include <color_fragment>', /* glsl */`
+        #include <color_fragment>
+        {
+          float a = abs(vW.x);
+          float kind = vW.z;
+          vec3 col;
+          float alpha;
+          if (kind < 1.5) {
+            // Creek / pond: flat toon water with drifting foam streaks, soft wet banks.
+            float water = 1.0 - smoothstep(EDGE - 0.035, EDGE + 0.035, a);
+            float depth = smoothstep(0.0, EDGE, a);
+            vec3 w = mix(uDeep, uShallow, floor(depth * 3.0 + 0.5) / 3.0 * 0.6 + depth * 0.4);
+            float flow = vW.y * 3.4 - uTime * 0.85 + sin(vW.x * 5.0 + vW.y * 1.1) * 1.4;
+            float streak = smoothstep(0.62, 0.7, sin(flow) * 0.5 + 0.5) * (0.35 + 0.65 * depth);
+            float ripple = kind > 0.5 ? smoothstep(0.7, 0.78, sin(a * 11.0 - uTime * 0.9) * 0.5 + 0.5) * 0.35 : 0.0;
+            w = mix(w, uFoam, max(streak * 0.5, ripple));
+            float rim = smoothstep(EDGE - 0.17, EDGE - 0.03, a);
+            w = mix(w, uFoam, rim * 0.8);
+            float bankMask = (1.0 - smoothstep(EDGE + 0.03, 1.0, a)) * 0.88;
+            col = mix(uBank, w, water);
+            alpha = max(water, bankMask) * vW.w;
+          } else {
+            // Waterfall sheet: bright top lip, falling streaks, fades into the mist below.
+            float t = vW.y;
+            float streaks = smoothstep(0.35, 0.8, sin(vW.x * 17.0 + sin(t * 6.0) * 0.6) * 0.5 + 0.5);
+            float fall = fract(t * 2.2 - uTime * 0.9 + vW.x * 0.37);
+            float band = smoothstep(0.0, 0.18, fall) * smoothstep(0.65, 0.3, fall);
+            vec3 body = mix(uShallow, uDeep, 0.35 + 0.25 * smoothstep(0.0, 0.8, t));
+            col = mix(body, uFoam, clamp(streaks * 0.38 + band * 0.42 + (1.0 - smoothstep(0.0, 0.12, t)) * 0.7, 0.0, 1.0));
+            float side = 1.0 - smoothstep(0.8, 1.0, a);
+            alpha = side * (1.0 - smoothstep(0.62, 1.0, t)) * 0.97;
+          }
+          diffuseColor.rgb = col;
+          diffuseColor.a *= alpha;
+        }
+      `);
+  };
+  return mat;
 }
 
 /** Billboarded soft puffs: the shader expands quads in view space and animates them from uTime. */
@@ -194,10 +212,10 @@ function rainbowMaterial(uniforms) {
   });
 }
 
-/** Terrain-draped ribbon, pond disc and fall sheet merged into one buffer. */
+/** Terrain-seated ribbon, pond disc and fall sheet merged into one buffer. */
 function buildWaterGeometry(island, river, tier) {
   const buf = new Buf();
-  const lift = tier === 'low' ? LIFT + 0.02 : LIFT;
+  const surfaceLift = tier === 'low' ? SURFACE_LIFT + 0.01 : SURFACE_LIFT;
   const stride = tier === 'low' ? 2 : 1;
   const { xs, zs, cum, count } = river;
   // --- ribbon rows (normal = left/right of the flow direction) ---
@@ -216,11 +234,12 @@ function buildWaterGeometry(island, river, tier) {
     const nz = tx;
     const taper = 0.5 + 0.5 * smooth(cum[idx], 0.2, 1.8);
     const half = full * taper;
+    const waterY = island.heightAt(xs[idx], zs[idx]) + surfaceLift;
     const ids = [];
     for (const side of [-1, 1]) {
       const x = xs[idx] + nx * side * half;
       const z = zs[idx] + nz * side * half;
-      ids.push(buf.v(x, island.heightAt(x, z) + lift, z, side, cum[idx], 0, 1));
+      ids.push(buf.v(x, waterY, z, side, cum[idx], 0, 1));
     }
     if (prev) {
       buf.tri(prev[0], prev[1], ids[0]);
@@ -228,11 +247,11 @@ function buildWaterGeometry(island, river, tier) {
     }
     prev = ids;
   }
-  // --- spring pond (disc with a wobbling rim) ---
+  // --- spring pond (disc with a wobbling rim, seated inside the carved basin) ---
   const pond = river.pond;
   const rim = pond.r / WATER_EDGE;
   const ringN = 14;
-  const cy = island.heightAt(pond.x, pond.z) + lift;
+  const cy = island.heightAt(pond.x, pond.z) + surfaceLift;
   const centre = buf.v(pond.x, cy, pond.z, 0, 0, 1, 1);
   const ring = [];
   for (let k = 0; k < ringN; k++) {
@@ -240,12 +259,12 @@ function buildWaterGeometry(island, river, tier) {
     const wob = 1 + 0.08 * Math.sin(a * 3 + river.seed) + 0.05 * Math.sin(a * 5 + 1.3);
     const x = pond.x + Math.cos(a) * rim * wob;
     const z = pond.z + Math.sin(a) * rim * wob;
-    ring.push(buf.v(x, island.heightAt(x, z) + lift, z, 1, 0, 1, 1));
+    ring.push(buf.v(x, cy, z, 1, 0, 1, 1));
   }
-  for (let k = 0; k < ringN; k++) buf.tri(centre, ring[k], ring[(k + 1) % ringN]);
+  for (let k = 0; k < ringN; k++) buf.tri(centre, ring[(k + 1) % ringN], ring[k]);
   // --- waterfall sheet over the cliff ---
   const m = river.mouth;
-  const my = island.heightAt(m.x, m.z) + lift;
+  const my = island.heightAt(m.x, m.z) + surfaceLift;
   const px = -m.nz;
   const pz = m.nx;
   const rows = tier === 'low' ? 6 : 10;
@@ -355,6 +374,7 @@ export function buildWaterSystem(island, river, biome, tier, random) {
   const water = new THREE.Mesh(geometry, material);
   water.name = 'Creek';
   water.frustumCulled = false;
+  water.receiveShadow = true;
   water.renderOrder = 3;
   group.add(water);
   let draws = 1;

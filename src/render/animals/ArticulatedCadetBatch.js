@@ -198,6 +198,15 @@ export class ArticulatedCadetBatch {
     for (const variant of this.variants) if (variant.hull) variant.hull.visible = outlines;
   }
 
+  setOutlineColor(color) {
+    if (!color) return;
+    for (const variant of this.variants) {
+      if (variant.outlineMaterial?.uniforms?.uInk) {
+        variant.outlineMaterial.uniforms.uInk.value.set(color);
+      }
+    }
+  }
+
   make(geometry, material, count, colors) {
     geometry.setAttribute('aInstanceRow', this._rowAttr);
     const mesh = new THREE.InstancedMesh(geometry, material, count);

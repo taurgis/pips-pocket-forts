@@ -307,6 +307,12 @@ export class FortBatch {
     return mesh;
   }
 
+  setOutlineColor(color) {
+    if (color && this.materials?.outline?.uniforms?.uInk) {
+      this.materials.outline.uniforms.uInk.value.set(color);
+    }
+  }
+
   load(towers, positions) {
     this._disposeSprites();
     this.states = towers.map((tower, index) => {

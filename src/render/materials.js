@@ -17,7 +17,7 @@
  *    articulated animals exactly, for one extra draw call per outlined mesh.
  */
 
-import { InstancedMesh, ShaderMaterial, BackSide, ShaderChunk, Color } from 'three';
+import { InstancedMesh, ShaderMaterial, BackSide, ShaderChunk, Color, UniformsUtils, UniformsLib } from 'three';
 
 /** Soft teal ink for outlines: a shade lighter than the palette ink so the line reads as a seam, not a heavy stroke. */
 const OUTLINE_INK = '#2e5a5f';
@@ -82,27 +82,38 @@ export function installToonShading() {
  */
 export function createOutlineMaterial({ thickness = 0.03, color = OUTLINE_INK, patch = null } = {}) {
   const material = new ShaderMaterial({
-    uniforms: { uThickness: { value: thickness }, uInk: { value: new Color(color) } },
+    uniforms: UniformsUtils.merge([
+      UniformsLib.fog,
+      {
+        uThickness: { value: thickness },
+        uInk: { value: new Color(color) },
+      },
+    ]),
     vertexShader: /* glsl */`
       #include <common>
+      #include <fog_pars_vertex>
       uniform float uThickness;
       void main() {
         #include <beginnormal_vertex>
         #include <begin_vertex>
         transformed += normalize( objectNormal ) * uThickness;
         #include <project_vertex>
+        #include <fog_vertex>
       }
     `,
     fragmentShader: /* glsl */`
+      #include <fog_pars_fragment>
       uniform vec3 uInk;
       void main() {
         gl_FragColor = vec4( uInk, 1.0 );
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        #include <fog_fragment>
       }
     `,
     side: BackSide,
-    fog: false,
-    toneMapped: false,
+    fog: true,
+    toneMapped: true,
   });
   material.name = 'ink outline';
   return patch ? patch(material) : material;
