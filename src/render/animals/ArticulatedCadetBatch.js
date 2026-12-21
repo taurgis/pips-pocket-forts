@@ -14,7 +14,6 @@ import {
   createArticulatedMaterials,
   createInstanceRowAttribute,
   patchArticulatedMaterial,
-  assertScaleConsistency,
 } from './animal-rig.js';
 import { createOutlineHull, createOutlineMaterial } from '../materials.js';
 import { AnimalMotion } from './animal-motion.js';
@@ -76,7 +75,6 @@ function animalGeometryTier(renderTier) {
 
 export class ArticulatedCadetBatch {
   constructor(parent, maxCadets = 160, options = {}) {
-    assertScaleConsistency();
     this.maxCadets = maxCadets;
     this.group = new THREE.Group();
     this.group.name = 'Articulated marching animal cadets';

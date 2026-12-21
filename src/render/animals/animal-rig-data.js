@@ -14,12 +14,11 @@
  *     uploads per-part { pivot, euler, scale } to a data texture; the vertex
  *     shader rotates each part around its (flattened) pivot.
  *
- * Guarded by tests/animal-rig.test.js: CADET_SCALE must equal
- * animal-variants.js CADET_SCALE and GROUND_Y must equal CadetBatch.js.
+ * Single owner of CADET_SCALE (imported by animal-variants.js, animal-rig.js,
+ * and animal-motion.js); CADET_GROUND_Y is owned by cadet-spatial.js.
  */
 
-export const CADET_SCALE = 1.5; // must match src/render/animals/animal-variants.js
-export const GROUND_Y = 0.14;   // must match src/render/animals/CadetBatch.js
+export const CADET_SCALE = 1.5;
 
 /** Build the thigh+shin part entries for one leg (2-bone IK chain). */
 function legParts(id, parent, hip, L1, L2) {

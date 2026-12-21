@@ -16,11 +16,14 @@ import {
   createHabitatMaterial,
   createHabitatMaterials,
   habitatClearanceReport,
-  HABITAT_RADIUS_BUDGET,
-  HABITAT_MAX_SCALE,
 } from '../src/render/animals/animal-variants.js';
 import { CadetBatch } from '../src/render/animals/CadetBatch.js';
-import { linkCurveParams, evalLinkCurve } from '../src/render/animals/cadet-spatial.js';
+import {
+  HABITAT_RADIUS_BUDGET,
+  FORT_MAX_PULSE,
+  linkCurveParams,
+  evalLinkCurve,
+} from '../src/render/animals/cadet-spatial.js';
 import { LEVELS } from '../src/levels/index.js';
 import { ownerInfo } from '../src/render/palette.js';
 
@@ -267,8 +270,8 @@ test('clearance report: placed extent stays inside the cadet clearance circle', 
     assert.ok(entry.rawRadius <= HABITAT_RADIUS_BUDGET, `${entry.id} raw radius ${entry.rawRadius}`);
     assert.ok(entry.placedRadius <= 1.02, `${entry.id} placed radius ${entry.placedRadius} exceeds FORT_CLEARANCE_RADIUS 1.02`);
     assert.ok(entry.topY > 0 && Number.isFinite(entry.topY), `${entry.id} topY ${entry.topY}`);
-    assert.equal(entry.maxScale, HABITAT_MAX_SCALE);
-    assert.ok(Math.abs(entry.placedRadius - entry.rawRadius * HABITAT_MAX_SCALE) < 1e-9);
+    assert.equal(entry.maxScale, FORT_MAX_PULSE);
+    assert.ok(Math.abs(entry.placedRadius - entry.rawRadius * FORT_MAX_PULSE) < 1e-9);
   }
   // Cached: a second call returns the same frozen array.
   assert.equal(habitatClearanceReport(), report);

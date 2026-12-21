@@ -50,8 +50,6 @@ import {
 } from '../src/render/animals/cadet-spatial.js';
 import {
   ANIMAL_VARIANTS,
-  HABITAT_MAX_SCALE,
-  HABITAT_RADIUS_BUDGET as AV_HABITAT_RADIUS_BUDGET,
   createCadetGeometries,
   createHabitatGeometries,
   variantIndexFor,
@@ -126,10 +124,8 @@ function assertPoseClearOfForts(batch, pose, label, margin = CLEARANCE_MARGIN - 
 // mirrored constants + cross-agent habitat contract
 // ---------------------------------------------------------------------------
 
-test('mirrored constants match the owning modules (FortBatch / animal-variants)', () => {
+test('mirrored constants match the owning modules (FortBatch / cadet-spatial)', () => {
   assert.equal(FORT_PLATFORM_Y, PLATFORM_Y, 'FORT_PLATFORM_Y mirrors FortBatch.PLATFORM_Y');
-  assert.equal(FORT_MAX_PULSE, HABITAT_MAX_SCALE, 'FORT_MAX_PULSE mirrors HABITAT_MAX_SCALE');
-  assert.equal(HABITAT_RADIUS_BUDGET, AV_HABITAT_RADIUS_BUDGET, 'radius budget mirrors animal-variants');
   assert.equal(FORT_CLEARANCE_RADIUS, 1.02, 'cross-agent contract constant stays 1.02');
   assert.equal(FORT_BASE_RADIUS, 1.02);
   assert.ok(FURNITURE_TOP_Y < CADET_ORIGIN_Y, 'furniture tops stay below the cadet origin plane');
@@ -153,8 +149,8 @@ test('habitat contract: raw radius within budget, placed extent within FORT_CLEA
     }
     assert.ok(rawMax <= HABITAT_RADIUS_BUDGET + 1e-6,
       `${variant.id}: raw habitat radius ${rawMax.toFixed(3)} exceeds budget ${HABITAT_RADIUS_BUDGET}`);
-    assert.ok(rawMax * HABITAT_MAX_SCALE <= FORT_CLEARANCE_RADIUS + 1e-6,
-      `${variant.id}: placed extent ${(rawMax * HABITAT_MAX_SCALE).toFixed(3)} exceeds clearance circle`);
+    assert.ok(rawMax * FORT_MAX_PULSE <= FORT_CLEARANCE_RADIUS + 1e-6,
+      `${variant.id}: placed extent ${(rawMax * FORT_MAX_PULSE).toFixed(3)} exceeds clearance circle`);
     structure.dispose();
     accent.dispose();
   }

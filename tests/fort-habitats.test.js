@@ -41,14 +41,12 @@ const {
   habitatClearanceReport,
   variantIndexFor,
   resolveVariantIndex,
-  HABITAT_RADIUS_BUDGET,
-  HABITAT_MAX_SCALE,
 } = await import('../src/render/animals/animal-variants.js');
 const {
   FORT_CLEARANCE_RADIUS,
   FORT_MAX_PULSE,
   FORT_PLATFORM_Y,
-  HABITAT_RADIUS_BUDGET: SPATIAL_RADIUS_BUDGET,
+  HABITAT_RADIUS_BUDGET,
   fortCirclesForVariant,
   deriveHabitatBands,
   configureClearanceSources,
@@ -189,7 +187,7 @@ test('sync places each habitat on its fort platform and anchors flag/label at to
   batch.dispose();
 });
 
-test('capture pulse scales habitats uniformly and never exceeds HABITAT_MAX_SCALE', () => {
+test('capture pulse scales habitats uniformly and never exceeds FORT_MAX_PULSE', () => {
   const towers = makeTowers(['p1', 'n1']);
   const { batch } = makeBatch(towers);
   batch.reducedMotion = false;
@@ -203,7 +201,7 @@ test('capture pulse scales habitats uniformly and never exceeds HABITAT_MAX_SCAL
       const accentScale = readInstance(habitat.accent, state.habitatIndex).scale;
       assert.ok(Math.abs(scale - accentScale) < 1e-6, 'structure and accent pulse together');
       maxScale = Math.max(maxScale, scale);
-      assert.ok(scale <= HABITAT_MAX_SCALE + 1e-6, `pulse scale ${scale} exceeds contract ${HABITAT_MAX_SCALE}`);
+      assert.ok(scale <= FORT_MAX_PULSE + 1e-6, `pulse scale ${scale} exceeds contract ${FORT_MAX_PULSE}`);
     }
   }
   assert.ok(maxScale > 1, 'the capture pulse is visible on the habitat');
@@ -218,9 +216,7 @@ test('capture pulse scales habitats uniformly and never exceeds HABITAT_MAX_SCAL
   batch.dispose();
 });
 
-test('clearance contract mirrors cadet-spatial constants', () => {
-  assert.equal(HABITAT_RADIUS_BUDGET, SPATIAL_RADIUS_BUDGET, 'radius budget mirrored');
-  assert.equal(HABITAT_MAX_SCALE, FORT_MAX_PULSE, 'max pulse mirrored');
+test('clearance contract matches cadet-spatial constants', () => {
   assert.equal(PLATFORM_Y, FORT_PLATFORM_Y, 'platform height mirrored');
   for (const entry of habitatClearanceReport()) {
     assert.ok(entry.rawRadius <= HABITAT_RADIUS_BUDGET, `${entry.id} raw radius within budget`);
