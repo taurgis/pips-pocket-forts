@@ -154,3 +154,24 @@ test('extra levels 41..120 keep generator data and metadata, gaining only diffic
       `level ${extra.id} difficulty should come from the shared band table`);
   }
 });
+
+test('all 200 campaign levels carry explicit aiPersonality with 15%-25% share overall and per chapter', () => {
+  const valid = new Set(['balanced', 'builder', 'rusher', 'sniper', 'turtle']);
+  const overall = new Map();
+  for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
+    const counts = new Map();
+    for (const level of levelsOfChapter(chapter)) {
+      assert.ok(valid.has(level.aiPersonality), `level ${level.id}: invalid aiPersonality ${level.aiPersonality}`);
+      counts.set(level.aiPersonality, (counts.get(level.aiPersonality) || 0) + 1);
+      overall.set(level.aiPersonality, (overall.get(level.aiPersonality) || 0) + 1);
+    }
+    assert.equal(counts.size, 5, `chapter ${chapter}: missing personalities`);
+    for (const [id, n] of counts) {
+      assert.ok(n >= 3 && n <= 5, `chapter ${chapter}: ${id} share ${n}/20 outside 15%-25%`);
+    }
+  }
+  for (const [id, n] of overall) {
+    assert.ok(n >= 30 && n <= 50, `overall ${id} share ${n}/200 outside 15%-25%`);
+  }
+});
+

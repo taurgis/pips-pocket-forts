@@ -762,46 +762,46 @@ export function difficultyFor(chapter, variant) {
 // `aiStyle` describes its behavioral lean. This table only ADDS metadata — the
 // towers, links, aiCadence, troops and names above are left untouched.
 const ORIGINAL_META = {
-  1: { family: 'snake', aiStyle: 'balanced' }, // straight first path
-  2: { family: 'web', aiStyle: 'balanced' }, // crossroads mesh
-  3: { family: 'pincer', aiStyle: 'balanced' }, // two arms converge
-  4: { family: 'grid', aiStyle: 'balanced' }, // four-corner mesh
-  5: { family: 'pincer', aiStyle: 'balanced' }, // two fronts
-  6: { family: 'web', aiStyle: 'expansion' }, // neutral-rich mesh
-  7: { family: 'web', aiStyle: 'balanced' }, // two player hubs
-  8: { family: 'pincer', aiStyle: 'expansion' }, // two arms, wide neutrals
-  9: { family: 'web', aiStyle: 'expansion' },
-  10: { family: 'web', aiStyle: 'defense' }, // mini-boss fort
-  11: { family: 'bridge', aiStyle: 'defense' }, // chokepoint bridge
-  12: { family: 'ring', aiStyle: 'expansion' }, // ring race around a fort
-  13: { family: 'star', aiStyle: 'balanced' }, // hub and spokes
-  14: { family: 'pincer', aiStyle: 'coordination' }, // two enemy colors
-  15: { family: 'web', aiStyle: 'defense' }, // green mini-boss
-  16: { family: 'bridge', aiStyle: 'defense' }, // double bridge chokepoint
-  17: { family: 'spiral', aiStyle: 'balanced' },
-  18: { family: 'web', aiStyle: 'chaos' }, // three enemy colors
-  19: { family: 'web', aiStyle: 'expansion' },
-  20: { family: 'web', aiStyle: 'coordination' }, // boss + escort
-  21: { family: 'zigzag', aiStyle: 'balanced' },
-  22: { family: 'diamond', aiStyle: 'balanced' },
-  23: { family: 'star', aiStyle: 'balanced' }, // crosswalk hub
-  24: { family: 'diamond', aiStyle: 'defense' }, // hourglass chokepoint
-  25: { family: 'bridge', aiStyle: 'balanced' },
-  26: { family: 'web', aiStyle: 'balanced' },
-  27: { family: 'ring', aiStyle: 'expansion' },
-  28: { family: 'star', aiStyle: 'balanced' },
-  29: { family: 'maze', aiStyle: 'balanced' }, // winding 3x3 grid
-  30: { family: 'bridge', aiStyle: 'defense' }, // gate chokepoint
-  31: { family: 'web', aiStyle: 'chaos' }, // four-color fiesta
-  32: { family: 'snake', aiStyle: 'balanced' },
-  33: { family: 'pincer', aiStyle: 'expansion' }, // funnel
-  34: { family: 'bridge', aiStyle: 'balanced' }, // two clusters joined
-  35: { family: 'crown', aiStyle: 'defense' }, // ring around a central fort
-  36: { family: 'star', aiStyle: 'balanced' }, // double hub
-  37: { family: 'maze', aiStyle: 'balanced' },
-  38: { family: 'web', aiStyle: 'chaos' }, // triple trouble
-  39: { family: 'ring', aiStyle: 'expansion' },
-  40: { family: 'web', aiStyle: 'coordination' }, // grand finale, two enemies
+  1: { family: 'snake', aiStyle: 'balanced', aiPersonality: 'balanced' }, // straight first path
+  2: { family: 'web', aiStyle: 'balanced', aiPersonality: 'balanced' }, // crossroads mesh
+  3: { family: 'pincer', aiStyle: 'balanced', aiPersonality: 'sniper' }, // two arms converge
+  4: { family: 'grid', aiStyle: 'balanced', aiPersonality: 'rusher' }, // four-corner mesh
+  5: { family: 'pincer', aiStyle: 'balanced', aiPersonality: 'sniper' }, // two fronts
+  6: { family: 'web', aiStyle: 'expansion', aiPersonality: 'builder' }, // neutral-rich mesh
+  7: { family: 'web', aiStyle: 'balanced', aiPersonality: 'balanced' }, // two player hubs
+  8: { family: 'pincer', aiStyle: 'expansion', aiPersonality: 'builder' }, // two arms, wide neutrals
+  9: { family: 'web', aiStyle: 'expansion', aiPersonality: 'rusher' },
+  10: { family: 'web', aiStyle: 'defense', aiPersonality: 'turtle' }, // mini-boss fort
+  11: { family: 'bridge', aiStyle: 'defense', aiPersonality: 'turtle' }, // chokepoint bridge
+  12: { family: 'ring', aiStyle: 'expansion', aiPersonality: 'builder' }, // ring race around a fort
+  13: { family: 'star', aiStyle: 'balanced', aiPersonality: 'sniper' }, // hub and spokes
+  14: { family: 'pincer', aiStyle: 'coordination', aiPersonality: 'rusher' }, // two enemy colors
+  15: { family: 'web', aiStyle: 'defense', aiPersonality: 'turtle' }, // green mini-boss
+  16: { family: 'bridge', aiStyle: 'defense', aiPersonality: 'turtle' }, // double bridge chokepoint
+  17: { family: 'spiral', aiStyle: 'balanced', aiPersonality: 'balanced' },
+  18: { family: 'web', aiStyle: 'chaos', aiPersonality: 'rusher' }, // three enemy colors
+  19: { family: 'web', aiStyle: 'expansion', aiPersonality: 'builder' },
+  20: { family: 'web', aiStyle: 'coordination', aiPersonality: 'sniper' }, // boss + escort
+  21: { family: 'zigzag', aiStyle: 'balanced', aiPersonality: 'balanced' },
+  22: { family: 'diamond', aiStyle: 'balanced', aiPersonality: 'sniper' },
+  23: { family: 'star', aiStyle: 'balanced', aiPersonality: 'rusher' }, // crosswalk hub
+  24: { family: 'diamond', aiStyle: 'defense', aiPersonality: 'turtle' }, // hourglass chokepoint
+  25: { family: 'bridge', aiStyle: 'balanced', aiPersonality: 'balanced' },
+  26: { family: 'web', aiStyle: 'balanced', aiPersonality: 'sniper' },
+  27: { family: 'ring', aiStyle: 'expansion', aiPersonality: 'builder' },
+  28: { family: 'star', aiStyle: 'balanced', aiPersonality: 'sniper' },
+  29: { family: 'maze', aiStyle: 'balanced', aiPersonality: 'balanced' }, // winding 3x3 grid
+  30: { family: 'bridge', aiStyle: 'defense', aiPersonality: 'turtle' }, // gate chokepoint
+  31: { family: 'web', aiStyle: 'chaos', aiPersonality: 'rusher' }, // four-color fiesta
+  32: { family: 'snake', aiStyle: 'balanced', aiPersonality: 'rusher' },
+  33: { family: 'pincer', aiStyle: 'expansion', aiPersonality: 'builder' }, // funnel
+  34: { family: 'bridge', aiStyle: 'balanced', aiPersonality: 'turtle' }, // two clusters joined
+  35: { family: 'crown', aiStyle: 'defense', aiPersonality: 'turtle' }, // ring around a central fort
+  36: { family: 'star', aiStyle: 'balanced', aiPersonality: 'balanced' }, // double hub
+  37: { family: 'maze', aiStyle: 'balanced', aiPersonality: 'builder' },
+  38: { family: 'web', aiStyle: 'chaos', aiPersonality: 'rusher' }, // triple trouble
+  39: { family: 'ring', aiStyle: 'expansion', aiPersonality: 'builder' },
+  40: { family: 'web', aiStyle: 'coordination', aiPersonality: 'sniper' }, // grand finale, two enemies
 };
 
 // The hand-made opening islands gave some computer forts 2-6 troops, no more
@@ -838,6 +838,7 @@ function withCampaignMetadata(level) {
     variant,
     family: meta.family,
     aiStyle: meta.aiStyle,
+    aiPersonality: meta.aiPersonality,
     difficulty: difficultyFor(chapter, variant),
   };
 }

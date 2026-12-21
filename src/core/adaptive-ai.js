@@ -136,6 +136,17 @@ const CHAPTER_RAMP = Object.freeze([
   Object.freeze({ cadenceMul: 1.15, noiseAdd: 0.04, coordAdd: -0.05, pressureGate: 6, yieldContested: false }),
 ]);
 
+// Scale early-chapter pressureGate by personality archetype so rusher and sniper
+// keep distinct opening behavior in Chapters 1-3 while preserving chapter safety.
+const PRESSURE_GATE_SCALE = Object.freeze({
+  rusher: 0.45,
+  sniper: 0.65,
+  balanced: 1,
+  builder: 1.15,
+  turtle: 1.3,
+});
+const CONGESTION_PENALTY = 24;
+
 /** Tempo / noise / coordination ramp for a campaign chapter (neutral outside chapters 1..3). */
 export function chapterRamp(chapter) {
   return Number.isInteger(chapter) && chapter >= 1 && chapter < CHAPTER_RAMP.length ? CHAPTER_RAMP[chapter] : NO_RAMP;
@@ -474,11 +485,28 @@ function siege(context, owner, target, sources, count, persona, prediction) {
   return null;
 }
 
+function otherEnemyTargeters(context, ai, owner, targetId) {
+  let first = null;
+  let count = 0;
+  const add = (other) => {
+    if (!isEnemy(other) || other === owner || other === first) return;
+    if (first === null) { first = other; count = 1; }
+    else count = 2;
+  };
+  for (const stream of context.inStreams.get(targetId)) add(stream.owner);
+  if (ai.pending) {
+    for (const intent of ai.pending) {
+      if (intent.target === targetId) add(intent.owner);
+    }
+  }
+  return count;
+}
+
 function targetValue(context, target, persona, chokepoints) {
   let value;
   if (target.owner === NEUTRAL) value = 34 * persona.expand;
   else if (target.owner === PLAYER) value = 52 * persona.pressure;
-  else value = 22 * persona.sibling;
+  else value = 34 * persona.sibling;
   if (target.special === 'balloon') value += 38 * persona.sky;
   return value + (chokepoints.get(target.id) || 0) * 0.5;
 }
@@ -503,6 +531,9 @@ function planUtility(context, ai, target, picks, result, persona, diff, chokepoi
   risk = persona.guard * risk * 0.35;
   const leftover = Math.max(0, result.arrivals - result.need);
   const exposure = persona.guard * 0.25 * Math.max(0, pressureAt(context, target.id) - leftover);
+  const congestion = target.owner === PLAYER
+    ? otherEnemyTargeters(context, ai, context.owner, target.id) * CONGESTION_PENALTY
+    : 0;
   const noise = diff.noise > 0 ? (random(ai) * 2 - 1) * diff.noise * 16 : 0;
   const coordination = picks.length > 1 ? 2 : 0;
   const neutralTarget = target.owner === NEUTRAL;
@@ -514,7 +545,7 @@ function planUtility(context, ai, target, picks, result, persona, diff, chokepoi
   return {
     // Expansion is an investment (the fort produces for you afterwards), so a slow
     // neutral siege is penalised less than a slow raid on an opponent.
-    score: overflow + value + snipe - persona.cost * result.cost * costScale - result.time * timeScale - risk - exposure + noise + coordination,
+    score: overflow + value + snipe - persona.cost * result.cost * costScale - result.time * timeScale - risk - exposure - congestion + noise + coordination,
     overflow,
   };
 }
@@ -528,11 +559,13 @@ function planAttacks(game, ai, owner, diff, persona, budget, actions) {
   const reserved = reservedByIntent(ai, owner);
   const pendingTargets = new Set();
   for (const intent of ai.pending) if (intent.owner === owner) pendingTargets.add(intent.target);
+  const isChaos = Boolean(game.level && game.level.aiStyle === 'chaos');
 
   const plans = [];
   for (const target of game.towers) {
     if (target.owner === owner || pendingTargets.has(target.id)) continue;
     if (diff.yieldContested && target.owner === NEUTRAL && hostileStreamsAt(context, target.id) > 0) continue;
+    if (target.owner === PLAYER && !isChaos && otherEnemyTargeters(context, ai, owner, target.id) > 0) continue;
     const sources = candidateSources(context, ai, owner, target, persona, lineLimit, reserved);
     if (!sources.length) continue;
     let best = null;
@@ -545,7 +578,8 @@ function planAttacks(game, ai, owner, diff, persona, budget, actions) {
       if (!best || score > best.score) best = { target, picks, result, score, overflow };
     }
     // The early-chapter gate (and any minimum) is relaxed by overflow: a capped fort must act.
-    const gate = persona.minUtility + (target.owner === PLAYER ? diff.pressureGate : 0);
+    const gateScale = PRESSURE_GATE_SCALE[persona.id] ?? 1;
+    const gate = persona.minUtility + (target.owner === PLAYER ? diff.pressureGate * gateScale : 0);
     if (best && best.score >= gate - best.overflow) plans.push(best);
   }
   plans.sort((a, b) => b.score - a.score || (a.target.id < b.target.id ? -1 : 1));

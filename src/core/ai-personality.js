@@ -26,30 +26,32 @@
 
 export const PERSONALITIES = Object.freeze({
   balanced: Object.freeze({
-    id: 'balanced', expand: 1, pressure: 1, sibling: 0.5, cost: 1, snipe: 1, guard: 1, reserve: 3,
+    id: 'balanced', expand: 1, pressure: 1, sibling: 0.85, cost: 1, snipe: 1, guard: 1, reserve: 3,
     horizon: 12, minUtility: 6, sky: 1, reinforce: 1, plans: 0,
   }),
   // Grabs neutrals early, snowballs, then strikes.
   builder: Object.freeze({
-    id: 'builder', expand: 1.5, pressure: 0.8, sibling: 0.5, cost: 1.1, snipe: 0.8, guard: 0.9, reserve: 3,
+    id: 'builder', expand: 1.5, pressure: 0.8, sibling: 0.75, cost: 1.1, snipe: 0.8, guard: 0.9, reserve: 3,
     horizon: 12, minUtility: 6, sky: 1.2, reinforce: 1, plans: 1,
   }),
   // Early, committed pushes at the player; keeps little at home.
   rusher: Object.freeze({
-    id: 'rusher', expand: 0.8, pressure: 1.4, sibling: 0.4, cost: 0.8, snipe: 1.1, guard: 0.45, reserve: 2,
+    id: 'rusher', expand: 0.8, pressure: 1.4, sibling: 1.1, cost: 0.8, snipe: 1.1, guard: 0.45, reserve: 2,
     horizon: 15, minUtility: 2, sky: 1, reinforce: 0.7, plans: 1,
   }),
   // Waits for weakness (drained or freshly attacked forts) and then hits fast.
   sniper: Object.freeze({
-    id: 'sniper', expand: 0.9, pressure: 1.05, sibling: 0.7, cost: 1.15, snipe: 2.2, guard: 0.8, reserve: 3,
+    id: 'sniper', expand: 0.9, pressure: 1.05, sibling: 1.0, cost: 1.15, snipe: 2.2, guard: 0.8, reserve: 3,
     horizon: 9, minUtility: 10, sky: 1.4, reinforce: 0.9, plans: 0,
   }),
   // Defends deep, reinforces early, counter-strikes whoever overreaches.
   turtle: Object.freeze({
-    id: 'turtle', expand: 1.1, pressure: 0.85, sibling: 0.4, cost: 1.25, snipe: 1.4, guard: 1.7, reserve: 5,
+    id: 'turtle', expand: 1.1, pressure: 0.85, sibling: 0.8, cost: 1.25, snipe: 1.4, guard: 1.7, reserve: 5,
     horizon: 9, minUtility: 9, sky: 0.9, reinforce: 1.6, plans: 0,
   }),
 });
+
+export const PERSONALITY_IDS = Object.freeze(['balanced', 'builder', 'rusher', 'sniper', 'turtle']);
 
 /** Level `aiStyle` -> personality id. `chaos` and `balanced` pick a seeded variant. */
 const STYLE_TO_PERSONALITY = {

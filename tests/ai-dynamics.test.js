@@ -437,3 +437,52 @@ test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 isl
     }
   }
 });
+
+test('multi-enemy targeting: rival AI weights stay in 1.5x-2.0x band and non-chaos caps same-fort dogpiling to one color', () => {
+  for (const persona of Object.values(PERSONALITIES)) {
+    const ratio = (52 * persona.pressure) / (34 * persona.sibling);
+    assert.ok(ratio >= 1.5 && ratio <= 2.0, `${persona.id}: player/sibling ratio ${ratio.toFixed(2)} outside 1.5..2.0`);
+  }
+
+  // Non-chaos: once enemy streams onto p, enemy2 will not dogpile p on the same think.
+  const makeBoard = (aiStyle) => createGame(level([
+    tower('p', PLAYER, 6),
+    tower('e1', ENEMY, 24),
+    tower('e2', 'enemy2', 24),
+    tower('n', NEUTRAL, 4),
+  ], [['e1', 'p'], ['e2', 'p'], ['e2', 'n'], ['e1', 'e2']], { aiStyle, aiPersonality: 'rusher' }));
+
+  const calm = makeBoard('balanced');
+  stepAdaptiveAI(calm, createAdaptiveAI({ seed: 7 }), 4, { ...SMART, coordination: 0 });
+  const playerTargeters = new Set(
+    calm.streams.filter((s) => s.to === 'p' && s.owner !== PLAYER).map((s) => s.owner),
+  );
+  assert.ok(playerTargeters.size <= 1, `non-chaos allowed ${playerTargeters.size} colors on p`);
+
+  // Also blocks dogpiling when another enemy color has a pending aiIntent targeting p.
+  const pendingBoard = makeBoard('balanced');
+  const pendingAI = createAdaptiveAI({ seed: 7 });
+  pendingAI.pending.push({
+    phase: 'gathering', owner: ENEMY, target: 'p', sources: ['e1'],
+    strength: 10, startedAt: 0, executeAt: 10, expireAt: 12,
+  });
+  stepAdaptiveAI(pendingBoard, pendingAI, 2, { ...SMART, coordination: 0 });
+  const e2OnP = pendingBoard.streams.some((s) => s.owner === 'enemy2' && s.to === 'p')
+    || pendingAI.pending.some((intent) => intent.owner === 'enemy2' && intent.target === 'p');
+  assert.equal(e2OnP, false, 'enemy2 must not target p while enemy has a pending intent on p');
+});
+
+test('early-chapter pressureGate scales by personality: rusher attacks player when turtle holds back', () => {
+  const run = (aiPersonality) => {
+    const game = createGame(level([
+      tower('e', ENEMY, 26),
+      tower('p', PLAYER, 3),
+    ], [['e', 'p']], { chapter: 1, aiPersonality, aiCadence: 2 }));
+    const ai = createAdaptiveAI({ seed: 5 });
+    stepAdaptiveAI(game, ai, 5, { ...SMART, coordination: 0 });
+    return hasStream(game, 'e', 'p') || ai.pending.some((intent) => intent.target === 'p');
+  };
+  assert.equal(run('rusher'), true, 'rusher clears scaled Chapter 1 pressureGate');
+  assert.equal(run('turtle'), false, 'turtle respects higher scaled Chapter 1 pressureGate');
+});
+

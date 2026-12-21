@@ -29,6 +29,7 @@
 
 import { en } from '../ui/locales/en.js';
 import { clarifyLinks } from './clarity.js';
+import { PERSONALITY_IDS } from '../core/ai-personality.js';
 
 export const EXTRA_FAMILIES = [
   'spiral', 'ring', 'web', 'bridge', 'star', 'zigzag',
@@ -205,11 +206,15 @@ const ENEMY_COORDS = {
   3: [[0.40, 0.18], [0.44, 0.50], [0.40, 0.82]],
 };
 
-function makeLayout(enemyCount, secondPlayer, pattern, entry, transform) {
+function makeLayout(enemyCount, secondPlayer, pattern, entry, transform, contestedMid = false) {
   const nodes = [{ id: 'p', x: 0.08, y: 0.50, role: 'p' }];
-  const enemies = ENEMY_COORDS[enemyCount].map(([x, y], index) => ({
+  const enemyCoords = contestedMid && enemyCount === 1 ? [[0.44, 0.50]] : ENEMY_COORDS[enemyCount];
+  const enemies = enemyCoords.map(([x, y], index) => ({
     id: `e${index + 1}`, x, y, role: 'e',
   }));
+  if (contestedMid && enemyCount === 1) {
+    nodes.push({ id: 'm', x: 0.26, y: 0.30, role: 'n' });
+  }
   nodes.push(...enemies);
   const tail = pattern.nodes.map(([x, y], index) => ({ id: `n${index + 1}`, x, y, role: 'n' }));
   nodes.push(...tail);
@@ -220,10 +225,17 @@ function makeLayout(enemyCount, secondPlayer, pattern, entry, transform) {
     if (a === b) return;
     if (!links.some(([c, d]) => (c === a && d === b) || (c === b && d === a))) links.push([a, b]);
   };
-  // Direct contacts plus a chain let both fast and slow policies bring legal
-  // streams to the enemy backbone. The tail is attached only to the last enemy.
-  for (const enemy of enemies) add('p', enemy.id);
-  for (let i = 1; i < enemies.length; i++) add(enemies[i - 1].id, enemies[i].id);
+  // Single-enemy Chapter 3 (and inherited Chapter 7) layouts route through a
+  // contested midfield neutral fort instead of a direct p -> e1 rush corridor.
+  if (contestedMid && enemyCount === 1) {
+    add('p', 'm');
+    add('m', enemies[0].id);
+  } else {
+    // Direct contacts plus a chain let both fast and slow policies bring legal
+    // streams to the enemy backbone. The tail is attached only to the last enemy.
+    for (const enemy of enemies) add('p', enemy.id);
+    for (let i = 1; i < enemies.length; i++) add(enemies[i - 1].id, enemies[i].id);
+  }
   add(enemies[enemies.length - 1].id, tail[entry].id);
   for (const [a, b] of pattern.edges) add(tail[a].id, tail[b].id);
   if (secondPlayer) add('p', 'q');
@@ -242,14 +254,14 @@ function makeLayout(enemyCount, secondPlayer, pattern, entry, transform) {
 // Pick the first valid entry, then try the other square transforms if rounding
 // ever makes a boundary candidate invalid. No random geometry is accepted
 // without passing the same validator as the shipped data.
-function chooseLayout(rng, family, enemyCount, secondPlayer) {
+function chooseLayout(rng, family, enemyCount, secondPlayer, contestedMid = false) {
   const baseTransform = Math.floor(rng() * 8);
   const patterns = [TAIL_PATTERNS[family], FALLBACK_PATTERN];
   for (const pattern of patterns) {
     for (let attempt = 0; attempt < 8; attempt++) {
       const transform = (baseTransform + attempt) % 8;
       for (let entry = 0; entry < pattern.nodes.length; entry++) {
-        const layout = makeLayout(enemyCount, secondPlayer, pattern, entry, transform);
+        const layout = makeLayout(enemyCount, secondPlayer, pattern, entry, transform, contestedMid);
         if (validateLayout(layout.nodes, layout.links) === null) return layout;
       }
     }
@@ -289,6 +301,14 @@ function dealStyles(rng, chapter) {
   return shuffled(rng, cards);
 }
 
+function dealPersonalities(rng) {
+  const cards = [];
+  for (const id of PERSONALITY_IDS) {
+    for (let i = 0; i < 4; i++) cards.push(id);
+  }
+  return shuffled(rng, cards);
+}
+
 // ---------------------------------------------------------------------------
 // Level assembly.
 // ---------------------------------------------------------------------------
@@ -319,9 +339,12 @@ function makePlan(spec) {
 const PLAYER_START = [20, 18, 18, 19];
 const SECOND_START = [12, 12, 12, 12];
 const ENEMY_BASE = [11, 11, 12, 13];
+const THREE_ENEMY_PLAYER_BONUS = 4;
+const THREE_ENEMY_PENALTY = 2;
 
 function troopsFor(plan, node) {
-  if (node.role === 'p') return PLAYER_START[plan.tier];
+  const threeEnemy = plan.enemyColors >= 3;
+  if (node.role === 'p') return PLAYER_START[plan.tier] + (threeEnemy ? THREE_ENEMY_PLAYER_BONUS : 0);
   if (node.role === 'q') return SECOND_START[plan.tier];
   // Neutral tail reserves start stronger than 3 so the adaptive AI cannot snowball
   // them into 99-troop enemy fortresses that stall single-stream (kid/casual/careful)
@@ -329,7 +352,7 @@ function troopsFor(plan, node) {
   // all other styles use 6 (inside the shared 3..8 neutral budget).
   if (node.role === 'n') return plan.aiStyle === 'expansion' ? 5 : 6;
   const index = Number(node.id.slice(1)) - 1;
-  let troops = ENEMY_BASE[plan.tier] + index;
+  let troops = ENEMY_BASE[plan.tier] + index - (threeEnemy ? THREE_ENEMY_PENALTY : 0);
   // The base plan's second start already adds pressure on the player. On
   // chapter-5 defense maps, keep the base backbone instead of stacking another
   // +2 on top. The later route pass adds starts without changing these budgets.
@@ -355,7 +378,9 @@ function cadenceFor(plan) {
 
 function buildLevel(rng, spec) {
   const plan = { ...makePlan(spec), aiStyle: spec.aiStyle };
-  const layout = chooseLayout(rng, spec.family, plan.enemyColors, plan.secondPlayer);
+  const contestedMid = plan.tier === 0 && plan.enemyColors === 1;
+  const layout = chooseLayout(rng, spec.family, plan.enemyColors, plan.secondPlayer, contestedMid);
+  const aiPersonality = spec.aiPersonality || PERSONALITY_IDS[Math.floor(rng() * PERSONALITY_IDS.length)];
   const towers = layout.nodes.map((node) => ({
     id: node.id,
     x: node.x,
@@ -372,6 +397,7 @@ function buildLevel(rng, spec) {
     family: spec.family,
     variant: spec.variant,
     aiStyle: spec.aiStyle,
+    aiPersonality,
     towers,
     links: layout.links.map(([a, b]) => [a, b]),
   };
@@ -417,10 +443,12 @@ function clarify(level) {
  */
 export function generateExtraLevels(seed = DEFAULT_SEED) {
   const rng = makeRng(seed);
+  const personalityRng = makeRng((seed ^ 0x51a7b3c9) >>> 0);
   const levels = [];
   for (let chapter = 3; chapter <= 6; chapter++) {
     const families = dealFamilies(rng);
     const styles = dealStyles(rng, chapter);
+    const personalities = dealPersonalities(personalityRng);
     for (let variant = 1; variant <= 20; variant++) {
       const id = 41 + (chapter - 3) * 20 + (variant - 1);
       levels.push(clarify(addMultiEnemyRoutes(buildLevel(rng, {
@@ -429,6 +457,7 @@ export function generateExtraLevels(seed = DEFAULT_SEED) {
         variant,
         family: families[variant - 1],
         aiStyle: styles[variant - 1],
+        aiPersonality: personalities[variant - 1],
       }))));
     }
   }

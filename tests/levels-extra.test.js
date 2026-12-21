@@ -352,3 +352,39 @@ test('shared-runner simulation is deterministic across repeated runs', () => {
   }));
   assert.deepEqual(run(), run());
 });
+
+test('chapter 3 single-enemy layouts route through a contested midfield neutral fort', () => {
+  const ch3Single = EXTRA_LEVELS.filter((level) => level.chapter === 3 && enemyColorsOf(level).size === 1);
+  assert.ok(ch3Single.length >= 16, `expected >=16 single-enemy ch3 levels, got ${ch3Single.length}`);
+  for (const level of ch3Single) {
+    const mid = level.towers.find((tower) => tower.id === 'm');
+    assert.ok(mid && mid.owner === NEUTRAL, `level ${level.id}: missing contested midfield neutral m`);
+    const hasLink = (u, v) => level.links.some(([a, b]) => (a === u && b === v) || (a === v && b === u));
+    assert.equal(hasLink('p', 'e1'), false, `level ${level.id}: must not have direct p -> e1 rush road`);
+    assert.equal(hasLink('p', 'm'), true, `level ${level.id}: missing p -> m link`);
+    assert.equal(hasLink('m', 'e1'), true, `level ${level.id}: missing m -> e1 link`);
+  }
+});
+
+test('three-enemy extra levels maintain fair starting troop ratios and every chapter deals balanced personalities', () => {
+  const threeEnemy = EXTRA_LEVELS.filter((level) => enemyColorsOf(level).size === 3);
+  assert.ok(threeEnemy.length > 0);
+  for (const level of threeEnemy) {
+    const playerTroops = level.towers.filter((t) => t.owner === PLAYER).reduce((s, t) => s + t.troops, 0);
+    const enemyTroops = level.towers.filter((t) => isEnemy(t.owner)).reduce((s, t) => s + t.troops, 0);
+    const ratio = playerTroops / enemyTroops;
+    assert.ok(ratio >= 0.8 && ratio <= 1.1, `level ${level.id}: 3-enemy ratio ${ratio.toFixed(2)} outside 0.80..1.10`);
+  }
+  for (let chapter = 3; chapter <= 6; chapter++) {
+    const counts = new Map();
+    for (const level of EXTRA_LEVELS.filter((l) => l.chapter === chapter)) {
+      assert.ok(typeof level.aiPersonality === 'string', `level ${level.id}: missing aiPersonality`);
+      counts.set(level.aiPersonality, (counts.get(level.aiPersonality) || 0) + 1);
+    }
+    assert.equal(counts.size, 5, `chapter ${chapter}: must include all 5 personalities`);
+    for (const [id, n] of counts) {
+      assert.ok(n >= 3 && n <= 5, `chapter ${chapter}: ${id} count ${n} outside 15%-25%`);
+    }
+  }
+});
+

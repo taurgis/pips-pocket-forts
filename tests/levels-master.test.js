@@ -123,3 +123,43 @@ test('balloon treehouses can launch air-drop streams to non-linked forts', () =>
   assert.equal(game.groups[0].kind, 'air');
   assert.ok(Math.abs(game.groups[0].progress - 0.5 * GROUP_SPEED * 0.88) < 1e-6);
 });
+
+test('chapter 7 bridges sit on contested midfield links rather than direct player-to-enemy rush paths', () => {
+  for (const level of MASTER_LEVELS.filter((l) => l.chapter === 7)) {
+    const byId = new Map(level.towers.map((t) => [t.id, t]));
+    const bridgeKeys = Object.entries(level.linkKinds)
+      .filter(([, kind]) => kind === 'bridge')
+      .map(([key]) => key);
+    assert.ok(bridgeKeys.length >= 1, `L${level.id}: missing bridge`);
+    for (const key of bridgeKeys) {
+      const [a, b] = key.split('|');
+      const oa = byId.get(a).owner;
+      const ob = byId.get(b).owner;
+      const directRush = (oa === PLAYER && ob !== PLAYER && ob !== 'neutral')
+        || (ob === PLAYER && oa !== PLAYER && oa !== 'neutral');
+      assert.equal(directRush, false, `L${level.id}: bridge ${key} must not sit on direct player-to-enemy rush path`);
+    }
+  }
+});
+
+test('master 3-enemy levels keep balanced troop ratios and explicit chapter personality decks', () => {
+  for (let chapter = 7; chapter <= 10; chapter++) {
+    const counts = new Map();
+    for (const level of MASTER_LEVELS.filter((l) => l.chapter === chapter)) {
+      assert.ok(typeof level.aiPersonality === 'string', `L${level.id}: missing aiPersonality`);
+      counts.set(level.aiPersonality, (counts.get(level.aiPersonality) || 0) + 1);
+      const enemyColors = new Set(level.towers.filter((t) => t.owner !== PLAYER && t.owner !== 'neutral').map((t) => t.owner));
+      if (enemyColors.size === 3) {
+        const playerTroops = level.towers.filter((t) => t.owner === PLAYER).reduce((s, t) => s + t.troops, 0);
+        const enemyTroops = level.towers.filter((t) => t.owner !== PLAYER && t.owner !== 'neutral').reduce((s, t) => s + t.troops, 0);
+        const ratio = playerTroops / enemyTroops;
+        assert.ok(ratio >= 0.8 && ratio <= 1.25, `L${level.id}: 3-enemy ratio ${ratio.toFixed(2)} out of band`);
+      }
+    }
+    assert.equal(counts.size, 5, `chapter ${chapter}: must include all 5 personalities`);
+    for (const [id, n] of counts) {
+      assert.ok(n >= 3 && n <= 5, `chapter ${chapter}: ${id} count ${n} outside 15%-25%`);
+    }
+  }
+});
+

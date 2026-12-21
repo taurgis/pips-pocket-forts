@@ -21,8 +21,10 @@ export const MASTER_DEFAULT_SEED = 2026;
 // Master chapters reuse chapter 3..6 layouts, so each chapter shifts the fair-start budget:
 // the new mechanics (bridges, tunnels, balloons) are the difficulty, not a bigger lead.
 // Index = chapter - 7. The computer still gets no production or rule bonus.
-const MASTER_PLAYER_DELTA = [-2, -2, -2, -2];
-const MASTER_ENEMY_DELTA = [3, 3, 2, 3];
+const MASTER_PLAYER_DELTA = [0, -2, -2, -2];
+const MASTER_ENEMY_DELTA = [1, 3, 2, 3];
+const MASTER_THREE_ENEMY_PLAYER_DELTA = 0;
+const MASTER_THREE_ENEMY_ENEMY_DELTA = 0;
 const MASTER_MIN_START = 12;
 export const MASTER_START_ID = 121;
 export const MASTER_COUNT = 80;
@@ -41,7 +43,11 @@ function pickSpecialLinks(level, count) {
     const midY = (towerA.y + towerB.y) / 2;
     const centerScore = -Math.hypot(midX - 0.5, midY - 0.5);
     const lengthScore = Math.hypot(towerA.x - towerB.x, towerA.y - towerB.y);
-    return { key: linkKey(a, b), score: centerScore + lengthScore * 0.6 - index * 0.001 };
+    const touchesNeutral = towerA.owner === 'neutral' || towerB.owner === 'neutral';
+    const directPlayerEnemy = (towerA.owner === 'player' && towerB.owner !== 'player' && towerB.owner !== 'neutral')
+      || (towerB.owner === 'player' && towerA.owner !== 'player' && towerA.owner !== 'neutral');
+    const roleBonus = (touchesNeutral ? 0.5 : 0) - (directPlayerEnemy ? 1.2 : 0);
+    return { key: linkKey(a, b), score: roleBonus + centerScore + lengthScore * 0.6 - index * 0.001 };
   });
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, Math.min(count, scored.length)).map((entry) => entry.key);
@@ -110,15 +116,22 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
     const isBreather = variant === 1 || variant === 11;
     const isPeak = variant === 9 || variant === 10 || variant === 19 || variant === 20;
 
+    const enemyColors = new Set(
+      source.towers.filter((tower) => tower.owner !== 'player' && tower.owner !== 'neutral').map((tower) => tower.owner),
+    ).size;
+    const threeEnemy = enemyColors >= 3;
+    const playerDelta = threeEnemy ? MASTER_THREE_ENEMY_PLAYER_DELTA : MASTER_PLAYER_DELTA[chapter - 7];
+    const enemyDelta = threeEnemy ? MASTER_THREE_ENEMY_ENEMY_DELTA : MASTER_ENEMY_DELTA[chapter - 7];
+
     // Clone towers and links cleanly with gentle player-friendly tuning for Ch 7..10.
     const towers = source.towers.map((tower) => {
       let troops = tower.troops;
       if (tower.owner === 'player' && tower.id === 'p') {
         // Master chapters keep the fair-start ladder from generated-levels.js;
         // only the sawtooth breathers get a small head start.
-        troops = Math.max(MASTER_MIN_START, troops + MASTER_PLAYER_DELTA[chapter - 7] + (isBreather ? 6 : 0));
+        troops = Math.max(MASTER_MIN_START, troops + playerDelta + (isBreather ? 6 : 0));
       } else if (tower.owner !== 'neutral' && tower.owner !== 'player') {
-        troops = Math.max(8, troops + MASTER_ENEMY_DELTA[chapter - 7] - (isBreather ? 2 : 0));
+        troops = Math.max(8, troops + enemyDelta - (isBreather ? 2 : 0));
       }
       return { ...tower, troops };
     });
@@ -132,6 +145,7 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
       variant,
       family: source.family,
       aiStyle: source.aiStyle,
+      aiPersonality: source.aiPersonality,
       towers,
       links,
       linkKinds: {},
