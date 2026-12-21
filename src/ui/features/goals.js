@@ -9,6 +9,7 @@
  * Rules live in the pure `src/core/goals.js`; this file only draws. Stars and
  * unlocking are never touched. The feature never pauses or blocks the game.
  */
+import { MEDAL_CSS, medalMiniSVG, medalReveal, medalSVG, medalTier } from './medal-art.js';
 import { registerFeatureMessages } from '../i18n.js';
 import { assignGoal, createGoalTracker, awardMedal } from '../../core/goals.js';
 import { GOALS_CSS } from './goals-css.js';
@@ -55,7 +56,6 @@ const ICONS = {
   timer: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8" fill="#fff" stroke="#1f2937" stroke-width="2.2"/><path d="M12 13.5V8.5M12 2.5h0M9.5 2.5h5M18.5 5.5l1.5-1.5" fill="none" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13.5l3 2" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round"/></svg>',
   home: `<svg viewBox="0 0 24 24" aria-hidden="true">${CASTLE('#bfdbfe')}<path d="M12 9V3l5 2-5 2" fill="#38bdf8" stroke="#1f2937" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
 };
-const MEDAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l1 6H8zM17 2h-4l-1 6h4z" fill="#38bdf8" stroke="#1f2937" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15" r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="2"/><path d="M12 10.8l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff" stroke="#b45309" stroke-width="1" stroke-linejoin="round"/></svg>';
 const MARK_OK = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#22c55e" stroke="#14532d" stroke-width="1.5"/><path d="M4.5 8.3l2.4 2.4 4.6-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const MARK_FAIL = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.5"/><path d="M5 8h6" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -81,6 +81,7 @@ function injectStyle(id, css) {
 
 export function createFeature(ctx) {
   injectStyle('pip-goals-style', GOALS_CSS);
+  injectStyle('pip-medal-style', MEDAL_CSS);
   const caption = (goal) => ctx.t(`features.goals.${captionKey(goal)}`, { time: clock(goal.seconds || 0), n: goal.min || 0 });
 
   const badge = document.createElement('button');
@@ -194,7 +195,13 @@ export function createFeature(ctx) {
     row.className = `pip-goal-result${met ? '' : ' is-pending'}`;
     const medal = document.createElement('span');
     medal.className = 'pip-goal-medal';
-    medal.innerHTML = met ? MEDAL : ICONS[iconKey(goal)];
+    const tier = medalTier(levelIdOf);
+    if (met) {
+      medal.classList.add('is-medal');
+      medal.innerHTML = medalReveal(medalSVG({ tier, emblem: ICONS[iconKey(goal)], label: ctx.t('features.goals.medal') }));
+      // The bell figure lands with the drop-in (after the win jingle has started).
+      setTimeout(() => ctx.audio?.medal?.(tier), ctx.calmMotion?.() ? 900 : 1650);
+    } else medal.innerHTML = ICONS[iconKey(goal)];
     const text = document.createElement('div');
     const strong = document.createElement('strong');
     strong.textContent = ctx.t(met ? 'features.goals.done' : 'features.goals.again');
@@ -225,7 +232,7 @@ export function createFeature(ctx) {
         medal.className = 'level-medal';
         medal.setAttribute('role', 'img');
         medal.setAttribute('aria-label', ctx.t('features.goals.medal'));
-        medal.innerHTML = MEDAL;
+        medal.innerHTML = medalMiniSVG({ tier: medalTier(id) });
         row.appendChild(medal);
       } else if (has) has.remove();
     }

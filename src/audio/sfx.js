@@ -9,7 +9,7 @@ import { scaleNote } from './music/theory.js';
 import { harmonyTonic } from './music/composer.js';
 
 export const SFX_NAMES = Object.freeze([
-  'click', 'drag', 'send', 'capture', 'clash', 'tierUp', 'lost', 'win', 'lose', 'liftoff', 'landing', 'tunnel', 'bridge',
+  'click', 'drag', 'send', 'capture', 'clash', 'tierUp', 'lost', 'win', 'lose', 'liftoff', 'landing', 'tunnel', 'bridge', 'medal',
 ]);
 
 /** Note `index` of the theme's melody scale in the SFX register (C5..C7 depending on the key). */
@@ -58,6 +58,14 @@ export function sfxPlan(name, theme, rng, opts = {}) {
       const tier = opts.tier || 2;
       const plan = [note('bell', k(2), 0, 0.2, 0.3, rng), note('bell', k(4), 0.09, 0.3, 0.3, rng)];
       if (tier >= 3) plan.push(note('bell', k(5), 0.18, 0.4, 0.28, rng));
+      return plan;
+    }
+    case 'medal': {
+      // Rising do-mi-sol bell figure, then a soft shimmer; the tier only adds shimmer (<= ~0.7 s).
+      const tier = opts.tier === 'gold' ? 3 : opts.tier === 'silver' ? 2 : 1;
+      const plan = [0, 2, 4].map((s, n) => note('bell', k(s), n * 0.11, 0.28, 0.3, rng));
+      plan.push(note('kalimba', k(0, -1), 0.22, 0.4, 0.26, rng));
+      for (let i = 0; i < tier + 1; i++) plan.push(note('bell', k(4 + i, 1), 0.36 + i * 0.07, 0.3, 0.12, rng));
       return plan;
     }
     case 'lost':

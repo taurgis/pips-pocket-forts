@@ -434,6 +434,7 @@ export class AudioManager {
   landing() { this._sfx('landing', { minGap: 0.5, dip: 0.7 }); }
   tunnel() { this._sfx('tunnel', { minGap: 0.5 }); }
   bridge() { this._sfx('bridge', { minGap: 0.4 }); }
+  medal(tier = 'bronze') { this._sfx('medal', { opts: { tier }, dip: 0.6 }); }
 
   /**
    * Pip says a line as procedural "animalese" blips (pip-voice.js) on the SFX bus.
