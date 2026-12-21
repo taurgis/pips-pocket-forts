@@ -195,6 +195,13 @@ function attachBattleEvents(battle) {
   for (const name of ['capture', 'send', 'stream', 'clash', 'tierUp']) {
     on(battle, name, (event) => features.emit(name, event));
   }
+  // Telegraphed AI attacks (adaptive-ai emits phase gathering → launch/cancel):
+  // mirror the live one on the game so UI features can read it every frame.
+  on(battle, 'aiIntent', (event) => {
+    battle.aiIntent = event.phase === 'gathering'
+      ? { type: 'gathering', targetId: event.target, owner: event.owner, eta: event.delay }
+      : null;
+  });
   on(battle, 'capture', (event) => {
     const byPlayer = event.by === 'player';
     const lostByPlayer = event.prev === 'player' && !byPlayer;
