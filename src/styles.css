@@ -186,8 +186,10 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 .coach-card.coach-hint { border-color: var(--teal-dark); box-shadow: inset 0 3px 0 rgba(255,255,255,.85), 0 5px 0 var(--teal-dark), 0 0 0 5px rgba(25,184,208,.28); animation: coach-pulse 1.8s ease-in-out infinite; }
 .coach-card p { flex: 1; margin: 0 12px; font-size: 14px; font-weight: 800; line-height: 1.4; }
 .coach-card .icon-button { flex: none; }
-.toast { position: fixed; z-index: 25; top: max(100px, calc(env(safe-area-inset-top) + 84px)); left: 50%; max-width: calc(100% - 32px); padding: 12px 20px; transform: translate(-50%, -14px) scale(.94); border: 2.5px solid var(--paper); border-radius: 99px; opacity: 0; color: #fff; background: var(--ink); box-shadow: 0 5px 0 rgba(23,63,69,.28); font-size: 14px; font-weight: 850; text-align: center; transition: opacity .18s ease, transform .2s cubic-bezier(.22,1.28,.36,1); }
-.toast.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
+.hud-banner-stack { position: fixed; z-index: 25; top: max(100px, calc(env(safe-area-inset-top) + 84px)); left: 50%; width: calc(100% - 32px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+body:not([data-screen='game']) .hud-banner-stack > :not(#toast) { display: none !important; }
+.toast { max-width: 100%; padding: 12px 20px; transform: translateY(-14px) scale(.94); border: 2.5px solid var(--paper); border-radius: 99px; opacity: 0; color: #fff; background: var(--ink); box-shadow: 0 5px 0 rgba(23,63,69,.28); font-size: 14px; font-weight: 850; text-align: center; transition: opacity .18s ease, transform .2s cubic-bezier(.22,1.28,.36,1); }
+.toast.show { transform: translateY(0) scale(1); opacity: 1; }
 .toast.toast--capture { background: var(--teal-dark); border-color: #b8f3ef; }
 .toast.toast--lost { background: #c94545; border-color: #ffd0bd; }
 .toast.toast--success { background: #1d7a57; border-color: #c8f3dc; }
@@ -400,7 +402,7 @@ body.calm-motion .how-arrow { display: block; }
   .coach-card p { margin: 0 8px; font-size: 12px; }
   .coach-card .icon-button { width: 44px; height: 44px; }
   .forts-left { margin-right: 2px; }
-  .toast { top: max(136px, calc(env(safe-area-inset-top) + 124px)); }
+  .hud-banner-stack { top: max(136px, calc(env(safe-area-inset-top) + 124px)); }
   .modal { padding: 12px; }
   .modal-card { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 23px 18px; border-radius: 23px; }
   .modal-card h2 { font-size: 30px; }
@@ -468,7 +470,8 @@ body.calm-motion .how-arrow { display: block; }
   .feature-row, .level-dots { display: none; }
   .game-hud { padding-top: 8px; }
   .game-bottom { padding-bottom: 8px; }
-  #camera-controls { gap: 5px; padding: 4px; border-radius: 16px; }
+  .hud-banner-stack { top: calc(104px + env(safe-area-inset-top)); }
+  #camera-controls { top: calc(72px + env(safe-area-inset-top)); transform: none; gap: 5px; padding: 4px; border-radius: 16px; }
   .camera-button { width: 44px; height: 44px; border-radius: 12px; }
   .camera-button .icon { width: 20px; height: 20px; }
   .coach-card { width: min(520px, 75vw); min-height: 58px; }

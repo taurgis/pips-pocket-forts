@@ -62,6 +62,7 @@ const DEFERRED_FEATURES = [
  * @property {(towerId: string) => {x: number, y: number, visible: boolean}} fortScreen
  *   CSS-pixel position of a fort on screen (for overlays)
  * @property {HTMLElement} layer absolutely positioned overlay root for feature DOM
+ * @property {HTMLElement|null} [bannerStack] shared top-center flex stack for HUD banners
  * @property {object} store save store (read; write only through documented fields)
  * @property {() => void} save persist the store
  * @property {(key: string, vars?: object) => string} t translate
