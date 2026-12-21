@@ -508,6 +508,7 @@ const callbacks = {
     else return;
     save();
     ui.refresh();
+    if (key === 'leftHanded' && board.mode === 'game') board.fitCamera();
   },
   onSave: save,
   onExtendTime: () => { grantExtraTime(store); save(); },

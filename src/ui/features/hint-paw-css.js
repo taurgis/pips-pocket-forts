@@ -16,4 +16,7 @@ export const HINT_PAW_CSS = `
 .pip-paw-ring.is-to { border-color: var(--coral); }
 @keyframes pip-paw-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-5px); } }
 @keyframes pip-paw-dash { to { stroke-dashoffset: -14; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .pip-paw { bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
 `;

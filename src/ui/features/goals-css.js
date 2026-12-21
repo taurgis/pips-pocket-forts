@@ -1,6 +1,7 @@
 /** Styles for Pip's challenge (CSS string so Node tests can import the feature graph). */
 export const GOALS_CSS = `
 .pip-goal-badge { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(96px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 4px; min-width: 48px; height: 48px; padding: 0 10px 0 6px; border: 3px solid var(--ink); border-radius: 99px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font: 850 14px/1 system-ui, sans-serif; color: var(--ink); cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+body.layout-left .pip-goal-badge { left: auto; right: max(10px, env(safe-area-inset-right)); }
 .pip-goal-badge[hidden], .pip-goal-card[hidden], .pip-goal-ring[hidden] { display: none; }
 .pip-goal-badge:focus-visible, .pip-goal-card:focus-visible { outline: 3px solid var(--teal-dark); outline-offset: 3px; }
 .pip-goal-badge[data-state='failed'] { opacity: .6; border-style: dashed; }

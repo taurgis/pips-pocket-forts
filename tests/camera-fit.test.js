@@ -188,6 +188,66 @@ test('safe-area insets shift the portrait composition onto the safe center', () 
   board.dispose();
 });
 
+test('left-handed portrait safe-area insets assign left inset, keep full scale, and center right of the camera bar', () => {
+  const { board, engine } = makeBoard();
+  try {
+    // Baseline right-handed portrait with an equivalent 74px right inset for scale parity.
+    globalThis.document.getElementById = (id) => ({
+      'game-hud': { getBoundingClientRect: () => ({ bottom: 68, height: 68 }) },
+      'game-bottom': { getBoundingClientRect: () => ({ top: 716, height: 128 }) },
+      'camera-controls': { getBoundingClientRect: () => ({ left: 316, width: 60 }) },
+    }[id] || null);
+    globalThis.getComputedStyle = () => ({ display: 'flex' });
+    board.resize(390, 844);
+    const rightHandedPxPerWorld = 844 / (engine.camera.top - engine.camera.bottom);
+
+    // Left-handed portrait: camera-controls at left: 14, width: 60 (no `right` property).
+    globalThis.document.getElementById = (id) => ({
+      'game-hud': { getBoundingClientRect: () => ({ bottom: 68, height: 68 }) },
+      'game-bottom': { getBoundingClientRect: () => ({ top: 716, height: 128 }) },
+      'camera-controls': { getBoundingClientRect: () => ({ left: 14, width: 60 }) },
+    }[id] || null);
+    board.fitCamera();
+
+    const insets = board.measureSafeInsets();
+    assert.equal(insets.left, 74, 'left-anchored camera-controls assigns insets.left');
+    assert.equal(insets.right, 0, 'left-anchored camera-controls leaves insets.right at 0');
+
+    const camera = engine.camera;
+    const leftHandedPxPerWorld = 844 / (camera.top - camera.bottom);
+    assert.ok(
+      Math.abs(leftHandedPxPerWorld - rightHandedPxPerWorld) < 1e-6,
+      `left-handed portrait scale (${leftHandedPxPerWorld.toFixed(2)}) matches right-handed (${rightHandedPxPerWorld.toFixed(2)})`,
+    );
+    assert.ok(leftHandedPxPerWorld > 15, 'full portrait scale is preserved in left-handed mode');
+
+    const safeCx = (74 + 390) / 2;
+    const safeCy = (68 + 716) / 2;
+    const target = new THREE.Vector3(0, 0.35, 0).project(camera);
+    const targetPxX = (target.x + 1) / 2 * 390;
+    const targetPxY = (1 - target.y) / 2 * 844;
+    assert.ok(Math.abs(targetPxX - safeCx) < 30, `content centered right of camera bar (got ${targetPxX.toFixed(1)}, want ~${safeCx})`);
+    assert.ok(Math.abs(targetPxY - safeCy) < 60, `content centered vertically on safe area (got ${targetPxY.toFixed(1)}, want ~${safeCy})`);
+
+    // scheduleChromeRefit must treat insets.left as measured chrome and skip refit.
+    let rafCalls = 0;
+    const prevRaf = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = () => { rafCalls += 1; return 1; };
+    try {
+      board.chromeRefitScheduled = false;
+      board.scheduleChromeRefit({ top: 0, right: 0, bottom: 0, left: 74 });
+      assert.equal(rafCalls, 0, 'non-zero insets.left prevents redundant chrome refit');
+    } finally {
+      if (prevRaf === undefined) delete globalThis.requestAnimationFrame;
+      else globalThis.requestAnimationFrame = prevRaf;
+    }
+  } finally {
+    delete globalThis.document.getElementById;
+    delete globalThis.getComputedStyle;
+    board.dispose();
+  }
+});
+
 test('rig API, clamps and raycast consistency survive the portrait fit', () => {
   const { board, engine } = makeBoard();
   board.resize(390, 844);
