@@ -220,6 +220,10 @@ export class LineReader {
     try { voices = this.synth.getVoices() || []; } catch { return false; }
     if (voices.length === 0) {
       if (!this._supportsVoiceEvents) return false;
+      // iOS Safari drops speech that starts outside a user gesture. The line
+      // below may only start after voiceschanged/a timer, so unlock speech now,
+      // inside the tap, with a silent utterance.
+      this._unlockInGesture();
       const pending = { line, locale, onEnd, onUnavailable, timer: null };
       this._pending = pending;
       pending.timer = this._setTimer(() => {
@@ -239,6 +243,14 @@ export class LineReader {
     const voice = pickVoice(voices, locale);
     if (!voice) return false;
     return this._speakWithVoice(line, voice, onEnd);
+  }
+
+  _unlockInGesture() {
+    try {
+      const silent = new this.Utterance(' ');
+      silent.volume = 0;
+      this.synth.speak(silent);
+    } catch { /* speech stays locked; the watchdog/onUnavailable still recover */ }
   }
 
   /** Stops speech and pending voice waits; a cancelled line's callbacks are NOT called. */

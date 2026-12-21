@@ -188,6 +188,66 @@ test('safe-area insets shift the portrait composition onto the safe center', () 
   board.dispose();
 });
 
+test('left-handed portrait safe-area insets assign left inset, keep full scale, and center right of the camera bar', () => {
+  const { board, engine } = makeBoard();
+  try {
+    // Baseline right-handed portrait with an equivalent 74px right inset for scale parity.
+    globalThis.document.getElementById = (id) => ({
+      'game-hud': { getBoundingClientRect: () => ({ bottom: 68, height: 68 }) },
+      'game-bottom': { getBoundingClientRect: () => ({ top: 716, height: 128 }) },
+      'camera-controls': { getBoundingClientRect: () => ({ left: 316, width: 60 }) },
+    }[id] || null);
+    globalThis.getComputedStyle = () => ({ display: 'flex' });
+    board.resize(390, 844);
+    const rightHandedPxPerWorld = 844 / (engine.camera.top - engine.camera.bottom);
+
+    // Left-handed portrait: camera-controls at left: 14, width: 60 (no `right` property).
+    globalThis.document.getElementById = (id) => ({
+      'game-hud': { getBoundingClientRect: () => ({ bottom: 68, height: 68 }) },
+      'game-bottom': { getBoundingClientRect: () => ({ top: 716, height: 128 }) },
+      'camera-controls': { getBoundingClientRect: () => ({ left: 14, width: 60 }) },
+    }[id] || null);
+    board.fitCamera();
+
+    const insets = board.measureSafeInsets();
+    assert.equal(insets.left, 74, 'left-anchored camera-controls assigns insets.left');
+    assert.equal(insets.right, 0, 'left-anchored camera-controls leaves insets.right at 0');
+
+    const camera = engine.camera;
+    const leftHandedPxPerWorld = 844 / (camera.top - camera.bottom);
+    assert.ok(
+      Math.abs(leftHandedPxPerWorld - rightHandedPxPerWorld) < 1e-6,
+      `left-handed portrait scale (${leftHandedPxPerWorld.toFixed(2)}) matches right-handed (${rightHandedPxPerWorld.toFixed(2)})`,
+    );
+    assert.ok(leftHandedPxPerWorld > 15, 'full portrait scale is preserved in left-handed mode');
+
+    const safeCx = (74 + 390) / 2;
+    const safeCy = (68 + 716) / 2;
+    const target = new THREE.Vector3(0, 0.35, 0).project(camera);
+    const targetPxX = (target.x + 1) / 2 * 390;
+    const targetPxY = (1 - target.y) / 2 * 844;
+    assert.ok(Math.abs(targetPxX - safeCx) < 30, `content centered right of camera bar (got ${targetPxX.toFixed(1)}, want ~${safeCx})`);
+    assert.ok(Math.abs(targetPxY - safeCy) < 60, `content centered vertically on safe area (got ${targetPxY.toFixed(1)}, want ~${safeCy})`);
+
+    // scheduleChromeRefit must treat insets.left as measured chrome and skip refit.
+    let rafCalls = 0;
+    const prevRaf = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = () => { rafCalls += 1; return 1; };
+    try {
+      board.chromeRefitScheduled = false;
+      board.scheduleChromeRefit({ top: 0, right: 0, bottom: 0, left: 74 });
+      assert.equal(rafCalls, 0, 'non-zero insets.left prevents redundant chrome refit');
+    } finally {
+      if (prevRaf === undefined) delete globalThis.requestAnimationFrame;
+      else globalThis.requestAnimationFrame = prevRaf;
+    }
+  } finally {
+    delete globalThis.document.getElementById;
+    delete globalThis.getComputedStyle;
+    board.dispose();
+  }
+});
+
 test('rig API, clamps and raycast consistency survive the portrait fit', () => {
   const { board, engine } = makeBoard();
   board.resize(390, 844);
@@ -261,5 +321,87 @@ test('menu mode syncs fort anchors and label layout in rest pose while animating
   assert.ok(poses.some((p) => Math.abs(p.ry) > 1e-4), 'levelRoot.rotation.y still sways in menu mode');
   assert.notEqual(poses[0].y, poses[frames - 1].y, 'menu bob advances across frames');
   assert.notEqual(poses[0].ry, poses[frames - 1].ry, 'menu sway advances across frames');
+  board.dispose();
+});
+
+test('zoomBy with an off-center anchor keeps the anchored ground point stationary on screen', () => {
+  const raycaster = new THREE.Raycaster();
+  const projectPx = (point, camera, w, h) => {
+    const ndc = point.clone().project(camera);
+    return { x: ((ndc.x + 1) / 2) * w, y: ((1 - ndc.y) / 2) * h };
+  };
+  const groundAt = (board, camera, ax, ay, w, h) => {
+    raycaster.setFromCamera(new THREE.Vector2((ax / w) * 2 - 1, -(ay / h) * 2 + 1), camera);
+    return board.groundPoint(raycaster, new THREE.Vector3());
+  };
+
+  for (const [w, h, ax, ay, yawDelta] of [
+    [1280, 800, 920, 260, 0],
+    [1280, 800, 310, 580, 0.65],
+    [390, 844, 290, 240, 0],
+    [390, 844, 95, 610, -0.45],
+  ]) {
+    const { board, engine } = makeBoard();
+    board.resize(w, h);
+    if (yawDelta) board.rotateBy(yawDelta, 0.1);
+    for (const factor of [1.45, 0.72]) {
+      const anchorWorld = groundAt(board, engine.camera, ax, ay, w, h);
+      assert.ok(anchorWorld, 'anchor ray hits ground plane');
+      board.zoomBy(factor, ax, ay);
+      const after = projectPx(anchorWorld, engine.camera, w, h);
+      assert.ok(
+        Math.hypot(after.x - ax, after.y - ay) < 1e-3,
+        `${w}x${h} factor=${factor}: anchored point stayed at (${ax},${ay}), got (${after.x.toFixed(4)},${after.y.toFixed(4)})`,
+      );
+    }
+    board.dispose();
+  }
+});
+
+test('zoomBy with anchor uses the clamped zoom ratio at MIN_ZOOM and MAX_ZOOM without drifting', () => {
+  const { board, engine } = makeBoard();
+  const w = 1280, h = 800, ax = 900, ay = 250;
+  board.resize(w, h);
+  const raycaster = new THREE.Raycaster();
+  // Near MAX_ZOOM (3): partially clamped zoom keeps anchor stationary.
+  board.zoomBy(2.8);
+  raycaster.setFromCamera(new THREE.Vector2((ax / w) * 2 - 1, -(ay / h) * 2 + 1), engine.camera);
+  const anchorMax = board.groundPoint(raycaster, new THREE.Vector3());
+  board.zoomBy(1.5, ax, ay);
+  assert.ok(Math.abs(board.rig.zoom - 3) < 1e-9, 'clamped to MAX_ZOOM');
+  const afterMax = anchorMax.clone().project(engine.camera);
+  const afterMaxX = ((afterMax.x + 1) / 2) * w;
+  const afterMaxY = ((1 - afterMax.y) / 2) * h;
+  assert.ok(Math.hypot(afterMaxX - ax, afterMaxY - ay) < 1e-3, 'partially clamped zoom keeps anchor stationary');
+
+  // Already at MAX_ZOOM: further zoom-in applies zero compensating pan.
+  const panAtMax = { x: board.rig.panX, z: board.rig.panZ };
+  board.zoomBy(1.5, ax, ay);
+  assert.equal(board.rig.panX, panAtMax.x);
+  assert.equal(board.rig.panZ, panAtMax.z);
+
+  // Already at MIN_ZOOM (0.55): further zoom-out applies zero compensating pan.
+  board.zoomBy(0.01);
+  assert.ok(Math.abs(board.rig.zoom - 0.55) < 1e-9, 'clamped to MIN_ZOOM');
+  const panAtMin = { x: board.rig.panX, z: board.rig.panZ };
+  board.zoomBy(0.5, ax, ay);
+  assert.equal(board.rig.panX, panAtMin.x);
+  assert.equal(board.rig.panZ, panAtMin.z);
+  board.dispose();
+});
+
+test('zoomBy without anchor coordinates preserves viewport-center zoom', () => {
+  const { board } = makeBoard();
+  board.resize(1280, 800);
+  board.panByScreen(80, -40);
+  const { panX, panZ } = board.rig;
+  board.zoomBy(1.6);
+  assert.equal(board.rig.panX, panX, 'viewport-center zoom-in does not alter panX');
+  assert.equal(board.rig.panZ, panZ, 'viewport-center zoom-in does not alter panZ');
+  assert.ok(Math.abs(board.rig.zoom - 1.6) < 1e-9);
+  board.zoomBy(0.5);
+  assert.equal(board.rig.panX, panX, 'viewport-center zoom-out does not alter panX');
+  assert.equal(board.rig.panZ, panZ, 'viewport-center zoom-out does not alter panZ');
+  assert.ok(Math.abs(board.rig.zoom - 0.8) < 1e-9);
   board.dispose();
 });
