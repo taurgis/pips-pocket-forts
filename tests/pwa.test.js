@@ -281,6 +281,53 @@ test('initPWA defers update until document becomes hidden or apply callback is i
   assert.deepEqual(h.updateCalls, [true, true]);
 });
 
+test('initPWA never auto-applies an update while canApplyUpdate is false (battle in progress)', () => {
+  const h = makeHarness({ visibilityState: 'hidden' });
+  let safe = false;
+  const ready = [];
+  initPWA(
+    { onUpdateReady: (apply) => ready.push(apply), canApplyUpdate: () => safe },
+    { registerSW: h.registerSW, win: h.win, doc: h.doc, nav: h.nav, setIntervalFn: h.setIntervalFn },
+  );
+  h.getSwOptions().onNeedRefresh();
+  assert.deepEqual(h.updateCalls, [], 'hidden mid-battle: no reload');
+  assert.equal(ready.length, 1, 'banner is still offered');
+  h.doc.dispatch('visibilitychange');
+  assert.deepEqual(h.updateCalls, [], 'still in battle: no reload');
+  safe = true;
+  h.doc.dispatch('visibilitychange');
+  assert.deepEqual(h.updateCalls, [true], 'applied once hidden on a safe screen');
+});
+
+test('initPWA defers onNeedReload until hidden on a safe screen and never reloads while visible', () => {
+  const h = makeHarness({ visibilityState: 'visible' });
+  let reloads = 0;
+  let safe = false;
+  initPWA(
+    { canApplyUpdate: () => safe },
+    { registerSW: h.registerSW, win: h.win, doc: h.doc, nav: h.nav, setIntervalFn: h.setIntervalFn,
+      location: { reload: () => { reloads += 1; } } },
+  );
+  h.getSwOptions().onNeedReload();
+  safe = true;
+  assert.equal(reloads, 0, 'visible: no surprise reload, even on the menu');
+  h.doc.dispatch('visibilitychange');
+  assert.equal(reloads, 0);
+  h.doc.visibilityState = 'hidden';
+  h.doc.dispatch('visibilitychange');
+  assert.equal(reloads, 1);
+  h.doc.dispatch('visibilitychange');
+  assert.equal(reloads, 1, 'only once');
+});
+
+test('main.js gates updates on game state and the update button ignores double taps', () => {
+  const main = read('src/main.js');
+  assert.match(main, /canApplyUpdate:\s*\(\)\s*=>\s*state !== 'game' && resultDelay < 0/);
+  assert.doesNotMatch(main, /flushPendingUpdate/);
+  const ui = read('src/ui/ui.js');
+  assert.match(ui, /if \(applying\) return;/);
+});
+
 test('initPWA schedules periodic and visibility-based SW update checks respecting navigator.onLine', async () => {
   const h = makeHarness({ visibilityState: 'visible', onLine: true });
   let offlineReadyCalls = 0;

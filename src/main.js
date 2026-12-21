@@ -704,6 +704,8 @@ async function boot() {
     onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
     onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
     onUpdateReady: (apply) => ui.showUpdate(apply),
+    // Never auto-apply during a battle or its result (that would wipe it).
+    canApplyUpdate: () => state !== 'game' && resultDelay < 0 && !(state === 'map' && mapOrigin === 'game'),
   });
   try {
     engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });

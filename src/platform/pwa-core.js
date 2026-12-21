@@ -73,6 +73,8 @@ export async function requestPersistentStorage(nav = typeof navigator !== 'undef
  * @param {() => void} [handlers.onOfflineReady] - Called when precaching finishes.
  * @param {() => void} [handlers.onInstalled] - Called after installation completes.
  * @param {(apply: () => void) => void} [handlers.onUpdateReady] - A new version is waiting; call `apply` to reload into it.
+ * @param {() => boolean} [handlers.canApplyUpdate] - False while a level (or its result) is on screen: a reload then would wipe the battle.
+ * @param {Location|null} [deps.location] - Location implementation (for the onNeedReload page reload).
  * @param {Object} [deps] - Platform dependencies for unit testing.
  * @param {(options: Object) => ((reloadPage?: boolean) => Promise<void>)} deps.registerSW - VitePWA `registerSW` function.
  * @param {Window|null} [deps.win] - Window implementation.
@@ -83,7 +85,7 @@ export async function requestPersistentStorage(nav = typeof navigator !== 'undef
  * @returns {(reloadPage?: boolean) => Promise<void>} Service-worker update handle from VitePWA.
  */
 export function initPWA(
-  { onInstall, onIOSInstall, onOfflineReady, onInstalled, onUpdateReady } = {},
+  { onInstall, onIOSInstall, onOfflineReady, onInstalled, onUpdateReady, canApplyUpdate } = {},
   deps = {},
 ) {
   const {
@@ -100,14 +102,20 @@ export function initPWA(
   requestPersistentStorage(nav);
 
   // registerType is 'prompt' (vite.config.js): a new version waits instead of
-  // reloading the page in the middle of a level. We apply it only while the
-  // app is hidden (child switched apps / locked the screen), so the next time
-  // they look, the fresh version is simply there.
+  // reloading the page in the middle of a level. We apply it automatically only
+  // while the app is hidden (child switched apps / locked the screen) AND
+  // canApplyUpdate() says no battle is in progress, so the next time they look
+  // the fresh version is simply there. While visible, only the banner offers it:
+  // the page never reloads under a child's eyes without them tapping.
+  const canApply = () => (typeof canApplyUpdate === 'function' ? Boolean(canApplyUpdate()) : true);
+  const isHidden = () => doc?.visibilityState === 'hidden';
+  const location = 'location' in deps ? deps.location : (win?.location ?? null);
   let updatePending = false;
+  let reloadPending = false;
   const update = registerSW({
     immediate: true,
     onNeedRefresh() {
-      if (doc?.visibilityState === 'hidden') {
+      if (isHidden() && canApply()) {
         updatePending = false;
         update(true);
       } else {
@@ -117,6 +125,12 @@ export function initPWA(
           update(true);
         });
       }
+    },
+    // A new worker took control (another tab applied it): reload only when safe.
+    onNeedReload() {
+      updatePending = false;
+      if (isHidden() && canApply()) location?.reload();
+      else reloadPending = true;
     },
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
@@ -137,7 +151,11 @@ export function initPWA(
   });
 
   doc?.addEventListener('visibilitychange', () => {
-    if (updatePending && doc.visibilityState === 'hidden') {
+    if (!isHidden() || !canApply()) return;
+    if (reloadPending) {
+      reloadPending = false;
+      location?.reload();
+    } else if (updatePending) {
       updatePending = false;
       update(true);
     }

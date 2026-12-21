@@ -497,7 +497,13 @@ export class UI {
    */
   showUpdate(apply) {
     const banner = this.elements['update-banner'];
-    this.elements['update-button'].onclick = () => {
+    const button = this.elements['update-button'];
+    let applying = false;
+    button.disabled = false;
+    button.onclick = () => {
+      if (applying) return; // a double tap must not reload twice
+      applying = true;
+      button.disabled = true;
       banner.classList.add('is-hidden');
       apply();
     };
