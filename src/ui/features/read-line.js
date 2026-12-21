@@ -12,9 +12,10 @@ const CSS = `
 .line-read { width: 40px; height: 40px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
 .line-read .icon { width: 22px; height: 22px; }
 .line-read-btn { pointer-events: auto; width: 34px; height: 34px; min-width: 34px; margin: -4px -8px -4px 2px; padding: 0; border: 2px solid #173f45; border-radius: 12px; background: #fff; color: #173f45; display: inline-flex; align-items: center; justify-content: center; }
+.line-read-btn:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
 .line-read-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.gh-root:not(.gh-on) .line-read-btn, .gh-root.gh-off .line-read-btn, .line-read-btn[hidden] { pointer-events: none; }
-.line-read-btn[hidden] { display: none; }
+.gh-root:not(.gh-on) .line-read-btn, .gh-root.gh-off .line-read-btn { pointer-events: none; visibility: hidden; }
+.line-read-btn[hidden] { display: none; pointer-events: none; }
 `;
 
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 4V6l-4 4zm10-1c1 1 1 5 0 6m2-8c2 2 2 8 0 10"/></svg>';
@@ -39,7 +40,13 @@ export function createFeature(ctx) {
 
   function sync() {
     ensure();
-    if (button) button.hidden = !ctx.store.readAloud;
+    if (button) {
+      const hide = !ctx.store.readAloud;
+      if (hide && document.activeElement === button) {
+        document.getElementById?.('game-canvas')?.focus?.();
+      }
+      button.hidden = hide;
+    }
   }
 
   return {
