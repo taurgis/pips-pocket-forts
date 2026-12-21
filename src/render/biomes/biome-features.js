@@ -399,7 +399,7 @@ function buildConduits(ctx) {
   const update = (elapsed, reducedMotion) => {
     material.opacity = reducedMotion ? 0.85 : 0.6 + Math.sin(elapsed * 2.2) * 0.3;
   };
-  return { group, minTier: 'low', update };
+  return { group, minTier: 'medium', update };
 }
 
 /** One flat opaque emissive map card above a chunky projector (navy backing). */
@@ -443,7 +443,7 @@ function buildHologramCard(ctx) {
   const face = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.75), faceMaterial);
   face.position.set(x, 1.65, z + 0.05);
   group.add(face);
-  return { group, minTier: 'low' };
+  return { group, minTier: 'medium' };
 }
 
 /** Three low-contrast stepped towers with rounded caps behind the playable stack. */
@@ -827,7 +827,7 @@ function buildLavaPools(ctx) {
   const update = (elapsed, reducedMotion) => {
     lavaMaterial.opacity = reducedMotion ? 0.95 : 0.8 + Math.sin(elapsed * 1.4) * 0.15;
   };
-  return { group, minTier: 'low', update };
+  return { group, minTier: 'medium', update };
 }
 
 function buildLavaChannel(ctx) {
@@ -852,7 +852,7 @@ function buildLavaChannel(ctx) {
   const update = (elapsed, reducedMotion) => {
     lavaMaterial.opacity = reducedMotion ? 0.95 : 0.8 + Math.sin(elapsed * 1.4) * 0.15;
   };
-  return { group, minTier: 'low', update };
+  return { group, minTier: 'medium', update };
 }
 
 // --- Night — Firefly Constellation --------------------------------------------------
@@ -942,7 +942,7 @@ function buildFireflies(ctx) {
     mesh.instanceMatrix.needsUpdate = true;
   };
   update(0, true);
-  return { group, minTier: 'low', update, applyQuality };
+  return { group, minTier: 'medium', update, applyQuality };
 }
 
 // --- Shared dressing (sunrise / rain / winter / candy) ------------------------------
@@ -1544,6 +1544,24 @@ const FEATURE_BUILDERS = {
 
 export const FEATURE_IDS = Object.freeze(Object.keys(FEATURE_BUILDERS));
 
+const FEATURE_MIN_TIERS = Object.freeze({
+  rootstack: 'low',
+  'mesa-landmark': 'low',
+  'circuit-stack': 'low',
+  lighthouse: 'low',
+  'wave-ribbons': 'low',
+  'crystal-clusters': 'low',
+  'echo-arch': 'low',
+  'basalt-columns': 'low',
+  constellation: 'low',
+  lollipops: 'low',
+});
+
+/** Minimum quality tier required to build/display a feature (defaults to 'medium'). */
+export function getFeatureMinTier(id) {
+  return FEATURE_MIN_TIERS[id] || 'medium';
+}
+
 /**
  * Build one feature system. Returns null for unknown ids so a data typo can
  * never crash a level load. The caller owns disposal (scene-graph traversal).
@@ -1557,7 +1575,7 @@ export function createFeatureSystem(id, ctx) {
   return {
     id,
     group: system.group,
-    minTier: system.minTier || 'medium',
+    minTier: system.minTier || getFeatureMinTier(id),
     update: system.update || null,
     applyQuality: system.applyQuality || null,
   };

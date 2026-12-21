@@ -81,7 +81,7 @@ export function createFeature(ctx) {
       const date = dayLabel(entry.dayIndex, locale);
       const title = entry.today ? text('today') : date;
       const sub = entry.played ? text('played') : (entry.today ? date : text('play'));
-      return `<li><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong> <small>${sub}</small></span></button></li>`;
+      return `<li class="pd-item${entry.today ? ' is-today' : ''}"><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong> <small>${sub}</small></span></button></li>`;
     }).join('');
     const list = dialog.card.querySelector('.pd-list');
     if (list) list.innerHTML = items;

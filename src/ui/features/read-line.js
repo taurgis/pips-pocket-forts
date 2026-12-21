@@ -9,7 +9,7 @@
 import { injectStyle } from './inject-style.js';
 
 export const READ_LINE_CSS = `
-.line-read { width: 44px; height: 44px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
+.line-read { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
 .line-read .icon { width: 22px; height: 22px; }
 .line-read-btn { pointer-events: auto; width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex: none; margin: -2px -6px -2px 4px; padding: 0; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.75), 0 3px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; font-family: var(--body); }
 .line-read-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
