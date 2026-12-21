@@ -10,7 +10,7 @@
 import { ROAD_WIDTH, hashString, sampleRoad, setRoadFeatures } from './road-geometry.js';
 
 /** Centre distance below which two road footprints touch (width + safety). */
-export const CONFLICT_DISTANCE = ROAD_WIDTH + 0.16;
+const CONFLICT_DISTANCE = ROAD_WIDTH + 0.16;
 /** Both samples within this distance of a shared fort are the fort, not a crossing. */
 const SHARED_FORT_ZONE = 1.2;
 /** Roads leaving the same fort may fan out as a fork; only true intersections count. */
@@ -20,7 +20,7 @@ const END_MARGIN = 1.05;
 /** Extra flat run kept on a passive road either side of a crossing. */
 const FLAT_PAD = 0.2;
 /** Minimum height gap (world units) between two crossing roads. */
-export const MIN_GRADE_GAP = 0.5;
+const MIN_GRADE_GAP = 0.5;
 
 // Bridge/tunnel shapes. h is the plateau offset (+ up / - down); ramp is the
 // eased run on each side of the plateau.
@@ -130,7 +130,7 @@ function bounds(road) {
  * touches because it works on distances between dense samples, not on exact
  * segment intersections.
  */
-export function conflictsBetween(a, b, distance = CONFLICT_DISTANCE) {
+function conflictsBetween(a, b, distance = CONFLICT_DISTANCE) {
   const fort = sharedFort(a, b);
   const fortR2 = SHARED_FORT_ZONE * SHARED_FORT_ZONE;
   const d2 = distance * distance;

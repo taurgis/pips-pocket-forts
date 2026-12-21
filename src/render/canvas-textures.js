@@ -12,7 +12,7 @@ export function seededRandom(seed = 1) {
   };
 }
 
-export function roundedRect(ctx, x, y, width, height, radius) {
+function roundedRect(ctx, x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height / 2);
   ctx.beginPath();
   ctx.moveTo(x + r, y);

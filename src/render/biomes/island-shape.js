@@ -174,7 +174,7 @@ function tierDetail(tier) {
  * the strip between a mouth and the (south) camera, and the hill footprint itself.
  * `sites` = { portals: [{x,z,fx,fz}], hills: [{x,z,r}] } from tunnelSites().
  */
-export function siteBlocks(sites, x, z) {
+function siteBlocks(sites, x, z) {
   for (const p of sites.portals) {
     const dx = x - p.x;
     const dz = z - p.z;

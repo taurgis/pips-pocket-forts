@@ -35,23 +35,23 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  */
 
 export const INK = '#173f45';
-export const CREAM = '#fff3d6';
+const CREAM = '#fff3d6';
 
 /**
  * Nature-material palette for the full habitat architectures, per
  * docs/research/habitat-design-directions.md (matte, warm, harmonized with the
  * game's cream + navy ink). Owner colors stay the only saturated hues.
  */
-export const BARK = '#a67546';
-export const BARK_DARK = '#7d532d';
-export const LEAF = '#7fc468';
-export const LEAF_DARK = '#528f46';
-export const EARTH = '#c28d5d';
-export const EARTH_DARK = '#996a3f';
-export const STONE = '#b8b5ab';
-export const STONE_DARK = '#8c897f';
-export const THATCH = '#e6be6c';
-export const THATCH_DARK = '#c49442';
+const BARK = '#a67546';
+const BARK_DARK = '#7d532d';
+const LEAF = '#7fc468';
+const LEAF_DARK = '#528f46';
+const EARTH = '#c28d5d';
+const EARTH_DARK = '#996a3f';
+const STONE = '#b8b5ab';
+const STONE_DARK = '#8c897f';
+const THATCH = '#e6be6c';
+const THATCH_DARK = '#c49442';
 const WINDOW_GLOW = '#ffe47a';
 const TERRACOTTA = '#cf6d53';
 const MUSHROOM_RED = '#f26b5b';

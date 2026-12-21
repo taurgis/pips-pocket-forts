@@ -37,12 +37,12 @@ export const MOTION_STATES = Object.freeze({ IDLE: 0, MARCH: 1, LAND: 2 });
 // Rendering can run faster than the game's fixed simulation tick (main.js DT).
 // This constant is only for distinguishing a no-new-sim-sample render frame
 // from a real stop; it does not change simulation speed or game parity.
-export const FIXED_SIM_DT = 1 / 60;
+const FIXED_SIM_DT = 1 / 60;
 const STOP_DEBOUNCE_SECONDS = 2.5 * FIXED_SIM_DT;
 
-export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 export const frac = (x) => x - Math.floor(x);
-export function smoothstep(edge0, edge1, x) {
+function smoothstep(edge0, edge1, x) {
   const t = clamp((x - edge0) / (edge1 - edge0 || 1e-12), 0, 1);
   return t * t * (3 - 2 * t);
 }

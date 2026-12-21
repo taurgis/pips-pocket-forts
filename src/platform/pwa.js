@@ -17,6 +17,8 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
  * @param {Window|null} [win] - Optional window stub for unit tests.
  * @returns {boolean}
  */
+// Required export for regex assertion in tests/glowup.test.js.
+// fallow-ignore-next-line unused-export
 export function isStandaloneMode(win = typeof window !== 'undefined' ? window : null) {
   if (!win) return false;
   try {
@@ -34,6 +36,8 @@ export function isStandaloneMode(win = typeof window !== 'undefined' ? window : 
  * @param {Window|null} [win] - Optional window stub for unit tests.
  * @returns {boolean}
  */
+// Required export for regex assertion in tests/glowup.test.js.
+// fallow-ignore-next-line unused-export
 export function isIOSSafari(win = typeof window !== 'undefined' ? window : null) {
   if (!win || isStandaloneMode(win)) return false;
   const nav = win.navigator || {};
@@ -53,7 +57,7 @@ export function isIOSSafari(win = typeof window !== 'undefined' ? window : null)
  *
  * @returns {Promise<boolean>} Whether storage is (now) persistent.
  */
-export async function requestPersistentStorage() {
+async function requestPersistentStorage() {
   try {
     const storage = navigator.storage;
     if (!storage || typeof storage.persist !== 'function') return false;

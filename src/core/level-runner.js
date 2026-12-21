@@ -52,11 +52,11 @@ function roundTo(value, decimals) {
   return Math.round(value * factor) / factor;
 }
 
-export function profileSettings(profile) {
+function profileSettings(profile) {
   return PROFILE_SETTINGS[profile] || PROFILE_SETTINGS.kid;
 }
 
-export function linked(game, id) {
+function linked(game, id) {
   const out = [];
   for (const link of game.links) {
     const other = link.a === id ? link.b : link.b === id ? link.a : null;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ANIMAL_VARIANTS, CADET_SCALE as VARIANT_CADET_SCALE, INK, CREAM } from './animal-variants.js';
+import { ANIMAL_VARIANTS, CADET_SCALE as VARIANT_CADET_SCALE, INK } from './animal-variants.js';
 import { buildSpeciesModel } from './animal-models.js';
 import { RIG_SPECS, CADET_SCALE, VARIANT_TO_SPECIES } from './animal-rig-data.js';
 
@@ -294,4 +294,4 @@ export function createInstanceRowAttribute(maxCadets) {
 }
 
 /** CREAM re-exported for builders/tests that need the shared palette ink. */
-export { INK, CREAM };
+export { INK };

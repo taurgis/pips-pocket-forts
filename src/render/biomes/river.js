@@ -105,7 +105,7 @@ const MIN_MOUTH_FLOW = 0.55;
 const GOOD_ENOUGH = 6; // complete candidates before the search stops // creek direction · coast normal (no sliding along the lip)
 
 /** Outward coast normal at (x, z) from the island's inset field. */
-export function coastNormal(island, x, z) {
+function coastNormal(island, x, z) {
   const e = 0.05;
   const gx = island.inset(x + e, z) - island.inset(x - e, z);
   const gz = island.inset(x, z + e) - island.inset(x, z - e);

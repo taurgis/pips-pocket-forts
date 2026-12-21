@@ -58,7 +58,7 @@ export const FEAT_IDS = Object.freeze(FEATS.map((feat) => feat.id));
 export const FEAT_GROUPS = Object.freeze(['start', 'routes', 'clever', 'brave', 'wins']);
 
 /** Tuning (seconds are simulation seconds). Chosen to be reachable by a child. */
-export const THRESHOLDS = Object.freeze({
+const THRESHOLDS = Object.freeze({
   chainCaptures: 3, chainWindow: 12,
   twinWindow: 3,
   justEnoughSpare: 2, justEnoughMinGarrison: 8, justEnoughInFlight: 2,

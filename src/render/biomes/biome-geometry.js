@@ -146,7 +146,7 @@ export function dressingClear(island, x, z, clear = DRESSING_CLEAR) {
  * radius `r` at (x0 + dx·off, z0 + dz·off) stays on land and off the play corridor;
  * null when none fits (the piece is then left out). No island → first candidate.
  */
-export function clearOffset(island, x0, z0, dx, dz, candidates, r = 0.4) {
+function clearOffset(island, x0, z0, dx, dz, candidates, r = 0.4) {
   if (!island) return candidates[0];
   const clear = { inset: 0.35, road: 0.55 + r, fort: 1.0 + r, river: 0.4 + r };
   for (const off of candidates) {

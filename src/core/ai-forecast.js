@@ -21,7 +21,7 @@ const evN = new Float64Array(MAX_EVENTS);
 const evO = new Array(MAX_EVENTS).fill('');
 
 /** Result of the latest `project` call. Read the fields immediately; the object is reused. */
-export const projection = { owner: NEUTRAL, troops: 0 };
+const projection = { owner: NEUTRAL, troops: 0 };
 
 function finite(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;

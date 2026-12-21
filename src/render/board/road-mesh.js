@@ -149,7 +149,7 @@ function sectionStyle(sections, s) {
  * stretch of coast/rain roads, stepping stones over meadow/forest/crystal
  * stretches. Never overlaps bridges/tunnels, never touches the fort ends.
  */
-export function decorativeSections(road, biomeId, seed) {
+function decorativeSections(road, biomeId, seed) {
   const kinds = DECOR_BY_BIOME[biomeId];
   if (!kinds || road.length < 5.6) return [];
   const h = hashString(`decor|${road.key}|${seed}`);

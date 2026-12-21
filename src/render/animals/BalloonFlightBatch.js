@@ -51,7 +51,7 @@ function paint(geometry, hex) {
 }
 
 /** Striped teardrop envelope. Instance colour = owner colour; alternate gores are darker. */
-export function buildEnvelopeGeometry(tier = 'medium') {
+function buildEnvelopeGeometry(tier = 'medium') {
   const cfg = GORE_TIERS[tier] || GORE_TIERS.medium;
   const points = ENVELOPE_PROFILE.map(([r, y]) => new THREE.Vector2(r, y));
   const geometry = new THREE.LatheGeometry(points, cfg.segments);
@@ -69,7 +69,7 @@ export function buildEnvelopeGeometry(tier = 'medium') {
 }
 
 /** Basket + ropes + animal heads in one vertex-coloured geometry (origin = basket rim centre). */
-export function buildCargoGeometry(tier = 'medium') {
+function buildCargoGeometry(tier = 'medium') {
   const cfg = GORE_TIERS[tier] || GORE_TIERS.medium;
   const seg = tier === 'low' ? 6 : 10;
   const parts = [];

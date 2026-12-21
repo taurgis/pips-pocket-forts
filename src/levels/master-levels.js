@@ -24,8 +24,8 @@ export const MASTER_DEFAULT_SEED = 2026;
 const MASTER_PLAYER_DELTA = [-2, -2, -2, -2];
 const MASTER_ENEMY_DELTA = [3, 3, 2, 3];
 const MASTER_MIN_START = 12;
-export const MASTER_START_ID = 121;
-export const MASTER_COUNT = 80;
+const MASTER_START_ID = 121;
+const MASTER_COUNT = 80;
 
 /**
  * Pick 1–2 undirected link keys deterministically for bridge or tunnel styling.

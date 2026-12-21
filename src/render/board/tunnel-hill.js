@@ -25,11 +25,11 @@ const LANTERN = 6;
 
 const HILL_BASE = 0.07; // buried foot of the hill (the grass top is 0.13)
 /** The portal face stands this far inside the hidden span (arch front = span start). */
-export const GATE_FACE = 0.4;
+const GATE_FACE = 0.4;
 /** Stone arch: stilted round arch. Opening = 2 * inner wide, spring + inner tall. */
-export const ARCH = Object.freeze({ spring: 0.38, inner: 0.46, outer: 0.66, depth: 0.4, tube: 0.8 });
+const ARCH = Object.freeze({ spring: 0.38, inner: 0.46, outer: 0.66, depth: 0.4, tube: 0.8 });
 /** Hill height above HILL_BASE at a portal face; the humps only ever add to it. */
-export const HILL_END_HEIGHT = 1.3;
+const HILL_END_HEIGHT = 1.3;
 /** Tallest cadet incl. hat/ears above the road top (tests: hill is taller along the whole span). */
 export const ANIMAL_HEIGHT = 0.75;
 /** Default game camera heading (xz, toward the camera): mouths turn up to SKEW_MAX toward it. */

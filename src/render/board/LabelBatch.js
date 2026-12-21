@@ -87,21 +87,21 @@ export const PLATE_CELLS = Object.freeze([
 ]);
 export const INK = '#173f45';
 export const HALO = '#fffaf0';
-export const LEADER_INK = '#7c4f3d'; // outside the proof's digit-ink colour gate
-export const INDICATOR_INK = '#c94545';
-export const DEFAULT_SAFE_MARGIN_PX = 8;
-export const DEFAULT_LABEL_GAP_PX = 4;
-export const DEFAULT_OBSTACLE_PADDING_PX = 2;
+const LEADER_INK = '#7c4f3d'; // outside the proof's digit-ink colour gate
+const INDICATOR_INK = '#c94545';
+const DEFAULT_SAFE_MARGIN_PX = 8;
+const DEFAULT_LABEL_GAP_PX = 4;
+const DEFAULT_OBSTACLE_PADDING_PX = 2;
 // Conservative geometry rail for Float32 vertex attributes and rasterization.
 // This is additional safe-area space, never a collision/metric tolerance.
-export const DEFAULT_RASTER_MARGIN_PX = 1;
-export const DEFAULT_LEADER_CLEARANCE_PX = 3;
-export const DEFAULT_LEADER_CROSSING_PENALTY_PX = 2000;
-export const MAX_LEADER_SEGMENTS = 12;
-export const MAX_ANCHOR_CANDIDATES = 12;
+const DEFAULT_RASTER_MARGIN_PX = 1;
+const DEFAULT_LEADER_CLEARANCE_PX = 3;
+const DEFAULT_LEADER_CROSSING_PENALTY_PX = 2000;
+const MAX_LEADER_SEGMENTS = 12;
+const MAX_ANCHOR_CANDIDATES = 12;
 export const OFFSCREEN_INDICATOR_SLOT_PX = 28;
-export const OFFSCREEN_ARROW_SIZE_PX = 18;
-export const ALTERNATE_ANCHOR_DOT_PX = 9;
+const OFFSCREEN_ARROW_SIZE_PX = 18;
+const ALTERNATE_ANCHOR_DOT_PX = 9;
 
 /** Owner encoding beyond color: distinct silhouette + icon per owner. */
 export const OWNER_LABEL_STYLES = Object.freeze({
@@ -316,7 +316,7 @@ export function drawPlate(ctx, px, py, w, h) {
 }
 
 /** Atlas furniture for leaders/indicators; all use the same texture as labels. */
-export function drawLeader(ctx, px, py, w = LEADER_W, h = TILE_H) {
+function drawLeader(ctx, px, py, w = LEADER_W, h = TILE_H) {
   const x = px + w / 2;
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(7, w * 0.56);
@@ -327,7 +327,7 @@ export function drawLeader(ctx, px, py, w = LEADER_W, h = TILE_H) {
   ctx.beginPath(); ctx.moveTo(x, py + h - 5); ctx.lineTo(x, py + 5); ctx.stroke();
 }
 
-export function drawArrow(ctx, px, py, w = ARROW_W, h = TILE_H) {
+function drawArrow(ctx, px, py, w = ARROW_W, h = TILE_H) {
   const cx = px + w / 2;
   const top = py + 8;
   const bottom = py + h - 8;
@@ -347,7 +347,7 @@ export function drawArrow(ctx, px, py, w = ARROW_W, h = TILE_H) {
   ctx.fill();
 }
 
-export function drawDot(ctx, px, py, w = DOT_W, h = TILE_H) {
+function drawDot(ctx, px, py, w = DOT_W, h = TILE_H) {
   const r = Math.min(w, h) * 0.28;
   ctx.beginPath(); ctx.arc(px + w / 2, py + h / 2, r + 3, 0, Math.PI * 2);
   ctx.fillStyle = HALO; ctx.fill();

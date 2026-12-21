@@ -43,9 +43,9 @@ import { AnimalMotion, GAITS, quatRotateVec } from './animal-motion.js';
 import { CADET_BOB_MAX, registerCadetBands } from './cadet-spatial.js';
 import { ENVELOPE_DATA } from './animal-envelope-data.js';
 
-export const ENVELOPE_BAND_HEIGHT = 0.1; // matches cadetBands() default
-export const DEFAULT_MARGIN_R = 0.02; // wu, horizontal unsampled-pose margin
-export const DEFAULT_MARGIN_Y = 0.01; // wu, vertical unsampled-pose margin
+const ENVELOPE_BAND_HEIGHT = 0.1; // matches cadetBands() default
+const DEFAULT_MARGIN_R = 0.02; // wu, horizontal unsampled-pose margin
+const DEFAULT_MARGIN_Y = 0.01; // wu, vertical unsampled-pose margin
 
 const COLORS_BY_SPECIES = {};
 for (const variant of ANIMAL_VARIANTS) {
@@ -58,7 +58,7 @@ export const DEFAULT_SWEEP_SPEEDS = Object.freeze([
 ]);
 
 /** Fresh root-local bounds accumulator (height-banded). */
-export function createBoundsAccumulator(bandHeight = ENVELOPE_BAND_HEIGHT) {
+function createBoundsAccumulator(bandHeight = ENVELOPE_BAND_HEIGHT) {
   return {
     bandHeight,
     minY: Infinity,
@@ -97,7 +97,7 @@ export function forEachPosedVertex(geometry, outParts, cb, scratch) {
 }
 
 /** Accumulate root-local height-banded bounds over one geometry (see above). */
-export function accumulateVertexBounds(geometry, outParts, acc, scratch) {
+function accumulateVertexBounds(geometry, outParts, acc, scratch) {
   forEachPosedVertex(geometry, outParts, (x, y, z) => {
     if (y < acc.minY) acc.minY = y;
     if (y > acc.maxY) acc.maxY = y;

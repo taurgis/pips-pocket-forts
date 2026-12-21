@@ -33,7 +33,6 @@ import {
   bandsMaxRadius,
   bandsMaxHeight,
   baseCircle,
-  flagCircle,
   deriveHabitatBands,
   fullScaleInset,
   clearanceScaleAt,

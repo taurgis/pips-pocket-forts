@@ -32,7 +32,7 @@ const FAMILIES = [
 ];
 /** Level ids of daily islands never collide with the campaign (1..200). */
 export const DAILY_ID_BASE = 100000;
-export const DAILY_HISTORY_DAYS = 7;
+const DAILY_HISTORY_DAYS = 7;
 
 /**
  * Per-band tuning. `chapter` picks the generator tier (3..6); `player`/`enemy`
@@ -40,7 +40,7 @@ export const DAILY_HISTORY_DAYS = 7;
  * Bands 1-2 are children who have only seen the hand-made islands, so they get
  * a single enemy colour and a generous lead.
  */
-export const BANDS = Object.freeze([
+const BANDS = Object.freeze([
   null,
   { chapter: 3, single: true, player: 10, enemy: -3, cadence: 10, styles: ['balanced', 'expansion'] },
   { chapter: 3, single: true, player: 6, enemy: -2, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },

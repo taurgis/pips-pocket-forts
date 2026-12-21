@@ -540,7 +540,7 @@ function buildOwl(spec, idx, v, D) {
   };
 }
 
-export const MODEL_BUILDERS = Object.freeze({
+const MODEL_BUILDERS = Object.freeze({
   squirrel: buildSquirrel,
   hedgehog: buildHedgehog,
   fox: buildFox,

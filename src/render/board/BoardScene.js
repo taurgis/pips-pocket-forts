@@ -62,9 +62,9 @@ const PAN_MARGIN = 3.5;
 const RESET_TWEEN_SECONDS = 0.32;
 
 import {
-  LANDSCAPE_WIDTH, LANDSCAPE_DEPTH, PORTRAIT_WIDTH, PORTRAIT_DEPTH, MIN_HUT_DISTANCE, PORTRAIT_ASPECT, computeBoardLayout,
+  LANDSCAPE_WIDTH, LANDSCAPE_DEPTH, PORTRAIT_WIDTH, MIN_HUT_DISTANCE, PORTRAIT_ASPECT, computeBoardLayout,
 } from './board-layout.js';
-export { LANDSCAPE_WIDTH, LANDSCAPE_DEPTH, PORTRAIT_WIDTH, PORTRAIT_DEPTH, MIN_HUT_DISTANCE };
+export { LANDSCAPE_WIDTH, PORTRAIT_WIDTH, MIN_HUT_DISTANCE };
 
 // --- Portrait game framing ---------------------------------------------------
 // Phones in portrait get a dedicated fit: the default pose looks straight down

@@ -5,7 +5,7 @@
 export const LANDSCAPE_WIDTH = 16.5;
 export const LANDSCAPE_DEPTH = 13.0;
 export const PORTRAIT_WIDTH = 13.0;
-export const PORTRAIT_DEPTH = 18.0;
+const PORTRAIT_DEPTH = 18.0;
 export const MIN_HUT_DISTANCE = 4.4;
 export const PORTRAIT_ASPECT = 0.82;
 

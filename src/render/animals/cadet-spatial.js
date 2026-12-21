@@ -74,7 +74,7 @@ export const FORT_MAX_PULSE = 1.16;
 /** Top of the cream base platform (mirrors FortBatch PLATFORM_Y). */
 export const FORT_PLATFORM_Y = 0.26;
 /** Positions-map plane height (BoardScene.computePositions sets y = 0.2). */
-export const POSITIONS_PLANE_Y = 0.2;
+const POSITIONS_PLANE_Y = 0.2;
 /** Cadet foot height above the positions plane (mirrors CadetBatch GROUND_Y). */
 export const CADET_GROUND_Y = 0.14;
 /** World y of a cadet's foot origin: plane + ground offset. */
@@ -236,7 +236,7 @@ export function baseCircle() {
  * up to 1.045) and the pole rides worldTop = PLATFORM_Y + topY * spring with
  * spring in [1, FORT_MAX_PULSE]; the band covers the whole envelope.
  */
-export function flagCircle(topY) {
+function flagCircle(topY) {
   return {
     y0: FORT_PLATFORM_Y + topY + 0.1,
     y1: FORT_PLATFORM_Y + topY * FORT_MAX_PULSE + 0.75,
@@ -660,7 +660,7 @@ export function clearanceSourcesInstalled() {
 }
 
 /** Explicit override lookups (used by CadetBatch when deriving). */
-export function habitatCircleOverride(variantId) {
+function habitatCircleOverride(variantId) {
   return habitatCircleOverrides.get(String(variantId)) || null;
 }
 

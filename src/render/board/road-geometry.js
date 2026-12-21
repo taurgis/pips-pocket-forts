@@ -23,7 +23,7 @@ export const ROAD_HALF_WIDTH = ROAD_WIDTH / 2;
 export const LANE_PATTERN = Object.freeze([0, -1, 1]);
 export const LANE_SPACING = 0.1;
 /** Minimum LUT resolution (samples per curve); long roads get more (see sampleCount). */
-export const ROAD_SAMPLES = 64;
+const ROAD_SAMPLES = 64;
 /** Target spacing between LUT samples (world units). */
 const SAMPLE_SPACING = 0.11;
 const MAX_SAMPLES = 220;
@@ -101,7 +101,7 @@ function ease(x) {
 }
 
 /** Height offset (world units, + up) of one feature at arc-length s. */
-export function featureHeight(feature, s) {
+function featureHeight(feature, s) {
   if (s <= feature.s0 || s >= feature.s1) return 0;
   if (s < feature.c0) return feature.h * ease((s - feature.s0) / (feature.c0 - feature.s0));
   if (s <= feature.c1) return feature.h;
