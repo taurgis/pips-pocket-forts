@@ -15,7 +15,7 @@ globalThis.document = {
   }),
 };
 
-const { BoardScene } = await import('../src/render/board/BoardScene.js');
+const { BoardScene, bakedRoadPoints } = await import('../src/render/board/BoardScene.js');
 const { LEVELS } = await import('../src/levels/index.js');
 const { lookupRoadCurve, pointCurvedLinkDistance } = await import('../src/render/animals/cadet-spatial.js');
 const { buildRoadNetwork } = await import('../src/render/board/road-curves.js');
@@ -38,7 +38,7 @@ function layoutFor(level, width, height) {
     forts: [...fake.positions.values()].map((p) => ({ x: p.x, z: p.z })),
     roads: level.links.map(([a, b]) => {
       const road = curves.get(String(a) < String(b) ? `${a}|${b}` : `${b}|${a}`);
-      return Array.from({ length: road.n + 1 }, (_, i) => ({ x: road.px[i], z: road.pz[i] }));
+      return bakedRoadPoints(road);
     }),
     worldWidth: fake.worldWidth,
     worldDepth: fake.worldDepth,
@@ -227,6 +227,11 @@ test('generation stays fast (desktop budget ≈ 30 ms per level)', () => {
   times.sort((a, b) => a - b);
   const median = times[Math.floor(times.length / 2)];
   const p95 = times[Math.floor(times.length * 0.95)];
-  assert.ok(median < 30, `median ${median.toFixed(1)} ms`);
-  assert.ok(p95 < 60, `p95 ${p95.toFixed(1)} ms`);
+  // Shared CI runners are ~2x slower and noisy than a dev machine; keep the
+  // strict desktop budget locally and give CI headroom so it catches real
+  // regressions without flaking.
+  const slack = process.env.CI ? 2 : 1;
+  console.log(`island generation: median ${median.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms`);
+  assert.ok(median < 30 * slack, `median ${median.toFixed(1)} ms`);
+  assert.ok(p95 < 60 * slack, `p95 ${p95.toFixed(1)} ms`);
 });

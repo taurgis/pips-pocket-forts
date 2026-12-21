@@ -33,10 +33,17 @@ import { createTreeFoliageTexture } from '../textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Island-shape input: the drawn road polyline as {x, z} points. */
-function bakedRoadPoints(road) {
+/**
+ * Island-shape input: the drawn road polyline as ~17 {x, z} points (the baked
+ * curve has ~65 samples; the island's corridor/clearance work scales with the
+ * point count, so keep it as cheap as the analytic 16-segment polyline).
+ */
+export function bakedRoadPoints(road, segments = 16) {
   const pts = [];
-  for (let i = 0; i <= road.n; i++) pts.push({ x: road.px[i], z: road.pz[i] });
+  for (let k = 0; k <= segments; k++) {
+    const i = Math.round((k / segments) * road.n);
+    pts.push({ x: road.px[i], z: road.pz[i] });
+  }
   return pts;
 }
 
