@@ -332,9 +332,12 @@ function troopsFor(plan, node) {
   let troops = ENEMY_BASE[plan.tier] + index;
   // The base plan's second start already adds pressure on the player. On
   // chapter-5 defense maps, keep the base backbone instead of stacking another
-  // +2 on top. The later route pass adds starts without changing these budgets.
+  // +2 on top. On chapter-6 three-enemy defense maps, add +1 instead of +2 so
+  // the combined 3-faction start stays winnable across seeds without relying on
+  // false mid-game director relief.
   const stackedSecondStartDefense = plan.tier === 2 && plan.secondPlayer && plan.aiStyle === 'defense';
-  if (plan.aiStyle === 'defense' && !stackedSecondStartDefense) troops += 2;
+  const threeEnemyCh6Defense = plan.tier === 3 && plan.enemyColors >= 3 && plan.aiStyle === 'defense';
+  if (plan.aiStyle === 'defense' && !stackedSecondStartDefense) troops += threeEnemyCh6Defense ? 1 : 2;
   else if (plan.aiStyle === 'expansion') troops = Math.min(18, Math.max(8, troops - 1));
   return troops;
 }
