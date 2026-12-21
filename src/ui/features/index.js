@@ -21,6 +21,7 @@ import { createFeature as createHintPaw } from './hint-paw.js';
 import { createFeature as createIncoming } from './incoming.js';
 
 import { createFeature as createForecast } from './forecast.js';
+import { createFeature as createGoals } from './goals.js';
 
 /**
  * Events emitted by main.js:
@@ -44,6 +45,7 @@ const FEATURES = [
   createHintPaw,
   createIncoming,
   createForecast,
+  createGoals,
 ];
 
 /**

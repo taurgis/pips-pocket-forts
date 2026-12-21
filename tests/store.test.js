@@ -234,3 +234,24 @@ test('resetProgress wipes islands but keeps grown-ups settings', async () => {
   assert.equal(s.parental.limitMin, 45);
   assert.equal(s.locale, 'fr');
 });
+
+test('challenge medals: default empty, sanitised, kept, reset with progress (migration from older saves)', async () => {
+  const ls = installStorage();
+  assert.deepEqual(loadStore().medals, {}, 'old/new profile without medals loads as {}');
+
+  const envelope = (medals) => {
+    const s = loadStore();
+    s.medals = medals;
+    saveStore(s);
+    return loadStore();
+  };
+  const back = envelope({ 25: true, 30: true, 0: true, 999: true, abc: true, '07': true, 40: 'yes', 41: false });
+  assert.deepEqual(back.medals, { 25: true, 30: true }, 'only valid level ids with true survive');
+  assert.deepEqual(envelope('nonsense').medals, {}, 'garbage becomes {}');
+  assert.equal(ls.getItem(MAIN) !== null, true);
+
+  const kept = envelope({ 22: true });
+  assert.equal(kept.medals['22'], true);
+  const { resetProgress } = await import('../src/platform/store.js');
+  assert.deepEqual(resetProgress(kept).medals, {});
+});
