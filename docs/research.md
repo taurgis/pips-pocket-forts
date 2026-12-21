@@ -44,6 +44,7 @@ Every statement is marked as either:
 | [level-clarity.md](research/level-clarity.md) | Hoeveel wegen per fort: keuze-overload voorkomen (Hick, werkgeheugen, kruisingen) |
 | [air-routes-balloons.md](research/air-routes-balloons.md) | Luchtroutes leesbaar maken: luchtballonnen; ballonfort nooit startfort |
 | [audio-music-glowup.md](research/audio-music-glowup.md) | Procedurele adaptieve muziek en SFX voor kinderen |
+| [ai-dynamics.md](research/ai-dynamics.md) | Slimmere AI: forecasting, utility, persoonlijkheden, eerlijke DDA, startaantallen |
 | [copyright-licensing.md](research/copyright-licensing.md) | Copyright-/licentie-audit en open punten |
 | [improvement-roadmap-2026-12.md](research/improvement-roadmap-2026-12.md) | Verbeterplan: onboarding zonder tekst, hulp na verlies, AI-telegraphing, ouderhoek, album, toegankelijkheid; gefaseerde backlog |
 

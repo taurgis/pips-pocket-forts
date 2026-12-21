@@ -343,7 +343,7 @@ test('intents and events keep backward-compatible simulation payloads (stream/se
   stepAdaptiveAI(game, createAdaptiveAI({ seed: 1 }), 4, SMART);
   step(game, 1 / 60);
   assert.deepEqual(Object.keys(seen.stream[0]).sort(), ['action', 'from', 'kind', 'owner', 'to']);
-  assert.deepEqual(Object.keys(seen.send[0]).sort(), ['amount', 'from', 'kind', 'to']);
+  assert.deepEqual(Object.keys(seen.send[0]).sort(), ['amount', 'from', 'kind', 'owner', 'to']); // owner added for audio cues
 });
 
 // ---------------------------------------------------------------------------
