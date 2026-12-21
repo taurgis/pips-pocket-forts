@@ -105,8 +105,16 @@ function createFakeRenderer() {
 }
 
 function createFakeCanvas(width = 800, height = 600) {
+  const listeners = new Map();
   return {
     parentElement: { clientWidth: width, clientHeight: height },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      listeners.get(type)?.delete(fn);
+    },
   };
 }
 

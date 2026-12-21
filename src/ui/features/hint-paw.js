@@ -8,6 +8,7 @@
 import { registerFeatureMessages } from '../i18n.js';
 import { HINT_PAW_CSS } from './hint-paw-css.js';
 import { createOfferTracker, suggestMove } from './hint-paw-logic.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('hintPaw', {
   nl: { label: 'Pips pootje: laat een tip zien', move: 'Probeer deze zet!', wait: 'Wacht op meer troepen' },
@@ -18,14 +19,6 @@ registerFeatureMessages('hintPaw', {
 
 const SHOW_SECONDS = 6;
 const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
 
 export function createFeature(ctx) {
   injectStyle('pip-paw-style', HINT_PAW_CSS);
@@ -52,7 +45,8 @@ export function createFeature(ctx) {
   ringTo.className = 'pip-paw-ring is-to';
   ringFrom.setAttribute('aria-hidden', 'true');
   ringTo.setAttribute('aria-hidden', 'true');
-  ctx.layer.append(svg, ringFrom, ringTo, line, button);
+  ctx.layer.append(svg, ringFrom, ringTo, button);
+  (ctx.bannerStack || ctx.layer).append(line);
 
   let idle = 0;
   let offered = false;
@@ -118,6 +112,11 @@ export function createFeature(ctx) {
         if (!offered && !paused && !move && tracker.shouldOffer(idle)) {
           button.classList.toggle('is-calm', calm());
           setOffered(true);
+        }
+      } else if (name === 'locale') {
+        button.setAttribute('aria-label', ctx.t('features.hintPaw.label'));
+        if (showLeft > 0) {
+          line.textContent = ctx.t(move ? 'features.hintPaw.move' : 'features.hintPaw.wait');
         }
       }
     },

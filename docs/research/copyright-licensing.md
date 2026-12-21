@@ -19,5 +19,11 @@ own code and tools (`tools/make_icons.py`, procedural canvas textures, procedura
 
 ## Keep it this way
 - Only procedural or self-made assets; no downloaded audio/images.
-- When adding a dependency, add its licence to `public/THIRD_PARTY_NOTICES.txt` (optionally `npx license-checker --production`).
+- **Automated license gate (`npm run lint:licenses`):** `tools/check-licenses.mjs` runs automatically in `npm run verify` (after `npm run build`) and in `.github/workflows/deploy.yml` before `actions/upload-pages-artifact@v3`.
+  - **Lockfile policy:** Parses `package-lock.json` with separate SPDX allowlists for production (`MIT`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `OFL-1.1`, `0BSD`, `CC0-1.0`, `Unlicense`, `MIT-0`) and development (plus `BlueOak-1.0.0`, and explicit dev-only scoped exceptions `MPL-2.0` for `lightningcss*` and `CC-BY-4.0` for `caniuse-lite`). Missing, unknown, or disallowed licenses fail the build.
+  - **Notice & bundle check:** Confirms `public/THIRD_PARTY_NOTICES.txt` is non-empty, copied verbatim to `dist/THIRD_PARTY_NOTICES.txt`, precached by `dist/sw.js`, and names every bundled third-party package in `dist/` (`dist/assets/`, `dist/sw.js`, `dist/workbox-*.js`) with its license text.
+- **Contributor workflow when adding or upgrading a dependency:**
+  1. Install or update the package and commit the updated `package-lock.json`.
+  2. If the package is bundled at runtime, manually add its name, copyright notice, and full license text to `public/THIRD_PARTY_NOTICES.txt` (curated under manual review).
+  3. Run `npm run verify` (or `npm run build && npm run lint:licenses`; use `node tools/check-licenses.mjs --lockfile-only` for a quick lockfile-only check before building) and confirm exit code `0`.
 - Keep other games' names out of user-facing text and store metadata.
