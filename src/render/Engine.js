@@ -44,10 +44,17 @@ export class Engine {
     this.running = false;
     this.elapsed = 0;
     this.last = 0;
+    this.canvasRect = null;
     this.frame = this.frame.bind(this);
     this.resize = this.resize.bind(this);
+    this.updateCanvasRect = this.updateCanvasRect.bind(this);
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(canvas.parentElement);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', this.updateCanvasRect, { passive: true });
+      window.addEventListener('scroll', this.updateCanvasRect, { passive: true });
+      window.addEventListener('orientationchange', this.updateCanvasRect, { passive: true });
+    }
     this.visibilityChange = () => { this.last = performance.now(); };
     document.addEventListener('visibilitychange', this.visibilityChange);
     this.resize();
@@ -138,11 +145,27 @@ export class Engine {
     };
   }
 
+  updateCanvasRect() {
+    const rect = this.canvas?.getBoundingClientRect?.();
+    if (!rect) return null;
+    if (!this.canvasRect) {
+      this.canvasRect = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    }
+    this.canvasRect.left = rect.left;
+    this.canvasRect.top = rect.top;
+    this.canvasRect.width = rect.width;
+    this.canvasRect.height = rect.height;
+    this.canvasRect.right = rect.right ?? (rect.left + rect.width);
+    this.canvasRect.bottom = rect.bottom ?? (rect.top + rect.height);
+    return this.canvasRect;
+  }
+
   resize() {
     const parent = this.canvas.parentElement;
     const width = Math.max(1, parent.clientWidth);
     const height = Math.max(1, parent.clientHeight);
     this.renderer.setSize(width, height, false);
+    this.updateCanvasRect();
     this.onResize(width, height, width / height);
     this.postFX?.setSize(width, height);
   }
@@ -150,6 +173,11 @@ export class Engine {
   dispose() {
     this.stop();
     this.resizeObserver.disconnect();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('resize', this.updateCanvasRect);
+      window.removeEventListener('scroll', this.updateCanvasRect);
+      window.removeEventListener('orientationchange', this.updateCanvasRect);
+    }
     document.removeEventListener('visibilitychange', this.visibilityChange);
     this.postFX?.dispose();
     this.postFX = null;

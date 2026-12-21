@@ -83,7 +83,7 @@ export class GameInput {
   }
 
   setRay(event) {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this.engine?.canvasRect || this.engine?.updateCanvasRect?.() || this.canvas.getBoundingClientRect();
     this.pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.engine.camera);
   }
@@ -323,8 +323,12 @@ export class GameInput {
       }
     }
     if (event.pointerType === 'mouse' && !gesture) {
+      if (!this.selectedId) {
+        if (this.canvas.style.cursor !== 'grab') this.canvas.style.cursor = 'grab';
+        return;
+      }
       const id = this.hit(event);
-      const isValidTarget = Boolean(this.selectedId && id && id !== this.selectedId && this.validIds.includes(id));
+      const isValidTarget = Boolean(id && id !== this.selectedId && this.validIds.includes(id));
       const cursor = isValidTarget ? 'pointer' : 'grab';
       if (this.canvas.style.cursor !== cursor) this.canvas.style.cursor = cursor;
     }
