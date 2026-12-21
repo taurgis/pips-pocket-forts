@@ -50,12 +50,13 @@ export function createFeature(ctx) {
   const text = (key, vars) => ctx.t(`features.daily.${key}`, vars);
   const played = new Set(); // won this session only; never saved
   let dialog = null;
+  let unregisterBack = null;
   let menuButton = null;
   let hudObserver = null;
 
-  function closeSheet() {
+  function closeSheet({ fromBack = false } = {}) {
     if (!dialog) return;
-    dialog.close();
+    dialog.close({ fromBack });
   }
 
   function playDay(dayIndex) {
@@ -66,16 +67,28 @@ export function createFeature(ctx) {
     ctx.startCustomLevel?.(level);
   }
 
-  function openSheet() {
-    if (dialog) return;
+  function renderSheet() {
+    if (!dialog) return;
     const locale = getLocale();
     const entries = calendarEntries(new Date(), ctx.store.unlocked, played);
+    dialog.card.setAttribute('aria-label', text('title'));
+    dialog.closeButton?.setAttribute('aria-label', text('close'));
+    const heading = dialog.card.querySelector('.pd-head h2');
+    if (heading) heading.textContent = text('title');
+    const note = dialog.card.querySelector('.pd-note');
+    if (note) note.textContent = text('note');
     const items = entries.map((entry) => {
       const date = dayLabel(entry.dayIndex, locale);
       const title = entry.today ? text('today') : date;
       const sub = entry.played ? text('played') : (entry.today ? date : text('play'));
-      return `<li><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}" aria-label="${title}, ${date}${entry.played ? `, ${text('played')}` : ''}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong><small>${sub}</small></span></button></li>`;
+      return `<li><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong> <small>${sub}</small></span></button></li>`;
     }).join('');
+    const list = dialog.card.querySelector('.pd-list');
+    if (list) list.innerHTML = items;
+  }
+
+  function openSheet() {
+    if (dialog) return;
     dialog = openFeatureDialog({
       label: text('title'),
       closeLabel: text('close'),
@@ -83,15 +96,22 @@ export function createFeature(ctx) {
       cardClass: 'pd-sheet',
       calm: ctx.calmMotion(),
       initialFocus: '.pd-day',
-      onClose: () => { dialog = null; },
+      onClose: ({ fromBack = false } = {}) => {
+        dialog = null;
+        const unreg = unregisterBack;
+        unregisterBack = null;
+        if (!fromBack) unreg?.();
+      },
       contentHtml: `<header class="pd-head"><h2>${text('title')}</h2></header>
         <p class="pd-note">${text('note')}</p>
-        <ul class="pd-list">${items}</ul>`,
+        <ul class="pd-list"></ul>`,
     });
+    renderSheet();
     dialog.card.addEventListener('click', (event) => {
       const target = event.target.closest?.('button[data-day]');
       if (target?.dataset.day) playDay(Number(target.dataset.day));
     });
+    unregisterBack = ctx.registerOverlay?.('daily', () => closeSheet({ fromBack: true })) || null;
     dialog.focusInitial();
   }
 
@@ -101,10 +121,12 @@ export function createFeature(ctx) {
   function refreshMenuButton() {
     if (!menuButton) return;
     const entry = calendarEntries(new Date(), ctx.store.unlocked, played)[0];
-    menuButton.setAttribute('aria-label', text('open'));
+    const isPill = menuButton.classList.contains('pd-pill');
+    if (isPill) menuButton.removeAttribute('aria-label');
+    else menuButton.setAttribute('aria-label', text('open'));
     menuButton.title = text('title');
     menuButton.innerHTML = badgeSvg(entry.biome)
-      + (menuButton.classList.contains('pd-pill') ? `<span class="pd-pill-copy"><strong>${text('title')}</strong><small>${dayLabel(entry.dayIndex, getLocale())}</small></span>` : '');
+      + (isPill ? `<span class="pd-pill-copy"><strong>${text('title')}</strong> <small>${dayLabel(entry.dayIndex, getLocale())}</small></span>` : '');
   }
 
   function ensureMenuButton() {
@@ -195,12 +217,14 @@ export function createFeature(ctx) {
       const won = Boolean(payload?.result?.won);
       if (won) played.add(playedKey(level.daily.dayIndex, level.daily.band));
       dressResult(level, won);
+    } else if (name === 'locale') {
+      refreshMenuButton();
+      if (dialog) renderSheet();
+      const level = ctx.getLevel?.();
+      if (level?.daily) labelHud(level);
     }
   }
 
-  // main.js fires `pip:locale` once a new language is loaded and applied.
-  const onLanguage = () => refreshMenuButton();
-  document.addEventListener('pip:locale', onLanguage);
   const onResize = () => ensureMenuButton();
   window.addEventListener('resize', onResize);
   ensureMenuButton();
@@ -208,7 +232,6 @@ export function createFeature(ctx) {
   return {
     onEvent,
     dispose() {
-      document.removeEventListener('pip:locale', onLanguage);
       window.removeEventListener('resize', onResize);
       hudObserver?.disconnect();
       closeSheet();

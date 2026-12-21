@@ -48,27 +48,34 @@ export function openFeatureDialog({
   overlay.className = ['modal', 'feature-dialog', overlayClass, calm ? 'is-calm' : ''].filter(Boolean).join(' ');
   overlay.setAttribute('role', 'presentation');
 
-  const cardClasses = ['modal-card', cardClass].filter(Boolean).join(' ');
-  overlay.innerHTML = `<div class="modal-backdrop" data-dialog-close></div>
-    <section class="${cardClasses}" role="dialog" aria-modal="true" aria-label="${label}">
-      <button type="button" class="icon-button modal-close" data-dialog-close aria-label="${closeLabel}">${CLOSE_ICON}</button>
-      ${contentHtml}
-    </section>`;
+  const backdrop = doc.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.setAttribute('data-dialog-close', '');
 
-  const card = overlay.querySelector('.modal-card');
-  const closeButton = overlay.querySelector('.modal-close');
+  const card = doc.createElement('section');
+  card.className = ['modal-card', cardClass].filter(Boolean).join(' ');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  card.setAttribute('aria-label', label);
+  card.innerHTML = `<button type="button" class="icon-button modal-close" data-dialog-close aria-label="${closeLabel}">${CLOSE_ICON}</button>
+      ${contentHtml}`;
+
+  overlay.appendChild(backdrop);
+  overlay.appendChild(card);
+
+  const closeButton = card.querySelector('.modal-close');
   let closed = false;
 
   function focusables() {
     return [...card.querySelectorAll(FOCUSABLE)].filter(isVisibleFocusable);
   }
 
-  function close() {
+  function close(options) {
     if (closed) return;
     closed = true;
     overlay.remove();
     doc.removeEventListener('keydown', handleKeyDown, true);
-    onClose?.();
+    onClose?.(options);
     if (opener && opener.isConnected !== false) opener.focus?.();
   }
 

@@ -2,7 +2,7 @@
 .pa-menu-button .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pa-menu-button .icon path:last-child { fill: currentColor; stroke-width: 1; }
 
-.modal-card.pa-book { width: min(640px, 100%); -webkit-overflow-scrolling: touch; }
+.modal-card.pa-book { width: min(640px, 100%); }
 .pa-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-inline-end: 52px; }
 .pa-head h2 { margin: 0; padding: 0; font-family: var(--display); font-size: 28px; font-weight: 850; letter-spacing: -.8px; line-height: 1.05; text-align: start; }
 .pa-count { color: var(--ink-soft); font-family: var(--body); font-size: 13px; font-weight: 800; }
