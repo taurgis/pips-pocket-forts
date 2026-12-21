@@ -10,6 +10,7 @@
 import { registerFeatureMessages } from '../i18n.js';
 import { INCOMING_CSS } from './incoming-css.js';
 import { MAX_BUBBLES, createBubbleTracker, scanThreats } from './incoming-logic.js';
+import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('incoming', {
   nl: { bubble: 'Vijand komt eraan', sense: 'Pip voelt een aanval aankomen' },
@@ -19,14 +20,6 @@ registerFeatureMessages('incoming', {
 });
 
 const SCAN_EVERY = 0.3;
-
-function injectStyle(id, css) {
-  if (document.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  document.head.appendChild(style);
-}
 
 export function createFeature(ctx) {
   injectStyle('pip-incoming-style', INCOMING_CSS);
@@ -41,13 +34,13 @@ export function createFeature(ctx) {
     mark.textContent = '!';
     el.appendChild(mark);
     ctx.layer.appendChild(el);
-    pool.push({ el, id: null, x: NaN, y: NaN });
+    pool.push({ el, id: null, x: NaN, y: NaN, visible: true });
   }
   const sense = document.createElement('div');
   sense.className = 'pip-sense';
   sense.setAttribute('role', 'status');
   ctx.layer.appendChild(sense);
-  const senseState = { id: null, x: NaN, y: NaN };
+  const senseState = { id: null, x: NaN, y: NaN, visible: true };
 
   const threats = new Set();
   const counts = new Map();
@@ -106,6 +99,14 @@ export function createFeature(ctx) {
   return {
     onEvent(name) {
       if (name === 'levelStart' || name === 'levelEnd' || name === 'menu') reset();
+      else if (name === 'locale') {
+        const bubbleLabel = ctx.t('features.incoming.bubble');
+        for (const slot of pool) slot.el.setAttribute('aria-label', bubbleLabel);
+        if (senseState.id !== null) {
+          sense.textContent = ctx.t('features.incoming.sense');
+          senseState.x = NaN;
+        }
+      }
     },
     update(dt) {
       const game = ctx.getGame();
@@ -120,17 +121,25 @@ export function createFeature(ctx) {
       for (const slot of pool) {
         if (slot.id === null) continue;
         const point = ctx.fortScreen(slot.id);
-        slot.el.style.visibility = point.visible ? '' : 'hidden';
+        const visible = Boolean(point.visible);
+        if (visible !== slot.visible) {
+          slot.visible = visible;
+          slot.el.style.visibility = visible ? '' : 'hidden';
+        }
         place(slot.el, slot, point);
       }
       if (senseState.id !== null) {
         const point = ctx.fortScreen(senseState.id);
-        sense.style.visibility = point.visible ? '' : 'hidden';
+        const visible = Boolean(point.visible);
+        if (visible !== senseState.visible) {
+          senseState.visible = visible;
+          sense.style.visibility = visible ? '' : 'hidden';
+        }
         // Chip sits below the fort so it never collides with a "!" bubble.
         if (point.x !== senseState.x || point.y !== senseState.y) {
           senseState.x = point.x;
           senseState.y = point.y;
-          sense.style.transform = `translate(${point.x - sense.offsetWidth / 2}px, ${point.y + 40}px)`;
+          sense.style.transform = `translate(${point.x}px, ${point.y + 40}px) translateX(-50%)`;
         }
       }
     },

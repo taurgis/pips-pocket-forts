@@ -24,11 +24,11 @@ export const DAILY_HISTORY_DAYS = 7;
 export const BANDS = Object.freeze([
   null,
   { chapter: 3, single: true, player: 10, enemy: -3, cadence: 10, styles: ['balanced', 'expansion'] },
-  { chapter: 3, single: true, player: 6, enemy: -2, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },
-  { chapter: 3, single: false, player: 2, enemy: 0, cadence: 9, styles: ['balanced', 'expansion', 'defense'] },
-  { chapter: 4, single: false, player: 2, enemy: 0, cadence: 8, styles: ['balanced', 'expansion', 'defense'] },
-  { chapter: 5, single: false, player: 2, enemy: 0, cadence: 8, styles: ['balanced', 'expansion', 'defense'] },
-  { chapter: 6, single: false, player: 2, enemy: 0, cadence: 7, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 3, single: true, player: 8, enemy: -2, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 3, single: false, player: 6, enemy: -2, cadence: 9, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 4, single: false, player: 10, enemy: -3, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 5, single: false, player: 10, enemy: -3, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 5, single: false, player: 10, enemy: -3, cadence: 9, styles: ['balanced', 'expansion', 'defense'] },
 ]);
 export const BAND_MAX = BANDS.length - 1;
 

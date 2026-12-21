@@ -86,10 +86,12 @@ export function createFeature(ctx) {
   function refreshMenuButton() {
     if (!menuButton) return;
     const entry = calendarEntries(new Date(), ctx.store.unlocked, played)[0];
-    menuButton.setAttribute('aria-label', text('open'));
+    const isPill = menuButton.classList.contains('pd-pill');
+    if (isPill) menuButton.removeAttribute('aria-label');
+    else menuButton.setAttribute('aria-label', text('open'));
     menuButton.title = text('title');
     menuButton.innerHTML = badgeSvg(entry.biome)
-      + (menuButton.classList.contains('pd-pill') ? `<span class="pd-pill-copy"><strong>${text('title')}</strong><small>${dayLabel(entry.dayIndex, getLocale())}</small></span>` : '');
+      + (isPill ? `<span class="pd-pill-copy"><strong>${text('title')}</strong> <small>${dayLabel(entry.dayIndex, getLocale())}</small></span>` : '');
   }
 
   function ensureMenuButton() {
@@ -180,12 +182,14 @@ export function createFeature(ctx) {
       const won = Boolean(payload?.result?.won);
       if (won) played.add(playedKey(level.daily.dayIndex, level.daily.band));
       dressResult(level, won);
+    } else if (name === 'locale') {
+      refreshMenuButton();
+      sheetUI?.refreshLocale();
+      const level = ctx.getLevel?.();
+      if (level?.daily) labelHud(level);
     }
   }
 
-  // main.js fires `pip:locale` once a new language is loaded and applied.
-  const onLanguage = () => refreshMenuButton();
-  document.addEventListener('pip:locale', onLanguage);
   const onResize = () => ensureMenuButton();
   window.addEventListener('resize', onResize);
   ensureMenuButton();
@@ -194,7 +198,6 @@ export function createFeature(ctx) {
     onEvent,
     dispose() {
       disposed = true;
-      document.removeEventListener('pip:locale', onLanguage);
       window.removeEventListener('resize', onResize);
       hudObserver?.disconnect();
       closeSheet();

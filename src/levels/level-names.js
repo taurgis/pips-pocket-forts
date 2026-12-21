@@ -1,8 +1,9 @@
 /**
- * @file English display names for campaign levels 1..200.
+ * @file English fallback names for campaign levels 1..200.
  *
- * Kept separate from `src/ui/locales/en.js` so level generators do not pull
- * the entire English UI locale dictionary into the cold-boot entry chunk.
+ * Shared between the level generators and the lazy-loaded English locale
+ * (`src/ui/locales/en.js`) so importing campaign levels never pulls the full
+ * English UI dictionary into the initial entry chunk.
  */
 export const EN_LEVEL_NAMES = {
   1: 'Sunny Start', 2: 'Crossroads Camp', 3: 'Pincer Cove', 4: 'Four Corners', 5: 'Two Fronts',

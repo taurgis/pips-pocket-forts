@@ -19,12 +19,16 @@ const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><pa
 export function createDailySheet(ctx, { text, played }) {
   let overlay = null;
   let opener = null;
+  let unregisterBack = null;
 
-  function closeSheet() {
+  function closeSheet({ fromBack = false } = {}) {
     if (!overlay) return;
     overlay.remove();
     overlay = null;
     document.removeEventListener('keydown', onKey, true);
+    const unreg = unregisterBack;
+    unregisterBack = null;
+    if (!fromBack) unreg?.();
     opener?.focus?.();
     opener = null;
   }
@@ -41,21 +45,16 @@ export function createDailySheet(ctx, { text, played }) {
     ctx.startCustomLevel?.(level);
   }
 
-  function openSheet(trigger = document.activeElement) {
-    if (overlay) return;
-    opener = trigger;
+  function renderSheet() {
+    if (!overlay) return;
     const locale = getLocale();
     const entries = calendarEntries(new Date(), ctx.store.unlocked, played);
-    overlay = document.createElement('div');
-    overlay.className = `pd-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', text('title'));
     const items = entries.map((entry) => {
       const date = dayLabel(entry.dayIndex, locale);
       const title = entry.today ? text('today') : date;
       const sub = entry.played ? text('played') : (entry.today ? date : text('play'));
-      return `<li><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}" aria-label="${title}, ${date}${entry.played ? `, ${text('played')}` : ''}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong><small>${sub}</small></span></button></li>`;
+      return `<li class="pd-item${entry.today ? ' is-today' : ''}"><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong> <small>${sub}</small></span></button></li>`;
     }).join('');
     overlay.innerHTML = `<div class="pd-backdrop" data-pd-close></div>
       <section class="pd-sheet">
@@ -63,6 +62,16 @@ export function createDailySheet(ctx, { text, played }) {
         <p class="pd-note">${text('note')}</p>
         <ul class="pd-list">${items}</ul>
       </section>`;
+  }
+
+  function openSheet(trigger = document.activeElement) {
+    if (overlay) return;
+    opener = trigger;
+    overlay = document.createElement('div');
+    overlay.className = `pd-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    renderSheet();
     overlay.addEventListener('click', (event) => {
       const target = event.target.closest?.('button, [data-pd-close]');
       if (!target) return;
@@ -71,8 +80,13 @@ export function createDailySheet(ctx, { text, played }) {
     });
     document.body.appendChild(overlay);
     document.addEventListener('keydown', onKey, true);
+    unregisterBack = ctx.registerOverlay?.('daily', () => closeSheet({ fromBack: true })) || null;
     overlay.querySelector('.pd-day').focus();
   }
 
-  return { openSheet, closeSheet };
+  function refreshLocale() {
+    if (overlay) renderSheet();
+  }
+
+  return { openSheet, closeSheet, refreshLocale };
 }

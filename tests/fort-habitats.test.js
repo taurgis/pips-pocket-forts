@@ -41,14 +41,12 @@ const {
   habitatClearanceReport,
   variantIndexFor,
   resolveVariantIndex,
-  HABITAT_RADIUS_BUDGET,
-  HABITAT_MAX_SCALE,
 } = await import('../src/render/animals/animal-variants.js');
 const {
   FORT_CLEARANCE_RADIUS,
   FORT_MAX_PULSE,
   FORT_PLATFORM_Y,
-  HABITAT_RADIUS_BUDGET: SPATIAL_RADIUS_BUDGET,
+  HABITAT_RADIUS_BUDGET,
   fortCirclesForVariant,
   deriveHabitatBands,
   configureClearanceSources,
@@ -108,7 +106,7 @@ test('public FortBatch API is unchanged (BoardScene contract)', () => {
   assert.equal(batch.body, undefined, 'generic body removed');
   assert.equal(batch.roof, undefined, 'generic roof removed');
   assert.equal(batch.bodyOutline, undefined, 'generic body outline removed');
-  assert.equal(batch.meshes.length, 6, 'shared kit: contact, glow, base, ring, pole, flag');
+  assert.equal(batch.meshes.length, 5, 'shared kit: contact, base, ring, pole, flag (glow is lazily allocated)');
   batch.dispose();
 });
 
@@ -150,8 +148,10 @@ test('habitats are instanced per variant: bounded draws, independent of fort cou
     }
   }
   assert.equal(countInstanced(small.batch), countInstanced(large.batch), 'mesh count is independent of fort count');
-  // 6 shared kit meshes + selection + 5 variants x (structure + accent + ink-outline hull).
-  assert.ok(countInstanced(large.batch) <= 6 + 1 + ANIMAL_VARIANTS.length * 3);
+  // 6 shared kit meshes + selection + upgrade trim/star + 5 variants x (structure +
+  // accent + ink-outline hull + tier-2/tier-3 upgrade kits and their hulls). The
+  // upgrade meshes are hidden (no draw call) until a fort actually upgrades.
+  assert.ok(countInstanced(large.batch) <= 6 + 1 + 2 + ANIMAL_VARIANTS.length * 7);
   small.batch.dispose();
   large.batch.dispose();
 });
@@ -189,7 +189,7 @@ test('sync places each habitat on its fort platform and anchors flag/label at to
   batch.dispose();
 });
 
-test('capture pulse scales habitats uniformly and never exceeds HABITAT_MAX_SCALE', () => {
+test('capture pulse scales habitats uniformly and never exceeds FORT_MAX_PULSE', () => {
   const towers = makeTowers(['p1', 'n1']);
   const { batch } = makeBatch(towers);
   batch.reducedMotion = false;
@@ -203,7 +203,7 @@ test('capture pulse scales habitats uniformly and never exceeds HABITAT_MAX_SCAL
       const accentScale = readInstance(habitat.accent, state.habitatIndex).scale;
       assert.ok(Math.abs(scale - accentScale) < 1e-6, 'structure and accent pulse together');
       maxScale = Math.max(maxScale, scale);
-      assert.ok(scale <= HABITAT_MAX_SCALE + 1e-6, `pulse scale ${scale} exceeds contract ${HABITAT_MAX_SCALE}`);
+      assert.ok(scale <= FORT_MAX_PULSE + 1e-6, `pulse scale ${scale} exceeds contract ${FORT_MAX_PULSE}`);
     }
   }
   assert.ok(maxScale > 1, 'the capture pulse is visible on the habitat');
@@ -218,9 +218,7 @@ test('capture pulse scales habitats uniformly and never exceeds HABITAT_MAX_SCAL
   batch.dispose();
 });
 
-test('clearance contract mirrors cadet-spatial constants', () => {
-  assert.equal(HABITAT_RADIUS_BUDGET, SPATIAL_RADIUS_BUDGET, 'radius budget mirrored');
-  assert.equal(HABITAT_MAX_SCALE, FORT_MAX_PULSE, 'max pulse mirrored');
+test('clearance contract matches cadet-spatial constants', () => {
   assert.equal(PLATFORM_Y, FORT_PLATFORM_Y, 'platform height mirrored');
   for (const entry of habitatClearanceReport()) {
     assert.ok(entry.rawRadius <= HABITAT_RADIUS_BUDGET, `${entry.id} raw radius within budget`);
@@ -286,6 +284,7 @@ test('every above-ground habitat vertex is covered by the cadet clearance circle
 test('owner colors ride ring, glow, flag and accent kit; materials stay matte', () => {
   const towers = makeTowers(['p1', 'n1', 'e1']);
   const { batch } = makeBatch(towers);
+  batch.setQuality(QUALITY_PRESETS.high);
   batch.sync(towers, 0.016, 0.5);
   const color = new THREE.Color();
   const channelClose = (a, b) => Math.abs(a.r - b.r) < 1e-4 && Math.abs(a.g - b.g) < 1e-4 && Math.abs(a.b - b.b) < 1e-4;
@@ -356,6 +355,7 @@ test('line-flicker fixes are preserved (ring band, annulus contact, flag offset)
 test('glow and selection tint pulse while idle depth matrices stay static', () => {
   const towers = makeTowers(['p1', 'n1']);
   const { batch } = makeBatch(towers);
+  batch.setQuality(QUALITY_PRESETS.high);
   batch.reducedMotion = false;
   batch.setInteraction({ selectedId: 'p1', validIds: ['n1'], focusId: null });
   const snapshot = (elapsed) => {
@@ -484,7 +484,7 @@ test('setQuality keeps habitats visible on every tier with bounded shadow draws'
       assert.equal(habitat.structure.castShadow, preset.shadows && preset.tier !== 'low', `tier ${preset.tier}: structure shadows`);
       assert.equal(habitat.accent.castShadow, false, `tier ${preset.tier}: accents never cast`);
     }
-    assert.equal(batch.glow.visible, preset.tier === 'high', `tier ${preset.tier}: glow only on high`);
+    assert.equal(Boolean(batch.glow?.visible), preset.tier === 'high', `tier ${preset.tier}: glow only on high`);
     for (const mesh of [batch.flag, batch.selection]) {
       assert.equal(mesh.castShadow, false, `tier ${preset.tier}: decoration never casts shadows`);
       assert.equal(mesh.receiveShadow, false, `tier ${preset.tier}: decoration never receives shadows`);

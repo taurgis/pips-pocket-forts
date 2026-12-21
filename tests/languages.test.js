@@ -28,9 +28,9 @@ test('every lazy locale has every English key (core + all feature messages), sam
   for (const id of LAZY) assert.deepEqual(compareTrees(trees[id], english, id), [], id);
 });
 
-test('the four core locales also carry every key and feature message', async () => {
+test('the four original locales also carry every key and feature message', async () => {
   for (const id of ['nl', 'fr', 'de', 'en']) {
-    await i18n.ensureLocale(id);
+    assert.equal(await i18n.ensureLocale(id), true, id);
     const { [id]: dictionary } = await import(`../src/ui/locales/${id}.js`);
     assert.deepEqual(compareTrees(dictionary, english, id), [], id);
   }

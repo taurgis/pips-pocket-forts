@@ -1,47 +1,55 @@
 /**
  * @file Lightweight internationalization (i18n) helper.
  *
- * Every language (see `locale-list.js`) is lazy-loaded as its own chunk
- * (`locales/<id>.js`, precached by the service worker so offline play stays
- * intact) so cold boot only downloads and parses the active locale. Missing
- * keys fall back to English (when loaded) and finally to the raw key string so
- * the UI never crashes on an incomplete locale.
+ * Every language (see `locale-list.js`) is a lazy-loaded chunk (`locales/<id>.js`,
+ * precached by the service worker so offline play works without network access)
+ * so only the active locale loads at boot. Missing keys fall back to English (if
+ * loaded) and finally to the raw key string so the UI never crashes on an
+ * incomplete locale.
  *
  * Message values are strings or CLDR plural objects (`{ one, few, many, other }`)
  * resolved with `Intl.PluralRules` on the `count` (or `n`) variable.
  */
 
-import { LEVELS } from '../levels/index.js';
+import { ORIGINAL_LEVELS } from '../levels/catalog.js';
+import { EN_LEVEL_NAMES } from '../levels/level-names.js';
 import { LOCALES, LOCALE_IDS, matchLocale } from './locale-list.js';
 
-/** The four core languages for which feature modules register their own copy. */
-const CORE_LOCALES = ['nl', 'fr', 'de', 'en'];
+/** The four original locales whose feature copy is supplied by `registerFeatureMessages`. */
+const FEATURE_LOCALES = ['nl', 'fr', 'de', 'en'];
 const dictionaries = {};
-/** Per-locale feature translations stored independently of loaded core dictionaries. */
-const featureMessages = { nl: {}, fr: {}, de: {}, en: {} };
-/** In-flight locale load promises so concurrent calls share one dynamic import. */
-const pending = new Map();
-/** Lazy loaders for every language (literal paths so Vite emits one chunk each). */
+const featureMessages = new Map();
+const pendingLoads = new Map();
+/** Lazy loaders for every supported language (literal paths so Vite emits one chunk each). */
 const LOADERS = {
-  nl: () => import('./locales/nl.js').then((mod) => mod.nl),
-  fr: () => import('./locales/fr.js').then((mod) => mod.fr),
-  de: () => import('./locales/de.js').then((mod) => mod.de),
-  en: () => import('./locales/en.js').then((mod) => mod.en),
-  es: () => import('./locales/es.js').then((mod) => mod.default),
-  pt: () => import('./locales/pt.js').then((mod) => mod.default),
-  it: () => import('./locales/it.js').then((mod) => mod.default),
-  pl: () => import('./locales/pl.js').then((mod) => mod.default),
-  tr: () => import('./locales/tr.js').then((mod) => mod.default),
-  id: () => import('./locales/id.js').then((mod) => mod.default),
-  ru: () => import('./locales/ru.js').then((mod) => mod.default),
-  ar: () => import('./locales/ar.js').then((mod) => mod.default),
-  hi: () => import('./locales/hi.js').then((mod) => mod.default),
-  'zh-Hans': () => import('./locales/zh-Hans.js').then((mod) => mod.default),
-  ja: () => import('./locales/ja.js').then((mod) => mod.default),
-  ko: () => import('./locales/ko.js').then((mod) => mod.default),
+  nl: () => import('./locales/nl.js'),
+  fr: () => import('./locales/fr.js'),
+  de: () => import('./locales/de.js'),
+  en: () => import('./locales/en.js'),
+  es: () => import('./locales/es.js'),
+  pt: () => import('./locales/pt.js'),
+  it: () => import('./locales/it.js'),
+  pl: () => import('./locales/pl.js'),
+  tr: () => import('./locales/tr.js'),
+  id: () => import('./locales/id.js'),
+  ru: () => import('./locales/ru.js'),
+  ar: () => import('./locales/ar.js'),
+  hi: () => import('./locales/hi.js'),
+  'zh-Hans': () => import('./locales/zh-Hans.js'),
+  ja: () => import('./locales/ja.js'),
+  ko: () => import('./locales/ko.js'),
 };
 let locale = 'nl';
 const pluralRules = new Map();
+
+/** Attach all registered feature messages for `code` onto its loaded dictionary. */
+function applyFeatureMessages(code, dictionary) {
+  if (!FEATURE_LOCALES.includes(code) || !dictionary) return;
+  for (const [id, messages] of featureMessages.entries()) {
+    dictionary.features = dictionary.features || {};
+    dictionary.features[id] = messages[code];
+  }
+}
 
 /** Text direction of a locale (`'rtl'` for Arabic). */
 export function localeDir(id) {
@@ -66,41 +74,37 @@ export function setLocale(next) {
   return locale;
 }
 
-/** Merge any registered feature translations into a loaded core dictionary. */
-function attachFeatureMessages(id, dictionary) {
-  const registered = featureMessages[id];
-  if (!registered || !Object.keys(registered).length) return;
-  dictionary.features = dictionary.features || {};
-  Object.assign(dictionary.features, registered);
-}
-
 /**
- * Make sure a locale's dictionary is loaded and cached.
+ * Make sure a locale's dictionary is loaded (cached ones resolve at once).
  *
  * @param {string} id
  * @returns {Promise<boolean>} true when the dictionary is available.
  */
 export async function ensureLocale(id) {
-  if (dictionaries[id]) {
-    attachFeatureMessages(id, dictionaries[id]);
-    return true;
-  }
+  // English is the fallback for any key a locale lacks: always have it loaded
+  // first, otherwise a missing key would show as a raw "a.b.c" key.
+  if (id !== 'en' && !dictionaries.en && LOADERS.en) await ensureLocale('en');
+  if (dictionaries[id]) return true;
   const load = LOADERS[id];
   if (!load) return false;
-  if (!pending.has(id)) {
-    const task = load().then((dictionary) => {
-      attachFeatureMessages(id, dictionary);
+  if (pendingLoads.has(id)) return pendingLoads.get(id);
+  const task = load()
+    .then((mod) => {
+      const dictionary = mod.default ?? mod[id];
+      if (!dictionary) return false;
       dictionaries[id] = dictionary;
+      applyFeatureMessages(id, dictionary);
       return true;
-    }).catch((error) => {
+    })
+    .catch((error) => {
       console.warn(`Could not load locale "${id}"`, error);
       return false;
-    }).finally(() => {
-      pending.delete(id);
+    })
+    .finally(() => {
+      pendingLoads.delete(id);
     });
-    pending.set(id, task);
-  }
-  return pending.get(id);
+  pendingLoads.set(id, task);
+  return task;
 }
 
 /**
@@ -115,8 +119,9 @@ export async function loadLocale(next) {
   const target = LOCALE_IDS.includes(next) ? next : 'nl';
   const loaded = await ensureLocale(target);
   if (!loaded && target !== 'nl') {
-    await ensureLocale('nl');
-    return setLocale('nl');
+    if (await ensureLocale('nl')) return setLocale('nl');
+    await ensureLocale('en');
+    return setLocale('en');
   }
   return setLocale(target);
 }
@@ -150,20 +155,24 @@ export function getLocale() {
 /**
  * Register a feature's own translations under `features.<id>.*` so feature
  * modules (src/ui/features/*) ship their copy without editing the big locale
- * files. Every feature provides the four core languages; the other lazy-loaded
- * languages carry their feature copy inside their own locale file.
+ * files. Every feature provides the four original languages (`nl`, `fr`, `de`,
+ * `en`); the other languages carry their feature copy inside their own locale
+ * file. Messages apply to any already-loaded locale immediately and to any
+ * future locale loaded via `ensureLocale`.
  *
  * @param {string} id - Feature id (e.g. `'ghostHand'`).
  * @param {{ nl: object, fr: object, de: object, en: object }} messages
  */
 export function registerFeatureMessages(id, messages) {
-  for (const code of CORE_LOCALES) {
+  for (const code of FEATURE_LOCALES) {
     if (!messages[code]) throw new Error(`feature "${id}" is missing locale "${code}"`);
-    featureMessages[code][id] = messages[code];
-    if (dictionaries[code]) {
-      dictionaries[code].features = dictionaries[code].features || {};
-      dictionaries[code].features[id] = messages[code];
-    }
+  }
+  featureMessages.set(id, messages);
+  for (const code of FEATURE_LOCALES) {
+    const dictionary = dictionaries[code];
+    if (!dictionary) continue;
+    dictionary.features = dictionary.features || {};
+    dictionary.features[id] = messages[code];
   }
 }
 
@@ -190,15 +199,12 @@ function selectPlural(forms, count, id) {
   return forms[category] ?? forms.other;
 }
 
-/** Read a dot-separated key from a locale's loaded dictionary or registered feature messages. */
-function readKey(code, key) {
-  const parts = key.split('.');
-  const fromDict = parts.reduce((value, part) => value?.[part], dictionaries[code]);
-  if (fromDict !== undefined) return fromDict;
-  if (parts[0] === 'features' && featureMessages[code]) {
-    return parts.slice(1).reduce((value, part) => value?.[part], featureMessages[code]);
-  }
-  return undefined;
+/** Read a `features.<id>.*` key directly from registered feature messages if a locale isn't loaded yet. */
+function readRegisteredFeature(code, parts) {
+  if (parts[0] !== 'features' || parts.length < 3) return undefined;
+  const entry = featureMessages.get(parts[1]);
+  if (!entry || !entry[code]) return undefined;
+  return parts.slice(2).reduce((value, part) => value?.[part], entry[code]);
 }
 
 /**
@@ -209,8 +215,10 @@ function readKey(code, key) {
  * @returns {string}
  */
 export function t(key, variables = {}) {
-  const own = readKey(locale, key);
-  let text = own ?? readKey('en', key) ?? key;
+  const parts = key.split('.');
+  const read = (dictionary) => parts.reduce((value, part) => value?.[part], dictionary);
+  const own = read(dictionaries[locale]) ?? readRegisteredFeature(locale, parts);
+  let text = own ?? read(dictionaries.en) ?? readRegisteredFeature('en', parts) ?? key;
   if (text && typeof text === 'object') {
     const count = variables.count ?? variables.n;
     text = 'other' in text ? selectPlural(text, count, own != null ? locale : 'en') : key;
@@ -221,20 +229,20 @@ export function t(key, variables = {}) {
   return text;
 }
 
-// English data names from the level definitions, used only when a locale is
+// English data names from the authored level definitions, used only when a locale is
 // missing a key: the UI should never show a raw "levels.N" key.
-const dataNames = new Map(LEVELS.map((level) => [level.id, level.name]));
+const dataNames = new Map(ORIGINAL_LEVELS.map((level) => [level.id, level.name]));
 
 /**
  * Look up the localized display name for a campaign level.
  *
- * @param {number} id - Level ID (1..120).
+ * @param {number} id - Level ID (1..200).
  * @returns {string}
  */
 export function levelName(id) {
   const key = `levels.${id}`;
   const text = t(key);
-  return text === key ? (dataNames.get(id) ?? key) : text;
+  return text === key ? (dataNames.get(id) ?? EN_LEVEL_NAMES[id] ?? key) : text;
 }
 
 /**

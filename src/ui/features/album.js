@@ -156,6 +156,9 @@ export function createFeature(ctx) {
       queue.length = 0;
       hidePop();
       showResultList();
+    } else if (name === 'locale') {
+      refreshMenuButton();
+      modalUI?.refreshLocale();
     }
   }
 
@@ -174,9 +177,6 @@ export function createFeature(ctx) {
     }
   }
 
-  // main.js fires `pip:locale` once a new language is loaded and applied.
-  const onLanguage = () => refreshMenuButton();
-  document.addEventListener('pip:locale', onLanguage);
   ensureMenuButton();
 
   return {
@@ -184,7 +184,8 @@ export function createFeature(ctx) {
     update,
     dispose() {
       disposed = true;
-      document.removeEventListener('pip:locale', onLanguage);
+      openToken += 1;
+      resultToken += 1;
       modalUI?.dispose();
       menuButton?.remove();
     },

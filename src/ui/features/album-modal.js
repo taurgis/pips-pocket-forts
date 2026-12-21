@@ -33,9 +33,11 @@ export function createAlbumUI(ctx, { capResultStickers }) {
 
   let overlay = null;
   let opener = null;
+  let unregisterBack = null;
   let page = 1;
   let selected = '';
   let pop = null;
+  let popId = '';
 
   // ----- album dialog ------------------------------------------------------
   function renderDetail(have) {
@@ -71,11 +73,14 @@ export function createAlbumUI(ctx, { capResultStickers }) {
     renderDetail(have);
   }
 
-  function closeAlbum() {
+  function closeAlbum({ fromBack = false } = {}) {
     if (!overlay) return;
     overlay.remove();
     overlay = null;
     document.removeEventListener('keydown', onKey, true);
+    const unreg = unregisterBack;
+    unregisterBack = null;
+    if (!fromBack) unreg?.();
     opener?.focus?.();
     opener = null;
   }
@@ -130,6 +135,7 @@ export function createAlbumUI(ctx, { capResultStickers }) {
     });
     document.body.appendChild(overlay);
     document.addEventListener('keydown', onKey, true);
+    unregisterBack = ctx.registerOverlay?.('album', () => closeAlbum({ fromBack: true })) || null;
     renderPage();
     overlay.querySelector('.pa-close').focus();
   }
@@ -150,6 +156,7 @@ export function createAlbumUI(ctx, { capResultStickers }) {
     const el = ensurePop();
     if (!next || !el) return false;
     el.innerHTML = `<span class="pa-pop-art">${stickerSvg(next.id)}</span><span class="pa-pop-copy"><strong>${text('newSticker')}</strong><small>${animalName(next.id)} · ${featText(next.id)}</small></span>`;
+    popId = next.id;
     el.hidden = false;
     el.classList.remove('is-in');
     const width = Math.min(300, window.innerWidth - 16);
@@ -165,7 +172,26 @@ export function createAlbumUI(ctx, { capResultStickers }) {
   }
 
   function hidePop() {
+    popId = '';
     if (pop) { pop.hidden = true; pop.classList.remove('is-in'); }
+  }
+
+  function refreshLocale() {
+    if (overlay) {
+      overlay.setAttribute('aria-label', text('title'));
+      const heading = overlay.querySelector('.pa-head h2');
+      if (heading) heading.textContent = text('title');
+      overlay.querySelector('.pa-close')?.setAttribute('aria-label', text('close'));
+      const empty = overlay.querySelector('.pa-empty');
+      if (empty) empty.textContent = text('empty');
+      overlay.querySelector('.pa-prev')?.setAttribute('aria-label', text('prev'));
+      overlay.querySelector('.pa-next')?.setAttribute('aria-label', text('next'));
+      renderPage();
+    }
+    if (pop && !pop.hidden && popId) {
+      const copy = pop.querySelector('.pa-pop-copy');
+      if (copy) copy.innerHTML = `<strong>${text('newSticker')}</strong><small>${animalName(popId)} · ${featText(popId)}</small>`;
+    }
   }
 
   // ----- result screen ------------------------------------------------------
@@ -195,6 +221,7 @@ export function createAlbumUI(ctx, { capResultStickers }) {
     showPop,
     hidePop,
     buildResultRow,
+    refreshLocale,
     dispose() {
       closeAlbum();
       pop?.remove();

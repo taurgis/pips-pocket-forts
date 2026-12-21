@@ -15,6 +15,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { disposeObject } from '../../engine/Entity.js';
 import { ownerInfo } from '../palette.js';
 import { createOutlineHull, createOutlineMaterial } from '../materials.js';
 import { collectRenderGroups, resolveRenderProgress } from '../render-interpolation.js';
@@ -377,10 +378,7 @@ export class BalloonFlightBatch {
   }
 
   dispose() {
-    this.group.traverse((object) => {
-      if (object.geometry) object.geometry.dispose();
-      if (object.material) object.material.dispose();
-    });
+    disposeObject(this.group, { disposeTextures: false });
     this.group.removeFromParent();
   }
 }
