@@ -615,6 +615,37 @@ export class UI {
     banner.classList.remove('is-hidden');
   }
 
+  /**
+   * Invite a grown-up to turn on crash reports after the game hit an error
+   * while they are off. Never covers a running match: it waits until the
+   * player is back on a menu screen.
+   * @param {{ onOpen: () => void, onDismiss: () => void }} handlers
+   */
+  showCrashPrompt({ onOpen, onDismiss }) {
+    if (this.crashPrompt || typeof document === 'undefined') return;
+    const banner = document.createElement('div');
+    banner.id = 'crash-prompt';
+    banner.className = 'update-banner crash-prompt is-hidden';
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+    banner.innerHTML = `${icon('warn')}<span>${t('crash.prompt')}</span><button type="button" class="update-button crash-open">${t('crash.open')}</button><button type="button" class="crash-close" aria-label="${t('crash.dismiss')}">${icon('close')}</button>`;
+    document.body.append(banner);
+    this.crashPrompt = banner;
+    const close = () => { observer?.disconnect(); banner.remove(); };
+    banner.querySelector('.crash-open').onclick = () => { close(); onOpen(); };
+    banner.querySelector('.crash-close').onclick = () => { close(); onDismiss(); };
+    const sync = () => banner.classList.toggle('is-hidden', document.body.dataset.screen === 'game');
+    const observer = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null;
+    observer?.observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    sync();
+  }
+
+  /** Open the grown-ups corner (behind the gate) on the About section. */
+  openCrashSettings() {
+    this.gateInput = '';
+    this.openModal('gate', { next: 'grownups', back: null, section: 'about', challenge: makeChallenge() });
+  }
+
   flashCapture() {
     const vignette = this.elements['capture-vignette'];
     vignette.classList.remove('flash');
@@ -996,7 +1027,7 @@ export class UI {
         if (data.back?.type === 'result') this.stepBackModal('result', { ...data.back.data, rest: null });
         else this.closeModal();
       } else if (data.next === 'reset') this.goto('reset', {}, { replace: true });
-      else { this.cornerSection = 'time'; this.goto('grownups', {}, { replace: true }); }
+      else { this.cornerSection = data.section || 'time'; this.goto('grownups', {}, { replace: true }); }
       return;
     }
     // Calm failure: a new question, no scolding, short cooldown after three misses.
@@ -1038,6 +1069,7 @@ export class UI {
         <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}
       ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, t('settings.motionHelp'))}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
       ${pane('about', t('grownups.secAbout'), `<div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
+        ${this.callbacks.crashReportsAvailable?.() ? sw('crash-switch', t('grownups.crashReports'), Boolean(this.store.crashReports), t('grownups.crashReportsHelp')) : ''}
         <div class="setting-row support-row"><span class="setting-label">${t('grownups.support')}</span><p class="setting-help">${t('grownups.supportHelp')}</p><a class="secondary-button compact support-link" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">☕ ${t('grownups.supportButton')}</a></div>`)}
       </div></div>
       <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
@@ -1051,6 +1083,8 @@ export class UI {
     card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);
     card.querySelector('#motion-switch').onclick = () => this.callbacks.onReducedMotion(!this.store.reducedMotion);
     card.querySelector('#left-switch').onclick = () => this.callbacks.onSetting('leftHanded', !this.store.leftHanded);
+    const crash = card.querySelector('#crash-switch');
+    if (crash) crash.onclick = () => this.callbacks.onSetting('crashReports', !this.store.crashReports);
     const install = card.querySelector('#settings-install');
     if (install) install.onclick = () => this.installHandler?.();
     card.querySelector('#export-copy').onclick = async (event) => {

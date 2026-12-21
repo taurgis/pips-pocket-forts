@@ -569,6 +569,10 @@ body.calm-motion *, body.calm-motion *::before, body.calm-motion *::after { scro
 .update-banner > span { flex: 1; }
 .update-button { flex: none; min-height: 44px; padding: 0 16px; color: #fff; background: var(--teal-dark, #11808f); border: 2px solid var(--ink); border-radius: 12px; font-weight: 900; font-size: 14px; }
 body[data-screen='game'] .update-banner { display: none; }
+.crash-prompt { bottom: calc(max(16px, var(--safe-bottom)) + 70px); }
+.crash-prompt .crash-close { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink); border-radius: 12px; }
+.crash-prompt .crash-close .icon { width: 20px; height: 20px; }
+.crash-prompt > .icon { color: var(--coral); }
 
 /* Menu demo: soft cross-fade between attract islands (src/main.js advanceDemoSwitch). */
 .scene-fade { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: var(--bg, #f7f2e8); opacity: 0; transition: opacity .7s ease; }
