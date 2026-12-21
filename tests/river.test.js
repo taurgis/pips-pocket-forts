@@ -9,7 +9,7 @@ import { visibleIntervals } from '../src/render/board/road-mesh.js';
 import { generateIsland, styleFor } from '../src/render/biomes/island-shape.js';
 import { biomeForLevel } from '../src/render/biomes/biome-variants.js';
 import {
-  FORT_CLEAR, RIVER_HALF_WIDTH, bridgeForCrossing, planRiver, riverPolicy,
+  FORT_CLEAR, RIVER_HALF_WIDTH, bridgeForCrossing, mouthView, planRiver, riverPolicy,
 } from '../src/render/biomes/river.js';
 
 const VIEWS = [['landscape', 1600, 900], ['portrait', 500, 1000]];
@@ -210,4 +210,20 @@ test('river planning is deterministic and fast', () => {
   for (const l of LEVELS.slice(0, 12)) scene(l, 1600, 900);
   const perLevel = (performance.now() - started) / 12;
   assert.ok(perLevel < 250, `scene + river ${perLevel.toFixed(1)}ms per level`);
+});
+
+test('every waterfall faces the default camera and the creek runs over the lip, not along it', () => {
+  // Owner report: a creek on the far coast seemed to stop dead because its
+  // waterfall fell behind the island, out of view.
+  let rivers = 0;
+  everyPlan((level, name, { island, river }) => {
+    if (!river) return;
+    rivers++;
+    const view = mouthView(island, river);
+    assert.ok(view.facing >= 0.2, `level ${level.id} (${name}): mouth faces away from the camera (${view.facing.toFixed(2)})`);
+    assert.ok(view.flow >= 0.55, `level ${level.id} (${name}): creek slides along the coast (${view.flow.toFixed(2)})`);
+    // The fall sheet heads out over the lip.
+    assert.ok(river.mouth.nx * view.nx + river.mouth.nz * view.nz > 0.8, `level ${level.id}: fall not over the lip`);
+  });
+  assert.ok(rivers > 40, `rivers planned: ${rivers}`);
 });
