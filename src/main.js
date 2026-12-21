@@ -320,15 +320,27 @@ function startLevel(index, custom = null) {
 }
 
 function attachBattleEvents(battle) {
+  battle.aiIntents = new Map();
   for (const name of ['capture', 'send', 'stream', 'clash', 'tierUp']) {
     on(battle, name, (event) => features.emit(name, event));
   }
   // Telegraphed AI attacks (adaptive-ai emits phase gathering → launch/cancel):
-  // mirror the live one on the game so UI features can read it every frame.
+  // track active intents by owner:target and forward directly to UI features.
   on(battle, 'aiIntent', (event) => {
-    battle.aiIntent = event.phase === 'gathering'
-      ? { type: 'gathering', targetId: event.target, owner: event.owner, eta: event.delay }
-      : null;
+    const key = `${event.owner}:${event.target}`;
+    if (event.phase === 'gathering') {
+      battle.aiIntents.set(key, {
+        type: 'gathering',
+        targetId: event.target,
+        owner: event.owner,
+        sources: event.sources,
+        strength: event.strength,
+        eta: event.delay,
+      });
+    } else {
+      battle.aiIntents.delete(key);
+    }
+    features.emit('aiIntent', event);
   });
   on(battle, 'capture', (event) => {
     const byPlayer = event.by === 'player';

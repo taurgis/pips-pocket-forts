@@ -874,7 +874,7 @@ test('engine comeback courage boosts cornered player and turns off on recovery',
 
 test('adaptive AI Director wakes up against rushes, eases when player is cornered, and punishes overextension', async () => {
   const { createGame, toggleStream, PLAYER, ENEMY } = await import('../src/core/simulation.js');
-  const { createAdaptiveAI, stepAdaptiveAI, computeDirectorState } = await import('../src/core/adaptive-ai.js');
+  const { createAdaptiveAI, stepAdaptiveAI, computeDirectorState, INTENT_DELAY } = await import('../src/core/adaptive-ai.js');
   const { getDifficulty } = await import('../src/core/player-model.js');
 
   const gRush = createGame({
@@ -929,7 +929,11 @@ test('adaptive AI Director wakes up against rushes, eases when player is cornere
   toggleStream(gOver, 'pThin', 'pBack', PLAYER);
   const aiOver = createAdaptiveAI({ seed: 11 });
   aiOver.decisions = 1;
-  const actions = stepAdaptiveAI(gOver, aiOver, 2, getDifficulty(null, 'tactician'));
+  const diff = getDifficulty(null, 'tactician');
+  const actions = [
+    ...stepAdaptiveAI(gOver, aiOver, 2, diff),
+    ...stepAdaptiveAI(gOver, aiOver, INTENT_DELAY, diff),
+  ];
   assert.ok(actions.some((a) => a.to === 'pThin' && a.action === 'opened'), 'AI punishes thin overextended player fort');
 });
 
