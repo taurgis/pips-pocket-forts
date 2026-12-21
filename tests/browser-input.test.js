@@ -42,7 +42,7 @@ function makeBoard(hitQueue = []) {
     rotateBy: (yaw, pitch) => calls.rotateBy.push([yaw, pitch]),
     panByScreen: (dx, dy) => calls.panByScreen.push([dx, dy]),
     panWorld: (right, away) => calls.panWorld.push([right, away]),
-    zoomBy: (factor) => calls.zoomBy.push([factor]),
+    zoomBy: (...args) => calls.zoomBy.push(args),
     resetCamera: (...args) => calls.resetCamera.push(args),
   };
 }
@@ -227,12 +227,75 @@ test('two-finger gesture pans, zooms and rotates once BOTH fingers move delibera
   assert.equal(board.calls.panByScreen.length, 0, 'confirming movement is re-based, never applied as a jump');
   assert.equal(board.calls.zoomBy.length, 0);
   assert.equal(board.calls.rotateBy.length, 0);
-  // After confirmation a deliberate pinch+twist applies per-move deltas.
+  // After confirmation a deliberate pinch+twist pans and zooms around the
+  // canvas-relative midpoint; crossing the angular deadzone unlocks rotation
+  // without a catch-up jump, and the next twist rotates smoothly.
   canvas.dispatch('pointermove', touch(12, 'pointermove', 220, 220));
   assert.equal(board.calls.panByScreen.length, 1, 'midpoint moved -> pan');
   assert.equal(board.calls.zoomBy.length, 1, 'distance changed -> zoom');
-  assert.equal(board.calls.rotateBy.length, 1, 'angle changed -> rotate');
+  assert.deepEqual(board.calls.zoomBy[0].slice(1), [170, 170], 'zoom anchored to canvas-relative midpoint');
+  assert.equal(board.calls.rotateBy.length, 0, 'unlock frame re-bases angle without a catch-up jump');
+  canvas.dispatch('pointermove', touch(12, 'pointermove', 120, 220));
+  assert.equal(board.calls.rotateBy.length, 1, 'subsequent twist after unlock rotates');
   assert.ok(Math.abs(board.calls.rotateBy[0][0] - Math.PI / 4) < 1e-9);
+});
+
+test('two-finger pinch with small angular drift below deadzone zooms at midpoint without rotating', () => {
+  const { input, canvas, board } = setup();
+  canvas.getBoundingClientRect = () => ({ left: 40, top: 20, width: 800, height: 600 });
+  canvas.dispatch('pointerdown', touch(11, 'pointerdown', 200, 200));
+  canvas.dispatch('pointerdown', touch(12, 'pointerdown', 400, 200));
+  // Confirm both fingers past TWO_FINGER_CONFIRM_PX (12px) horizontally.
+  canvas.dispatch('pointermove', touch(11, 'pointermove', 180, 200));
+  canvas.dispatch('pointermove', touch(12, 'pointermove', 420, 200));
+  assert.equal(input.gesture.confirmed, true);
+  // Pinch outward with slight vertical wobble (~0.07 rad < 0.15 rad deadzone).
+  canvas.dispatch('pointermove', touch(11, 'pointermove', 160, 194));
+  canvas.dispatch('pointermove', touch(12, 'pointermove', 440, 214));
+  assert.equal(board.calls.rotateBy.length, 0, 'small angular drift below deadzone never rotates');
+  assert.equal(board.calls.zoomBy.length, 2, 'zoom stays active on every confirmed move');
+  const [factor, anchorX, anchorY] = board.calls.zoomBy[1];
+  assert.ok(factor > 1, 'outward pinch zooms in');
+  assert.equal(anchorX, (160 + 440) / 2 - 40, 'anchorX is canvas-relative midpoint');
+  assert.equal(anchorY, (194 + 214) / 2 - 20, 'anchorY is canvas-relative midpoint');
+});
+
+test('two-finger twist beyond deadzone unlocks smoothly with no jump on the unlock frame', () => {
+  const { input, canvas, board } = setup();
+  const ax = 180, ay = 300, r = 200;
+  const pt = (ang) => [ax + Math.cos(ang) * r, ay + Math.sin(ang) * r];
+  canvas.dispatch('pointerdown', touch(11, 'pointerdown', ax + 20, ay));
+  canvas.dispatch('pointerdown', touch(12, 'pointerdown', ax + r - 20, ay));
+  // Confirm with outward pinch along angle 0 so finger 11 lands at (ax, ay) and finger 12 at (ax + r, ay).
+  canvas.dispatch('pointermove', touch(11, 'pointermove', ax, ay));
+  canvas.dispatch('pointermove', touch(12, 'pointermove', ax + r, ay));
+  assert.equal(input.gesture.confirmed, true);
+  // Small accumulated twist below 0.15 rad: still locked.
+  for (const ang of [0.05, 0.10, 0.14]) {
+    const [x, y] = pt(ang);
+    canvas.dispatch('pointermove', touch(12, 'pointermove', x, y));
+  }
+  assert.equal(board.calls.rotateBy.length, 0, 'still inside deadzone');
+  // Cross deadzone (0.18 rad > 0.15 rad): unlocks and re-bases without jumping.
+  const [ux, uy] = pt(0.18);
+  canvas.dispatch('pointermove', touch(12, 'pointermove', ux, uy));
+  assert.equal(board.calls.rotateBy.length, 0, 'no catch-up jump on unlock frame');
+  // Next deliberate twist (+0.06 rad) applies exact per-frame delta.
+  const [nx, ny] = pt(0.24);
+  canvas.dispatch('pointermove', touch(12, 'pointermove', nx, ny));
+  assert.equal(board.calls.rotateBy.length, 1);
+  assert.ok(Math.abs(board.calls.rotateBy[0][0] - 0.06) < 1e-9, 'smooth per-frame rotation after unlock');
+});
+
+test('wheel, keyboard, and camera-button zoom omit anchor coordinates', () => {
+  const { input, canvas, board } = setup();
+  canvas.dispatch('wheel', { deltaY: -120, deltaMode: 0 });
+  canvas.dispatch('keydown', { key: '+' });
+  input.cameraAction('zoom-out');
+  assert.equal(board.calls.zoomBy.length, 3);
+  for (const args of board.calls.zoomBy) {
+    assert.equal(args.length, 1, 'non-pinch zoom callers pass only factor');
+  }
 });
 
 test('child-safety gate: an accidental second finger or resting thumb never moves the camera', () => {

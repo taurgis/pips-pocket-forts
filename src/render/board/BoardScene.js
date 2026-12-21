@@ -2329,10 +2329,21 @@ export class BoardScene {
     this.applyCamera();
   }
 
-  zoomBy(factor) {
+  zoomBy(factor, anchorX, anchorY) {
     if (!this.rig) return;
     this.camTween = null;
-    this.rig.zoom *= factor;
+    const prevZoom = this.rig.zoom;
+    const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, prevZoom * factor));
+    this.rig.zoom = nextZoom;
+    if (Number.isFinite(anchorX) && Number.isFinite(anchorY) && this.baseView && this.width && this.height && prevZoom > 0) {
+      const ratio = nextZoom / prevZoom;
+      if (ratio !== 1) {
+        const offsetX = anchorX - this.width / 2;
+        const offsetY = anchorY - this.height / 2;
+        this.panByScreen(-offsetX * (ratio - 1), -offsetY * (ratio - 1));
+        return;
+      }
+    }
     this.applyCamera();
   }
 

@@ -89,3 +89,27 @@ test('standard buttons meet the 64px tier on desktop', () => {
   assert.ok(hud, 'base .hud-button rule exists');
   assert.ok(pxValues(hud.body, 'width').every((px) => px >= 64), 'desktop .hud-button width >= 64');
 });
+
+test('all :hover rules are guarded by @media (hover: hover) and (pointer: fine)', () => {
+  const hoverRules = rules.filter((rule) => rule.selector.includes(':hover'));
+  assert.ok(hoverRules.length >= 7, `expected at least 7 :hover rules, found ${hoverRules.length}`);
+  for (const rule of hoverRules) {
+    assert.ok(
+      rule.media.some((m) => m.includes('hover: hover') && m.includes('pointer: fine')),
+      `${rule.selector} must be inside @media (hover: hover) and (pointer: fine)`,
+    );
+  }
+});
+
+test('buttons and non-button HUD/menu chrome guard selection and iOS callouts while grown-up text stays selectable', () => {
+  const hasProps = (selector, props) => rulesFor(selector).some((rule) => props.every((prop) => rule.body.includes(prop)));
+  const touchGuards = ['-webkit-user-select: none', 'user-select: none', '-webkit-touch-callout: none'];
+  for (const selector of ['button', '.menu', '.game-hud', '.game-bottom', '#camera-controls']) {
+    assert.ok(hasProps(selector, touchGuards), `${selector} must disable user-select and -webkit-touch-callout`);
+  }
+  for (const selector of ['.save-text', '.licence-text']) {
+    const matched = rulesFor(selector);
+    assert.ok(matched.length > 0, `${selector} rule exists`);
+    assert.ok(matched.every((rule) => !rule.body.includes('user-select: none')), `${selector} must remain selectable`);
+  }
+});
