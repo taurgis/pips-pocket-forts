@@ -5,9 +5,11 @@
 // browser or WebGL is needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OrthographicCamera } from 'three';
+import { OrthographicCamera, Vector3 } from 'three';
 import { GameInput } from '../src/input/GameInput.js';
 import { createGame, PLAYER, NEUTRAL, ENEMY } from '../src/core/simulation.js';
+import { BoardScene } from '../src/render/board/BoardScene.js';
+import { PLATFORM_Y } from '../src/render/board/FortBatch.js';
 
 const YAW_PER_PX = 0.005;
 const PITCH_PER_PX = 0.0035;
@@ -590,3 +592,138 @@ test('destroy() unbinds all canvas listeners and the window blur listener', () =
   }
 });
 
+test('touch: direct roof hit on a valid non-player fort is never overridden by nearFort', () => {
+  const game = streamGame();
+  const { input, canvas, board } = setup({ hits: ['a', 'a', 'b'], game });
+  touchBoard(input, board, { a: [200, 200], b: [260, 200], dummy: [230, 240] });
+  let nearFortCalls = 0;
+  const origNearFort = input.nearFort.bind(input);
+  input.nearFort = (...args) => { nearFortCalls += 1; return origNearFort(...args); };
+  const actions = [];
+  input.onAction = (result, from, to) => actions.push([result, from, to]);
+
+  // First tap selects player fort 'a'.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 200, 200));
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 200, 200));
+  assert.equal(input.selectedId, 'a');
+
+  // Second tap directly hits roof of valid target 'b', even though screen coords are closer to 'a'.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 210, 200));
+  assert.equal(nearFortCalls, 0, 'nearFort must not run when 3D raycast hits directly');
+  assert.deepEqual(actions, [['opened', 'a', 'b']]);
+});
+
+test('touch: direct hit on an invalid non-player fort is never hijacked by a nearby player fort', () => {
+  const game = streamGame();
+  const { input, canvas, board } = setup({ hits: ['dummy'], game });
+  touchBoard(input, board, { a: [200, 200], dummy: [230, 200], b: [500, 200] });
+
+  // Press lands directly on enemy fort 'dummy' right next to player fort 'a'.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 225, 200));
+  assert.equal(input.gesture?.type, 'hold', 'direct hit on non-player fort stays a hold gesture');
+  assert.equal(input.gesture.id, 'dummy');
+});
+
+test('touch: releasing a moved stream drag honors a valid snapId over an invalid hit, but cancels on the source', () => {
+  for (const releaseHit of ['dummy', 'a']) {
+    const game = streamGame();
+    const { input, canvas, board } = setup({ hits: ['a', releaseHit], game });
+    board.positions = new Map([
+      ['a', new Vector3(0, 0, 0)],
+      ['b', new Vector3(1, 0, 0)],
+      ['dummy', new Vector3(0.5, 0, 0.5)],
+    ]);
+    board.groundPoint = (_raycaster, out) => { out.set(1, 0.3, 0); return out; };
+    const actions = [];
+    input.onAction = (result, from, to) => actions.push([result, from, to]);
+
+    canvas.dispatch('pointerdown', touch(1, 'pointerdown', 200, 200));
+    assert.equal(input.gesture?.type, 'stream');
+    canvas.dispatch('pointermove', touch(1, 'pointermove', 260, 200));
+    assert.equal(input.gesture.snapId, 'b', 'drag guideline snapped to valid target b');
+
+    canvas.dispatch('pointerup', touch(1, 'pointerup', 260, 200));
+    if (releaseHit === 'a') assert.deepEqual(actions, [], 'releasing back on the source fort cancels, even with a snapped target');
+    else assert.deepEqual(actions, [['opened', 'a', 'b']], 'snapId wins over an invalid direct hit');
+  }
+});
+
+test('touch: on a dense board the nearest fort owns a near miss, never a farther one', () => {
+  const game = streamGame();
+  const { input, canvas, board } = setup({ game });
+  const notYours = [];
+  input.onNotYours = (id) => notYours.push(id);
+  // Forts a (player) and dummy (enemy) are 80 CSS px apart; b is far away.
+  touchBoard(input, board, { a: [200, 200], dummy: [280, 200], b: [500, 200] });
+
+  // Closer to dummy (30 px) than to a (50 px): dummy owns the touch, so it is a
+  // 'hold' on the enemy fort, never a grab of the farther player fort, never a pan.
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 250, 200));
+  assert.equal(input.gesture?.type, 'hold', 'near miss closest to an enemy fort holds that fort');
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 250, 240));
+  canvas.dispatch('pointermove', touch(1, 'pointermove', 250, 280));
+  assert.equal(board.calls.panByScreen.length, 0, 'dragging from a held enemy fort never pans the map');
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 250, 280));
+  assert.deepEqual(notYours, ['dummy'], 'kid hears "not yours yet" for the enemy fort');
+
+  // Closer to a (30 px): still grabs the player fort with the full radius.
+  canvas.dispatch('pointerdown', touch(2, 'pointerdown', 230, 200));
+  assert.equal(input.gesture?.type, 'stream', 'press nearest the player fort selects it');
+  assert.equal(input.gesture.from, 'a');
+  canvas.dispatch('pointercancel', touch(2, 'pointercancel', 230, 200));
+
+  // Open water beyond every fort's radius: pans.
+  canvas.dispatch('pointerdown', touch(3, 'pointerdown', 390, 200));
+  assert.equal(input.gesture?.type, 'pan', 'empty space starts a pan');
+  canvas.dispatch('pointerup', touch(3, 'pointerup', 390, 200));
+});
+
+test('touch: nearFort prefers board.fortHitScreen over board.fortScreen and falls back when absent', () => {
+  const game = streamGame();
+  const { input, canvas, board } = setup({ game });
+  // Base projection is far away, while hit-sphere projection is near the tap.
+  board.fortScreen = (id) => ({ x: id === 'a' ? 200 : 500, y: 300, visible: true });
+  board.fortHitScreen = (id) => ({ x: id === 'a' ? 200 : 500, y: 200, visible: true });
+
+  canvas.dispatch('pointerdown', touch(1, 'pointerdown', 200, 220));
+  assert.equal(input.gesture?.type, 'stream', 'nearFort uses fortHitScreen when available');
+  assert.equal(input.gesture.from, 'a');
+  canvas.dispatch('pointerup', touch(1, 'pointerup', 200, 220));
+
+  // Removing fortHitScreen falls back cleanly to fortScreen.
+  delete board.fortHitScreen;
+  canvas.dispatch('pointerdown', touch(2, 'pointerdown', 200, 320));
+  assert.equal(input.gesture?.type, 'stream', 'nearFort falls back to fortScreen for mocks without fortHitScreen');
+  assert.equal(input.gesture.from, 'a');
+});
+
+test('BoardScene.fortHitScreen projects 3D hit-sphere center while fortScreen stays base-anchored', () => {
+  const camera = new OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
+  camera.position.set(0, 10, 10);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+
+  const rect = { left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 };
+  const topY = 2.4;
+  const fakeBoard = {
+    positions: new Map([['a', new Vector3(1, 0.2, -1)]]),
+    engine: { camera, renderer: { domElement: { getBoundingClientRect: () => rect } } },
+    fortBatch: { hitCenterY: (id) => (id === 'a' ? PLATFORM_Y + topY * 0.5 : null) },
+    _projectFort: BoardScene.prototype._projectFort,
+  };
+
+  const base = BoardScene.prototype.fortScreen.call(fakeBoard, 'a');
+  const hit = BoardScene.prototype.fortHitScreen.call(fakeBoard, 'a');
+
+  const expectedBase = new Vector3(1, 0.2, -1).project(camera);
+  const expectedHit = new Vector3(1, PLATFORM_Y + topY * 0.5, -1).project(camera);
+
+  assert.equal(base.visible, true);
+  assert.equal(hit.visible, true);
+  assert.ok(Math.abs(base.x - (expectedBase.x * 0.5 + 0.5) * 800) < 1e-9);
+  assert.ok(Math.abs(base.y - (-expectedBase.y * 0.5 + 0.5) * 600) < 1e-9);
+  assert.ok(Math.abs(hit.x - (expectedHit.x * 0.5 + 0.5) * 800) < 1e-9);
+  assert.ok(Math.abs(hit.y - (-expectedHit.y * 0.5 + 0.5) * 600) < 1e-9);
+  assert.ok(hit.y < base.y, 'elevated hit-sphere center projects higher on screen than base');
+});

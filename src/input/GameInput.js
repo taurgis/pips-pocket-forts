@@ -136,22 +136,28 @@ export class GameInput {
   }
 
   /**
-   * Touch-friendly pick: the nearest fort on screen within TOUCH_RADIUS that
-   * passes `accept` (screen-space, so it works at any zoom or camera angle).
+   * Touch-friendly pick: the fort nearest the finger on screen, within
+   * TOUCH_RADIUS, owns the touch; it is returned only if it passes `accept`.
+   * So a near miss never jumps to a farther fort past a closer one, while every
+   * fort keeps the full forgiving radius (screen-space, any zoom or angle).
    */
   nearFort(event, accept) {
     const game = this.getGame();
-    if (!game || typeof this.board.fortScreen !== 'function') return null;
-    let best = null;
-    let bestDist = TOUCH_RADIUS;
+    const project = typeof this.board.fortHitScreen === 'function'
+      ? (id) => this.board.fortHitScreen(id)
+      : typeof this.board.fortScreen === 'function'
+        ? (id) => this.board.fortScreen(id)
+        : null;
+    if (!game || !project) return null;
+    let nearest = null;
+    let nearestDist = TOUCH_RADIUS;
     for (const tower of game.towers) {
-      if (!accept(tower)) continue;
-      const p = this.board.fortScreen(tower.id);
-      if (!p.visible) continue;
+      const p = project(tower.id);
+      if (!p || !p.visible) continue;
       const d = Math.hypot(p.x - event.clientX, p.y - event.clientY);
-      if (d < bestDist) { bestDist = d; best = tower.id; }
+      if (d < nearestDist) { nearestDist = d; nearest = tower; }
     }
-    return best;
+    return nearest && accept(nearest) ? nearest.id : null;
   }
 
   capture(pointerId) {
@@ -208,11 +214,12 @@ export class GameInput {
 
     const game = this.getGame();
     let id = this.hit(event);
-    if (touch && towerById(game, id)?.owner !== 'player') {
+    if (touch && id == null) {
       // Near miss with a finger: a selected fort's valid target first (tap-tap),
-      // then one of your own forts to drag from; anything else stays a pan.
+      // then one of your own forts to drag from, then any fort (a neutral or
+      // enemy fort becomes a 'hold': "not yours yet", never a surprise pan).
       const target = this.selectedId ? this.nearFort(event, (t) => t.id !== this.selectedId && this.validIds.includes(t.id)) : null;
-      id = target || this.nearFort(event, (t) => t.owner === 'player') || id || this.nearFort(event, () => true);
+      id = target || this.nearFort(event, (t) => t.owner === 'player') || this.nearFort(event, () => true);
     }
     if (this.selectedId && id && id !== this.selectedId) {
       const source = towerById(game, this.selectedId);
@@ -424,9 +431,22 @@ export class GameInput {
     this.canvas.style.cursor = 'default';
     if (gesture.type === 'stream') {
       if (!this.enabled || !this.playing()) { this.board.setDrag(false); return; }
-      let hitId = this.hit(event);
-      if (!hitId && event.pointerType !== 'mouse' && gesture.moved) hitId = this.nearFort(event, (t) => t.id !== gesture.from && this.validIds.includes(t.id));
-      const id = hitId ?? (gesture.moved && gesture.snapId && this.validIds.includes(gesture.snapId) ? gesture.snapId : null);
+      const hitId = this.hit(event);
+      let id = null;
+      if (gesture.moved) {
+        if (hitId === gesture.from) {
+          id = null; // released back on the source fort: cancel
+        } else if (hitId && this.validIds.includes(hitId)) {
+          id = hitId;
+        } else if (gesture.snapId && gesture.snapId !== gesture.from && this.validIds.includes(gesture.snapId)) {
+          id = gesture.snapId;
+        } else if (event.pointerType !== 'mouse') {
+          id = this.nearFort(event, (t) => t.id !== gesture.from && this.validIds.includes(t.id));
+        }
+        if (!id && hitId && hitId !== gesture.from) id = hitId;
+      } else {
+        id = hitId;
+      }
       this.board.setDrag(false);
       if (id && id !== gesture.from) this.attempt(gesture.from, id);
       else if (gesture.moved) this.clearSelection();
