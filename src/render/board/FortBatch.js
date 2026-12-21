@@ -795,8 +795,12 @@ export class FortBatch {
     }
     const ids = [];
     if (this.interaction.selectedId) ids.push({ id: this.interaction.selectedId, color: '#fff3a6' });
-    for (const id of this.interaction.validIds || []) if (id !== this.interaction.selectedId) ids.push({ id, color: '#ffffff' });
-    if (this.interaction.focusId && !ids.some((item) => item.id === this.interaction.focusId)) ids.push({ id: this.interaction.focusId, color: '#ffcf4a' });
+    if (this.interaction.focusId && this.interaction.focusId !== this.interaction.selectedId) {
+      ids.push({ id: this.interaction.focusId, color: '#ffcf4a' });
+    }
+    for (const id of this.interaction.validIds || []) {
+      if (id !== this.interaction.selectedId && id !== this.interaction.focusId) ids.push({ id, color: '#ffffff' });
+    }
     this.selection.count = Math.min(ids.length, this.maxForts);
     for (let i = 0; i < this.selection.count; i++) {
       const state = this.states.find((item) => item.id === ids[i].id);

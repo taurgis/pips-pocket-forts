@@ -25,6 +25,7 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
+import { FortOverlay, fortOwnerLabel } from './ui/fort-overlay.js';
 import { loadStore, saveStore, resetProgress } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
@@ -57,6 +58,10 @@ let quality;
 let board;
 let input;
 let ui;
+let fortOverlay;
+let lastSelectedId = null;
+let lastFocusId = null;
+let suppressClearStatus = false;
 /** Optional UI features (src/ui/features); a no-op hub until boot. */
 let features = { emit() {}, update() {} };
 let idleWholeSeconds = 0;
@@ -150,6 +155,7 @@ function showMenu() {
   game = null;
   input?.reset();
   if (input) input.enabled = false;
+  fortOverlay?.clear();
   stopGuide();
   demo = createDemo();
   demoSwitch = null;
@@ -205,6 +211,10 @@ function startLevel(index, custom = null) {
   attachBattleEvents(game);
   ui.showGame(level);
   ui.updateHUD(game, isEnemy);
+  lastSelectedId = null;
+  lastFocusId = null;
+  suppressClearStatus = false;
+  fortOverlay?.load(game);
   input.enabled = true;
   audio.setTheme(themeForBiome(biomeForLevel(level).id));
   audio.setMood('battle');
@@ -231,6 +241,7 @@ function attachBattleEvents(battle) {
     if (byPlayer) battleStats.captures++;
     if (lostByPlayer) battleStats.towersLost++;
     board.capture(event.tower.id, event.by);
+    fortOverlay?.refreshLabels(false);
     if (byPlayer) {
       idleSeconds = 0;
       idleHintShown = false;
@@ -347,6 +358,7 @@ function finishBattle(won) {
   stopGuide();
   input.enabled = false;
   input.reset();
+  fortOverlay?.clear();
 }
 
 function showResult() {
@@ -368,6 +380,16 @@ function pauseGame() {
   features.emit('pause');
 }
 
+function confirmRestart() {
+  if (state !== 'game' || paused || !game || game.phase !== 'playing') return;
+  paused = true;
+  input.enabled = false;
+  input.reset();
+  audio.setPaused(true);
+  stopGuide();
+  ui.showRestartConfirm();
+}
+
 function openSettings() {
   if (state === 'game' && game?.phase === 'playing') {
     paused = true;
@@ -385,6 +407,7 @@ function openMap(origin = 'menu') {
   paused = true;
   input.enabled = false;
   input.reset();
+  fortOverlay?.clear();
   stopGuide();
   audio.setPaused(true);
   ui.showLevelSelect();
@@ -397,6 +420,7 @@ function closeMap() {
     board.setMode('game');
     ui.showGame(activeLevel());
     ui.updateHUD(game, isEnemy);
+    fortOverlay?.load(game);
     input.enabled = game.phase === 'playing';
     audio.setMood('battle');
     audio.setPaused(false);
@@ -471,6 +495,7 @@ const callbacks = {
   onPlay: () => startLevel(Math.min(store.unlocked, LEVELS.length) - 1),
   onSelectLevel: startLevel,
   onRestart: () => startLevel(currentLevelIndex, dailyLevel),
+  onRestartConfirm: confirmRestart,
   onNext: () => startLevel(currentLevelIndex + 1),
   onPause: pauseGame,
   onSettings: openSettings,
@@ -484,7 +509,9 @@ const callbacks = {
       input.enabled = true;
       audio.setMood('battle');
       audio.setPaused(false);
-      canvas.focus({ preventScroll: true });
+      if (!document.activeElement || document.activeElement === document.body) {
+        canvas.focus({ preventScroll: true });
+      }
       features.emit('resume');
     }
   },
@@ -535,6 +562,7 @@ const callbacks = {
     save();
     syncReadAloud();
     ui.refresh();
+    fortOverlay?.refreshLabels(true);
     document.querySelector('meta[name="description"]').setAttribute('content', t('menu.description'));
     document.dispatchEvent(new CustomEvent('pip:locale', { detail: { locale: store.locale } }));
   },
@@ -635,6 +663,7 @@ function frame(dt, elapsed) {
       if (resultDelay <= 0) showResult();
     }
     board.update(dt, elapsed, game, input.interaction, gameView);
+    fortOverlay?.update(dt);
     features.update(dt);
     if (!paused && !planFrozen && game.phase === 'playing') {
       if (game.streams.some((s) => s.owner === 'player')) idleWholeSeconds = 0;
@@ -686,7 +715,13 @@ async function boot() {
     onUpdateReady: (apply) => ui.showUpdate(apply),
   });
   try {
-    engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });
+    engine = new Engine(canvas, {
+      onFrame: frame,
+      onResize: (width, height) => {
+        board?.resize(width, height);
+        fortOverlay?.syncPositions();
+      },
+    });
   } catch (error) {
     console.error('WebGL initialization failed', error);
     ui.showUnsupported();
@@ -712,29 +747,84 @@ async function boot() {
     },
   });
   board = new BoardScene(engine, quality.preset, particleBudget);
+  const fortNumber = (towerId) => {
+    const idx = game?.towers?.findIndex((tower) => tower.id === towerId) ?? -1;
+    return idx >= 0 ? idx + 1 : 1;
+  };
   input = new GameInput({
     canvas,
     engine,
     board,
     getGame: () => game,
-    onAction: (result) => {
+    isModalOpen: () => Boolean(ui?.modalType),
+    onAction: (result, from, to) => {
       idleSeconds = 0;
       idleHintShown = false;
+      suppressClearStatus = true;
       audio.ensure();
-      if (result === 'opened') { audio.drag(); ui.setCoach('coach.streamOn', false); }
-      else { audio.click(); ui.showToast(t('toast.stopped')); ui.setCoach('coach.drag', false); }
+      const vars = { from: fortNumber(from), to: fortNumber(to) };
+      if (result === 'opened') {
+        audio.drag();
+        ui.setCoach('coach.streamOn', false);
+        ui.announceStatus(t('board.streamOpened', vars));
+      } else {
+        audio.click();
+        ui.showToast(t('toast.stopped'));
+        ui.setCoach('coach.drag', false);
+        ui.announceStatus(t('board.streamStopped', vars));
+      }
       store.coachSeen = true;
       save();
     },
-    onInvalid: () => { audio.click(); ui.showToast(t('toast.invalid'), 1800, 'lost'); ui.setCoach('coach.drag', false); },
-    onNotYours: (id) => { board?.pulseFort?.(id); ui.showToast(t('toast.notYours'), 1800); },
-    onSelection: (selected) => {
+    onInvalid: (from, to) => {
+      suppressClearStatus = true;
+      audio.click();
+      ui.showToast(t('toast.invalid'), 1800, 'lost');
+      ui.setCoach('coach.drag', false);
+      ui.announceStatus(t('board.invalidMove', { from: fortNumber(from), to: fortNumber(to) }));
+    },
+    onNotYours: (id) => {
+      board?.pulseFort?.(id);
+      ui.showToast(t('toast.notYours'), 1800);
+      ui.announceStatus(t('board.notYours', { index: fortNumber(id) }));
+    },
+    onSelection: (selected, validIds = [], focusId = null) => {
       idleSeconds = 0;
+      fortOverlay?.syncSelection(selected, validIds, focusId);
       if (selected) ui.setCoach('coach.selected', false);
+      if (selected && selected !== lastSelectedId) {
+        ui.announceStatus(t('board.fortSelected', { index: fortNumber(selected), count: validIds.length }));
+      } else if (selected && focusId && focusId !== selected && focusId !== lastFocusId) {
+        const tower = game?.towers?.find((item) => item.id === focusId);
+        if (tower) {
+          if (validIds.includes(focusId)) {
+            ui.announceStatus(t('board.fortTarget', {
+              index: fortNumber(focusId),
+              owner: fortOwnerLabel(tower.owner, t, isEnemy),
+              troops: Math.floor(tower.troops),
+            }));
+          } else {
+            ui.announceStatus(t('board.fortNotConnected', { index: fortNumber(focusId), from: fortNumber(selected) }));
+          }
+        }
+      } else if (!selected && lastSelectedId) {
+        if (suppressClearStatus) suppressClearStatus = false;
+        else ui.announceStatus(t('board.selectionCleared'));
+      }
+      lastSelectedId = selected || null;
+      lastFocusId = focusId || null;
       features.emit('select', { towerId: selected || null });
     },
     onPause: pauseGame,
     interceptAttempt: (from, to) => (planIntercept ? planIntercept(from, to) : null),
+  });
+  fortOverlay = new FortOverlay({
+    container: document.getElementById('fort-overlay'),
+    getGame: () => (state === 'game' ? game : null),
+    fortScreen: (towerId) => board.fortScreen(towerId),
+    input,
+    t,
+    isEnemy,
   });
   features = createFeatureHub({
     getGame: () => (state === 'game' ? game : null),

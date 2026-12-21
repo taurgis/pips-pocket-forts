@@ -22,11 +22,19 @@ button { color: inherit; cursor: pointer; touch-action: manipulation; -webkit-us
 button:disabled { cursor: default; }
 button:focus-visible, canvas:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
 .is-hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .icon { width: 24px; height: 24px; display: inline-block; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 .icon.small { width: 18px; height: 18px; }
 #app, #scene-wrap { position: fixed; inset: 0; }
 #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline-offset: -5px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.fort-overlay { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+body:not([data-screen='game']) .fort-overlay { display: none; }
+.fort-button { position: absolute; top: 0; left: 0; width: 56px; height: 56px; padding: 0; border: 3px solid transparent; border-radius: 50%; background: transparent; pointer-events: none; appearance: none; }
+.fort-button:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; border-color: var(--ink); background: rgba(255, 208, 49, .18); box-shadow: 0 0 0 6px rgba(23, 63, 69, .35); }
+.fort-button[aria-pressed='true']:focus-visible { border-color: var(--paper); background: rgba(25, 184, 208, .24); }
+.fort-button.is-target:focus-visible { border-color: var(--paper); background: rgba(255, 208, 49, .28); }
+.fort-button.is-offscreen { opacity: 0; }
 .scene-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(247,242,232,.98) 0%, rgba(247,242,232,.86) 32%, rgba(247,242,232,0) 66%); transition: background .35s ease; }
 body[data-screen='game'] .scene-shade { background: linear-gradient(180deg, rgba(23,63,69,.09), transparent 18%, transparent 78%, rgba(23,63,69,.12)); }
 body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }

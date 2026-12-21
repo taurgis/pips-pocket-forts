@@ -51,7 +51,7 @@ export class UI {
       'modal', 'modal-card', 'level-grid', 'level-dots',
       'play-subtitle', 'menu-level-name', 'menu-level-number',
       'hud-level-number', 'hud-level-name', 'coach-text',
-      'forts-left', 'toast', 'capture-vignette', 'install-button',
+      'forts-left', 'toast', 'board-status', 'capture-vignette', 'install-button',
       'map-progress', 'loading', 'unsupported', 'update-banner', 'update-button',
     ];
     for (const id of elementIds) {
@@ -86,8 +86,9 @@ export class UI {
   }
 
   /**
-   * The HUD restart button only restarts when HELD (no accidental restarts
-   * in the middle of a battle). A quick tap just explains what to do.
+   * The HUD restart button keeps pointer hold protection against accidental
+   * taps, while single-press keyboard activation (Enter or Space) opens a
+   * timing-free confirmation modal (WCAG 2.2 SC 2.1.1).
    */
   bindRestartHold(button) {
     let timer = null;
@@ -105,13 +106,16 @@ export class UI {
       }, RESTART_HOLD_MS);
     };
     button.addEventListener('pointerdown', (event) => { if (event.button === 0 || event.pointerType === 'touch') start(); });
-    for (const name of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) button.addEventListener(name, cancel);
-    button.addEventListener('keydown', (event) => {
-      if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) { event.preventDefault(); start(); }
-    });
+    for (const name of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) button.addEventListener(name, cancel);
     button.addEventListener('contextmenu', (event) => event.preventDefault());
-    button.addEventListener('click', () => {
+    button.addEventListener('click', (event) => {
+      cancel();
       if (fired) { fired = false; return; }
+      if (event.detail === 0) {
+        if (this.callbacks.onRestartConfirm) this.callbacks.onRestartConfirm();
+        else this.showRestartConfirm();
+        return;
+      }
       this.showToast(t('toast.holdRestart'), 2200);
     });
   }
@@ -527,8 +531,21 @@ export class UI {
     this.callbacks.onModalClosed(type);
   }
 
+  /** Announce a polite gameplay status message without moving focus. */
+  announceStatus(text) {
+    const region = this.elements['board-status'];
+    if (!region || !text) return;
+    if (region.textContent === text) {
+      region.textContent = '';
+      requestAnimationFrame(() => { region.textContent = text; });
+    } else {
+      region.textContent = text;
+    }
+  }
+
   showHow() { this.openModal('how'); }
   showPause() { this.openModal('pause'); }
+  showRestartConfirm() { this.openModal('restart-confirm'); }
   showSettings() { this.openModal('settings'); }
   showResult(data) {
     this.openModal('result', data);
@@ -618,6 +635,10 @@ export class UI {
       card.querySelector('#pause-restart').onclick = () => this.callbacks.onRestart();
       card.querySelector('#pause-map').onclick = () => this.callbacks.onMap('game');
       card.querySelector('#pause-menu').onclick = () => this.callbacks.onMenu();
+    } else if (this.modalType === 'restart-confirm') {
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('restartConfirm.title')}</h2><p>${t('restartConfirm.text')}</p><div class="modal-actions"><button id="restart-confirm-yes" class="primary-button" type="button">${icon('restart')}${t('restartConfirm.yes')}</button><button id="restart-confirm-no" class="secondary-button" type="button">${icon('play')}${t('restartConfirm.no')}</button></div>`;
+      card.querySelector('#restart-confirm-yes').onclick = () => this.callbacks.onRestart();
+      card.querySelector('#restart-confirm-no').onclick = () => this.closeModal();
     } else if (this.modalType === 'settings') {
       this.renderSettings(card, close);
     } else if (this.modalType === 'result') {

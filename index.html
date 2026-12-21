@@ -91,7 +91,8 @@
 
   <div id="app">
     <main id="scene-wrap" aria-label="3D game board">
-      <canvas id="game-canvas" tabindex="0" aria-label="Game board. Drag between forts or use arrow keys and Enter. WASD pans the camera, Q and E rotate, plus and minus zoom, R resets the view."></canvas>
+      <canvas id="game-canvas" tabindex="0" data-i18n-aria="board.canvasLabel" aria-label="Speelbord. Gebruik Tab naar de fortjes of pijltjestoetsen en Enter of Spatie om een fortje te kiezen en troepen te sturen. Escape wist de selectie of pauzeert. WASD verschuift de camera, Q en E draaien, plus en min zoomen, R reset het beeld."></canvas>
+      <div id="fort-overlay" class="fort-overlay is-hidden" role="group" data-i18n-aria="board.fortsLabel" aria-label="Fortjes op het bord"></div>
     </main>
     <div class="scene-shade" aria-hidden="true"></div>
     <div id="scene-fade" class="scene-fade" aria-hidden="true"></div>
@@ -157,6 +158,7 @@
     </div>
 
     <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+    <div id="board-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="update-banner" class="update-banner is-hidden" role="status" aria-live="polite">
       <svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg>
       <span data-i18n="update.available">Er is een nieuwe versie van Pocket Forts!</span>

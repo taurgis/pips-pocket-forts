@@ -28,8 +28,10 @@ const KEY_ZOOM_FACTOR = 1.18;
  * Fort gestures always win over camera gestures so streams never move the camera.
  */
 export class GameInput {
-  constructor({ canvas, engine, board, getGame, onAction, onInvalid, onSelection, onPause, interceptAttempt, onNotYours }) {
+  constructor({ canvas, doc, engine, board, getGame, onAction, onInvalid, onSelection, onPause, isModalOpen, interceptAttempt, onNotYours }) {
     this.canvas = canvas;
+    const rawDoc = doc !== undefined ? doc : (canvas?.ownerDocument ?? (typeof document !== 'undefined' ? document : null));
+    this.doc = typeof rawDoc?.addEventListener === 'function' ? rawDoc : null;
     this.engine = engine;
     this.board = board;
     this.getGame = getGame;
@@ -37,6 +39,7 @@ export class GameInput {
     this.onInvalid = onInvalid || (() => {});
     this.onSelection = onSelection || (() => {});
     this.onPause = onPause || (() => {});
+    this.isModalOpen = isModalOpen || (() => false);
     // A drag that starts on a fort that is not blue (yet): friendly hint, never a pan.
     this.onNotYours = onNotYours || (() => {});
     // Optional: lets "think time" queue a move instead of opening the stream now.
@@ -82,6 +85,7 @@ export class GameInput {
     // Back button keeps working.
     this.canvas.addEventListener('wheel', (event) => this.wheel(event), { passive: false });
     this.canvas.addEventListener('keydown', (event) => this.keyDown(event));
+    this.doc?.addEventListener('keydown', (event) => this.documentKeyDown(event));
   }
 
   setRay(event) {
@@ -456,9 +460,14 @@ export class GameInput {
 
   updateValidTargets() {
     const game = this.getGame();
-    if (!game || !this.selectedId) {
+    if (!game) {
       this.validIds = [];
       this.focusId = null;
+      return;
+    }
+    if (!this.selectedId) {
+      this.validIds = [];
+      if (this.focusId && !towerById(game, this.focusId)) this.focusId = null;
       return;
     }
     const source = towerById(game, this.selectedId);
@@ -470,7 +479,54 @@ export class GameInput {
         .filter((link) => link.a === this.selectedId || link.b === this.selectedId)
         .map((link) => link.a === this.selectedId ? link.b : link.a);
     }
-    if (this.focusId && !this.validIds.includes(this.focusId)) this.focusId = null;
+    if (this.focusId && this.selectedId && !this.validIds.includes(this.focusId) && this.focusId !== this.selectedId) {
+      // Keep focusId if it is a valid tower on the board (e.g. roving focus in FortOverlay).
+      if (!towerById(game, this.focusId)) this.focusId = null;
+    }
+  }
+
+  /** Select a player-owned fort from keyboard or semantic overlay without requiring pointerDown(). */
+  selectFort(id) {
+    if (!this.enabled || !this.playing()) return false;
+    const game = this.getGame();
+    const tower = id ? towerById(game, id) : null;
+    if (!tower) return false;
+    if (tower.owner !== 'player') {
+      this.onNotYours(id);
+      return false;
+    }
+    this.selectedId = id;
+    this.keyboardIndex = 0;
+    this.updateValidTargets();
+    this.emitSelection();
+    return true;
+  }
+
+  /** Sync keyboard/overlay focus with the 3D highlight ring in BoardScene. */
+  focusFort(id) {
+    const game = this.getGame();
+    const next = id && game && towerById(game, id) ? id : null;
+    if (this.focusId === next) return;
+    this.focusId = next;
+    this.emitSelection();
+  }
+
+  /** Activate a fort from keyboard/overlay: select owned fort, deselect same fort, or toggle stream to target. */
+  activateFort(id) {
+    if (!this.enabled || !this.playing()) return false;
+    if (!id) return false;
+    if (!this.selectedId) return this.selectFort(id);
+    if (this.selectedId === id) {
+      this.clearSelection();
+      return true;
+    }
+    const game = this.getGame();
+    const source = towerById(game, this.selectedId);
+    if (source?.owner !== 'player') {
+      this.clearSelection();
+      return this.selectFort(id);
+    }
+    return this.attempt(this.selectedId, id);
   }
 
   emitSelection() {
@@ -502,27 +558,67 @@ export class GameInput {
     this.clearSelection();
   }
 
+  handleEscape(event) {
+    if (event.defaultPrevented || !this.enabled || !this.playing() || this.isModalOpen()) return false;
+    if (this.selectedId) this.clearSelection();
+    else this.onPause();
+    event.preventDefault();
+    return true;
+  }
+
+  documentKeyDown(event) {
+    if (event.key === 'Escape') this.handleEscape(event);
+  }
+
   keyDown(event) {
     if (!this.enabled) return;
     if (event.key === 'Escape') {
-      if (this.selectedId) this.clearSelection();
-      else this.onPause();
-      event.preventDefault();
+      // When doc is absent (e.g. headless canvas-only unit tests), handle Escape here.
+      if (!this.doc) this.handleEscape(event);
       return;
     }
     if (this.cameraKey(event)) return; // WASD pan, Q/E rotate, +/- zoom, R reset.
-    if (!this.selectedId) return;
-    if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
-      this.updateValidTargets();
-      if (!this.validIds.length) return;
+    if (!this.playing()) return;
+    const game = this.getGame();
+    if (!game?.towers?.length) return;
+    const isArrow = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key);
+    if (isArrow) {
       const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
-      this.keyboardIndex = (this.keyboardIndex + direction + this.validIds.length) % this.validIds.length;
-      this.focusId = this.validIds[this.keyboardIndex];
-      this.emitSelection();
+      if (this.selectedId) {
+        this.updateValidTargets();
+        if (!this.validIds.length) return;
+        const currentIndex = this.focusId ? this.validIds.indexOf(this.focusId) : -1;
+        this.keyboardIndex = currentIndex >= 0
+          ? (currentIndex + direction + this.validIds.length) % this.validIds.length
+          : (direction > 0 ? 0 : this.validIds.length - 1);
+        this.focusId = this.validIds[this.keyboardIndex];
+        this.emitSelection();
+      } else {
+        const ids = game.towers.map((tower) => tower.id);
+        const currentIndex = this.focusId ? ids.indexOf(this.focusId) : -1;
+        if (currentIndex < 0) {
+          const firstPlayer = game.towers.find((tower) => tower.owner === 'player');
+          this.focusId = firstPlayer ? firstPlayer.id : ids[0];
+        } else {
+          const nextIndex = (currentIndex + direction + ids.length) % ids.length;
+          this.focusId = ids[nextIndex];
+        }
+        this.emitSelection();
+      }
       event.preventDefault();
-    } else if ((event.key === 'Enter' || event.key === ' ') && this.focusId) {
-      this.attempt(this.selectedId, this.focusId);
-      event.preventDefault();
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      if (this.selectedId && this.focusId) {
+        this.activateFort(this.focusId);
+        event.preventDefault();
+      } else if (!this.selectedId) {
+        const targetId = this.focusId || game.towers.find((tower) => tower.owner === 'player')?.id;
+        if (targetId) {
+          this.activateFort(targetId);
+          event.preventDefault();
+        }
+      }
     }
   }
 
