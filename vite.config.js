@@ -6,6 +6,20 @@ export default defineConfig({
   build: {
     target: ['es2021', 'safari15'],
     sourcemap: true,
+    chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'three',
+              test: (id) => /node_modules[\\/]three[\\/]/.test(id)
+                && !/examples[\\/]jsm[\\/](postprocessing|shaders)[\\/]/.test(id),
+            },
+          ],
+        },
+      },
+    },
   },
   plugins: [
     VitePWA({
@@ -42,7 +56,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}'],
         // iOS launch images are only fetched by Safari at install time.
         globIgnores: ['**/node_modules/**/*', '**/splash/**'],
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // No skipWaiting/clientsClaim: the update is applied deliberately by

@@ -1,28 +1,30 @@
 /**
  * @file Lightweight internationalization (i18n) helper.
  *
- * Dutch, French, German and English are bundled (the original four); the other
- * languages (see `locale-list.js`) are lazy-loaded chunks (`locales/<id>.js`,
- * precached by the service worker so they also work offline) to keep the
- * initial bundle small. Missing keys fall back to English and finally to the
- * raw key string so the UI never crashes on an incomplete locale.
+ * Every language (see `locale-list.js`) is a lazy-loaded chunk (`locales/<id>.js`,
+ * precached by the service worker so offline play works without network access)
+ * so only the active locale loads at boot. Missing keys fall back to English (if
+ * loaded) and finally to the raw key string so the UI never crashes on an
+ * incomplete locale.
  *
  * Message values are strings or CLDR plural objects (`{ one, few, many, other }`)
  * resolved with `Intl.PluralRules` on the `count` (or `n`) variable.
  */
 
-import { nl } from './locales/nl.js';
-import { fr } from './locales/fr.js';
-import { de } from './locales/de.js';
-import { en } from './locales/en.js';
 import { LEVELS } from '../levels/index.js';
 import { LOCALES, LOCALE_IDS, matchLocale } from './locale-list.js';
 
-/** The four bundled locales; feature modules register their own copy for these. */
-const BUNDLED = ['nl', 'fr', 'de', 'en'];
-const dictionaries = { nl, fr, de, en };
-/** Lazy loaders for the other languages (literal paths so Vite emits one chunk each). */
+/** The four original locales whose feature copy is supplied by `registerFeatureMessages`. */
+const FEATURE_LOCALES = ['nl', 'fr', 'de', 'en'];
+const dictionaries = {};
+const featureMessages = new Map();
+const pendingLoads = new Map();
+/** Lazy loaders for every supported language (literal paths so Vite emits one chunk each). */
 const LOADERS = {
+  nl: () => import('./locales/nl.js'),
+  fr: () => import('./locales/fr.js'),
+  de: () => import('./locales/de.js'),
+  en: () => import('./locales/en.js'),
   es: () => import('./locales/es.js'),
   pt: () => import('./locales/pt.js'),
   it: () => import('./locales/it.js'),
@@ -38,6 +40,15 @@ const LOADERS = {
 };
 let locale = 'nl';
 const pluralRules = new Map();
+
+/** Attach all registered feature messages for `code` onto its loaded dictionary. */
+function applyFeatureMessages(code, dictionary) {
+  if (!FEATURE_LOCALES.includes(code) || !dictionary) return;
+  for (const [id, messages] of featureMessages.entries()) {
+    dictionary.features = dictionary.features || {};
+    dictionary.features[id] = messages[code];
+  }
+}
 
 /** Text direction of a locale (`'rtl'` for Arabic). */
 export function localeDir(id) {
@@ -61,7 +72,7 @@ export function setLocale(next) {
 }
 
 /**
- * Make sure a locale's dictionary is loaded (bundled ones resolve at once).
+ * Make sure a locale's dictionary is loaded (cached ones resolve at once).
  *
  * @param {string} id
  * @returns {Promise<boolean>} true when the dictionary is available.
@@ -70,13 +81,24 @@ export async function ensureLocale(id) {
   if (dictionaries[id]) return true;
   const load = LOADERS[id];
   if (!load) return false;
-  try {
-    dictionaries[id] = (await load()).default;
-    return true;
-  } catch (error) {
-    console.warn(`Could not load locale "${id}"`, error);
-    return false;
-  }
+  if (pendingLoads.has(id)) return pendingLoads.get(id);
+  const task = load()
+    .then((mod) => {
+      const dictionary = mod.default ?? mod[id];
+      if (!dictionary) return false;
+      dictionaries[id] = dictionary;
+      applyFeatureMessages(id, dictionary);
+      return true;
+    })
+    .catch((error) => {
+      console.warn(`Could not load locale "${id}"`, error);
+      return false;
+    })
+    .finally(() => {
+      pendingLoads.delete(id);
+    });
+  pendingLoads.set(id, task);
+  return task;
 }
 
 /**
@@ -108,16 +130,22 @@ export function getLocale() {
 /**
  * Register a feature's own translations under `features.<id>.*` so feature
  * modules (src/ui/features/*) ship their copy without editing the big locale
- * files. Every feature provides the four bundled languages; the lazy-loaded
- * languages carry their feature copy inside their own locale file.
+ * files. Every feature provides the four original languages (`nl`, `fr`, `de`,
+ * `en`); the other languages carry their feature copy inside their own locale
+ * file. Messages apply to any already-loaded locale immediately and to any
+ * future locale loaded via `ensureLocale`.
  *
  * @param {string} id - Feature id (e.g. `'ghostHand'`).
  * @param {{ nl: object, fr: object, de: object, en: object }} messages
  */
 export function registerFeatureMessages(id, messages) {
-  for (const code of BUNDLED) {
+  for (const code of FEATURE_LOCALES) {
     if (!messages[code]) throw new Error(`feature "${id}" is missing locale "${code}"`);
+  }
+  featureMessages.set(id, messages);
+  for (const code of FEATURE_LOCALES) {
     const dictionary = dictionaries[code];
+    if (!dictionary) continue;
     dictionary.features = dictionary.features || {};
     dictionary.features[id] = messages[code];
   }
@@ -146,6 +174,14 @@ function selectPlural(forms, count, id) {
   return forms[category] ?? forms.other;
 }
 
+/** Read a `features.<id>.*` key directly from registered feature messages if a locale isn't loaded yet. */
+function readRegisteredFeature(code, parts) {
+  if (parts[0] !== 'features' || parts.length < 3) return undefined;
+  const entry = featureMessages.get(parts[1]);
+  if (!entry || !entry[code]) return undefined;
+  return parts.slice(2).reduce((value, part) => value?.[part], entry[code]);
+}
+
 /**
  * Translate a dot-separated key with optional `{variable}` interpolation.
  *
@@ -154,9 +190,10 @@ function selectPlural(forms, count, id) {
  * @returns {string}
  */
 export function t(key, variables = {}) {
-  const read = (dictionary) => key.split('.').reduce((value, part) => value?.[part], dictionary);
-  const own = read(dictionaries[locale]);
-  let text = own ?? read(dictionaries.en) ?? key;
+  const parts = key.split('.');
+  const read = (dictionary) => parts.reduce((value, part) => value?.[part], dictionary);
+  const own = read(dictionaries[locale]) ?? readRegisteredFeature(locale, parts);
+  let text = own ?? read(dictionaries.en) ?? readRegisteredFeature('en', parts) ?? key;
   if (text && typeof text === 'object') {
     const count = variables.count ?? variables.n;
     text = 'other' in text ? selectPlural(text, count, own != null ? locale : 'en') : key;

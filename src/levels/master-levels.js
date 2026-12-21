@@ -14,7 +14,7 @@
 
 import { generateExtraLevels, DEFAULT_SEED } from './generated-levels.js';
 import { linkKey } from '../core/simulation.js';
-import { en } from '../ui/locales/en.js';
+import { EN_LEVEL_NAMES } from './level-names.js';
 
 export const MASTER_DEFAULT_SEED = 2026;
 
@@ -126,7 +126,7 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
     const links = source.links.map(([a, b]) => [a, b]);
     const level = {
       id,
-      name: en.levels[id] || `Master Island ${id}`,
+      name: EN_LEVEL_NAMES[id] || `Master Island ${id}`,
       aiCadence: Math.max(5, Math.min(9, (isBreather ? 8 : isPeak ? 6 : 7) - (chapter >= 10 && isPeak ? 1 : 0))),
       chapter,
       variant,
