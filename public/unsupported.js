@@ -3,8 +3,8 @@
  * Loaded in index.html as a CLASSIC script, immediately before the deferred
  * module bundle, so it runs first on every browser — including browsers that
  * cannot parse the ES2022 module bundle at all. It probes the syntax and APIs
- * the production bundle needs (floor: Safari/iOS 16.4, Chrome/Edge 111,
- * Firefox 114 — explicit user decision 2026-12-20; see
+ * the production bundle needs (floor: Safari/iOS 15, Chrome/Edge 111,
+ * Firefox 114 — lowered from 16.4 on 2026-12-21 at the user's request; see
  * docs/research/compatibility-audit.md).
  *
  * If any probe fails it:
@@ -23,7 +23,7 @@
 (function () {
   'use strict';
 
-  var FLOOR = 'Chrome/Edge 111+, Firefox 114+, Safari 16.4+ (iPhone/iPad: iOS 16.4+)';
+  var FLOOR = 'Chrome/Edge 111+, Firefox 114+, Safari 15+ (iPhone/iPad: iOS 15+)';
 
   var MESSAGES = {
     nl: {
@@ -50,15 +50,16 @@
 
   // Syntax probes: new Function() only parses, so a browser without the
   // feature throws SyntaxError here. The names mention the Safari version
-  // that introduced the feature; the 16.4 probes guard the actual floor.
+  // that introduced the feature. Static class fields/blocks (16.4) are NOT
+  // probed: the build lowers them (build.target safari15), so iOS 15 can run.
   var SYNTAX_PROBES = [
     ['optional chaining (13.1+)', 'var x = a?.b;'],
     ['nullish coalescing (13.1+)', 'var x = a ?? b;'],
     ['logical assignment (14+)', 'var x; x ||= 1;'],
     ['class fields (14.1+)', 'class A { x = 1; }'],
     ['private class fields (14.1+)', 'class A { #x = 1; }'],
-    ['static class fields (16.4+)', 'class A { static x = 1; }'],
-    ['static initialization blocks (16.4+)', 'class A { static { } }']
+    ['private methods (15+)', 'class A { #m() {} }'],
+    ['private brand checks (15+)', 'class A { #x; static h(o) { return #x in o; } }']
   ];
 
   function detectLocale() {

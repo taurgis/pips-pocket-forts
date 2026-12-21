@@ -87,7 +87,7 @@ npm run verify
 This runs four checks in order:
 1. **`npm run test`** — 434+ Node unit, geometry, animation, biome, label, and level-oracle tests.
 2. **`npm run build`** — Production Vite + VitePWA build into `dist/`.
-3. **`npm run lint:compat`** — Ensures browser compatibility down to **Safari/iOS 16.4+**, **Chrome/Edge 111+**, and **Firefox 114+** (no CSS nesting, ES5 bootstrap check, paired `-webkit-backdrop-filter`).
+3. **`npm run lint:compat`** — Ensures browser compatibility down to **Safari/iOS 15+**, **Chrome/Edge 111+**, and **Firefox 114+** (no CSS nesting, ES5 bootstrap check, paired `-webkit-backdrop-filter`).
 4. **`node tools/verify-levels.mjs`** — Full 120-level campaign oracle check at live parity.
 
 Also keep these repository conventions in mind:

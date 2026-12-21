@@ -6,6 +6,7 @@
  * the fixed-timestep (1/60 s) frame loop with presentation-only interpolation.
  */
 
+import './polyfills.js';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
 import '../styles.css';
@@ -339,11 +340,28 @@ async function readGuide() {
   }
 }
 
+/** True when the WebGL2 context can render into HalfFloat colour targets. */
+function canRenderHalfFloat(renderer) {
+  try {
+    const ext = renderer.extensions;
+    return ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float');
+  } catch {
+    return false;
+  }
+}
+
 function syncPostFX(preset) {
   if (!engine) return;
   if (preset.tier !== 'high') {
     if (engine.postFX) engine.postFX.enabled = false;
     return;
+  }
+  if (!postFXPromise && !canRenderHalfFloat(engine.renderer)) {
+    // EffectComposer renders into HalfFloat targets. Without a colour-buffer
+    // float extension (some iOS 15 GPUs) those targets stay incomplete and the
+    // screen turns black, so keep the direct renderer instead.
+    console.warn('Post-processing unavailable: no EXT_color_buffer_(half_)float');
+    postFXPromise = Promise.resolve(null);
   }
   if (!postFXPromise) {
     postFXPromise = import('./engine/PostFX.js').then(({ PostFX }) => {

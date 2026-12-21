@@ -1,4 +1,4 @@
-// Focused tests voor de compat-fallback (optie B+C, floor Safari/iOS 16.4 /
+// Focused tests voor de compat-fallback (optie B+C, floor Safari/iOS 15 /
 // Chrome-Edge 111 / Firefox 114). Zie docs/research/compatibility-audit.md.
 //
 // De bootstrap (public/unsupported.js) wordt hier met gestubde browser-globals
@@ -132,7 +132,7 @@ test('WebGL2 ontbreekt: flag gezet, loading verborgen, unsupported getoond (NL d
   assert.strictEqual(dom.unsupported.classList.contains('is-hidden'), false, 'unsupported moet zichtbaar zijn');
   assert.strictEqual(dom.h1.textContent, 'Je browser heeft een update nodig');
   assert.match(dom.p.textContent, /WebGL 2/);
-  assert.match(dom.p.textContent, /Safari 16\.4\+/);
+  assert.match(dom.p.textContent, /Safari 15\+/);
   const detail = dom.unsupported.children.find((c) => c.id === 'unsupported-detail');
   assert.ok(detail, 'detail-regel moet aangemaakt zijn');
   assert.match(detail.textContent, /WebGL 2 \(15\+\)/, 'detail moet de gefaalde probe noemen');
@@ -212,5 +212,5 @@ test('compat-lint slaagt op de bronbestanden (source-only modus)', () => {
   });
   assert.strictEqual(result.status, 0, `lint faalde:\n${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, /COMPAT LINT OK/);
-  assert.match(result.stdout, /floor Safari\/iOS 16\.4/);
+  assert.match(result.stdout, /floor Safari\/iOS 15 /);
 });

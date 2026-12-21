@@ -67,7 +67,7 @@ Because `vite.config.js` uses `base: './'` and relative PWA paths, the app works
 ```bash
 npm run verify              # All Node tests + build + compat lint + campaign oracle
 npm run test                # Node unit test suite only
-npm run lint:compat         # Browser compat check (Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 114+)
+npm run lint:compat         # Browser compat check (Safari/iOS 15+, Chrome/Edge 111+, Firefox 114+)
 npm run build
 node tools/verify-levels.mjs --seeds 3 --json
 npm run oracle -- list

@@ -4,7 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   base: './',
   build: {
-    target: 'es2022',
+    target: ['es2021', 'safari15'],
     sourcemap: true,
   },
   plugins: [

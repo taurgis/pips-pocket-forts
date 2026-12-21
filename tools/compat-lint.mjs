@@ -1,4 +1,9 @@
-// Compat lint — browser floor: Safari/iOS 16.4, Chrome/Edge 111, Firefox 114.
+// Compat lint — browser floor: Safari/iOS 15, Chrome/Edge 111, Firefox 114.
+// 2026-12-21: floor verlaagd van Safari 16.4 naar 15 (gebruikersvraag: iPads/
+// iPhones op iOS 15.x). build.target ['es2021','safari15'] verlaagt de static
+// blocks/fields van Three r187; src/polyfills.js dekt Array/String/TypedArray
+// .at en Object.hasOwn (15.4). De tekst hieronder beschrijft nog deels de
+// oude 16.4-floor; de checks zelf zijn bijgewerkt.
 // Expliciete gebruikerskeuze van 2026-12-20 (optie B+C); achtergrond, bewijs en
 // de oude Safari 13–15-failures: docs/research/compatibility-audit.md.
 // Run: npm run lint:compat
@@ -116,9 +121,15 @@ function checkEs5(label, src) {
   }
 }
 
-// --- 2. JS floor-checks (post-16.4 verboden) ---------------------------------
+// --- 2. JS floor-checks (post-15.0 verboden) ---------------------------------
 
 const JS_FLOOR_BANS = [
+  [/\bstructuredClone\s*\(/, 'structuredClone (Safari 15.4+)'],
+  [/\.(findLast|findLastIndex)\s*\(/, 'Array.prototype.$1 (Safari 15.4+)'],
+  [/\.(toSorted|toReversed|toSpliced)\s*\(/, 'Array.prototype.$1 (Safari 16.0+)'],
+  [/\bArray\.fromAsync\s*\(/, 'Array.fromAsync (Safari 16.4+)'],
+  [/\bcrypto\.randomUUID\s*\(/, 'crypto.randomUUID (Safari 15.4+)'],
+  [/\.showModal\s*\(/, '<dialog>.showModal (Safari 15.4+)'],
   [/\bObject\.groupBy\s*\(/, 'Object.groupBy (Safari 17.4+)'],
   [/\bMap\.groupBy\s*\(/, 'Map.groupBy (Safari 17.4+)'],
   [/\bPromise\.withResolvers\s*\(/, 'Promise.withResolvers (Safari 17.4+)'],
@@ -134,7 +145,7 @@ const JS_FLOOR_BANS = [
 function checkJsFloor(label, src, raw = false) {
   const text = raw ? src : stripComments(src);
   for (const [re, name] of JS_FLOOR_BANS) {
-    if (re.test(text)) fail(`${label}: boven de floor (Safari 16.4): ${name}`);
+    if (re.test(text)) fail(`${label}: boven de floor (Safari 15): ${name}`);
   }
 }
 
@@ -226,10 +237,12 @@ function checkHtmlAndConfig() {
   if (!/__PIP_UNSUPPORTED__/.test(main)) fail('src/main.js: __PIP_UNSUPPORTED__ boot-guard ontbreekt');
 
   const vite = read('vite.config.js');
-  const targetMatch = vite.match(/target:\s*['"]([^'"]+)['"]/);
-  if (!targetMatch) fail('vite.config.js: build.target ontbreekt');
-  else if (!/^(es5|es6|es2015|es2016|es2017|es2018|es2019|es2020|es2021|es2022)$/.test(targetMatch[1])) {
-    fail(`vite.config.js: build.target '${targetMatch[1]}' is nieuwer dan es2022 — past niet bij de vaste floor (Safari 16.4 = ES2022-syntax; 'baseline-widely-available' schuift met de datum op)`);
+  const targetMatch = vite.match(/target:\s*\[([^\]]+)\]/);
+  const targets = targetMatch ? [...targetMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]) : [];
+  if (!targets.includes('safari15')) fail("vite.config.js: build.target moet 'safari15' bevatten (floor Safari/iOS 15)");
+  const esTarget = targets.find((t) => /^es/.test(t));
+  if (!esTarget || !/^(es2015|es2016|es2017|es2018|es2019|es2020|es2021)$/.test(esTarget)) {
+    fail(`vite.config.js: build.target ES-versie '${esTarget}' moet ≤ es2021 zijn (static blocks/fields = Safari 16.4)`);
   }
 
 }
@@ -281,9 +294,9 @@ function checkBundle() {
     if (acorn) {
       let ast = null;
       try {
-        ast = acorn.parse(src, { ecmaVersion: 2022, sourceType: isModule ? 'module' : 'script' });
+        ast = acorn.parse(src, { ecmaVersion: 2021, sourceType: isModule ? 'module' : 'script' });
       } catch (e) {
-        fail(`bundle ${rel}: parse op ecmaVersion 2022 mislukt (post-ES2022-syntax? floor-bewijs voor build.target es2022): ${e.message}`);
+        fail(`bundle ${rel}: parse op ecmaVersion 2021 mislukt (post-ES2021-syntax zoals static blocks? floor Safari 15): ${e.message}`);
       }
       if (ast && isModule && findTopLevelAwait(ast)) {
         fail(`bundle ${rel}: top-level await op module-niveau — Safari-ondersteuning is daarvoor deels/buggy; boven de floor`);
@@ -346,11 +359,11 @@ if (warnings.length) {
   for (const w of warnings) console.log('  ' + w);
 }
 if (failures.length) {
-  console.log('COMPAT LINT FAILURES (floor: Safari/iOS 16.4, Chrome/Edge 111, Firefox 114):');
+  console.log('COMPAT LINT FAILURES (floor: Safari/iOS 15, Chrome/Edge 111, Firefox 114):');
   for (const f of failures) console.log('  ' + f);
   process.exit(1);
 }
-console.log(`COMPAT LINT OK — floor Safari/iOS 16.4 / Chrome-Edge 111 / Firefox 114; ` +
+console.log(`COMPAT LINT OK — floor Safari/iOS 15 / Chrome-Edge 111 / Firefox 114; ` +
   `${srcJs.length + 2} src/js-bestanden recursief, styles.css + inline styles, index.html-structuur, ` +
   `bootstrap ES5${acorn ? ' (acorn ecmaVersion 5)' : ' (regex-denylist, acorn ontbreekt)'}` +
-  `${existsSync(distDir) ? `, bundle-checks op ${distDir}${acorn ? ' (acorn ecmaVersion 2022)' : ''}` : ''}`);
+  `${existsSync(distDir) ? `, bundle-checks op ${distDir}${acorn ? ' (acorn ecmaVersion 2021)' : ''}` : ''}`);
