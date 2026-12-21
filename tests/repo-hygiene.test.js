@@ -55,11 +55,50 @@ test('verified legacy files are absent and active replacements remain', () => {
   }
 });
 
-test('PWA public images have one precache source instead of overlapping asset injection', () => {
+test('PWA precache config excludes install-only icons and notices without overlapping asset injection', () => {
   const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
   assert.doesNotMatch(vite, /^\s*includeAssets\s*:/m);
   assert.match(vite, /includeManifestIcons\s*:\s*false/);
-  assert.match(vite, /globPatterns\s*:\s*\[[^\]]*png,[^\]]*svg/);
+  const globPatternsMatch = vite.match(/globPatterns\s*:\s*\[([^\]]*)\]/);
+  assert.ok(globPatternsMatch, 'vite.config.js must define workbox.globPatterns');
+  assert.match(globPatternsMatch[1], /svg/);
+  assert.doesNotMatch(globPatternsMatch[1], /\bpng\b/);
+  assert.doesNotMatch(globPatternsMatch[1], /\btxt\b/);
+  const globIgnoresMatch = vite.match(/globIgnores\s*:\s*\[([^\]]*)\]/);
+  assert.ok(globIgnoresMatch, 'vite.config.js must define workbox.globIgnores');
+  assert.match(globIgnoresMatch[1], /\*\*\/icons\/\*\*/);
+});
+
+test('built Workbox precache excludes install-only icons and notices while keeping runtime shell', (t) => {
+  const swUrl = new URL('../dist/sw.js', import.meta.url);
+  if (!existsSync(swUrl)) {
+    t.skip('dist/sw.js not present; run npm run build to validate built precache manifest');
+    return;
+  }
+  const source = readFileSync(swUrl, 'utf8');
+  const entries = parseWorkboxManifest(source, 'https://example.test/');
+  assert.ok(entries.length > 0, 'dist/sw.js must contain Workbox precache entries');
+  assert.deepEqual(findDuplicateWorkboxEntries(entries), [], 'dist/sw.js must not contain duplicate precache entries');
+
+  const paths = new Set(entries.map((entry) => entry.path));
+  for (const excluded of [
+    'THIRD_PARTY_NOTICES.txt',
+    'icons/icon-192.png',
+    'icons/icon-512.png',
+    'icons/icon-maskable-192.png',
+    'icons/icon-maskable-512.png',
+    'icons/apple-touch-icon.png',
+  ]) {
+    assert.equal(paths.has(excluded), false, `${excluded} must not be precached`);
+  }
+  assert.equal(
+    entries.some((entry) => /^icons\/.*\.png$/.test(entry.path)),
+    false,
+    'no icons/*.png files should be precached',
+  );
+  for (const required of ['index.html', 'favicon.svg', 'manifest.webmanifest', 'unsupported.js']) {
+    assert.ok(paths.has(required), `${required} must remain precached`);
+  }
 });
 
 test('Workbox smoke parsing rejects raw URL+revision duplicates before deduplication', () => {

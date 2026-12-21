@@ -15,8 +15,8 @@ export default defineConfig({
       // The virtual register module must also be resolved by `vite dev`.
       // Without this, production builds work but development returns HTTP 500.
       devOptions: { enabled: true },
-      // globPatterns already precaches public images; avoid duplicate entries
-      // from VitePWA's default manifest-icon injection as well as includeAssets.
+      // Keep install-only manifest icons out of the Workbox precache; avoid
+      // VitePWA's default manifest-icon injection as well as includeAssets.
       includeManifestIcons: false,
       manifest: {
         id: './',
@@ -39,9 +39,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}'],
-        // iOS launch images are only fetched by Safari at install time.
-        globIgnores: ['**/node_modules/**/*', '**/splash/**'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // iOS launch images and install-only icons are fetched by the OS/browser at install time.
+        globIgnores: ['**/node_modules/**/*', '**/splash/**', '**/icons/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
