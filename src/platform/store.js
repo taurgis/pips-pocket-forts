@@ -19,6 +19,7 @@ const ENVELOPE_VERSION = 2;
  * @property {number} unlocked - Highest unlocked level ID (1..LEVELS.length).
  * @property {number[]} beaten - Level IDs that the player has won at least once.
  * @property {Record<string, number>} stars - Earned star ratings (1..3) keyed by level ID.
+ * @property {Record<string, true>} medals - Challenge medals ("Pip's challenge" met) keyed by level ID; never removed by play.
  * @property {boolean} muted - Whether sound effects and music are muted.
  * @property {boolean} soundChosen - True once the player toggled sound themselves.
  * @property {'nl'|'fr'|'de'|'en'|null} locale - Language the player picked, or `null` to follow the browser language.
@@ -39,6 +40,7 @@ const DEFAULTS = {
   unlocked: 1,
   beaten: [],
   stars: {},
+  medals: {},
   // Sound starts OFF: a game that suddenly plays music can startle a child or
   // a classroom. Once the player turns it on, that choice is remembered.
   muted: true,
@@ -121,6 +123,14 @@ function sanitize(input) {
     }
   }
 
+  const medals = {};
+  if (isPlainObject(saved.medals)) {
+    for (const [key, value] of Object.entries(saved.medals)) {
+      const id = Number(key);
+      if (isLevelId(id) && String(id) === key && value === true) medals[key] = true;
+    }
+  }
+
   // Never lock a child out of a level after they beat the one before it.
   const furthestBeaten = beaten.length ? beaten[beaten.length - 1] : 0;
   const unlocked = Math.min(
@@ -141,6 +151,7 @@ function sanitize(input) {
     unlocked,
     beaten,
     stars,
+    medals,
     // Older saves always stored muted:false (the old default) without
     // `soundChosen`, so only a player's own choice is honoured.
     ...(saved.soundChosen === true
@@ -198,6 +209,7 @@ export function resetProgress(store) {
   store.unlocked = fresh.unlocked;
   store.beaten = fresh.beaten;
   store.stars = fresh.stars;
+  store.medals = fresh.medals;
   store.playerModel = fresh.playerModel;
   store.coachSeen = false;
   return store;

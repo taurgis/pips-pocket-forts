@@ -206,7 +206,7 @@ function snapshot(game) {
 /**
  * Simulate one level with a policy or an explicit timed input script.
  * Options: profile, seed, skill, aiMode, dt, cap, thinkEvery, trace, traceEvery,
- * script, stalemateIdle (seconds without a capture before a timeout classifies as
+ * script, onGame(game) / onStep(game) observer hooks (read-only, e.g. goal oracle), stalemateIdle (seconds without a capture before a timeout classifies as
  * 'stalemate' instead of 'slow'; default 60), allowScriptOwners (debug only;
  * default false).
  * Script replay is player-only by default — the same toggleStream rules as real
@@ -242,6 +242,7 @@ export function simulateLevel(level, options = {}) {
   const traceEvery = clamp(finiteOr(options.traceEvery, 5), dt, 120);
   const stalemateIdle = clamp(finiteOr(options.stalemateIdle, 60), 0, 3600);
   const game = createGame(level);
+  if (typeof options.onGame === 'function') options.onGame(game);
   const ai = createAdaptiveAI({ seed });
   const difficulty = getDifficulty(createPlayerModel({ skill }), aiMode);
   const events = [];
@@ -299,6 +300,7 @@ export function simulateLevel(level, options = {}) {
     step(game, dt);
     stepAdaptiveAI(game, ai, dt, difficulty);
     steps++;
+    if (typeof options.onStep === 'function') options.onStep(game);
     maxGroups = Math.max(maxGroups, game.groups.length);
     if (trace && game.time + 1e-9 >= nextSample) {
       samples.push(snapshot(game));

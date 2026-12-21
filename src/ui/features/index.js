@@ -26,6 +26,7 @@ import { createFeature as createPlanMode } from './plan-mode.js';
 import { createFeature as createEmotes } from './emotes.js';
 
 import { createFeature as createReadLine } from './read-line.js';
+import { createFeature as createGoals } from './goals.js';
 
 /**
  * Events emitted by main.js:
@@ -52,6 +53,7 @@ const FEATURES = [
   createPlanMode,
   createEmotes,
   createReadLine,
+  createGoals,
 ];
 
 /**
