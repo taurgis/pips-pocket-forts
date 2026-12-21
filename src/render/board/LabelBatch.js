@@ -105,11 +105,13 @@ export const ALTERNATE_ANCHOR_DOT_PX = 9;
 
 /** Owner encoding beyond color: distinct silhouette + icon per owner. */
 export const OWNER_LABEL_STYLES = Object.freeze({
-  player: Object.freeze({ shape: 'pill', icon: 'star' }),
-  enemy: Object.freeze({ shape: 'tag', icon: 'triangle' }),
-  enemy2: Object.freeze({ shape: 'square', icon: 'square' }),
-  enemy3: Object.freeze({ shape: 'hex', icon: 'sun' }),
-  neutral: Object.freeze({ shape: 'cloud', icon: 'diamond' }),
+  // `ink` icons are dark on the light chip fills: white fails WCAG 3:1 there
+  // (tools/cvd-check.mjs, docs/reference/cvd/).
+  player: Object.freeze({ shape: 'pill', icon: 'star', ink: true }),
+  enemy: Object.freeze({ shape: 'tag', icon: 'triangle', ink: true }),
+  enemy2: Object.freeze({ shape: 'square', icon: 'square', ink: false }),
+  enemy3: Object.freeze({ shape: 'hex', icon: 'sun', ink: true }),
+  neutral: Object.freeze({ shape: 'cloud', icon: 'diamond', ink: true }),
 });
 
 /**
@@ -271,8 +273,8 @@ export function drawChip(ctx, owner, px, py) {
   ctx.stroke();
   ctx.fillStyle = color;
   ctx.fill();
-  ctx.fillStyle = owner === 'enemy3' ? INK : HALO;
-  ctx.strokeStyle = owner === 'enemy3' ? INK : HALO;
+  ctx.fillStyle = style.ink ? INK : HALO;
+  ctx.strokeStyle = style.ink ? INK : HALO;
   ctx.lineWidth = 3;
   iconPath(ctx, style.icon, x + w / 2, y + h / 2, Math.min(w, h) * 0.24);
   ctx.fill();
