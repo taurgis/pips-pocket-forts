@@ -29,9 +29,6 @@ test('textures return null cleanly without DOM', async () => {
   try {
     const tex = await import('../src/render/textures.js');
     tex.disposeTextureCache();
-    assert.equal(tex.createTerrainSurfaceTexture({ id: 'meadow' }), null);
-    assert.equal(tex.createIslandSideTexture({ id: 'meadow' }), null);
-    assert.equal(tex.createRoadTexture({ id: 'meadow' }), null);
     assert.equal(tex.createFortBaseTexture(), null);
     assert.equal(tex.createTreeFoliageTexture({ id: 'meadow' }), null);
   } finally {
@@ -39,19 +36,22 @@ test('textures return null cleanly without DOM', async () => {
   }
 });
 
-test('textures create and cache CanvasTexture instances per biome with DOM stub', async () => {
+test('textures create and cache CanvasTexture instances for live fort and foliage factories with DOM stub', async () => {
   installDomStub();
   const tex = await import('../src/render/textures.js');
   tex.disposeTextureCache();
-  const a1 = tex.createTerrainSurfaceTexture({ id: 'meadow', grassLight: '#a8e3b4' });
-  const a2 = tex.createTerrainSurfaceTexture({ id: 'meadow', grassLight: '#a8e3b4' });
-  const b = tex.createTerrainSurfaceTexture({ id: 'desert' });
+  const f1 = tex.createFortBaseTexture();
+  const f2 = tex.createFortBaseTexture();
+  const a1 = tex.createTreeFoliageTexture({ id: 'meadow' });
+  const a2 = tex.createTreeFoliageTexture({ id: 'meadow' });
+  const b = tex.createTreeFoliageTexture({ id: 'winter' });
+  assert.ok(f1 instanceof THREE.CanvasTexture);
+  assert.equal(f1, f2, 'fort base key returns cached texture');
+  assert.equal(f1.colorSpace, THREE.SRGBColorSpace);
   assert.ok(a1 instanceof THREE.CanvasTexture);
-  assert.equal(a1, a2, 'same biome key returns cached texture');
-  assert.notEqual(a1, b, 'different biomes get distinct textures');
+  assert.equal(a1, a2, 'same biome key returns cached foliage texture');
+  assert.notEqual(a1, b, 'different biomes get distinct foliage textures');
   assert.equal(a1.colorSpace, THREE.SRGBColorSpace);
-  assert.ok(tex.createFortBaseTexture() instanceof THREE.CanvasTexture);
-  assert.ok(tex.createTreeFoliageTexture({ id: 'winter' }) instanceof THREE.CanvasTexture);
   tex.disposeTextureCache();
 });
 

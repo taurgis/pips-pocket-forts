@@ -20,7 +20,6 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createTerrainSurfaceTexture, createIslandSideTexture } from '../textures.js';
 
 // --- small helpers (exported for biome-features.js and BoardScene props) ------
 
@@ -243,19 +242,17 @@ export function extrudedSlab(shape, height, bevel = 0.18) {
   return geometry;
 }
 
-function flatTopShape(shape, y, color, roughness = 1, map = null) {
+function flatTopShape(shape, y, color, roughness = 1) {
   const geometry = new THREE.ShapeGeometry(shape, 8);
   geometry.rotateX(-Math.PI / 2);
-  const params = { color, roughness, metalness: 0 };
-  if (map) params.map = map;
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial(params));
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 }));
   mesh.position.y = y;
   mesh.receiveShadow = true;
   return mesh;
 }
 
-function flatTop(width, depth, radius, y, color, roughness = 1, map = null) {
-  return flatTopShape(roundedRectShape(width, depth, radius), y, color, roughness, map);
+function flatTop(width, depth, radius, y, color, roughness = 1) {
+  return flatTopShape(roundedRectShape(width, depth, radius), y, color, roughness);
 }
 
 // --- replacement terrain languages ------------------------------------------
@@ -272,13 +269,9 @@ export function createTerrain(style, ctx) {
   const width = worldWidth + 2.25;
   const depth = worldDepth + 2.25;
   const terrain = biome.terrain || {};
-  const topMap = createTerrainSurfaceTexture(biome);
-  const sideMap = createIslandSideTexture(biome);
-  const sideMatParams = (baseColor, extra = {}) => {
-    const p = { color: baseColor, roughness: 1, metalness: 0, ...extra };
-    if (sideMap) p.map = sideMap;
-    return new THREE.MeshStandardMaterial(p);
-  };
+  const sideMatParams = (baseColor, extra = {}) => new THREE.MeshStandardMaterial({
+    color: baseColor, roughness: 1, metalness: 0, ...extra,
+  });
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
@@ -293,7 +286,7 @@ export function createTerrain(style, ctx) {
       base.castShadow = true;
       base.receiveShadow = true;
       group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1));
     }
     const flare = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.3, 1.0, 6),
@@ -340,7 +333,7 @@ export function createTerrain(style, ctx) {
       base.castShadow = true;
       base.receiveShadow = true;
       group.add(base);
-      group.add(flatTop(width - 0.9, depth - 0.9, 1.4, 0.13, terrain.top || biome.grass, 1, topMap));
+      group.add(flatTop(width - 0.9, depth - 0.9, 1.4, 0.13, terrain.top || biome.grass, 1));
     }
     // Two asymmetric dune ridges framing the board (long windward, short lee slope).
     if (!island) {
@@ -490,7 +483,7 @@ export function createTerrain(style, ctx) {
       base.castShadow = true;
       base.receiveShadow = true;
       group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1));
     }
     const volcanoSpot = island ? island.anchor('back', 1.6) : { x: 0, z: -depth / 2 + 1.1 };
     const cone = coloredMesh([
@@ -537,7 +530,7 @@ export function createTerrain(style, ctx) {
     base.castShadow = true;
     base.receiveShadow = true;
     group.add(base);
-    group.add(flatTopShape(crescentShape(width - 0.34, depth - 0.34, 1.62, 0.9), 0.13, terrain.top || biome.grass, 1, topMap));
+    group.add(flatTopShape(crescentShape(width - 0.34, depth - 0.34, 1.62, 0.9), 0.13, terrain.top || biome.grass, 1));
     const terraces = coloredMesh([
       [new THREE.CylinderGeometry(1.5, 1.7, 0.25, 14).translate(-width / 2 - 0.4, 0.02, depth * 0.1), '#55708c'],
       [new THREE.CylinderGeometry(1.3, 1.5, 0.22, 14).translate(width / 2 + 0.4, 0.0, -depth * 0.1), '#4a5f7a'],
@@ -560,8 +553,8 @@ export function createTerrain(style, ctx) {
     base.castShadow = true;
     base.receiveShadow = true;
     group.add(base);
-    group.add(flatTopShape(crescentShape(width - 0.2, depth - 0.2, 1.7, 0.95), 0.135, '#f0d9a8', 1, topMap));
-    group.add(flatTop(worldWidth + 0.5, worldDepth + 0.5, 1.5, 0.14, terrain.top || '#7fc8a0', 1, topMap));
+    group.add(flatTopShape(crescentShape(width - 0.2, depth - 0.2, 1.7, 0.95), 0.135, '#f0d9a8', 1));
+    group.add(flatTop(worldWidth + 0.5, worldDepth + 0.5, 1.5, 0.14, terrain.top || '#7fc8a0', 1));
     return group;
   }
 
@@ -575,7 +568,7 @@ export function createTerrain(style, ctx) {
       base.position.y = -0.12;
       base.receiveShadow = true;
       group.add(base);
-      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1));
     }
     const rim = new THREE.InstancedMesh(
       new THREE.DodecahedronGeometry(0.5, 0),

@@ -65,6 +65,221 @@ function islandPalette(biome, style) {
 
 const ROCKINESS = { island: 0.0, forest: 0.12, desert: 0.35, tech: 0.0, volcano: 0.75, crescent: 0.1, coast: 0.15, geode: 0.8 };
 
+// --- procedural triplanar micro-detail shader --------------------------------
+
+export const TERRAIN_DETAIL_PROGRAM_TAG = 'island-triplanar-detail-v1';
+
+const BIOME_DETAIL_STYLE = Object.freeze({
+  meadow: 0,
+  sunrise: 0,
+  forest: 0,
+  rain: 0,
+  desert: 1,
+  coast: 1,
+  winter: 2,
+  crystal: 2,
+  candy: 3,
+  boss: 4,
+  neon: 5,
+  night: 6,
+});
+
+/** Map biome.id to the shader's numeric detail style uniform (0..6). */
+export function terrainDetailStyleFor(biome) {
+  const id = biome?.id || 'meadow';
+  return BIOME_DETAIL_STYLE[id] ?? 0;
+}
+
+const GLSL_TERRAIN_VERT_PARS = /* glsl */`
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+`;
+
+const GLSL_TERRAIN_VERT_BODY = /* glsl */`
+vWorldPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+vWorldNormal = normalize( mat3( modelMatrix ) * objectNormal );
+`;
+
+const GLSL_TERRAIN_FRAG_PARS = /* glsl */`
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+uniform float uDetailStyle;
+uniform float uDetailQuality;
+uniform float uDetailStrength;
+
+float tdHash( vec2 p ) {
+  vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
+  p3 += dot( p3, p3.yzx + 33.33 );
+  return fract( ( p3.x + p3.y ) * p3.z );
+}
+
+float tdNoise( vec2 p ) {
+  vec2 i = floor( p );
+  vec2 f = fract( p );
+  vec2 u = f * f * ( 3.0 - 2.0 * f );
+  float a = tdHash( i );
+  float b = tdHash( i + vec2( 1.0, 0.0 ) );
+  float c = tdHash( i + vec2( 0.0, 1.0 ) );
+  float d = tdHash( i + vec2( 1.0, 1.0 ) );
+  return mix( mix( a, b, u.x ), mix( c, d, u.x ), u.y );
+}
+
+float tdFbm( vec2 p ) {
+  return tdNoise( p ) * 0.65 + tdNoise( p * 2.13 + vec2( 17.1, 31.7 ) ) * 0.35;
+}
+
+vec3 tdCliffDetail( vec3 wp, vec3 wn, float fw ) {
+  vec2 sw = abs( wn.xz );
+  sw = sw * sw;
+  sw /= max( sw.x + sw.y, 0.0001 );
+  float strata = sin( wp.y * 11.0 + tdNoise( wp.xz * 0.8 ) * 2.4 ) * 0.5;
+  float gx = tdFbm( vec2( wp.z * 2.4, wp.y * 4.8 ) ) - 0.5;
+  float gz = tdFbm( vec2( wp.x * 2.4, wp.y * 4.8 ) ) - 0.5;
+  float grain = gx * sw.x + gz * sw.y;
+  float atten = 1.0 - smoothstep( 0.18, 0.55, fw );
+  return vec3( ( strata * 0.45 + grain * 1.15 ) * atten );
+}
+
+vec3 tdTopDetail( vec2 xz, float style, float fw ) {
+  float hiAtten = 1.0 - smoothstep( 0.12, 0.42, fw );
+  if ( style < 0.5 ) {
+    // meadow / sunrise / forest / rain: soft organic mottling + gentle blade grain
+    float mott = tdFbm( xz * 1.15 ) - 0.5;
+    float tuft = ( tdNoise( xz * 4.6 ) - 0.5 ) * hiAtten;
+    return vec3( mott * 0.85 + tuft * 0.5 );
+  } else if ( style < 1.5 ) {
+    // desert / coast: wind-swept sand ripples + fine pebble grain
+    float warp = tdNoise( xz * 0.75 ) * 2.2;
+    float ripple = sin( ( xz.x * 1.7 + xz.y * 1.1 ) * 2.4 + warp ) * 0.5;
+    float sand = ( tdNoise( xz * 5.2 ) - 0.5 ) * hiAtten;
+    return vec3( ripple * 0.65 * hiAtten + sand * 0.45 );
+  } else if ( style < 2.5 ) {
+    // winter / crystal: soft snow drifts + subtle crystalline sparkle
+    float drift = tdNoise( xz * 0.9 ) - 0.5;
+    float glintCell = tdNoise( xz * 5.8 );
+    float sparkle = smoothstep( 0.78, 0.95, glintCell ) * hiAtten;
+    return vec3( drift * 0.55 ) + vec3( 0.85, 0.92, 1.0 ) * sparkle * 0.95;
+  } else if ( style < 3.5 ) {
+    // candy: pastel frosting mottling + multi-tint sugar speckles
+    float frost = tdNoise( xz * 1.1 ) - 0.5;
+    vec2 cell = floor( xz * 3.8 );
+    vec2 local = fract( xz * 3.8 ) - 0.5;
+    float h = tdHash( cell );
+    float dotMask = smoothstep( 0.24, 0.1, length( local ) ) * step( 0.62, h ) * hiAtten;
+    vec3 tint = h < 0.75 ? vec3( 1.0, 0.35, 0.6 ) : ( h < 0.88 ? vec3( 0.35, 0.85, 1.0 ) : vec3( 1.0, 0.85, 0.35 ) );
+    return vec3( frost * 0.5 ) + ( tint - 0.5 ) * dotMask * 1.25;
+  } else if ( style < 4.5 ) {
+    // boss: matte volcanic basalt grain + warm ash flecks
+    float coarse = tdFbm( xz * 1.8 ) - 0.5;
+    float ridge = ( 1.0 - abs( tdNoise( xz * 4.2 ) * 2.0 - 1.0 ) - 0.5 ) * hiAtten;
+    return vec3( coarse * 0.85 + ridge * 0.65 );
+  } else if ( style < 5.5 ) {
+    // neon: crisp matte geometric micro-grid + alternating panel shade
+    vec2 gp = xz * 1.25;
+    vec2 grid = abs( fract( gp - 0.5 ) - 0.5 );
+    float lineW = max( 0.045, fw * 1.6 );
+    float line = 1.0 - smoothstep( 0.0, lineW, min( grid.x, grid.y ) );
+    vec2 tile = floor( gp );
+    float checker = mod( tile.x + tile.y, 2.0 ) * 2.0 - 1.0;
+    return vec3( ( checker * 0.28 + line * 0.75 ) * hiAtten );
+  }
+  // night: velvety moonlit mottling + silver-blue stippling
+  float velvet = tdNoise( xz * 1.05 ) - 0.5;
+  float stip = smoothstep( 0.76, 0.94, tdNoise( xz * 5.4 ) ) * hiAtten;
+  return vec3( velvet * 0.55 ) + vec3( 0.75, 0.88, 1.0 ) * stip * 0.75;
+}
+`;
+
+const GLSL_TERRAIN_FRAG_BODY = /* glsl */`
+{
+  vec3 tdNormal = normalize( vWorldNormal );
+  float tdTopWeight = smoothstep( 0.45, 0.78, abs( tdNormal.y ) );
+  vec3 tdDelta;
+  if ( uDetailQuality > 0.5 ) {
+    float tdFw = length( fwidth( vWorldPos.xz ) );
+    vec3 tdTop = tdTopDetail( vWorldPos.xz, uDetailStyle, tdFw );
+    vec3 tdCliff = tdCliffDetail( vWorldPos, tdNormal, tdFw );
+    tdDelta = mix( tdCliff, tdTop, tdTopWeight );
+  } else {
+    float tdSimpleTop = tdNoise( vWorldPos.xz * 1.1 ) - 0.5;
+    float tdSimpleCliff = sin( vWorldPos.y * 9.0 ) * 0.35;
+    tdDelta = vec3( mix( tdSimpleCliff, tdSimpleTop, tdTopWeight ) );
+  }
+  diffuseColor.rgb = clamp( diffuseColor.rgb * ( vec3( 1.0 ) + tdDelta * uDetailStrength ), 0.0, 1.0 );
+}
+`;
+
+/**
+ * Inject world-space position and normal varyings into a Three.js standard vertex shader.
+ * Throws if expected Three.js shader chunks are missing so callers can fall back cleanly.
+ */
+export function injectTerrainDetailVertexShader(vertexShader) {
+  if (
+    !vertexShader.includes('#include <common>')
+    || !vertexShader.includes('#include <beginnormal_vertex>')
+    || !vertexShader.includes('#include <project_vertex>')
+  ) {
+    throw new Error('island-mesh: required vertex shader chunks not found (three.js drift?)');
+  }
+  let out = vertexShader.replace('#include <common>', `#include <common>\n${GLSL_TERRAIN_VERT_PARS}`);
+  out = out.replace('#include <project_vertex>', `#include <project_vertex>\n${GLSL_TERRAIN_VERT_BODY}`);
+  return out;
+}
+
+/**
+ * Inject procedural world-space triplanar micro-detail into a Three.js standard fragment shader.
+ * Throws if expected Three.js shader chunks are missing so callers can fall back cleanly.
+ */
+export function injectTerrainDetailFragmentShader(fragmentShader) {
+  if (!fragmentShader.includes('#include <common>') || !fragmentShader.includes('#include <color_fragment>')) {
+    throw new Error('island-mesh: required fragment shader chunks not found (three.js drift?)');
+  }
+  let out = fragmentShader.replace('#include <common>', `#include <common>\n${GLSL_TERRAIN_FRAG_PARS}`);
+  out = out.replace('#include <color_fragment>', `#include <color_fragment>\n${GLSL_TERRAIN_FRAG_BODY}`);
+  return out;
+}
+
+/**
+ * Patch a matte vertex-colored MeshStandardMaterial with world-space triplanar detail.
+ * Shares a single customProgramCacheKey across all biomes and quality tiers (uniform-driven).
+ * On Three.js shader chunk mismatch, logs once and falls back cleanly to standard vertex colors.
+ */
+export function patchTerrainDetailMaterial(
+  material,
+  biome,
+  tier = 'high',
+  { programTag = TERRAIN_DETAIL_PROGRAM_TAG } = {},
+) {
+  const style = terrainDetailStyleFor(biome);
+  const quality = tier === 'low' ? 0.0 : 1.0;
+  const strength = tier === 'low' ? 0.07 : 0.13;
+  const uniforms = {
+    uDetailStyle: { value: style },
+    uDetailQuality: { value: quality },
+    uDetailStrength: { value: strength },
+  };
+  material.userData.terrainDetailUniforms = uniforms;
+  let warned = false;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uDetailStyle = uniforms.uDetailStyle;
+    shader.uniforms.uDetailQuality = uniforms.uDetailQuality;
+    shader.uniforms.uDetailStrength = uniforms.uDetailStrength;
+    try {
+      const nextVert = injectTerrainDetailVertexShader(shader.vertexShader);
+      const nextFrag = injectTerrainDetailFragmentShader(shader.fragmentShader);
+      shader.vertexShader = nextVert;
+      shader.fragmentShader = nextFrag;
+    } catch (err) {
+      if (!warned) {
+        warned = true;
+        console.error('[island-mesh] terrain detail shader injection failed, falling back to vertex colors:', err.message);
+      }
+    }
+  };
+  material.customProgramCacheKey = () => programTag;
+  return material;
+}
+
 /**
  * Build the island shell + foam + islets. Returns { group, triangles, bottomY, drawCalls }.
  * `detail` comes from tierDetail(); the island must have been generated with the same tier.
@@ -204,7 +419,9 @@ export function buildIslandShell(island, biome) {
   for (const islet of island.islets.slice(0, detail.islets)) buildIslet(m, islet, pal, detail);
 
   const geometry = m.geometry();
-  const shell = new THREE.Mesh(geometry, vertexMaterial());
+  const tier = island.tier || (detail.stride >= 3 ? 'low' : 'high');
+  const shellMaterial = patchTerrainDetailMaterial(vertexMaterial(), biome, tier);
+  const shell = new THREE.Mesh(geometry, shellMaterial);
   shell.name = 'Island shell';
   shell.castShadow = true;
   shell.receiveShadow = true;
