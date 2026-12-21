@@ -46,6 +46,7 @@ export class UI {
     this.inviteEl = null;
     this.inviteTimer = null;
     this.renderedType = null;
+    this.onViewportResize = null;
     const elementIds = [
       'menu', 'level-select', 'game-hud', 'game-bottom',
       'modal', 'modal-card', 'level-grid', 'level-dots',
@@ -82,6 +83,12 @@ export class UI {
     on('menu-read', 'click', () => this.callbacks.onRead());
     on('coach-read', 'click', () => this.callbacks.onRead(this.elements['coach-text'].textContent));
     on('menu-language', 'click', () => this.showLanguage());
+    this.elements['modal-card'].addEventListener('focusin', (event) => {
+      const target = event.target;
+      if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    });
     document.addEventListener('keydown', (event) => this.keyDown(event));
   }
 
@@ -499,6 +506,37 @@ export class UI {
     vignette.classList.add('flash');
   }
 
+  syncViewportHeight() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const modal = this.elements.modal;
+    const height = Math.round(vv.height);
+    modal.style.setProperty('--vvh', `${height}px`);
+    modal.classList.toggle('vv-short', height <= 520);
+    const active = document.activeElement;
+    const card = this.elements['modal-card'];
+    if (active && card.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) {
+      active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  attachViewportListener() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    this.syncViewportHeight();
+    if (this.onViewportResize) return;
+    this.onViewportResize = () => this.syncViewportHeight();
+    vv.addEventListener('resize', this.onViewportResize);
+  }
+
+  detachViewportListener() {
+    const vv = window.visualViewport;
+    if (vv && this.onViewportResize) vv.removeEventListener('resize', this.onViewportResize);
+    this.onViewportResize = null;
+    this.elements.modal.style.removeProperty('--vvh');
+    this.elements.modal.classList.remove('vv-short');
+  }
+
   openModal(type, data = {}) {
     clearTimeout(this.toastTimer);
     this.elements.toast.classList.remove('show');
@@ -507,11 +545,13 @@ export class UI {
     this.modalType = type;
     this.modalData = data;
     this.elements.modal.classList.remove('is-hidden');
+    this.attachViewportListener();
     this.renderModal();
   }
 
   hideModal(restoreFocus = true) {
     this.elements.modal.classList.add('is-hidden');
+    this.detachViewportListener();
     this.modalType = null;
     this.modalData = null;
     this.gateOpen = false; // leaving the modal always closes the grown-ups corner
