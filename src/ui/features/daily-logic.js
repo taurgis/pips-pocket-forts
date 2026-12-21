@@ -4,7 +4,7 @@
  * into calendar entries, labels and the small biome "stamp" art.
  */
 import { biomeForLevel } from '../../render/biomes/biome-variants.js';
-import { recentDays, biomeOfDay, dateKeyOf, bandForUnlocked } from '../../levels/daily.js';
+import { recentDays, biomeOfDay, dateKeyOf, bandForUnlocked } from '../../levels/daily-calendar.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const safe = (color, fallback) => (typeof color === 'string' && HEX.test(color) ? color : fallback);

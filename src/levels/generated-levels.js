@@ -27,7 +27,7 @@
 // keep marches readable in the physical board aspects; they do not relax any
 // existing check. Canonical patterns have a simple chain fallback.
 
-import { en } from '../ui/locales/en.js';
+import { EN_LEVEL_NAMES } from './level-names.js';
 import { clarifyLinks } from './clarity.js';
 
 export const EXTRA_FAMILIES = [
@@ -366,7 +366,7 @@ function buildLevel(rng, spec) {
   return {
     id: spec.id,
     // Stable English fallback names keep the existing locale data consistent.
-    name: en.levels[spec.id],
+    name: EN_LEVEL_NAMES[spec.id],
     aiCadence: cadenceFor(plan),
     chapter: spec.chapter,
     family: spec.family,

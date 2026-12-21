@@ -8,7 +8,7 @@ import { LEVELS, CHAPTER_COUNT, FAMILIES, DIFFICULTY_MAX } from '../src/levels/i
 
 globalThis.document = { documentElement: { lang: '', dir: '' }, title: '' };
 const { leafKeys } = await import('./helpers/i18n-tree.mjs');
-const { setLocale, getLocale, t, levelName, detectBrowserLocale } = await import('../src/ui/i18n.js');
+const { setLocale, loadLocale, getLocale, t, levelName, detectBrowserLocale } = await import('../src/ui/i18n.js');
 
 const DICTIONARIES = { nl, fr, de, en };
 const LOCALE_IDS = ['nl', 'fr', 'de', 'en'];
@@ -21,7 +21,21 @@ test('all four locales have exactly the same translation keys', () => {
   for (const dictionary of [nl, fr, de]) assert.deepEqual(keys(dictionary).sort(), expected);
 });
 
-test('Dutch is the default and invalid locales fall back safely', () => {
+test('loadLocale loads requested locales on demand and falls back to Dutch for unsupported codes', async () => {
+  assert.equal(await loadLocale('de'), 'de');
+  assert.equal(getLocale(), 'de');
+  assert.equal(document.documentElement.lang, 'de');
+  assert.equal(document.documentElement.dir, 'ltr');
+  assert.equal(t('menu.play'), de.menu.play);
+
+  assert.equal(await loadLocale('not-a-locale'), 'nl');
+  assert.equal(getLocale(), 'nl');
+  assert.equal(document.documentElement.lang, 'nl');
+  assert.equal(t('menu.play'), 'Speel nu');
+});
+
+test('Dutch is the default and invalid locales fall back safely', async () => {
+  await loadLocale('nl');
   setLocale('nl');
   assert.equal(getLocale(), 'nl');
   assert.equal(t('menu.play'), 'Speel nu');
@@ -30,9 +44,9 @@ test('Dutch is the default and invalid locales fall back safely', () => {
   assert.equal(document.documentElement.lang, 'nl');
 });
 
-test('all four locales name all 200 levels with unique, real translations', () => {
+test('all four locales name all 200 levels with unique, real translations', async () => {
   for (const locale of LOCALE_IDS) {
-    setLocale(locale);
+    await loadLocale(locale);
     assert.equal(getLocale(), locale);
     assert.match(t('hud.island', { number: 7 }), /7/);
     // Every level id has its own key in this locale, so t() never needs the
@@ -49,10 +63,10 @@ test('all four locales name all 200 levels with unique, real translations', () =
   }
 });
 
-test('French level 38 is translated instead of leaking the English title', () => {
+test('French level 38 is translated instead of leaking the English title', async () => {
   assert.equal(fr.levels[38], 'Triple Pagaille');
   assert.notEqual(fr.levels[38], en.levels[38]);
-  setLocale('fr');
+  await loadLocale('fr');
   assert.equal(levelName(38), 'Triple Pagaille');
 });
 
@@ -62,9 +76,9 @@ test('English locale names match the level data names (data fallback consistency
   }
 });
 
-test('chapter, family and difficulty labels exist and interpolate in every locale', () => {
+test('chapter, family and difficulty labels exist and interpolate in every locale', async () => {
   for (const locale of LOCALE_IDS) {
-    setLocale(locale);
+    await loadLocale(locale);
     const dictionary = DICTIONARIES[locale];
     assert.deepEqual(Object.keys(dictionary.chapters).map(Number).sort((a, b) => a - b),
       Array.from({ length: CHAPTER_COUNT }, (_, i) => i + 1), `${locale} chapters`);

@@ -1,17 +1,12 @@
 /**
- * @file Island of the day (R17): free play, no streaks, no FOMO.
+ * @file Island of the day (R17): thin menu-button shell (free play, no streaks, no FOMO).
  *
- * - `menu`: a small button (today's biome badge) is injected into the menu top
- *   bar, robust if the anchor is missing (then the feature has no button).
- * - The button opens a sheet with today and the 6 days before it. Any day can be
- *   played at any time, as often as the child likes. Nothing is counted: no
- *   streak, no "you missed it", no score. Pure level logic: `levels/daily.js`.
- * - It never touches campaign stars, unlocks or the skill model (main.js treats
- *   a custom level as free play). "Played" stamps live in memory only.
- * - `levelEnd` (daily win): the star row is replaced by a friendly day stamp.
+ * Keeps only the synchronous `#menu-daily` button, HUD label, and result stamp
+ * in the entry chunk. The day-picker sheet, `generateDaily`, and baked
+ * `daily-salts.js` table load dynamically via `daily-sheet.js` when the player
+ * opens the sheet.
  */
 import { registerFeatureMessages, getLocale } from '../i18n.js';
-import { generateDaily, bandForUnlocked } from '../../levels/daily.js';
 import { calendarEntries, dayLabel, badgeSvg, playedKey } from './daily-logic.js';
 
 export const MESSAGES = {
@@ -43,70 +38,46 @@ export const MESSAGES = {
 
 registerFeatureMessages('daily', MESSAGES);
 
-const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
-
 /** @param {import('./index.js').FeatureContext} ctx */
 export function createFeature(ctx) {
   import('./daily.css').catch(() => {});
   const text = (key, vars) => ctx.t(`features.daily.${key}`, vars);
   const played = new Set(); // won this session only; never saved
-  let overlay = null;
-  let opener = null;
   let menuButton = null;
   let hudObserver = null;
+  let sheetUI = null;
+  let sheetPromise = null;
+  let disposed = false;
+  let openToken = 0;
+
+  function loadSheet() {
+    if (sheetUI) return Promise.resolve(sheetUI);
+    if (!sheetPromise) {
+      sheetPromise = import('./daily-sheet.js').then(({ createDailySheet }) => {
+        if (disposed) return null;
+        sheetUI = createDailySheet(ctx, { text, played });
+        return sheetUI;
+      }).catch((error) => {
+        console.warn('Could not load daily sheet', error);
+        sheetPromise = null;
+        return null;
+      });
+    }
+    return sheetPromise;
+  }
 
   function closeSheet() {
-    if (!overlay) return;
-    overlay.remove();
-    overlay = null;
-    document.removeEventListener('keydown', onKey, true);
-    opener?.focus?.();
-    opener = null;
-  }
-
-  function onKey(event) {
-    if (overlay && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSheet(); }
-  }
-
-  function playDay(dayIndex) {
-    const band = bandForUnlocked(ctx.store.unlocked);
-    // The same date always yields the same island; only the difficulty follows progress.
-    const level = generateDaily(dayIndex, band);
-    closeSheet();
-    ctx.startCustomLevel?.(level);
+    openToken += 1;
+    sheetUI?.closeSheet();
   }
 
   function openSheet() {
-    if (overlay) return;
-    opener = document.activeElement;
-    const locale = getLocale();
-    const entries = calendarEntries(new Date(), ctx.store.unlocked, played);
-    overlay = document.createElement('div');
-    overlay.className = `pd-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', text('title'));
-    const items = entries.map((entry) => {
-      const date = dayLabel(entry.dayIndex, locale);
-      const title = entry.today ? text('today') : date;
-      const sub = entry.played ? text('played') : (entry.today ? date : text('play'));
-      return `<li><button type="button" class="pd-day${entry.today ? ' is-today' : ''}" data-day="${entry.dayIndex}" aria-label="${title}, ${date}${entry.played ? `, ${text('played')}` : ''}">${badgeSvg(entry.biome, { stamp: entry.played })}<span class="pd-day-copy"><strong>${title}</strong><small>${sub}</small></span></button></li>`;
-    }).join('');
-    overlay.innerHTML = `<div class="pd-backdrop" data-pd-close></div>
-      <section class="pd-sheet">
-        <header class="pd-head"><h2>${text('title')}</h2><button type="button" class="pd-close" data-pd-close aria-label="${text('close')}">${CLOSE_ICON}</button></header>
-        <p class="pd-note">${text('note')}</p>
-        <ul class="pd-list">${items}</ul>
-      </section>`;
-    overlay.addEventListener('click', (event) => {
-      const target = event.target.closest?.('button, [data-pd-close]');
-      if (!target) return;
-      if (target.hasAttribute('data-pd-close')) closeSheet();
-      else if (target.dataset.day) playDay(Number(target.dataset.day));
+    const trigger = document.activeElement;
+    const token = ++openToken;
+    loadSheet().then((sheet) => {
+      if (disposed || !sheet || token !== openToken) return;
+      sheet.openSheet(trigger);
     });
-    document.body.appendChild(overlay);
-    document.addEventListener('keydown', onKey, true);
-    overlay.querySelector('.pd-day').focus();
   }
 
   // Narrow phones: the top bar is already full, so the button becomes a slim pill under the map card.
@@ -222,6 +193,7 @@ export function createFeature(ctx) {
   return {
     onEvent,
     dispose() {
+      disposed = true;
       document.removeEventListener('pip:locale', onLanguage);
       window.removeEventListener('resize', onResize);
       hudObserver?.disconnect();

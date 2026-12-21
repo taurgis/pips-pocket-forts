@@ -136,11 +136,11 @@ test('achievability sample: assigned goals are met by at least one bot profile',
 test('feature messages exist in nl, fr, de and en for every goal caption', async () => {
   globalThis.document ??= { documentElement: { lang: '' }, title: '' };
   await import('../src/ui/features/goals.js');
-  const { setLocale, t } = await import('../src/ui/i18n.js');
+  const { loadLocale, t } = await import('../src/ui/i18n.js');
   const keys = ['title', 'optional', 'rescue', 'noloss', 'use_bridge', 'use_tunnel', 'use_air', 'timer', 'home', 'done', 'again', 'medal'];
   const seenText = new Set();
   for (const code of ['nl', 'fr', 'de', 'en']) {
-    setLocale(code);
+    await loadLocale(code);
     for (const key of keys) {
       const text = t(`features.goals.${key}`, { time: '2:00', n: 4 });
       assert.ok(text && !text.startsWith('features.'), `${code}.${key}`);
@@ -148,6 +148,6 @@ test('feature messages exist in nl, fr, de and en for every goal caption', async
     }
     seenText.add(t('features.goals.title'));
   }
-  setLocale('nl');
+  await loadLocale('nl');
   assert.equal(seenText.size, 4, 'each locale has its own title');
 });

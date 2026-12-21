@@ -27,7 +27,7 @@ import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
 import { loadStore, saveStore, resetProgress } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
-import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
+import { loadLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
 import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
@@ -42,8 +42,6 @@ import {
 const DT = 1 / 60;
 const canvas = document.getElementById('game-canvas');
 const store = loadStore();
-// The player's own choice wins; otherwise follow the device language.
-setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
 const reader = new LineReader();
 let localeRequest = 0;
@@ -526,11 +524,11 @@ const callbacks = {
   onLocale: async (locale) => {
     stopGuide();
     const request = ++localeRequest;
-    // Lazy languages load first (a few ms from the offline cache) so the UI
-    // never flashes English; a newer tap wins over a slower older one.
-    await ensureLocale(locale);
+    // Load the target chunk before applying so the UI never flashes a fallback
+    // language; a newer tap wins over a slower older one.
+    const target = (await ensureLocale(locale)) ? locale : 'nl';
     if (request !== localeRequest) return;
-    store.locale = setLocale(locale);
+    store.locale = await loadLocale(target);
     store.localeChosen = true;
     save();
     syncReadAloud();
@@ -673,8 +671,9 @@ function frame(dt, elapsed) {
 
 async function boot() {
   applyMotion();
-  // A lazy-loaded language (e.g. Arabic) must be in memory before the first render.
-  if (!(await ensureLocale(getLocale()))) setLocale('en');
+  // The player's own choice wins; otherwise follow the device language.
+  // Load only the active locale chunk before the first render.
+  await loadLocale(store.locale || detectBrowserLocale());
   ui = new UI(store, callbacks);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });

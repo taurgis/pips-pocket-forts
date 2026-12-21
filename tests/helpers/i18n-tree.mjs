@@ -47,8 +47,12 @@ export function placeholders(leaf) {
 
 /** English tree with `features` filled in by importing every feature module. */
 export async function loadEnglishTree() {
-  await import('../../src/ui/i18n.js');
-  for (const name of FEATURE_MODULES) await import(`../../src/ui/features/${name}.js`);
+  const i18n = await import('../../src/ui/i18n.js');
+  for (const name of FEATURE_MODULES) {
+    const mod = await import(`../../src/ui/features/${name}.js`);
+    if (mod.MESSAGES) i18n.registerFeatureMessages(name, mod.MESSAGES);
+  }
+  await i18n.ensureLocale('en');
   const { en } = await import('../../src/ui/locales/en.js');
   return en;
 }

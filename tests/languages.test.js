@@ -28,8 +28,9 @@ test('every lazy locale has every English key (core + all feature messages), sam
   for (const id of LAZY) assert.deepEqual(compareTrees(trees[id], english, id), [], id);
 });
 
-test('the four bundled locales also carry every key and feature message', async () => {
+test('the four core locales also carry every key and feature message', async () => {
   for (const id of ['nl', 'fr', 'de', 'en']) {
+    await i18n.ensureLocale(id);
     const { [id]: dictionary } = await import(`../src/ui/locales/${id}.js`);
     assert.deepEqual(compareTrees(dictionary, english, id), [], id);
   }
@@ -154,9 +155,9 @@ test('shared picker: endonym tiles with own lang/dir, current one marked, no fla
   assert.match(ui, /bindLanguageGrid\(card,/);
 });
 
-test('lazy locales are separate chunks (not statically imported)', () => {
+test('all locales are separate chunks (not statically imported)', () => {
   const source = readFileSync(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
-  for (const id of LAZY) {
+  for (const id of LOCALE_IDS) {
     assert.ok(!new RegExp(`^import .*locales/${id}\\.js`, 'm').test(source), `${id} not static`);
     assert.ok(source.includes(`import('./locales/${id}.js')`), `${id} lazy loader`);
   }

@@ -9,7 +9,7 @@ export async function load(url, context, next) {
   return next(url, context);
 }`));
 const { createFeatureHub, EVENTS } = await import('../src/ui/features/index.js');
-const { registerFeatureMessages, setLocale, t } = await import('../src/ui/i18n.js');
+const { registerFeatureMessages, loadLocale, t } = await import('../src/ui/i18n.js');
 
 globalThis.document ??= { documentElement: { lang: '' }, title: '' };
 
@@ -33,10 +33,10 @@ test('feature hub forwards events and updates, and isolates broken features', ()
   assert.ok(EVENTS.includes('levelStart') && EVENTS.includes('idle'));
 });
 
-test('features register their own translations in all four languages', () => {
+test('features register their own translations in all four languages', async () => {
   registerFeatureMessages('demo', { nl: { hi: 'Hallo' }, fr: { hi: 'Salut' }, de: { hi: 'Hallo' }, en: { hi: 'Hi' } });
-  setLocale('fr');
+  await loadLocale('fr');
   assert.equal(t('features.demo.hi'), 'Salut');
-  setLocale('nl');
+  await loadLocale('nl');
   assert.throws(() => registerFeatureMessages('bad', { nl: {}, fr: {}, de: {} }), /missing locale "en"/);
 });

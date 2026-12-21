@@ -1,31 +1,26 @@
 /**
- * @file Pip's album — tactical stickers.
+ * @file Pip's album — thin entry shell for tactical stickers.
  *
- * A sticker is a reward for a clever moment in a battle (see
- * `src/core/sticker-feats.js`), never for merely finishing an island. Healthy
- * reward design: each sticker is earned once (a small ×N shows how often),
- * nothing is ever taken away, no randomness, no timers or streaks.
- *
- * - `levelStart`: a tracker starts listening to the battle's events.
- * - `update`: the tracker looks at the board a few times per second; a new
- *   sticker pops up calmly next to the fort where it happened (one at a time,
- *   the rest queue up; fade-only in calm motion). The pop never blocks taps.
- * - `levelEnd`: new stickers of that battle are listed on the result screen;
- *   tapping one opens the album on it.
- * - `menu`: a small album button is injected into the existing menu top bar
- *   (robust if the anchor is missing — the feature then simply has no button).
- * Features never change game rules.
+ * Keeps only the synchronous `#menu-album` button and `createStickerTracker`
+ * battle tracking in the main bundle. The heavy SVG art (`album-art.js`),
+ * full copy (`album-text.js`), and dialog/pop renderer (`album-modal.js`) load
+ * dynamically the first time the player opens the album or earns a new sticker.
  */
 import { registerFeatureMessages } from '../i18n.js';
-import { createStickerTracker, recordFeat, FEATS } from '../../core/sticker-feats.js';
-import {
-  pagesFor, groupOfPage, pageOfFeat, featsOnPage, ownedFeats, stickerFor, stickerSvg, HINT_ICONS,
-} from './album-art.js';
-import { MESSAGES } from './album-text.js';
+import { createStickerTracker, recordFeat } from '../../core/sticker-feats.js';
 
-export { MESSAGES };
+export { MESSAGES } from './album-text.js';
 
-registerFeatureMessages('album', MESSAGES);
+// Only the two strings needed for the synchronous menu button live in the entry chunk;
+// `album-modal.js` registers the full `MESSAGES` dictionary when loaded.
+const SHELL_MESSAGES = {
+  en: { title: "Pip's album", open: "Open Pip's album" },
+  nl: { title: 'Het album van Pip', open: 'Open het album van Pip' },
+  fr: { title: 'Album de Pip', open: "Ouvrir l'album de Pip" },
+  de: { title: 'Pips Album', open: 'Pips Album öffnen' },
+};
+
+registerFeatureMessages('album', SHELL_MESSAGES);
 
 const POP_SECONDS = 3.2;
 /** Most sticker thumbnails the result card shows; the rest become one "+N" button. */
@@ -41,127 +36,49 @@ export function capResultStickers(ids, max = RESULT_STICKER_MAX) {
   const shown = ids.slice(0, max);
   return { shown, more: ids.length - shown.length };
 }
+
 const BOOK_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="m12 8 .9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 10.2l2.1-.3z"/></svg>';
-const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
-const ARROW_ICON = (flip) => `<svg class="icon${flip ? ' pa-flip' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>`;
 
 /** @param {import('./index.js').FeatureContext} ctx */
 export function createFeature(ctx) {
   // Styles load lazily (Vite splits them out); plain Node tests have no CSS loader.
   import('./album.css').catch(() => {});
   const text = (key, vars) => ctx.t(`features.album.${key}`, vars);
-  const featText = (id) => text(`feats.${id}`);
-  const animalName = (id) => text(`species.${stickerFor(id).species}`);
-  const total = FEATS.length;
-  const pageCount = pagesFor();
-  const owned = () => new Set(ownedFeats(ctx.store.stickers));
 
   let tracker = null;
-  let overlay = null;
-  let opener = null;
-  let page = 1;
-  let selected = '';
   let menuButton = null;
   let fresh = []; // new stickers earned in the current battle
   const queue = [];
-  let pop = null;
   let popLeft = 0;
+  let modalUI = null;
+  let modalPromise = null;
+  let disposed = false;
+  let openToken = 0;
+  let resultToken = 0;
 
-  // ----- album dialog ------------------------------------------------------
-  function renderDetail(have) {
-    const detail = overlay.querySelector('.pa-detail');
-    if (!selected) { detail.innerHTML = ''; return; }
-    const owns = have.has(selected);
-    const count = ctx.store.stickers?.[selected] || 0;
-    const sticker = stickerFor(selected);
-    const body = owns
-      ? `<strong>${animalName(selected)}</strong> ${featText(selected)}<small>${count > 1 ? text('times', { count }) : text('once')}</small>`
-      : `<strong>${text('howTo')}</strong> ${featText(selected)}<small class="pa-hint-big" aria-hidden="true">${HINT_ICONS[selected]}</small>`;
-    detail.innerHTML = `<div class="pa-detail-art">${stickerSvg(selected, { locked: !owns })}</div><p class="${sticker.isDog && owns ? 'is-dog' : ''}">${body}</p>`;
-  }
-
-  function renderPage() {
-    const have = owned();
-    const ids = featsOnPage(page);
-    overlay.querySelector('.pa-count').textContent = text('count', { count: have.size, total });
-    overlay.querySelector('.pa-page-title').textContent = text(`pages.${groupOfPage(page)}`);
-    overlay.querySelector('.pa-page-no').textContent = text('page', { number: page, total: pageCount });
-    overlay.querySelector('.pa-prev').disabled = page <= 1;
-    overlay.querySelector('.pa-next').disabled = page >= pageCount;
-    overlay.querySelector('.pa-grid').innerHTML = ids.map((id) => {
-      const owns = have.has(id);
-      const count = ctx.store.stickers?.[id] || 0;
-      const label = owns ? `${animalName(id)}: ${featText(id)}` : `${text('howTo')} ${featText(id)}`;
-      const tail = owns
-        ? (count > 1 ? `<span class="pa-times" aria-hidden="true">★${count}</span>` : '')
-        : `<span class="pa-hint" aria-hidden="true">${HINT_ICONS[id]}</span>`;
-      return `<button type="button" class="pa-slot${owns ? ' is-owned' : ''}${id === selected ? ' is-selected' : ''}" data-id="${id}" aria-label="${label}">${stickerSvg(id, { locked: !owns })}${tail}</button>`;
-    }).join('');
-    overlay.querySelector('.pa-empty').hidden = have.size > 0;
-    renderDetail(have);
-  }
-
-  function closeAlbum() {
-    if (!overlay) return;
-    overlay.remove();
-    overlay = null;
-    document.removeEventListener('keydown', onKey, true);
-    opener?.focus?.();
-    opener = null;
-  }
-
-  function goto(next) {
-    page = Math.min(pageCount, Math.max(1, next));
-    selected = '';
-    renderPage();
-  }
-
-  function onKey(event) {
-    if (!overlay) return;
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeAlbum(); }
-    else if (event.key === 'ArrowRight') goto(page + 1);
-    else if (event.key === 'ArrowLeft') goto(page - 1);
+  function loadModal() {
+    if (modalUI) return Promise.resolve(modalUI);
+    if (!modalPromise) {
+      modalPromise = import('./album-modal.js').then(({ createAlbumUI }) => {
+        if (disposed) return null;
+        modalUI = createAlbumUI(ctx, { capResultStickers });
+        return modalUI;
+      }).catch((error) => {
+        console.warn('Could not load album modal', error);
+        modalPromise = null;
+        return null;
+      });
+    }
+    return modalPromise;
   }
 
   function openAlbum(startId = '') {
-    if (overlay) return;
-    opener = document.activeElement;
-    selected = startId || '';
-    const have = owned();
-    const newest = startId || [...have].pop() || '';
-    page = newest ? pageOfFeat(newest) : 1;
-    overlay = document.createElement('div');
-    overlay.className = `pa-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', text('title'));
-    overlay.innerHTML = `<div class="pa-backdrop" data-pa-close></div>
-      <section class="pa-book">
-        <header class="pa-head">
-          <div><h2>${text('title')}</h2><span class="pa-count"></span></div>
-          <button type="button" class="pa-close" data-pa-close aria-label="${text('close')}">${CLOSE_ICON}</button>
-        </header>
-        <p class="pa-empty" hidden>${text('empty')}</p>
-        <div class="pa-pager">
-          <button type="button" class="pa-prev pa-nav" aria-label="${text('prev')}">${ARROW_ICON(true)}</button>
-          <div class="pa-page-head"><strong class="pa-page-title"></strong><small class="pa-page-no"></small></div>
-          <button type="button" class="pa-next pa-nav" aria-label="${text('next')}">${ARROW_ICON(false)}</button>
-        </div>
-        <div class="pa-grid"></div>
-        <div class="pa-detail" aria-live="polite"></div>
-      </section>`;
-    overlay.addEventListener('click', (event) => {
-      const target = event.target.closest?.('button, [data-pa-close]');
-      if (!target) return;
-      if (target.hasAttribute('data-pa-close')) closeAlbum();
-      else if (target.classList.contains('pa-prev')) goto(page - 1);
-      else if (target.classList.contains('pa-next')) goto(page + 1);
-      else if (target.dataset.id) { selected = target.dataset.id; renderPage(); }
+    const trigger = document.activeElement;
+    const token = ++openToken;
+    loadModal().then((ui) => {
+      if (disposed || !ui || token !== openToken) return;
+      ui.openAlbum(startId, trigger);
     });
-    document.body.appendChild(overlay);
-    document.addEventListener('keydown', onKey, true);
-    renderPage();
-    overlay.querySelector('.pa-close').focus();
   }
 
   // ----- menu button --------------------------------------------------------
@@ -190,39 +107,9 @@ export function createFeature(ctx) {
   }
 
   // ----- in-battle pop ------------------------------------------------------
-  function ensurePop() {
-    if (pop?.isConnected) return pop;
-    if (!ctx.layer) return null;
-    pop = document.createElement('div');
-    pop.className = 'pa-pop';
-    pop.setAttribute('role', 'status');
-    pop.hidden = true;
-    ctx.layer.appendChild(pop);
-    return pop;
-  }
-
-  function showNextPop() {
-    const next = queue.shift();
-    const el = ensurePop();
-    if (!next || !el) return;
-    el.innerHTML = `<span class="pa-pop-art">${stickerSvg(next.id)}</span><span class="pa-pop-copy"><strong>${text('newSticker')}</strong><small>${animalName(next.id)} · ${featText(next.id)}</small></span>`;
-    el.hidden = false;
-    el.classList.remove('is-in');
-    const width = Math.min(300, window.innerWidth - 16);
-    const spot = next.towerId && ctx.fortScreen ? ctx.fortScreen(next.towerId) : null;
-    const x = spot && spot.visible ? spot.x : window.innerWidth / 2;
-    const y = spot && spot.visible ? spot.y - 150 : 96;
-    el.style.width = `${width}px`;
-    el.style.left = `${Math.round(Math.min(window.innerWidth - width - 8, Math.max(8, x - width / 2)))}px`;
-    el.style.top = `${Math.round(Math.min(window.innerHeight - 120, Math.max(72, y)))}px`;
-    void el.offsetWidth; // restart the CSS transition
-    el.classList.add('is-in');
-    popLeft = POP_SECONDS;
-  }
-
   function hidePop() {
     popLeft = 0;
-    if (pop) { pop.hidden = true; pop.classList.remove('is-in'); }
+    modalUI?.hidePop();
   }
 
   function onFeat(id, towerId) {
@@ -231,43 +118,38 @@ export function createFeature(ctx) {
     if (!isNew) return; // repeats only count up, silently
     fresh.push(id);
     queue.push({ id, towerId });
+    loadModal();
   }
 
-  // ----- result screen --------------------------------------------------------
+  // ----- result screen ------------------------------------------------------
   function showResultList() {
-    const card = document.getElementById('modal-card');
-    if (!card || !fresh.length) return;
-    card.querySelector('.pa-results')?.remove();
-    const { shown, more } = capResultStickers(fresh);
-    const row = document.createElement('div');
-    row.className = 'pa-results';
-    row.setAttribute('role', 'group');
-    const label = fresh.length > 1 ? text('newStickers') : text('newSticker');
-    row.setAttribute('aria-label', label);
-    const thumbs = shown.map((id) => `<button type="button" class="pa-result" data-id="${id}" aria-label="${animalName(id)}: ${featText(id)}">${stickerSvg(id)}</button>`).join('');
-    // Never a wall of stickers: a few thumbnails, the rest behind "+N" (opens the album on the next new one).
-    const moreButton = more ? `<button type="button" class="pa-result pa-result-more" data-id="${fresh[shown.length]}" aria-label="${text('moreStickers', { count: more })}">+${more}</button>` : '';
-    row.innerHTML = `<strong>${label}</strong><div class="pa-results-row">${thumbs}${moreButton}</div><small class="pa-results-hint">${text('tapToSee')}</small>`;
-    row.addEventListener('click', (event) => {
-      const button = event.target.closest?.('.pa-result');
-      if (!button) return;
-      document.querySelector('#modal [data-modal-close]')?.click();
-      openAlbum(button.dataset.id);
+    if (!fresh.length) return;
+    const earned = [...fresh];
+    const token = ++resultToken;
+    loadModal().then((ui) => {
+      if (disposed || !ui || token !== resultToken) return;
+      const card = document.getElementById('modal-card');
+      if (!card) return;
+      card.querySelector('.pa-results')?.remove();
+      const row = ui.buildResultRow(earned, openAlbum);
+      const strip = card.querySelector('.result-rewards');
+      if (strip) { strip.appendChild(row); return; }
+      const anchor = card.querySelector('.result-stars') || card.querySelector('.result-stats');
+      if (anchor) anchor.insertAdjacentElement('afterend', row); else card.appendChild(row);
     });
-    const strip = card.querySelector('.result-rewards');
-    if (strip) { strip.appendChild(row); return; }
-    const anchor = card.querySelector('.result-stars') || card.querySelector('.result-stats');
-    if (anchor) anchor.insertAdjacentElement('afterend', row); else card.appendChild(row);
   }
 
   function onEvent(name, payload) {
     if (name === 'menu') {
       tracker = null;
+      resultToken += 1;
       hidePop();
       ensureMenuButton();
     } else if (name === 'levelStart') {
       fresh = [];
       queue.length = 0;
+      openToken += 1;
+      resultToken += 1;
       hidePop();
       tracker = payload?.game ? createStickerTracker(payload.game, onFeat) : null;
     } else if (name === 'levelEnd') {
@@ -286,7 +168,10 @@ export function createFeature(ctx) {
       popLeft -= dt;
       if (popLeft <= 0) hidePop();
     }
-    if (popLeft <= 0 && queue.length) showNextPop();
+    if (popLeft <= 0 && queue.length && modalUI) {
+      const next = queue.shift();
+      if (modalUI.showPop(next)) popLeft = POP_SECONDS;
+    }
   }
 
   // main.js fires `pip:locale` once a new language is loaded and applied.
@@ -298,10 +183,10 @@ export function createFeature(ctx) {
     onEvent,
     update,
     dispose() {
+      disposed = true;
       document.removeEventListener('pip:locale', onLanguage);
-      closeAlbum();
+      modalUI?.dispose();
       menuButton?.remove();
-      pop?.remove();
     },
   };
 }
