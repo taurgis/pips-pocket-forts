@@ -189,3 +189,30 @@ test('feature messages cover all four languages with identical keys', () => {
     for (const [k, v] of Object.entries(MESSAGES[code])) assert.ok(v.length > 0, `${code}.${k}`);
   }
 });
+
+test('daily sheet layout: today spans li grid item, tracks shrink, and compact phones collapse at 400px', () => {
+  const js = readFileSync(new URL('../src/ui/features/daily.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/features/daily.css', import.meta.url), 'utf8');
+
+  // openSheet marks the <li> grid item with is-today while preserving is-today on the inner button.
+  assert.match(js, /<li class="pd-item\$\{entry\.today \? ' is-today' : ''\}"><button type="button" class="pd-day\$\{entry\.today \? ' is-today' : ''\}"/);
+
+  // Grid tracks allow shrinking and list items / buttons can shrink below intrinsic content width.
+  assert.match(css, /\.pd-list\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /\.pd-list\s*>\s*li\s*\{[^}]*min-width:\s*0/);
+  assert.match(css, /\.pd-day\s*\{[^}]*min-width:\s*0/);
+
+  // Today's full-row span is applied to the <li> grid item, not the inner .pd-day button.
+  assert.match(css, /\.pd-list\s*>\s*li\.is-today\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+  assert.doesNotMatch(css, /\.pd-day\.is-today\s*\{[^}]*grid-column:/);
+
+  // Localized labels wrap inside their card without expanding grid tracks.
+  assert.match(css, /\.pd-day-copy strong\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(css, /\.pd-day-copy small\s*\{[^}]*overflow-wrap:\s*anywhere/);
+
+  // Compact phones (<= 400px, including 360px) collapse to a single column and reset the span.
+  assert.match(
+    css,
+    /@media\s*\(max-width:\s*400px\)\s*\{[^}]*\.pd-list\s*\{[^}]*grid-template-columns:\s*1fr[^}]*\}[^}]*\.pd-list\s*>\s*li\.is-today\s*\{[^}]*grid-column:\s*auto/
+  );
+});
