@@ -7,12 +7,17 @@
  * ركن الكبار (grown-ups corner), level names 41–200, plural forms of minutes/troops.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — حصون صغيرة، أفكار كبيرة' },
+  app: { title: 'Pip’s Pocket Forts — حصون صغيرة، أفكار كبيرة', withPip: 'مع بيب' },
+  board: {
+    region: 'لوحة اللعب ثلاثية الأبعاد',
+    canvas: 'لوحة اللعب. اسحب بين الحصون أو استخدم الأسهم ومفتاح الإدخال. WASD يحرك الكاميرا، وQ وE للتدوير، وزائد وناقص للتكبير، وR لإعادة ضبط العرض.',
+  },
   menu: {
     eyebrow: 'مغامرة استراتيجية صغيرة', line1: 'حصون صغيرة.', line2: 'أفكار ذكية كبيرة.',
     description: 'ساعِد بيب على الفوز بالجزر. ارسم طريقًا وشاهد فريقك الصغير يسير!',
     play: 'هيّا نلعب', how: 'طريقة اللعب', map: 'خريطة الجزر', offline: 'يعمل دون إنترنت',
     adaptive: 'خصم عادل يتكيّف معك', install: 'تثبيت', language: 'اللغة', read: 'اقرأ لي',
+    demoPause: 'إيقاف معركة الخلفية مؤقتًا', demoResume: 'تشغيل معركة الخلفية',
     pip: 'مرحبًا، أنا بيب! هيّا نصنع خطة رائعة!', continue: 'متابعة الجزيرة {number}', newGame: 'بدء الجزيرة {number}',
   },
   levels: {
@@ -80,6 +85,7 @@ export default {
     locked: 'تُفتح بعد إنهاء الجزيرة {number}', completed: 'مكتملة', current: 'التالية',
     stars: { zero: 'لا نجوم', one: 'نجمة واحدة', two: 'نجمتان', few: '{count} نجوم', many: '{count} نجمة', other: '{count} نجمة' },
     chapterRange: 'الجزر {first}–{last}', chapterTab: 'الفصل {number}: {name}', difficulty: 'الصعوبة {level} من {max}',
+    jumpToCurrent: 'التالية #{number}', chapterLocked: 'مقفل',
   },
   hud: {
     island: 'الجزيرة {number}', pause: 'إيقاف مؤقت', soundOn: 'الصوت يعمل', soundOff: 'الصوت مطفأ',
@@ -89,6 +95,8 @@ export default {
       few: 'بقيت {count} حصون للعدو', many: 'بقي {count} حصنًا للعدو', other: 'بقي {count} حصن للعدو',
     },
     ownership: 'مَن يملك الحصون',
+    ownershipSummary: 'مَن يملك الحصون: بيب {player}، العدو {enemy}، محايد {neutral}',
+    teamPlayer: 'بيب', teamEnemy: 'العدو', controls: 'حالة اللعبة والنصائح',
   },
   camera: {
     toggle: 'أزرار الكاميرا', label: 'الكاميرا', rotateLeft: 'تدوير المنظر لليسار', rotateRight: 'تدوير المنظر لليمين',
@@ -120,6 +128,8 @@ export default {
     installed: 'Pocket Forts على شاشتك الرئيسية!',
     balloon: 'حصن المنطاد! حلِّق فوق كل الطرق!',
     tunnel: 'النفق السرّي مفتوح! سريع جدًّا!',
+    saveSessionOnly: "تعذر حفظ التقدم في هذا المتصفح. سيبقى لهذه الجلسة فقط.",
+    saveRecovered: "تمت استعادة تقدمك المحفوظ من نسخة احتياطية.",
   },
   pause: {
     title: 'استراحة قصيرة', subtitle: 'جزيرتك ستنتظرك.', resume: 'متابعة اللعب',
@@ -184,7 +194,8 @@ export default {
       zero: 'مدة اللعب اليوم: {count} دقيقة', one: 'مدة اللعب اليوم: دقيقة واحدة', two: 'مدة اللعب اليوم: دقيقتان',
       few: 'مدة اللعب اليوم: {count} دقائق', many: 'مدة اللعب اليوم: {count} دقيقة', other: 'مدة اللعب اليوم: {count} دقيقة',
     },
-    game: 'اللعبة', readAloud: 'صوت القراءة', readAloudHelp: 'يُظهر أزرار «اقرأ لي» أو يخفيها.',
+    game: 'اللعبة',
+    installApp: 'التطبيق على هذا الجهاز', readAloud: 'صوت القراءة', readAloudHelp: 'يُظهر أزرار «اقرأ لي» أو يخفيها.',
     saves: 'الحفظ', exportTitle: 'نسخ احتياطي للتقدّم',
     exportHelp: 'انسخوا هذا النص واحفظوه في مكان آمن. الصقوه لاحقًا في الأسفل لاستعادة التقدّم.',
     copy: 'نسخ', copied: 'تمّ النسخ!', importTitle: 'استعادة التقدّم', importHelp: 'الصقوا النسخة الاحتياطية هنا.',
@@ -195,6 +206,9 @@ export default {
     about: 'حول اللعبة، التراخيص والخصوصية', support: 'دعم صانع اللعبة',
     supportHelp: 'هل تستمتعون بـ Pocket Forts؟ فنجان قهوة يساعد على صنع جزر جديدة. يفتح موقعًا في علامة تبويب جديدة.',
     supportButton: 'اشتروا لي قهوة', back: 'رجوع', done: 'تمّ',
+    storageSessionOnly: "لا يمكن لهذا المتصفح حفظ التقدم الآن. انسخ نص النسخة الاحتياطية أدناه قبل إغلاق هذا التبويب.",
+    copyManual: "تعذر النسخ تلقائيًا. النص محدد الآن لتتمكن من نسخه بنفسك.",
+    importStorageFailed: "النسخة الاحتياطية صالحة، لكن هذا المتصفح لم يتمكن من حفظها الآن.",
   },
   gate: {
     title: 'للكبار', askMath: 'حلّوا هذه المسألة للمتابعة', askType: 'اكتبوا هذا الرقم',
@@ -222,13 +236,14 @@ export default {
     p1: 'لا نجمع أي بيانات. لا تتبّع.', p2: 'لا إعلانات، لا حسابات، لا مشتريات داخل اللعبة.',
     p3: 'تعمل دون إنترنت. يبقى التقدّم على هذا الجهاز.',
     licences: 'تراخيص المصادر المفتوحة',
-    licencesText: 'صُنعت Pocket Forts ببرمجيات حرّة: Three.js وVite (رخصة MIT)، والخطّان Bricolage Grotesque وManrope (رخصة SIL Open Font Licence).',
+    licencesText: 'صُنعت Pocket Forts ببرمجيات حرّة: Three.js وVite وWorkbox (رخصة MIT)، والخطّان Bricolage Grotesque وManrope (رخصة SIL Open Font Licence).',
     showFull: 'عرض نص الرخصة كاملًا', loading: 'جارٍ التحميل…', failed: 'تعذّر تحميل النص الكامل الآن.',
   },
   soundInvite: { text: 'هيّا نسمع بيب! المس السمّاعة!' },
   language: { title: 'اختيار اللغة', button: 'اللغة: {name}', current: 'المختارة' },
   quality: { high: 'عالية', medium: 'متوازنة', low: 'توفير البطارية' },
   installGuide: {
+    kicker: 'تطبيق الشاشة الرئيسية',
     title: 'إضافة إلى الشاشة الرئيسية', subtitle: 'العبوا Pocket Forts مثل تطبيق حقيقي، حتى دون إنترنت.',
     step1Title: 'المسوا «مشاركة»', step1Text: 'اضغطوا على زر المشاركة في Safari.',
     step2Title: 'إضافة إلى الشاشة الرئيسية', step2Text: 'مرّروا إلى الأسفل واختاروا «إضافة إلى الشاشة الرئيسية».',
@@ -237,6 +252,17 @@ export default {
   unsupported: {
     title: 'هذا المتصفح يحتاج إلى تحديث سريع',
     text: 'تحتاج Pocket Forts إلى WebGL 2. جرّبوا متصفحًا أحدث أو فعّلوا تسريع العتاد.',
+  },
+  recovery: {
+    title: "جارٍ استعادة جزيرتك…",
+    text: "لحظة واحدة! تقدّمك محفوظ بأمان.",
+    stalled: "يستغرق هذا وقتًا أطول من المتوقع. أعد تحميل الصفحة للمتابعة.",
+    reload: "إعادة التحميل",
+  },
+  bootError: {
+    title: "تعذّر بدء اللعبة",
+    text: "حدث خطأ أثناء تحميل Pocket Forts. أعد تحميل الصفحة للمحاولة مجددًا.",
+    reload: "إعادة التحميل",
   },
   loading: 'جارٍ بناء جزيرتك…',
   common: { close: 'إغلاق', back: 'رجوع', on: 'تشغيل', off: 'إيقاف' },

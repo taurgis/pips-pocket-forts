@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   planPipLine, pipMoodFor, PipVoiceGate, playPipPlan, contourSemitones, MAX_SYLLABLES, MIN_GAP_S,
 } from '../src/audio/pip-voice.js';
-import { pickVoice, LineReader, READ_RATE } from '../src/audio/read-aloud.js';
+import { pickVoice, LineReader, READ_RATE, watchdogDelayMs } from '../src/audio/read-aloud.js';
 import { AudioManager } from '../src/audio/AudioManager.js';
 
 const freqs = (plan) => plan.syllables.map((s) => s.freq);
@@ -147,4 +147,206 @@ test('LineReader speaks slowly in the locale voice, cancels, and falls back sile
   assert.equal(new LineReader({ synth: fakeSynth([]), Utterance: FakeUtterance }).speak('Hi', 'en'), false);
   assert.equal(new LineReader({ synth: null, Utterance: null }).speak('Hi', 'en'), false);
   assert.equal(reader.speak('   ', 'nl'), false);
+});
+
+function fakeClock() {
+  let now = 0;
+  let nextId = 1;
+  const timers = new Map();
+  return {
+    get activeCount() { return timers.size; },
+    setTimer(fn, ms) {
+      const id = nextId++;
+      timers.set(id, { fn, at: now + ms });
+      return id;
+    },
+    clearTimer(id) { timers.delete(id); },
+    advance(ms) {
+      now += ms;
+      while (true) {
+        let earliest = null;
+        for (const [id, entry] of timers) {
+          if (entry.at <= now && (!earliest || entry.at < earliest.entry.at)) {
+            earliest = { id, entry };
+          }
+        }
+        if (!earliest) break;
+        timers.delete(earliest.id);
+        earliest.entry.fn();
+      }
+    },
+  };
+}
+
+function eventSynth(initialVoices = [], { useProp = false, cancelFiresError = false } = {}) {
+  let voices = initialVoices;
+  const listeners = new Set();
+  const spoken = [];
+  let active = null;
+  const synth = {
+    spoken,
+    cancels: 0,
+    getVoicesCalls: 0,
+    getVoices() { this.getVoicesCalls++; return voices; },
+    speak(u) { active = u; spoken.push(u); },
+    cancel() {
+      this.cancels++;
+      const prev = active;
+      active = null;
+      if (cancelFiresError && prev?.onerror) prev.onerror();
+    },
+    setVoices(next, emit = true) {
+      voices = next;
+      if (!emit) return;
+      if (useProp) this.onvoiceschanged?.();
+      else for (const fn of listeners) fn();
+    },
+  };
+  if (useProp) synth.onvoiceschanged = null;
+  else synth.addEventListener = (type, fn) => { if (type === 'voiceschanged') listeners.add(fn); };
+  return synth;
+}
+
+test('LineReader pre-warms voices and defers first tap until voiceschanged delivers a match', () => {
+  const clock = fakeClock();
+  const synth = eventSynth([]);
+  const reader = new LineReader({
+    synth,
+    Utterance: FakeUtterance,
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+  });
+  assert.equal(synth.getVoicesCalls, 1, 'pre-warms getVoices() in constructor');
+
+  let ended = 0;
+  let unavailable = 0;
+  assert.equal(
+    reader.speak('Hallo Pip', 'nl', { onEnd: () => ended++, onUnavailable: () => unavailable++ }),
+    true,
+  );
+  assert.equal(synth.spoken.length, 0, 'waits while voice list is empty');
+  assert.equal(clock.activeCount, 1, 'schedules voice-wait timeout');
+
+  // Unrelated voices arriving first do not speak or abort the wait
+  synth.setVoices([voice('Samantha', 'en-US')]);
+  assert.equal(synth.spoken.length, 0);
+  assert.equal(unavailable, 0);
+
+  // Matching voice arrives before timeout -> speaks immediately and clears wait timer
+  synth.setVoices(VOICES);
+  assert.equal(synth.spoken.length, 1);
+  assert.equal(synth.spoken[0].text, 'Hallo Pip');
+  assert.equal(synth.spoken[0].voice.name, 'Ellen');
+  assert.equal(unavailable, 0);
+
+  // Advancing past the original 1000 ms voice wait does not trigger onUnavailable
+  clock.advance(1500);
+  assert.equal(unavailable, 0);
+
+  synth.spoken[0].onend();
+  assert.equal(ended, 1);
+  assert.equal(clock.activeCount, 0, 'all timers cleared on completion');
+});
+
+test('LineReader supports onvoiceschanged property and calls onUnavailable on voice-wait timeout', () => {
+  const clock = fakeClock();
+  const synth = eventSynth([], { useProp: true });
+  const reader = new LineReader({
+    synth,
+    Utterance: FakeUtterance,
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+  });
+
+  let unavailable = 0;
+  assert.equal(reader.speak('Bonjour Pip', 'fr', { onUnavailable: () => unavailable++ }), true);
+  clock.advance(999);
+  assert.equal(unavailable, 0);
+  clock.advance(1);
+  assert.equal(unavailable, 1, 'calls onUnavailable after 1000 ms without a matching voice');
+  assert.equal(clock.activeCount, 0);
+
+  // Subsequent deferred tap succeeds via onvoiceschanged property
+  let ended = 0;
+  assert.equal(reader.speak('Bonjour Pip', 'fr', { onEnd: () => ended++, onUnavailable: () => unavailable++ }), true);
+  synth.setVoices(VOICES);
+  assert.equal(synth.spoken.length, 1);
+  assert.equal(synth.spoken[0].voice.name, 'Thomas');
+  synth.spoken[0].onend();
+  assert.equal(ended, 1);
+  assert.equal(unavailable, 1);
+});
+
+test('LineReader.cancel() aborts pending voice waits and prevents stale callbacks', () => {
+  const clock = fakeClock();
+  const synth = eventSynth([]);
+  const reader = new LineReader({
+    synth,
+    Utterance: FakeUtterance,
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+  });
+
+  let ended = 0;
+  let unavailable = 0;
+  assert.equal(
+    reader.speak('Eerste lijn', 'nl', { onEnd: () => ended++, onUnavailable: () => unavailable++ }),
+    true,
+  );
+  reader.cancel();
+  assert.equal(clock.activeCount, 0, 'pending timer cleared on cancel');
+
+  // Neither voiceschanged nor advancing time fires callbacks for the cancelled wait
+  synth.setVoices(VOICES);
+  clock.advance(2000);
+  assert.equal(synth.spoken.length, 0);
+  assert.equal(ended, 0);
+  assert.equal(unavailable, 0);
+
+  // Tapping a second line cancels the first line's watchdog so it cannot unduck new speech
+  let firstEnded = 0;
+  let secondEnded = 0;
+  reader.speak('Kort', 'nl', { onEnd: () => firstEnded++ });
+  const firstDelay = watchdogDelayMs('Kort');
+  reader.speak('Een veel langere tweede zin voor Pip om voor te lezen.', 'nl', { onEnd: () => secondEnded++ });
+  clock.advance(firstDelay);
+  assert.equal(firstEnded, 0, 'stale watchdog never fires');
+  assert.equal(secondEnded, 0, 'second line still active');
+  reader.cancel();
+  assert.equal(clock.activeCount, 0);
+});
+
+test('LineReader watchdog recovers when onend and onerror never fire', () => {
+  const clock = fakeClock();
+  const synth = eventSynth(VOICES, { cancelFiresError: true });
+  const reader = new LineReader({
+    synth,
+    Utterance: FakeUtterance,
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+  });
+
+  const shortText = 'Hi Pip';
+  const longText = 'Drag from a blue fort to a neighbor fort to send your animals marching.';
+  assert.ok(watchdogDelayMs(longText) > watchdogDelayMs(shortText), 'watchdog scales with text length');
+  assert.ok(watchdogDelayMs(shortText, 0.5) > watchdogDelayMs(shortText, 1), 'watchdog scales inversely with rate');
+
+  let ended = 0;
+  assert.equal(reader.speak(shortText, 'en', { onEnd: () => ended++ }), true);
+  const cancelsBefore = synth.cancels;
+  const delay = watchdogDelayMs(shortText);
+
+  clock.advance(delay - 1);
+  assert.equal(ended, 0);
+  assert.equal(reader.current, synth.spoken[0]);
+
+  clock.advance(1);
+  assert.equal(ended, 1, 'watchdog invokes onEnd exactly once even when synth.cancel triggers onerror');
+  assert.equal(reader.current, null, 'watchdog clears current utterance');
+  assert.equal(synth.cancels, cancelsBefore + 1, 'watchdog cancels stuck utterance');
+  assert.equal(clock.activeCount, 0);
+
+  // Late onend after watchdog fired is a no-op
+  synth.spoken[0].onend();
+  assert.equal(ended, 1);
 });

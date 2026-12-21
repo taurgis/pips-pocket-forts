@@ -3,7 +3,11 @@
  * Native review wanted: 城堡 for "fort", 小队 for "crew", Pip的爪印 for "Pip's paw", 思考时间, 回放/再玩一次, sticker feat wording (snipe, justEnough, stopBig), level-name puns.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 小小城堡，大大妙计' },
+  app: { title: 'Pip’s Pocket Forts — 小小城堡，大大妙计', withPip: '和皮普一起' },
+  board: {
+    region: '3D 游戏棋盘',
+    canvas: '游戏棋盘。在城堡之间拖动，或使用方向键和回车键。WASD 移动视角，Q 和 E 旋转，加号和减号缩放，R 重置视角。',
+  },
   menu: {
     eyebrow: '一场小小的策略冒险',
     line1: '小小城堡。',
@@ -17,6 +21,7 @@ export default {
     install: '安装',
     language: '语言',
     read: '读给我听',
+    demoPause: '暂停背景对战', demoResume: '继续背景对战',
     pip: '你好，我是Pip！准备好想个好办法了吗？',
     continue: '继续第{number}岛',
     newGame: '开始第{number}岛',
@@ -86,6 +91,8 @@ export default {
     chapterRange: '第{first}–{last}岛',
     chapterTab: '第{number}章：{name}',
     difficulty: '难度{level}/{max}',
+    jumpToCurrent: '下一个 #{number}',
+    chapterLocked: '未解锁',
   },
   hud: {
     island: '第{number}岛',
@@ -96,6 +103,10 @@ export default {
     restart: '重来（长按）',
     fortsLeft: '还剩{count}座敌人城堡',
     ownership: '城堡归属',
+    ownershipSummary: '城堡归属：皮普 {player}，敌人 {enemy}，中立 {neutral}',
+    teamPlayer: '皮普',
+    teamEnemy: '敌人',
+    controls: '游戏状态与提示',
   },
   camera: {
     toggle: '镜头按钮',
@@ -135,6 +146,8 @@ export default {
     installed: 'Pocket Forts 已经在你的主屏幕上了！',
     balloon: '气球城堡！飞过所有的路！',
     tunnel: '秘密地道打开了！超快！',
+    saveSessionOnly: "当前浏览器无法保存进度，进度仅在本次游玩期间保留。",
+    saveRecovered: "已从备份恢复你的游戏进度。",
   },
   pause: {
     title: '休息一下吧',
@@ -234,6 +247,7 @@ export default {
     breakHelp: '友好地提醒孩子伸伸懒腰、喝点水。',
     today: '今天已玩：{count}分钟',
     game: '游戏',
+    installApp: '此设备上的应用',
     readAloud: '朗读声音',
     readAloudHelp: '显示或隐藏“读给我听”按钮。',
     saves: '存档',
@@ -259,6 +273,9 @@ export default {
     supportButton: '请我喝杯咖啡',
     back: '返回',
     done: '完成',
+    storageSessionOnly: "当前浏览器暂时无法保存进度。关闭此标签页前，请先复制下方的备份文本。",
+    copyManual: "无法自动复制。文本已选中，请手动复制。",
+    importStorageFailed: "备份有效，但当前浏览器暂时无法保存。",
   },
   gate: {
     title: '大人专用',
@@ -289,7 +306,7 @@ export default {
     p2: '没有广告，没有账号，没有应用内购买。',
     p3: '无需联网。进度只保存在这台设备上。',
     licences: '开源许可',
-    licencesText: 'Pocket Forts 使用免费软件制作：Three.js 和 Vite（MIT），以及 Bricolage Grotesque 和 Manrope 字体（SIL Open Font Licence）。',
+    licencesText: 'Pocket Forts 使用免费软件制作：Three.js、Vite 和 Workbox（MIT），以及 Bricolage Grotesque 和 Manrope 字体（SIL Open Font Licence）。',
     showFull: '显示完整许可文本',
     loading: '加载中…',
     failed: '暂时无法加载完整文本。',
@@ -308,6 +325,7 @@ export default {
     low: '省电',
   },
   installGuide: {
+    kicker: '主屏幕应用',
     title: '添加到主屏幕',
     subtitle: '像真正的应用一样玩 Pocket Forts，没网也能玩。',
     step1Title: '点“分享”',
@@ -319,6 +337,17 @@ export default {
   unsupported: {
     title: '这个浏览器需要更新一下',
     text: 'Pocket Forts 需要 WebGL 2。请换用较新的浏览器，或打开硬件加速。',
+  },
+  recovery: {
+    title: "正在恢复你的岛屿…",
+    text: "请稍等！你的进度已安全保存。",
+    stalled: "恢复时间比预期更长。重新加载页面即可继续游玩。",
+    reload: "重新加载",
+  },
+  bootError: {
+    title: "无法启动游戏",
+    text: "加载 Pocket Forts 时出错了。请重新加载页面再试一次。",
+    reload: "重新加载",
   },
   loading: '正在建造你的小岛…',
   common: {
