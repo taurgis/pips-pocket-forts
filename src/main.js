@@ -25,6 +25,12 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
+import {
+  createMenuDemoState,
+  setMenuDemoPaused as applyMenuDemoPaused,
+  syncMenuDemoCalmMotion,
+  shouldStepMenuDemo,
+} from './ui/menu-demo-state.js';
 import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
@@ -132,7 +138,7 @@ const DEMO_POOL = ORIGINAL_LEVELS.filter((level) => level.id > 20 && level.tower
 const DEMO_MAX_SECONDS = 90;
 const DEMO_HOLD_SECONDS = 3.5; // linger on the finished battle
 const DEMO_FADE_SECONDS = 0.7; // matches the #scene-fade CSS transition
-let demoSwitch = null;
+const menuDemo = createMenuDemoState(calmMotion());
 const DEMO_BOT = { profile: 'aggressive', thinkEvery: 0.6 };
 const DEMO_DIFFICULTY = { cadenceScale: 1, noise: 0.3, coordination: 0.45, prediction: 0.45 };
 
@@ -172,11 +178,22 @@ function stepDemoOpponents(demoGame) {
   stepAdaptiveAI(demoGame, demoGame.demoAI, DT, DEMO_DIFFICULTY);
 }
 
+function syncDemoPauseUI(result) {
+  if (result.paused) demoAccumulator = 0;
+  if (result.clearedFade) document.body.classList.remove('scene-fading');
+  ui?.setDemoPaused(result.paused);
+}
+
+function setMenuDemoPaused(nextPaused) {
+  syncDemoPauseUI(applyMenuDemoPaused(menuDemo, nextPaused));
+}
+
 function applyMotion() {
   const calm = calmMotion();
   document.body.classList.toggle('calm-motion', calm);
   board?.setReducedMotion(calm);
   audio.setCalm(calm);
+  syncDemoPauseUI(syncMenuDemoCalmMotion(menuDemo, calm));
 }
 
 function showMenu() {
@@ -192,7 +209,8 @@ function showMenu() {
   if (input) input.enabled = false;
   stopGuide();
   demo = createDemo();
-  demoSwitch = null;
+  menuDemo.demoSwitch = null;
+  menuDemo.elapsed = 0;
   document.body.classList.remove('scene-fading');
   demoAccumulator = 0;
   resetRenderView(gameView);
@@ -205,6 +223,7 @@ function showMenu() {
     board.setMode('menu');
     board.setReducedMotion(calmMotion());
   }
+  ui.setDemoPaused(menuDemo.paused);
   ui.showMenu();
   audio.setMood('menu');
   audio.setPaused(false);
@@ -562,6 +581,7 @@ const callbacks = {
     save();
     ui.refresh();
   },
+  onToggleDemoPause: () => setMenuDemoPaused(!menuDemo.paused),
   onSetting: (key, value) => {
     if (key === 'limitMin' || key === 'breakEvery') store.parental = { ...store.parental, [key]: value };
     else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded') store[key] = Boolean(value);
@@ -627,7 +647,7 @@ const callbacks = {
 };
 
 function updateDemo(dt) {
-  if (!demo || paused) return;
+  if (!demo || paused || menuDemo.paused) return;
   demoAccumulator += dt;
   let loops = 0;
   while (demoAccumulator >= DT && loops < 5) {
@@ -638,29 +658,32 @@ function updateDemo(dt) {
     demoAccumulator -= DT;
     loops++;
   }
-  if (!demoSwitch && (demo.time > DEMO_MAX_SECONDS || demo.phase !== 'playing')) {
+  if (!menuDemo.demoSwitch && (demo.time > DEMO_MAX_SECONDS || demo.phase !== 'playing')) {
     // Show the finished battle for a moment, then fade to the next island.
-    demoSwitch = { hold: DEMO_HOLD_SECONDS, fading: false };
+    menuDemo.demoSwitch = { hold: DEMO_HOLD_SECONDS, fading: false };
   }
-  if (demoSwitch) advanceDemoSwitch(dt);
+  if (menuDemo.demoSwitch) advanceDemoSwitch(dt);
 }
 
 /** Hold → fade out → swap island → fade in. Timed by the frame loop. */
 function advanceDemoSwitch(dt) {
-  demoSwitch.hold -= dt;
-  if (!demoSwitch.fading && demoSwitch.hold <= 0) {
-    demoSwitch.fading = true;
-    demoSwitch.hold = DEMO_FADE_SECONDS;
+  const pending = menuDemo.demoSwitch;
+  if (!pending) return;
+  pending.hold -= dt;
+  if (!pending.fading && pending.hold <= 0) {
+    pending.fading = true;
+    pending.hold = DEMO_FADE_SECONDS;
     document.body.classList.add('scene-fading');
     return;
   }
-  if (demoSwitch.fading && demoSwitch.hold <= 0) {
+  if (pending.fading && pending.hold <= 0) {
     demo = createDemo();
     demoAccumulator = 0;
+    menuDemo.elapsed = 0;
     resetRenderView(demoView);
     board.loadLevel(demo.level, quality.preset);
     board.setMode('menu');
-    demoSwitch = null;
+    menuDemo.demoSwitch = null;
     document.body.classList.remove('scene-fading');
   }
 }
@@ -729,10 +752,14 @@ function frame(dt, elapsed) {
       }
     }
   } else if (demo) {
-    if (state === 'menu') updateDemo(dt);
+    const demoRunning = shouldStepMenuDemo(menuDemo, { screenState: state, modalPaused: paused });
+    if (demoRunning) {
+      updateDemo(dt);
+      menuDemo.elapsed += dt;
+    }
     finishRenderFrame(demoView, demoAccumulator, DT);
-    demoView.renderArrived = state === 'menu' && !paused && demo.phase === 'playing';
-    board.update(dt, elapsed, demo, {}, demoView);
+    demoView.renderArrived = demoRunning && demo.phase === 'playing';
+    board.update(demoRunning ? dt : 0, menuDemo.elapsed, demo, {}, demoView);
   }
 }
 
@@ -804,6 +831,7 @@ async function boot() {
     setLocale('en');
   }
   ui = new UI(store, callbacks, backNav);
+  ui.setDemoPaused(menuDemo.paused);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
   initPWA({

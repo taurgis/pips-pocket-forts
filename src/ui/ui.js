@@ -49,6 +49,7 @@ export class UI {
     this.gateOpen = false; // true once a grown-up solved the gate, until the modal closes
     this.gateTimer = null;
     this.readAvailable = true; // false when the device has no voice for the current language
+    this.demoPaused = false;
     this.inviteEl = null;
     this.inviteTimer = null;
     this.renderedType = null;
@@ -88,6 +89,7 @@ export class UI {
     on('settings-button', 'click', () => this.callbacks.onSettings());
     on('menu-settings', 'click', () => this.callbacks.onSettings());
     on('menu-sound', 'click', () => this.callbacks.onToggleSound());
+    on('menu-demo-pause', 'click', () => this.callbacks.onToggleDemoPause?.());
     on('game-sound', 'click', () => this.callbacks.onToggleSound());
     on('menu-read', 'click', () => this.callbacks.onRead());
     on('coach-read', 'click', () => this.callbacks.onRead(this.elements['coach-text'].textContent));
@@ -167,6 +169,7 @@ export class UI {
     applyTranslations(document);
     this.syncLanguageEntry();
     this.setSound(this.store.muted);
+    this.setDemoPaused(this.demoPaused);
     document.body.classList.toggle('layout-left', Boolean(this.store.leftHanded));
     for (const id of ['menu-read', 'coach-read']) document.getElementById(id)?.classList.toggle('is-hidden', !this.store.readAloud);
     if (this.store.soundChosen) this.hideSoundInvite();
@@ -494,6 +497,17 @@ export class UI {
       button.title = label;
       button.setAttribute('aria-pressed', String(!muted));
     }
+  }
+
+  setDemoPaused(paused) {
+    this.demoPaused = Boolean(paused);
+    const button = document.getElementById('menu-demo-pause');
+    if (!button) return;
+    const label = t(this.demoPaused ? 'menu.demoResume' : 'menu.demoPause');
+    button.querySelector('use')?.setAttribute('href', this.demoPaused ? '#icon-play' : '#icon-pause');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.setAttribute('aria-pressed', String(this.demoPaused));
   }
 
   /**

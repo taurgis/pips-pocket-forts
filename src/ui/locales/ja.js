@@ -14,6 +14,7 @@ export default {
     description: 'ピップといっしょに、しまをとろう！道をなぞると、小さななかまたちがてくてく歩いていくよ！',
     play: 'あそぼう！', how: 'あそびかた', map: 'しまのちず', offline: 'オフラインであそべる',
     adaptive: 'フェアでかしこいAI', install: 'インストール', language: 'ことば', read: '読みあげ',
+    demoPause: '背景のバトルを一時停止', demoResume: '背景のバトルを再生',
     pip: 'こんにちは、ピップだよ！すごいさくせんをたてよう！',
     continue: 'しま{number}のつづき', newGame: 'しま{number}をはじめる',
   },

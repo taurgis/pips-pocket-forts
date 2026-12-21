@@ -871,3 +871,9 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
 /* Number pads keep 1-2-3 left to right in RTL locales too (as phone keypads do). */
 [dir='rtl'] .gate-pad, [dir='rtl'] .gate-display { direction: ltr; }
 [dir='rtl'] .gate-pad svg[data-icon='back'] { transform: none; }
+
+/* Smallest phones (e.g. iPhone SE 1st gen, 320px): the menu bar has no room for
+   the background-pause button; calm motion already slows the demo there. */
+@media (max-width: 359px) {
+  #menu-demo-pause { display: none; }
+}

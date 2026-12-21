@@ -11,6 +11,7 @@ export const en = {
     description: 'Help Pip conquer the islands. Draw a path and watch your tiny crew march!',
     play: 'Let’s play', how: 'How to play', map: 'Island map', offline: 'Works offline',
     adaptive: 'Fair adaptive AI', install: 'Install', language: 'Language', read: 'Read to me',
+    demoPause: 'Pause background battle', demoResume: 'Play background battle',
     pip: 'Hi, I’m Pip! Ready to make a brilliant plan?', continue: 'Continue island {number}', newGame: 'Start island {number}',
   },
   levels: EN_LEVEL_NAMES,

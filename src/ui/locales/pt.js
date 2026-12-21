@@ -16,6 +16,7 @@ export default {
     description: 'Ajude o Pip a conquistar as ilhas. Desenhe um caminho e veja sua turminha marchar!',
     play: 'Vamos jogar', how: 'Como jogar', map: 'Mapa das ilhas', offline: 'Funciona sem internet',
     adaptive: 'Computador justo que se adapta', install: 'Instalar', language: 'Idioma', read: 'Ler para mim',
+    demoPause: 'Pausar batalha de fundo', demoResume: 'Retomar batalha de fundo',
     pip: 'Oi, eu sou o Pip! Vamos fazer um plano genial?',
     continue: 'Continuar ilha {number}', newGame: 'Começar ilha {number}',
   },

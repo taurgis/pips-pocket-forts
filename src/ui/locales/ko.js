@@ -13,6 +13,7 @@ export default {
     description: 'Pip을 도와 섬들을 차지해요. 길을 그리고 작은 친구들이 행진하는 걸 지켜봐요!',
     play: '시작해요', how: '놀이 방법', map: '섬 지도', offline: '오프라인에서도 돼요',
     adaptive: '공정한 맞춤 AI', install: '설치', language: '언어', read: '읽어 주세요',
+    demoPause: '배경 전투 일시정지', demoResume: '배경 전투 재생',
     pip: '안녕하세요, 저는 Pip이에요! 멋진 작전을 세워 볼까요?',
     continue: '{number}번 섬 계속하기', newGame: '{number}번 섬 시작하기',
   },

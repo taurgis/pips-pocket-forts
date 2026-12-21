@@ -23,6 +23,7 @@ export default {
     install: 'Instalar',
     language: 'Idioma',
     read: 'Léemelo',
+    demoPause: 'Pausar batalla de fondo', demoResume: 'Reanudar batalla de fondo',
     pip: '¡Hola, soy Pip! ¿Hacemos un plan genial?',
     continue: 'Seguir en la isla {number}',
     newGame: 'Empezar la isla {number}',

@@ -9,6 +9,7 @@ export const fr = {
     description: 'Aide Pip à conquérir les îles. Trace un chemin et regarde ta petite équipe avancer !',
     play: 'Jouer', how: 'Comment jouer', map: 'Carte des îles', offline: 'Fonctionne hors ligne',
     adaptive: 'IA adaptive et équitable', install: 'Installer', language: 'Langue', read: 'Lire à voix haute',
+    demoPause: 'Mettre la bataille en pause', demoResume: 'Reprendre la bataille',
     pip: 'Salut, je suis Pip ! Prêt à faire un plan génial ?', continue: 'Continuer l’île {number}', newGame: 'Commencer l’île {number}',
   },
   levels: {
