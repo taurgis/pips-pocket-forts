@@ -12,7 +12,6 @@ import {
 import { biomeForLevel } from '../render/biomes/biome-variants.js';
 import { exportSave, importSave } from '../platform/store.js';
 import { LIMIT_CHOICES, BREAK_CHOICES, EXTRA_MINUTES, minutesToday } from '../platform/play-limits.js';
-import { numberWords } from './number-words.js';
 import {
   makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft, GATE_MAX_DIGITS,
 } from './parental-gate.js';
@@ -305,11 +304,13 @@ export class UI {
       button.type = 'button';
       button.className = `chapter-tab${active ? ' active' : ''}`;
       button.setAttribute('aria-pressed', String(active));
-      button.setAttribute('aria-label', `${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })} (${done}/${CHAPTER_SIZE})`);
-      button.textContent = String(chapter);
+      button.textContent = `${chapter} `;
       const progress = document.createElement('small');
       progress.textContent = earnedStars > 0 ? `${done}/${CHAPTER_SIZE} · ★${earnedStars}` : `${done}/${CHAPTER_SIZE}`;
-      button.append(progress);
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}`;
+      button.append(progress, sr);
       button.addEventListener('click', () => {
         this.activeChapter = chapter;
         this.renderLevelGrid();
@@ -333,7 +334,6 @@ export class UI {
     button.className = `level-button${locked ? ' locked' : ''}${done ? ' done' : ''}${current && !locked ? ' current' : ''}`;
     button.disabled = locked;
     button.title = `${familyLabel} · ${difficultyLabel}`;
-    button.setAttribute('aria-label', `${level.id}. ${levelName(level.id)} — ${familyLabel} — ${difficultyLabel}${locked ? ` — ${t('select.locked', { number: index })}` : done ? ` — ${t('select.completed')}` : ''}`);
     if (!locked) {
       const biome = biomeForLevel(level);
       const strip = document.createElement('span');
@@ -360,7 +360,7 @@ export class UI {
     if (!locked) {
       // One compact meta row: localized family caption plus a difficulty meter
       // of DIFFICULTY_MAX pips (filled count = difficulty). The exact value is
-      // always in the aria-label; the pips are a glanceable, color-independent
+      // announced via .sr-only; the pips are a glanceable, color-independent
       // shape cue so the grid stays calm for children.
       const meta = document.createElement('span');
       meta.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;';
@@ -368,8 +368,7 @@ export class UI {
       family.className = 'level-family';
       family.textContent = familyLabel;
       const meter = document.createElement('span');
-      meter.setAttribute('role', 'img');
-      meter.setAttribute('aria-label', difficultyLabel);
+      meter.setAttribute('aria-hidden', 'true');
       meter.style.cssText = 'display:inline-flex;gap:2px;flex:none;';
       for (let pip = 1; pip <= DIFFICULTY_MAX; pip++) {
         const dot = document.createElement('i');
@@ -383,6 +382,13 @@ export class UI {
     starRow.className = 'level-stars';
     starRow.innerHTML = [1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('');
     button.append(starRow);
+    const sr = document.createElement('span');
+    sr.className = 'sr-only';
+    const srParts = locked
+      ? [String(level.id), familyLabel, difficultyLabel, t('select.locked', { number: index })]
+      : done ? [difficultyLabel, t('select.completed')] : [difficultyLabel];
+    sr.textContent = ` — ${srParts.join(' — ')}`;
+    button.append(sr);
     if (!locked) button.addEventListener('click', () => this.callbacks.onSelectLevel(index));
     return button;
   }
@@ -739,7 +745,7 @@ export class UI {
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'erase', 0, 'ok'].map((key) => {
       if (key === 'erase') return `<button type="button" class="gate-key gate-key--erase" data-gate="erase" aria-label="${t('gate.erase')}">${icon('back')}</button>`;
       if (key === 'ok') return `<button type="button" class="gate-key gate-key--ok" data-gate="ok" aria-label="${t('gate.ok')}">${icon('check')}</button>`;
-      return `<button type="button" class="gate-key" data-gate="${key}" aria-label="${numberWords(key, getLocale())}">${key}</button>`;
+      return `<button type="button" class="gate-key" data-gate="${key}">${key}</button>`;
     }).join('');
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('gate.title')}</h2><p>${t('gate.hint')}</p>
       <div class="gate-question"><small>${t(kind === 'type' ? 'gate.askType' : 'gate.askMath')}</small><strong>${words}${kind === 'type' ? '' : ' = ?'}</strong></div>
