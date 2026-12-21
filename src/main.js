@@ -63,6 +63,9 @@ let difficulty = getDifficulty(store.playerModel, store.aiMode);
 let currentLevelIndex = 0;
 let state = 'menu';
 let paused = false;
+/** "Think time" (features/plan-mode.js): sim + AI frozen, board still interactive. */
+let planFrozen = false;
+let planIntercept = null;
 let accumulator = 0;
 let demoAccumulator = 0;
 // Presentation-only fixed-step interpolation; simulation state stays untouched.
@@ -590,7 +593,7 @@ function trackPlayTime(dt) {
 function frame(dt, elapsed) {
   quality.sample(dt);
   if (state === 'game' && game) {
-    if (!paused && game.phase === 'playing') {
+    if (!paused && !planFrozen && game.phase === 'playing') {
       accumulator += dt;
       let loops = 0;
       while (accumulator >= DT && loops < 6 && game.phase === 'playing') {
@@ -605,14 +608,14 @@ function frame(dt, elapsed) {
     }
     if (!paused && game.phase === 'playing') trackPlayTime(dt);
     finishRenderFrame(gameView, accumulator, DT);
-    gameView.renderArrived = !paused && game.phase === 'playing';
+    gameView.renderArrived = !paused && !planFrozen && game.phase === 'playing';
     if (resultDelay >= 0) {
       resultDelay -= dt;
       if (resultDelay <= 0) showResult();
     }
     board.update(dt, elapsed, game, input.interaction, gameView);
     features.update(dt);
-    if (!paused && game.phase === 'playing') {
+    if (!paused && !planFrozen && game.phase === 'playing') {
       if (game.streams.some((s) => s.owner === 'player')) idleWholeSeconds = 0;
       else {
         const before = Math.floor(idleWholeSeconds);
@@ -703,6 +706,7 @@ async function boot() {
       features.emit('select', { towerId: selected || null });
     },
     onPause: pauseGame,
+    interceptAttempt: (from, to) => (planIntercept ? planIntercept(from, to) : null),
   });
   features = createFeatureHub({
     getGame: () => (state === 'game' ? game : null),
@@ -715,6 +719,7 @@ async function boot() {
     calmMotion,
     audio,
     levels: LEVELS,
+    plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
   });
   for (const button of document.querySelectorAll('[data-camera]')) {
     button.addEventListener('click', () => input.cameraAction(button.dataset.camera));

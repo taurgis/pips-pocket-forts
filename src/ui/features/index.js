@@ -21,6 +21,8 @@ import { createFeature as createHintPaw } from './hint-paw.js';
 import { createFeature as createIncoming } from './incoming.js';
 
 import { createFeature as createForecast } from './forecast.js';
+import { createFeature as createPlanMode } from './plan-mode.js';
+import { createFeature as createEmotes } from './emotes.js';
 
 /**
  * Events emitted by main.js:
@@ -44,6 +46,8 @@ const FEATURES = [
   createHintPaw,
   createIncoming,
   createForecast,
+  createPlanMode,
+  createEmotes,
 ];
 
 /**
@@ -59,6 +63,8 @@ const FEATURES = [
  * @property {() => boolean} calmMotion reduced-motion preference
  * @property {object} audio AudioManager (play existing cues only)
  * @property {object} levels LEVELS array
+ * @property {{setFrozen: (on: boolean) => void, setIntercept: (fn: ((from: string, to: string) => string|null)|null) => void}} plan
+ *   think-time hooks: freeze sim+AI, and route the child's stream attempts to a queue
  */
 
 /**
