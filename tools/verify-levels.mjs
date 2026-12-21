@@ -376,4 +376,5 @@ if (JSON_OUTPUT) {
     console.log('Strict live-parity gates: report these to the level-balance owner; do not weaken gates to go green.');
   }
 }
-process.exit(summary.passed ? 0 : 1);
+// exitCode (not process.exit) so a large --json report on a pipe is fully flushed.
+process.exitCode = summary.passed ? 0 : 1;
