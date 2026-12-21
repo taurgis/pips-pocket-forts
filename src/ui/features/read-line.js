@@ -9,9 +9,9 @@
 import { injectStyle } from './inject-style.js';
 
 const CSS = `
-.line-read { width: 40px; height: 40px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
+.line-read { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 14px; margin-left: 8px; vertical-align: middle; flex: none; }
 .line-read .icon { width: 22px; height: 22px; }
-.line-read-btn { pointer-events: auto; width: 34px; height: 34px; min-width: 34px; margin: -4px -8px -4px 2px; padding: 0; border: 2px solid #173f45; border-radius: 12px; background: #fff; color: #173f45; display: inline-flex; align-items: center; justify-content: center; }
+.line-read-btn { pointer-events: auto; width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex: none; margin: -4px -8px -4px 0; padding: 0; border: 2px solid #173f45; border-radius: 14px; background: #fff; color: #173f45; display: inline-flex; align-items: center; justify-content: center; }
 .line-read-btn:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
 .line-read-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .gh-root:not(.gh-on) .line-read-btn, .gh-root.gh-off .line-read-btn { pointer-events: none; visibility: hidden; }
