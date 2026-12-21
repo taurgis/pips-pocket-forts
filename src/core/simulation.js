@@ -325,10 +325,13 @@ export function createGame(level, options = {}) {
     if (rules.tiers) tower.tier = towerTier(tower);
     return tower;
   });
+  const towerMap = new Map();
+  for (const tower of towers) towerMap.set(tower.id, tower);
   return {
     level,
     rules,
     towers,
+    towerMap,
     links: level.links.map(([a, b]) => ({ a, b, kind: linkKinds[linkKey(a, b)] || 'road' })),
     groups: [],
     streams: [],
@@ -373,6 +376,9 @@ export function emit(game, event, payload) {
  * @returns {Tower|undefined}
  */
 export function towerById(game, id) {
+  if (game.towerMap && game.towerMap.size === game.towers.length) {
+    return game.towerMap.get(id);
+  }
   return game.towers.find((tower) => tower.id === id);
 }
 
@@ -499,14 +505,132 @@ function regrowTowers(game, dt, rules, isUnderdog) {
   }
 }
 
+// Per-game reusable road buckets for resolveMidRoadClashes (cleared before returning).
+const clashRoadMaps = new WeakMap();
+const clashActiveBuckets = [];
+
+function compareGroupProgress(a, b) {
+  return a.progress - b.progress;
+}
+
+function createClashRoadBucket(roadMap, lo, hi) {
+  let inner = roadMap.get(lo);
+  if (!inner) {
+    inner = new Map();
+    roadMap.set(lo, inner);
+  }
+  const bucket = {
+    forward: [],
+    backward: [],
+    maxForward: -Infinity,
+    maxBackward: -Infinity,
+    active: false,
+    canClash: false,
+  };
+  inner.set(hi, bucket);
+  return bucket;
+}
+
+function compactGroupsInPlace(groups) {
+  let writeIndex = 0;
+  for (let i = 0; i < groups.length; i++) {
+    const group = groups[i];
+    if (group.count > 0) {
+      if (writeIndex !== i) groups[writeIndex] = group;
+      writeIndex++;
+    }
+  }
+  if (writeIndex !== groups.length) groups.length = writeIndex;
+}
+
+function resetClashBuckets(clearArrays) {
+  for (let b = 0; b < clashActiveBuckets.length; b++) {
+    const bucket = clashActiveBuckets[b];
+    if (clearArrays && bucket.canClash) {
+      bucket.forward.length = 0;
+      bucket.backward.length = 0;
+    }
+    bucket.maxForward = -Infinity;
+    bucket.maxBackward = -Infinity;
+    bucket.active = false;
+    bucket.canClash = false;
+  }
+  clashActiveBuckets.length = 0;
+}
+
+function applyRoadClashes(game, groups, roadMap) {
+  for (let i = 0; i < groups.length; i++) {
+    const group = groups[i];
+    if (group.count <= 0) continue;
+    if (group.kind === 'tunnel' || group.kind === 'air') continue;
+
+    const isForward = group.from < group.to;
+    const lo = isForward ? group.from : group.to;
+    const hi = isForward ? group.to : group.from;
+    const bucket = roadMap.get(lo)?.get(hi);
+    if (!bucket || !bucket.canClash) continue;
+
+    if (isForward) bucket.forward.push(i);
+    else bucket.backward.push(i);
+  }
+
+  let hasDepleted = false;
+  for (let i = 0; i < groups.length; i++) {
+    const groupA = groups[i];
+    if (groupA.count <= 0) continue;
+    if (groupA.kind === 'tunnel' || groupA.kind === 'air') continue;
+
+    const isForward = groupA.from < groupA.to;
+    const lo = isForward ? groupA.from : groupA.to;
+    const hi = isForward ? groupA.to : groupA.from;
+    const bucket = roadMap.get(lo)?.get(hi);
+    if (!bucket || !bucket.canClash) continue;
+
+    const maxOpposite = isForward ? bucket.maxBackward : bucket.maxForward;
+    if (groupA.progress + maxOpposite < 1) continue;
+
+    const opposite = isForward ? bucket.backward : bucket.forward;
+    for (let k = 0; k < opposite.length; k++) {
+      const j = opposite[k];
+      if (j <= i) continue;
+      const groupB = groups[j];
+      if (groupB.count <= 0) continue;
+      if (groupA.owner === groupB.owner) continue;
+      if (groupA.progress + groupB.progress < 1) continue;
+
+      const cancelCount = Math.min(groupA.count, groupB.count);
+      groupA.count -= cancelCount;
+      groupB.count -= cancelCount;
+      if (groupA.count <= 0 || groupB.count <= 0) hasDepleted = true;
+      emit(game, 'clash', {
+        from: groupA.from,
+        to: groupA.to,
+        progress: Math.min(1, Math.max(0, groupA.progress)),
+        ownerA: groupA.owner,
+        ownerB: groupB.owner,
+      });
+      if (groupA.count <= 0) break;
+    }
+  }
+  return hasDepleted;
+}
+
 /** Sever streams whose source fort changed hands and dispatch due troops. */
 function pruneAndDispatchStreams(game, dt, rules) {
-  game.streams = game.streams.filter((stream) => {
+  const streams = game.streams;
+  let writeIndex = 0;
+  for (let i = 0; i < streams.length; i++) {
+    const stream = streams[i];
     const source = towerById(game, stream.from);
-    return source && source.owner === stream.owner;
-  });
+    if (source && source.owner === stream.owner) {
+      if (writeIndex !== i) streams[writeIndex] = stream;
+      writeIndex++;
+    }
+  }
+  if (writeIndex !== streams.length) streams.length = writeIndex;
 
-  for (const stream of game.streams) {
+  for (let i = 0; i < streams.length; i++) {
+    const stream = streams[i];
     stream.timer -= dt;
     if (stream.timer > 0) continue;
 
@@ -530,51 +654,94 @@ function pruneAndDispatchStreams(game, dt, rules) {
 
 /** Cancel opposing groups marching toward each other on the same road (1:1). */
 function resolveMidRoadClashes(game) {
-  if (game.groups.length < 2) return;
+  const groups = game.groups;
+  if (groups.length < 2) return;
 
-  for (let i = 0; i < game.groups.length; i++) {
-    const groupA = game.groups[i];
-    if (groupA.count <= 0) continue;
-    if (groupA.kind === 'tunnel' || groupA.kind === 'air') continue;
+  let roadMap = clashRoadMaps.get(game);
+  if (!roadMap) {
+    roadMap = new Map();
+    clashRoadMaps.set(game, roadMap);
+  }
 
-    for (let j = i + 1; j < game.groups.length; j++) {
-      const groupB = game.groups[j];
-      if (groupB.count <= 0) continue;
-      if (groupB.kind === 'tunnel' || groupB.kind === 'air') continue;
-      if (groupA.from !== groupB.to || groupA.to !== groupB.from || groupA.owner === groupB.owner) continue;
-      if (groupA.progress + groupB.progress < 1) continue;
+  let hasDepleted = false;
+  for (let i = 0; i < groups.length; i++) {
+    const group = groups[i];
+    if (group.count <= 0) {
+      hasDepleted = true;
+      continue;
+    }
+    if (group.kind === 'tunnel' || group.kind === 'air') continue;
 
-      const cancelCount = Math.min(groupA.count, groupB.count);
-      groupA.count -= cancelCount;
-      groupB.count -= cancelCount;
-      emit(game, 'clash', {
-        from: groupA.from,
-        to: groupA.to,
-        progress: Math.min(1, Math.max(0, groupA.progress)),
-        ownerA: groupA.owner,
-        ownerB: groupB.owner,
-      });
-      if (groupA.count <= 0) break;
+    const isForward = group.from < group.to;
+    const lo = isForward ? group.from : group.to;
+    const hi = isForward ? group.to : group.from;
+    const inner = roadMap.get(lo);
+    const bucket = (inner && inner.get(hi)) || createClashRoadBucket(roadMap, lo, hi);
+    if (!bucket.active) {
+      bucket.active = true;
+      clashActiveBuckets.push(bucket);
+    }
+    if (isForward) {
+      if (group.progress > bucket.maxForward) bucket.maxForward = group.progress;
+    } else if (group.progress > bucket.maxBackward) {
+      bucket.maxBackward = group.progress;
     }
   }
 
-  game.groups = game.groups.filter((group) => group.count > 0);
+  let anyCanClash = false;
+  for (let b = 0; b < clashActiveBuckets.length; b++) {
+    const bucket = clashActiveBuckets[b];
+    if (bucket.maxForward + bucket.maxBackward >= 1) {
+      bucket.canClash = true;
+      anyCanClash = true;
+    }
+  }
+
+  if (!anyCanClash) {
+    resetClashBuckets(false);
+    if (hasDepleted) compactGroupsInPlace(groups);
+    return;
+  }
+
+  try {
+    if (applyRoadClashes(game, groups, roadMap)) hasDepleted = true;
+    if (hasDepleted) compactGroupsInPlace(groups);
+  } finally {
+    resetClashBuckets(true);
+  }
 }
 
 /** Move marching troops forward, resolve mid-road clashes, and apply arrivals in order. */
 function advanceAndResolveArrivals(game, dt, rules) {
-  for (const group of game.groups) {
+  const groups = game.groups;
+  let isSorted = true;
+  let hasArrival = false;
+  let prevProgress = -Infinity;
+  for (let i = 0; i < groups.length; i++) {
+    const group = groups[i];
     const speedMultiplier = KIND_SPEED_MULTIPLIER[group.kind || 'road'] || 1;
-    group.progress += dt * GROUP_SPEED * speedMultiplier;
+    const nextProgress = group.progress + dt * GROUP_SPEED * speedMultiplier;
+    group.progress = nextProgress;
+    if (nextProgress < prevProgress) isSorted = false;
+    prevProgress = nextProgress;
+    if (nextProgress >= 1) hasArrival = true;
   }
 
   if (rules.clash) resolveMidRoadClashes(game);
 
   // Resolve in deterministic progress order so simultaneous arrivals behave predictably.
-  game.groups.sort((a, b) => a.progress - b.progress);
-  const arriving = game.groups.filter((group) => group.progress >= 1);
-  game.groups = game.groups.filter((group) => group.progress < 1);
-  for (const group of arriving) resolveArrival(game, group);
+  if (!isSorted) groups.sort(compareGroupProgress);
+  if (!hasArrival) return;
+
+  let arrivalStart = groups.length;
+  while (arrivalStart > 0 && groups[arrivalStart - 1].progress >= 1) {
+    arrivalStart--;
+  }
+  if (arrivalStart === groups.length) return;
+
+  const arriving = groups.slice(arrivalStart);
+  groups.length = arrivalStart;
+  for (let i = 0; i < arriving.length; i++) resolveArrival(game, arriving[i]);
 }
 
 function resolveArrival(game, group) {
