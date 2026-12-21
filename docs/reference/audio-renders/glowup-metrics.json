@@ -1,0 +1,195 @@
+{
+  "renders": [
+    {
+      "engine": {
+        "bar": 11,
+        "bpm": 92,
+        "chordDegree": 4,
+        "intensity": 0.3,
+        "pendingTheme": null,
+        "phrase": 1,
+        "role": "break",
+        "songs": 1,
+        "tension": 0,
+        "theme": "menu",
+        "voicesDenied": 0
+      },
+      "name": "glowup-music-menu",
+      "peak": 0.5714139938354492,
+      "rms": 0.07907055710769964,
+      "seconds": 31,
+      "theme": "menu",
+      "uploaded": true
+    },
+    {
+      "engine": {
+        "bar": 12,
+        "bpm": 104,
+        "chordDegree": 5,
+        "intensity": 0.9985833333333416,
+        "pendingTheme": null,
+        "phrase": 1,
+        "role": "return",
+        "songs": 1,
+        "tension": 0,
+        "theme": "meadow",
+        "voicesDenied": 0
+      },
+      "name": "glowup-music-meadow-adaptive-build",
+      "peak": 0.6754516959190369,
+      "rms": 0.0950994826804612,
+      "seconds": 31,
+      "theme": "meadow",
+      "uploaded": true
+    },
+    {
+      "engine": {
+        "bar": 10,
+        "bpm": 88,
+        "chordDegree": 1,
+        "intensity": 0.45,
+        "pendingTheme": null,
+        "phrase": 1,
+        "role": "develop",
+        "songs": 1,
+        "tension": 0,
+        "theme": "snow",
+        "voicesDenied": 0
+      },
+      "name": "glowup-music-snow",
+      "peak": 0.6375736594200134,
+      "rms": 0.0942306374087734,
+      "seconds": 31,
+      "theme": "snow",
+      "uploaded": true
+    },
+    {
+      "engine": {
+        "bar": 12,
+        "bpm": 100,
+        "chordDegree": 0,
+        "intensity": 0.6,
+        "pendingTheme": null,
+        "phrase": 1,
+        "role": "return",
+        "songs": 1,
+        "tension": 0,
+        "theme": "desert",
+        "voicesDenied": 0
+      },
+      "name": "glowup-music-desert",
+      "peak": 0.6443871259689331,
+      "rms": 0.08812010777855254,
+      "seconds": 31,
+      "theme": "desert",
+      "uploaded": true
+    },
+    {
+      "engine": {
+        "bar": 13,
+        "bpm": 112,
+        "chordDegree": 2,
+        "intensity": 0.9,
+        "pendingTheme": null,
+        "phrase": 1,
+        "role": "return",
+        "songs": 1,
+        "tension": 0,
+        "theme": "volcano",
+        "voicesDenied": 0
+      },
+      "name": "glowup-music-volcano-boss",
+      "peak": 0.6532779335975647,
+      "rms": 0.08407241408214639,
+      "seconds": 31,
+      "theme": "volcano",
+      "uploaded": true
+    },
+    {
+      "engine": {
+        "bar": 10,
+        "bpm": 84,
+        "chordDegree": 3,
+        "intensity": 0.35,
+        "pendingTheme": null,
+        "phrase": 1,
+        "role": "break",
+        "songs": 1,
+        "tension": 0.9,
+        "theme": "night",
+        "voicesDenied": 0
+      },
+      "name": "glowup-music-night-gentle-tension",
+      "peak": 0.6132416129112244,
+      "rms": 0.09211925999711117,
+      "seconds": 31,
+      "theme": "night",
+      "uploaded": true
+    },
+    {
+      "engine": {
+        "bar": 11,
+        "bpm": 104,
+        "chordDegree": 3,
+        "intensity": 0.4,
+        "pendingTheme": null,
+        "phrase": 1,
+        "role": "return",
+        "songs": 1,
+        "tension": 0,
+        "theme": "meadow",
+        "voicesDenied": 0
+      },
+      "name": "glowup-sfx-over-meadow",
+      "peak": 0.6668641567230225,
+      "rms": 0.10043508575661886,
+      "seconds": 27,
+      "theme": "meadow",
+      "uploaded": true
+    }
+  ],
+  "loudness": [
+    {
+      "file": "glowup-music-desert.wav",
+      "integratedLUFS": -21.9,
+      "truePeakDBTP": -3.7,
+      "loudnessRange": 2.6
+    },
+    {
+      "file": "glowup-music-meadow-adaptive-build.wav",
+      "integratedLUFS": -20.9,
+      "truePeakDBTP": -3.4,
+      "loudnessRange": 1.9
+    },
+    {
+      "file": "glowup-music-menu.wav",
+      "integratedLUFS": -22.9,
+      "truePeakDBTP": -4.9,
+      "loudnessRange": 3.5
+    },
+    {
+      "file": "glowup-music-night-gentle-tension.wav",
+      "integratedLUFS": -21.5,
+      "truePeakDBTP": -4.2,
+      "loudnessRange": 3.4
+    },
+    {
+      "file": "glowup-music-snow.wav",
+      "integratedLUFS": -21.1,
+      "truePeakDBTP": -3.8,
+      "loudnessRange": 3.6
+    },
+    {
+      "file": "glowup-music-volcano-boss.wav",
+      "integratedLUFS": -22.2,
+      "truePeakDBTP": -3.7,
+      "loudnessRange": 2.6
+    },
+    {
+      "file": "glowup-sfx-over-meadow.wav",
+      "integratedLUFS": -20.4,
+      "truePeakDBTP": -3.5,
+      "loudnessRange": 3
+    }
+  ]
+}

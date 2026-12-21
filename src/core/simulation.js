@@ -456,7 +456,7 @@ function pruneAndDispatchStreams(game, dt, rules) {
       updateTowerTier(game, source, false);
       const kind = stream.kind || linkKind(game, stream.from, stream.to);
       game.groups.push({ from: stream.from, to: stream.to, owner: stream.owner, count: 1, progress: 0, kind });
-      emit(game, 'send', { from: stream.from, to: stream.to, amount: 1, kind });
+      emit(game, 'send', { from: stream.from, to: stream.to, amount: 1, kind, owner: stream.owner });
       stream.timer = STREAM_INTERVAL / streamMultiplier;
     } else {
       // Source fort is empty: hold timer at 0 so the next regrown troop leaves immediately.
@@ -527,7 +527,7 @@ function resolveArrival(game, group) {
     target.troops = group.count - target.troops;
     target.owner = group.owner;
     updateTowerTier(game, target, false);
-    emit(game, 'capture', { tower: target, by: group.owner, prev: previousOwner });
+    emit(game, 'capture', { tower: target, by: group.owner, prev: previousOwner, kind: group.kind });
   } else {
     target.troops -= group.count;
     updateTowerTier(game, target, false);

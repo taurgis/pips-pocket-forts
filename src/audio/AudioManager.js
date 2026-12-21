@@ -1,227 +1,58 @@
 // Pip's Pocket Forts — procedural WebAudio score, SFX and voice bus.
 //
-// Deterministic horizontal variation (no randomness anywhere): four 8-bar
-// phrases (A, B, A′, B′) of 20 s each, cycled A → B → A′ → B′ forever
-// (80 s cycle). Phrase B/B′ tonicize the dominant G major using only chords
-// diatonic to C major (no accidentals); every melody note in every phrase is
-// in the C major pentatonic {C D E G A}. Mood changes are quantized to bar
-// lines and applied with click-free AudioParam ramps.
+// The music is generated, not recorded: src/audio/music/* composes seeded,
+// themed 8-bar phrases (pure, node-testable), MusicEngine turns them into warm
+// synthesized voices, and this class owns the AudioContext, the mix graph
+// (music -> duck -> filter -> master -> compressor -> limiter), generated
+// reverb, adaptive intensity/tension, SFX and the voice-guide bus.
 //
-// The pure helpers below (barForStep, scoreEventForStep, advanceTransport,
-// musicGainFor, visibilityAction, analyzeSamples, encodeWav) are Web-Audio-free
-// so `node --test` can verify scheduling, drift, variation and gains without a
-// browser. The live scheduler and renderOffline() share the same graph builder
-// (_buildGraph) and event scheduler (_scheduleEvent), so an offline render
-// exercises the exact production code path.
+// Voice > SFX > music: music ducks under the read-aloud guide (setDucked) and
+// dips briefly under prominent SFX. No microphone, no network, no sample
+// files, no autoplay before a user gesture. Public API used by src/main.js:
+// ensure, setMuted, setMood, setTheme, setPaused, setDucked, setCalm,
+// updateBattle, click/drag/send/capture/clash/tierUp/lost/win/lose,
+// liftoff/landing/tunnel/bridge, connectVoice, record, getStats, destroy.
+
+import { THEMES } from './music/themes.js';
+import { MusicEngine } from './music/engine.js';
+import { createReverb } from './music/reverb.js';
+import { playVoice, playWhoosh, playPop, playGlide, soundingLength } from './music/voices.js';
+import { battleTargets, countOwners, countPlayerStreams, smoothToward } from './music/adaptive.js';
+import {
+  createSequencer, advanceSequencer, VoiceBudget, SCHEDULER_INTERVAL_MS, LOOKAHEAD_S,
+} from './music/sequencer.js';
+import { hashSeed, mulberry32, midiToFrequency } from './music/theory.js';
+import { sfxPlan } from './sfx.js';
 
 export const MOODS = Object.freeze(['menu', 'battle', 'celebrate']);
-export const BPM = 96;
-export const STEPS_PER_BAR = 8;
-export const BARS_PER_PHRASE = 8;
-// Eighth note at 96 BPM = 0.3125 s — exactly representable in binary FP,
-// so a transport that adds STEP_DURATION never accumulates audible drift.
-export const STEP_DURATION = 60 / BPM / 2;
-export const STEPS_PER_LOOP = BARS_PER_PHRASE * STEPS_PER_BAR; // 64 steps = 20 s
-export const LOOP_SEQUENCE = Object.freeze(['A', 'B', 'Aprime', 'Bprime']); // 4 loops = 80 s cycle
-export const SCHEDULER_INTERVAL_MS = 50;
-export const LOOKAHEAD_S = 0.25;
-export const RESYNC_AFTER_S = 0.5;
 
-// --- score data ------------------------------------------------------------
-// Safety rules (asserted in tests/audio-variation.test.js):
-// - every chord is a triad diatonic to C major (pitch classes 0,2,4,5,7,9,11 — no accidentals);
-// - every melody note is in the C major pentatonic (pitch classes 0,2,4,7,9);
-// - bar roots stay in MIDI 40..48, chord/melody notes in 48..84;
-// - every bar has >= 4 rests (nulls) out of 8 steps (<= 50% melody density).
-const makeBar = (root, chord, melody) =>
-  Object.freeze({ root, chord: Object.freeze(chord), melody: Object.freeze(melody) });
+// --- mix gains --------------------------------------------------------------
+// Music bed levels were tuned with ffmpeg ebur128 measurements on
+// OfflineAudioContext renders of this exact graph (docs/reference/audio-metrics.json,
+// docs/research/audio-music-glowup.md): the bed sits around -23 LUFS so voice
+// guides (-16 LUFS files) and SFX transients stay clearly on top.
+export const MUSIC_LEVELS = Object.freeze({ menu: 0.45, battle: 0.45, celebrate: 0.5 });
+export const DUCK_RATIO = 0.140625; // -17.04 dB vs the active mood level (under the read-aloud guide)
+export const PAUSE_RATIO = 0.1875;  // -14.54 dB vs the active mood level (game paused)
+export const SFX_BUS_GAIN = 1.25;
+export const MASTER_GAIN = 0.7;
+export const VOICE_GAIN = 1;        // guides keep their normalized -16 LUFS files
+const SFX_DIP = 0.62;               // music dips to ~62 % (-4 dB) under prominent SFX
+const SFX_VOICE_CAP = 10;
+const BATTLE_THEME_FALLBACK = 'meadow';
 
-// Phrase A — C major (I–vi–IV–V–I–IV–V–I). Melody minimally retuned vs the
-// original loop: the F and B passing tones (bars 3, 4, 6, 7) were replaced by
-// pentatonic neighbours (E/G/A) so every melody note is now pentatonic-safe.
-const PHRASE_A_BARS = Object.freeze([
-  makeBar(48, [60, 64, 67], [72, null, 67, null, 69, null, 64, null]),
-  makeBar(45, [57, 60, 64], [69, null, 64, null, 67, null, 62, null]),
-  makeBar(41, [57, 60, 65], [64, null, 69, null, 72, null, 69, null]),
-  makeBar(43, [59, 62, 67], [67, null, 69, null, 74, null, 69, null]),
-  makeBar(48, [60, 64, 67], [72, null, 76, null, 74, null, 69, null]),
-  makeBar(41, [57, 60, 65], [69, null, 72, null, 79, null, 76, null]),
-  makeBar(43, [59, 62, 67], [74, null, 69, null, 67, null, 64, null]),
-  makeBar(48, [60, 64, 67], [72, null, 69, null, 67, null, 64, null]),
-]);
-
-// Phrase B — light Mozart-style modulation: tonicizes G major (the dominant)
-// with chords that are all diatonic to C major (G, Em, C, Am). New melody.
-const PHRASE_B_BARS = Object.freeze([
-  makeBar(43, [59, 62, 67], [67, null, 69, null, 74, null, 72, null]),
-  makeBar(40, [52, 55, 59], [64, null, 67, null, 69, null, 67, null]),
-  makeBar(48, [60, 64, 67], [72, null, 74, null, 76, null, 74, null]),
-  makeBar(45, [57, 60, 64], [69, null, 72, null, 76, null, 72, null]),
-  makeBar(43, [59, 62, 67], [74, null, 72, null, 69, null, 67, null]),
-  makeBar(48, [60, 64, 67], [76, null, 74, null, 72, null, 69, null]),
-  makeBar(40, [52, 55, 59], [67, null, 64, null, 62, null, 64, null]),
-  makeBar(43, [55, 59, 62], [62, null, 67, null, 69, null, 67, null]),
-]);
-
-// Phrase A′ — A's harmony, new syncopated melody (notes on steps 0,3,4,6)
-// played one octave up via pluckShift +12 (melody written in 60..72 so the
-// sounded notes stay in 72..84).
-const PHRASE_APRIME_BARS = Object.freeze([
-  makeBar(48, [60, 64, 67], [60, null, null, 64, 67, null, 69, null]),
-  makeBar(45, [57, 60, 64], [62, null, null, 64, 69, null, 67, null]),
-  makeBar(41, [57, 60, 65], [64, null, null, 67, 72, null, 69, null]),
-  makeBar(43, [59, 62, 67], [67, null, null, 69, 72, null, 69, null]),
-  makeBar(48, [60, 64, 67], [72, null, null, 69, 67, null, 64, null]),
-  makeBar(41, [57, 60, 65], [69, null, null, 72, 69, null, 67, null]),
-  makeBar(43, [59, 62, 67], [67, null, null, 64, 62, null, 64, null]),
-  makeBar(48, [60, 64, 67], [72, null, null, 69, 67, null, 64, null]),
-]);
-
-// Phrase B′ — B's harmony, off-beat melody (notes on steps 1,3,5,7) played one
-// octave down via pluckShift −12 (melody written in 62..79 → sounded 50..67).
-const PHRASE_BPRIME_BARS = Object.freeze([
-  makeBar(43, [59, 62, 67], [null, 67, null, 69, null, 74, null, 72]),
-  makeBar(40, [52, 55, 59], [null, 64, null, 67, null, 69, null, 67]),
-  makeBar(48, [60, 64, 67], [null, 72, null, 74, null, 76, null, 74]),
-  makeBar(45, [57, 60, 64], [null, 69, null, 72, null, 76, null, 72]),
-  makeBar(43, [59, 62, 67], [null, 74, null, 72, null, 69, null, 67]),
-  makeBar(48, [60, 64, 67], [null, 76, null, 74, null, 72, null, 69]),
-  makeBar(40, [52, 55, 59], [null, 67, null, 64, null, 62, null, 64]),
-  makeBar(43, [55, 59, 62], [null, 62, null, 67, null, 69, null, 67]),
-]);
-
-export const PHRASES = Object.freeze({
-  A: Object.freeze({ id: 'A', label: 'A — C major', key: 'C', pluckShift: 0, bars: PHRASE_A_BARS }),
-  B: Object.freeze({ id: 'B', label: 'B — tonicizes G major', key: 'G', pluckShift: 0, bars: PHRASE_B_BARS }),
-  Aprime: Object.freeze({ id: 'Aprime', label: 'A′ — C major, syncopated melody +12', key: 'C', pluckShift: 12, bars: PHRASE_APRIME_BARS }),
-  Bprime: Object.freeze({ id: 'Bprime', label: 'B′ — G major, off-beat melody −12', key: 'G', pluckShift: -12, bars: PHRASE_BPRIME_BARS }),
-});
-
-export const MUSIC_SCORE = Object.freeze({
-  bpm: BPM,
-  stepsPerBar: STEPS_PER_BAR,
-  barsPerPhrase: BARS_PER_PHRASE,
-  // Backward-compatible alias: phrase A's bars (the original 8-bar loop).
-  bars: PHRASE_A_BARS,
-  phrases: PHRASES,
-  loopSequence: LOOP_SEQUENCE,
-  stepsPerLoop: STEPS_PER_LOOP,
-  loopSeconds: STEPS_PER_LOOP * STEP_DURATION, // 20
-  cycleLoops: LOOP_SEQUENCE.length, // 4
-  cycleSeconds: STEPS_PER_LOOP * STEP_DURATION * LOOP_SEQUENCE.length, // 80
-});
-
-export function midiToFrequency(note) { return 440 * 2 ** ((note - 69) / 12); }
-
-// --- pure score/scheduler helpers (no Web Audio; unit-tested in node) -------
-
-export function loopIndexForStep(step) { return Math.floor(step / STEPS_PER_LOOP); }
-
-export function phraseIdForStep(step) {
-  const n = LOOP_SEQUENCE.length;
-  const i = ((loopIndexForStep(step) % n) + n) % n;
-  return LOOP_SEQUENCE[i];
+/** Theme id that plays for a mood (battle follows the level's theme). */
+export function themeForMood(mood, battleTheme = BATTLE_THEME_FALLBACK) {
+  if (mood === 'battle') return battleTheme;
+  if (mood === 'celebrate') return 'victory';
+  return 'menu';
 }
 
-export function barForStep(step) {
-  const loopIndex = loopIndexForStep(step);
-  const within = ((step % STEPS_PER_LOOP) + STEPS_PER_LOOP) % STEPS_PER_LOOP;
-  const n = LOOP_SEQUENCE.length;
-  const phraseId = LOOP_SEQUENCE[((loopIndex % n) + n) % n];
-  const phrase = PHRASES[phraseId];
-  const barIndex = Math.floor(within / STEPS_PER_BAR);
-  const stepInBar = within % STEPS_PER_BAR;
-  return { loopIndex, phraseId, phrase, barIndex, stepInBar, bar: phrase.bars[barIndex] };
-}
-
-// What sounds at an absolute step for a given mood. Pure function of
-// (step, mood): the same input always yields the same event (determinism).
-// voiceCount counts simultaneous attack events (a pad chord = 1 event).
-export function scoreEventForStep(step, mood = 'menu') {
-  const { loopIndex, phraseId, phrase, barIndex, stepInBar, bar } = barForStep(step);
-  const event = {
-    step, loopIndex, phraseId, barIndex, stepInBar,
-    pad: [], bass: null, pluck: null, pluckVolume: 0, pluckOctave: false, woodblock: false, voiceCount: 0,
-  };
-  if (stepInBar === 0) event.pad = bar.chord.slice();
-  if (stepInBar === 0 || stepInBar === 4) event.bass = bar.root - 12;
-  const melody = bar.melody[stepInBar];
-  if (melody != null) {
-    event.pluck = melody + phrase.pluckShift;
-    event.pluckVolume = mood === 'battle' ? 0.052 : 0.075;
-    if (mood === 'celebrate') event.pluckOctave = true;
-  }
-  if (mood === 'battle' && (stepInBar === 2 || stepInBar === 6)) event.woodblock = true;
-  event.voiceCount =
-    (event.pad.length ? 1 : 0) +
-    (event.bass != null ? 1 : 0) +
-    (event.pluck != null ? 1 : 0) +
-    (event.pluckOctave ? 1 : 0) +
-    (event.woodblock ? 1 : 0);
-  return event;
-}
-
-// Mood changes are quantized to bar lines: a pending mood is applied when the
-// scheduler reaches a step with stepInBar === 0.
-export function moodAppliesAtStep(step) { return barForStep(step).stepInBar === 0; }
-
-export function createTransport(startTime = 0, startStep = 0) {
-  return { step: startStep, nextNoteTime: startTime };
-}
-
-// One pure scheduler tick. `now` is the audio-clock time (ctx.currentTime).
-// Returns the events to schedule (absolute times inside [now, now+lookahead)),
-// the advanced transport, and an action label. Hidden / not-running / muted
-// transports schedule nothing and are left untouched; a transport that fell
-// more than `resyncAfter` behind is resynced to now+resyncLead (no catch-up
-// burst), which is what happens after a visibility suspend or a long stall.
-export function advanceTransport(transport, now, options = {}) {
-  const {
-    lookahead = LOOKAHEAD_S,
-    stepDuration = STEP_DURATION,
-    hidden = false,
-    running = true,
-    muted = false,
-    resyncAfter = RESYNC_AFTER_S,
-    resyncLead = 0.06,
-  } = options;
-  if (hidden || !running || muted) return { events: [], transport, action: 'skipped' };
-  let { step, nextNoteTime } = transport;
-  let action = 'scheduled';
-  if (!nextNoteTime || nextNoteTime < now - resyncAfter) {
-    nextNoteTime = now + resyncLead;
-    action = 'resynced';
-  }
-  const events = [];
-  while (nextNoteTime < now + lookahead) {
-    events.push({ step, time: nextNoteTime });
-    nextNoteTime += stepDuration;
-    step += 1;
-  }
-  return { events, transport: { step, nextNoteTime }, action };
-}
-
-// Pure gain/filter/master targets for a given state. Ducking wins over pause;
-// mute is applied on the master bus (musicGain itself is unaffected).
-// --- mix gains (tuned 2026-12-20 with ffmpeg ebur128 measurements on OfflineAudioContext
-// renders of this exact graph; before/after in docs/reference/audio-metrics.json) ---
-// Music bed target band: −26…−22 LUFS integrated per mood — deliberately adjacent-below the
-// earlier −24…−20 LUFS [Rec] band (docs/research/audio.md §8): audible on phone speakers
-// while SFX transients and voice stay clearly on top. Bus gains may exceed 1 (Web Audio
-// allows it); master and voice are unchanged so the normalized −16 LUFS guides are untouched.
-// Duck/pause are RATIOS of the active mood level, so the documented −17.0 dB / −14.5 dB
-// depths hold identically for every mood (previously absolute values tuned at menu level).
-export const MUSIC_LEVELS = Object.freeze({ menu: 1.9, battle: 1.75, celebrate: 1.9 }); // was 0.32 / 0.24 / 0.36; tuned via ebur128 (docs/research/audio.md §8) — celebrate trimmed so SFX peaks stay above every mood's peaks
-export const DUCK_RATIO = 0.140625; // −17.04 dB vs active mood level (was absolute 0.045)
-export const PAUSE_RATIO = 0.1875;  // −14.54 dB vs active mood level (was absolute 0.06)
-export const SFX_BUS_GAIN = 3.2;    // was 0.9 (+11 dB): SFX transients stay above the music bed
-export const MASTER_GAIN = 0.7;     // unchanged
-export const VOICE_GAIN = 1;        // unchanged — guides keep their normalized −16 LUFS files
-
-export function musicGainFor({ mood = 'menu', paused = false, ducked = false, muted = false } = {}) {
+/** Pure target gain/filter/master for a given state. Ducking wins over pause; mute is on the master bus. */
+export function musicGainFor({ mood = 'menu', paused = false, ducked = false, muted = false, brightness = 2000, tension = 0 } = {}) {
   const level = MUSIC_LEVELS[mood] ?? MUSIC_LEVELS.menu;
   const musicGain = ducked ? level * DUCK_RATIO : paused ? level * PAUSE_RATIO : level;
-  const filterHz = ducked ? 650 : paused ? 800 : mood === 'celebrate' ? 2400 : mood === 'battle' ? 1450 : 1800;
+  const filterHz = ducked ? 650 : paused ? 800 : Math.round(brightness * (1 - 0.25 * tension));
   const masterGain = muted ? 0 : MASTER_GAIN;
   return { musicGain, filterHz, masterGain };
 }
@@ -294,77 +125,106 @@ export function encodeWav({ sampleRate, channels }) {
   return buffer;
 }
 
+function validateRenderOptions({ mood, theme, solo }) {
+  if (!MOODS.includes(mood)) throw new Error(`Unknown mood: ${mood}`);
+  if (theme && !THEMES[theme]) throw new Error(`Unknown theme: ${theme}`);
+  if (solo && !['music', 'sfx', 'voice'].includes(solo)) throw new Error(`Unknown solo bus: ${solo}`);
+}
+
 // --- the manager -------------------------------------------------------------
 
-/**
- * Procedural, offline score with a lookahead scheduler, deterministic
- * horizontal phrase variation, adaptive duckable layers and a voice bus.
- * Voice > SFX > music: no microphone, network service, or autoplay before a
- * gesture. Public API used by src/main.js is unchanged: ensure, setMuted,
- * setMood, setPaused, setDucked, tone, click/drag/send/capture/lost/win/lose,
- * connectVoice, record, getStats, destroy.
- */
 export class AudioManager {
-  constructor(muted = false) {
+  constructor(muted = false, { seed = null } = {}) {
     this.muted = muted;
+    this.seed = seed;
     this.context = null;
     this._graph = null;
+    this.engine = null;
     this.master = null;
     this.music = null;
     this.sfx = null;
     this.musicFilter = null;
     this.compressor = null;
+    this.limiter = null;
     this.voiceGain = null;
     this.mood = 'menu';
-    this.pendingMood = null; // applied at the next bar line (moodAppliesAtStep)
+    this.battleTheme = BATTLE_THEME_FALLBACK;
     this.paused = false;
     this.ducked = false;
-    this.step = 0;
+    this.calm = false;
+    this.intensity = 0.3;
+    this.tension = 0;
+    this._targetIntensity = 0.3;
+    this._targetTension = 0;
+    this._clashEnergy = 0;
+    this._lastBattleAt = 0;
+    this._lastSfxAt = Object.create(null);
+    this.sfxBudget = new VoiceBudget(SFX_VOICE_CAP, 2);
+    this.sequencer = createSequencer(0);
     this.nextNoteTime = 0;
-    this.stepDuration = STEP_DURATION;
-    this.transport = createTransport(0, 0);
-    // Proof-only hook: on the production build, opening the page with
-    // ?audio-proof=1 exposes the instance + pure lib for tools/audio-proof.
-    // Inert in normal use and absent in node (no window).
+    this._sfxRng = mulberry32(1);
+    this._seqOptions = {
+      onStep: (step, time) => this.engine.onStep(step, time),
+      stepSeconds: () => this.engine.stepSeconds(),
+      lookahead: LOOKAHEAD_S, hidden: false, running: true, muted: false,
+    };
+    // Proof-only hook: ?audio-proof=1 exposes the instance for tools/audio-proof (inert otherwise; absent in node).
     if (typeof window !== 'undefined' && window.location && new URLSearchParams(window.location.search).has('audio-proof')) {
       window.__PIP_AUDIO__ = this;
-      window.__PIP_AUDIO_LIB__ = {
-        MUSIC_SCORE, PHRASES, LOOP_SEQUENCE, MOODS, STEP_DURATION, STEPS_PER_LOOP,
-        midiToFrequency, barForStep, phraseIdForStep, loopIndexForStep, scoreEventForStep,
-        moodAppliesAtStep, createTransport, advanceTransport, musicGainFor, visibilityAction,
-        analyzeSamples, encodeWav,
-        MUSIC_LEVELS, DUCK_RATIO, PAUSE_RATIO, SFX_BUS_GAIN, MASTER_GAIN, VOICE_GAIN,
-      };
+      window.__PIP_AUDIO_LIB__ = { musicGainFor, visibilityAction, analyzeSamples, encodeWav, MUSIC_LEVELS, DUCK_RATIO, PAUSE_RATIO, SFX_BUS_GAIN, MASTER_GAIN, VOICE_GAIN, THEMES };
     }
   }
 
-  // Shared graph builder: live ensure() and renderOffline() both use this, so
-  // an offline render exercises the exact production routing.
+  _theme() { return THEMES[themeForMood(this.mood, this.battleTheme)] || THEMES.menu; }
+
+  // Shared graph builder: live ensure() and renderOffline() both use this, so an
+  // offline render exercises the exact production routing.
   _buildGraph(ctx) {
     const master = ctx.createGain();
     const sfx = ctx.createGain();
+    const sfxSend = ctx.createGain();
     const music = ctx.createGain();
+    const duck = ctx.createGain();
     const musicFilter = ctx.createBiquadFilter();
+    const reverbSend = ctx.createGain();
     const compressor = ctx.createDynamicsCompressor();
+    const limiter = ctx.createDynamicsCompressor();
     const voiceGain = ctx.createGain();
+    const reverb = createReverb(ctx, { seconds: 1.0, seed: 11 });
     master.gain.value = MASTER_GAIN;
     sfx.gain.value = SFX_BUS_GAIN;
+    sfxSend.gain.value = 0.1;
     voiceGain.gain.value = VOICE_GAIN;
+    reverbSend.gain.value = 0.3;
+    reverb.output.gain.value = 0.9;
     musicFilter.type = 'lowpass';
-    musicFilter.frequency.value = 1800;
+    musicFilter.frequency.value = 2000;
     musicFilter.Q.value = 0.35;
-    compressor.threshold.value = -12;
+    compressor.threshold.value = -14;
     compressor.knee.value = 12;
-    compressor.ratio.value = 2;
+    compressor.ratio.value = 2.5;
     compressor.attack.value = 0.02;
     compressor.release.value = 0.25;
-    sfx.connect(master);
-    music.connect(musicFilter);
+    // Brick-wall-ish safety limiter: never clip, never startle.
+    limiter.threshold.value = -3;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.1;
+    music.connect(duck);
+    duck.connect(musicFilter);
+    duck.connect(reverbSend);
+    reverbSend.connect(reverb.input);
+    reverb.output.connect(musicFilter);
     musicFilter.connect(master);
+    sfx.connect(master);
+    sfx.connect(sfxSend);
+    sfxSend.connect(reverb.input);
     voiceGain.connect(master);
     master.connect(compressor);
-    compressor.connect(ctx.destination);
-    return { master, sfx, music, musicFilter, compressor, voiceGain };
+    compressor.connect(limiter);
+    limiter.connect(ctx.destination);
+    return { master, sfx, music, duck, musicFilter, reverbSend, compressor, limiter, voiceGain };
   }
 
   ensure() {
@@ -379,12 +239,15 @@ export class AudioManager {
       this.music = g.music;
       this.musicFilter = g.musicFilter;
       this.compressor = g.compressor;
+      this.limiter = g.limiter;
       this.voiceGain = g.voiceGain;
-      if (this.pendingMood) { this.mood = this.pendingMood; this.pendingMood = null; }
-      const gains = musicGainFor({ mood: this.mood, paused: this.paused, ducked: this.ducked, muted: this.muted });
-      g.master.gain.value = gains.masterGain;
-      this.transport = createTransport(this.context.currentTime + 0.08, this.step);
-      this.nextNoteTime = this.transport.nextNoteTime;
+      const seed = this.seed ?? (Date.now() >>> 0);
+      this._sfxRng = mulberry32(hashSeed(seed, 'sfx'));
+      this.engine = new MusicEngine(this.context, g, { seed });
+      this.engine.setLevels(this.intensity, this.tension, this.calm);
+      this.engine.setTheme(this._theme().id);
+      g.master.gain.value = musicGainFor({ muted: this.muted }).masterGain;
+      this._resync();
       this.updateMusicGain(true);
       // Timer jitter is absorbed by scheduling 250 ms ahead on the audio clock.
       this.musicTimer = window.setInterval(() => this.scheduler(), SCHEDULER_INTERVAL_MS);
@@ -392,27 +255,24 @@ export class AudioManager {
         if (!this.context) return;
         const action = visibilityAction({ hidden: document.hidden, paused: this.paused });
         if (action === 'suspend') {
-          this.transport.nextNoteTime = 0;
-          this.nextNoteTime = 0;
+          this.sequencer.nextTime = 0;
           this.context.suspend().catch(() => {});
         } else if (action === 'resume') {
-          this.context.resume().then(() => {
-            this.transport = createTransport(this.context.currentTime + 0.08, this.transport.step);
-            this.nextNoteTime = this.transport.nextNoteTime;
-          }).catch(() => {});
+          this.context.resume().then(() => this._resync()).catch(() => {});
         }
       };
       document.addEventListener('visibilitychange', this.visibilityHandler);
-      // Browser-initiated suspends (phone call, OS) must not cause a catch-up
-      // burst when the context returns to running.
+      // Browser-initiated suspends (phone call, OS) must not cause a catch-up burst.
       this.context.onstatechange = () => {
-        if (this.context && this.context.state === 'running' && !document.hidden) {
-          this.transport = createTransport(this.context.currentTime + 0.08, this.transport.step);
-          this.nextNoteTime = this.transport.nextNoteTime;
-        }
+        if (this.context && this.context.state === 'running' && !document.hidden) this._resync();
       };
     }
     if (this.context.state === 'suspended') this.context.resume().catch(() => {});
+  }
+
+  _resync() {
+    this.sequencer.nextTime = this.context.currentTime + 0.08;
+    this.nextNoteTime = this.sequencer.nextTime;
   }
 
   setMuted(muted) {
@@ -421,31 +281,40 @@ export class AudioManager {
       const { masterGain } = musicGainFor({ muted });
       this.master.gain.setTargetAtTime(masterGain, this.context.currentTime, 0.025);
     }
-    if (muted) {
-      this.transport.nextNoteTime = 0;
-      this.nextNoteTime = 0;
-    } else if (this.context) {
-      this.transport = createTransport(this.context.currentTime + 0.08, this.transport.step);
-      this.nextNoteTime = this.transport.nextNoteTime;
-    }
+    if (muted) this.sequencer.nextTime = 0;
+    else if (this.context) this._resync();
   }
 
-  // Quantized: the new mood takes effect at the next bar line (or immediately
-  // at ensure() if audio has not started yet). Gain ramps stay click-free.
+  // The theme changes at the next bar line with a crossfade; gains follow immediately (they ramp, click-free).
   setMood(mood) {
-    if (!MOODS.includes(mood)) return;
-    if (mood === this.mood) { this.pendingMood = null; return; }
-    this.pendingMood = mood;
+    if (!MOODS.includes(mood) || mood === this.mood) return;
+    this.mood = mood;
+    this._applyTheme();
+  }
+
+  /** Theme for battles (from the level's biome). Takes effect on the next bar line when a battle is playing. */
+  setTheme(themeId) {
+    if (!THEMES[themeId]) return;
+    this.battleTheme = themeId;
+    this._applyTheme();
+  }
+
+  _applyTheme() {
+    this.engine?.setTheme(this._theme().id);
+    this.updateMusicGain();
+  }
+
+  /** Calm motion / reduced stimulation: caps energy and removes the tension layer. */
+  setCalm(calm) {
+    this.calm = Boolean(calm);
+    this.engine?.setLevels(this.intensity, this.tension, this.calm);
   }
 
   setPaused(paused) {
     this.paused = paused;
     this.updateMusicGain();
-    if (!paused && !document.hidden && this.context?.state === 'suspended') {
-      this.context.resume().then(() => {
-        this.transport = createTransport(this.context.currentTime + 0.08, this.transport.step);
-        this.nextNoteTime = this.transport.nextNoteTime;
-      }).catch(() => {});
+    if (!paused && typeof document !== 'undefined' && !document.hidden && this.context?.state === 'suspended') {
+      this.context.resume().then(() => this._resync()).catch(() => {});
     }
   }
 
@@ -454,10 +323,24 @@ export class AudioManager {
     this.updateMusicGain();
   }
 
+  /**
+   * Feed the live battle state (cheap; call a few times per second). Computes the
+   * adaptive targets: more rhythm and sparkle as the player expands or the fight
+   * heats up, a soft tension layer when the player is clearly behind.
+   */
+  updateBattle(towers, streams = []) {
+    if (this.mood !== 'battle') return;
+    const { player, enemy, neutral } = countOwners(towers);
+    const targets = battleTargets({ player, enemy, neutral, activeStreams: countPlayerStreams(streams), clashEnergy: this._clashEnergy });
+    this._targetIntensity = targets.intensity;
+    this._targetTension = targets.tension;
+  }
+
   updateMusicGain(immediate = false) {
     if (!this.context || !this._graph) return;
     const { musicGain, filterHz } = musicGainFor({
       mood: this.mood, paused: this.paused, ducked: this.ducked, muted: this.muted,
+      brightness: this._theme().brightness, tension: this.tension,
     });
     const now = this.context.currentTime;
     if (immediate) {
@@ -470,130 +353,84 @@ export class AudioManager {
   }
 
   scheduler() {
-    if (!this.context || !this._graph) return;
-    const result = advanceTransport(this.transport, this.context.currentTime, {
-      lookahead: LOOKAHEAD_S,
-      hidden: document.hidden,
-      running: this.context.state === 'running',
-      muted: this.muted,
-    });
-    this.transport = result.transport;
-    this.step = result.transport.step;
-    this.nextNoteTime = result.transport.nextNoteTime;
-    for (const event of result.events) {
-      if (moodAppliesAtStep(event.step) && this.pendingMood && this.pendingMood !== this.mood) {
-        this.mood = this.pendingMood;
-        this.pendingMood = null;
-        this.updateMusicGain(); // click-free ramp exactly at the bar line
+    if (!this.context || !this._graph || !this.engine) return;
+    this._smoothLevels(SCHEDULER_INTERVAL_MS / 1000);
+    const o = this._seqOptions;
+    o.hidden = document.hidden;
+    o.running = this.context.state === 'running';
+    o.muted = this.muted;
+    advanceSequencer(this.sequencer, this.context.currentTime, o);
+    this.nextNoteTime = this.sequencer.nextTime;
+  }
+
+  // Layers fade in/out over several seconds, never as a sudden jump.
+  _smoothLevels(dt) {
+    if (this.mood === 'battle') {
+      this._clashEnergy = Math.max(0, this._clashEnergy - dt * 0.12);
+    } else {
+      this._targetIntensity = this.mood === 'celebrate' ? 0.85 : 0.3;
+      this._targetTension = 0;
+    }
+    const intensity = smoothToward(this.intensity, this._targetIntensity, dt);
+    const tension = smoothToward(this.tension, this._targetTension, dt, 0.08, 0.06);
+    if (intensity !== this.intensity || tension !== this.tension) {
+      this.intensity = intensity;
+      this.tension = tension;
+      this.engine.setLevels(intensity, tension, this.calm);
+    }
+  }
+
+  // --- SFX ---------------------------------------------------------------
+
+  // Plays a plan on the given context/graph at `at` (shared by live SFX and renderOffline()).
+  _playPlan(ctx, g, plan, at, budget) {
+    for (let i = 0; i < plan.length; i++) {
+      const step = plan[i];
+      const start = at + step.at;
+      if (step.type === 'whoosh') playWhoosh(ctx, g.sfx, start, step.dur, step);
+      else if (step.type === 'pop') playPop(ctx, g.sfx, start, step);
+      else if (step.type === 'glide') playGlide(ctx, g.sfx, start, step.dur, { ...step, type: step.wave });
+      else {
+        if (!budget.acquire(start, start + soundingLength(step.voice, step.dur), true)) continue;
+        playVoice(ctx, step.voice, g.sfx, step.midi ? midiToFrequency(step.midi) : 0, start, step.dur, step.vel, step);
       }
-      this._scheduleEvent(scoreEventForStep(event.step, this.mood), event.time, this.context, this._graph);
     }
   }
 
-  // Schedules one score event on the given context/graph at an absolute time.
-  // Shared by the live scheduler and renderOffline().
-  _scheduleEvent(event, at, ctx, g) {
-    if (event.pad.length) {
-      for (const note of event.pad) this._pad(ctx, g.music, midiToFrequency(note), at, STEP_DURATION * 7.8, 0.028);
-    }
-    if (event.bass != null) {
-      this._tone(ctx, g.music, midiToFrequency(event.bass), 0.55, { volume: 0.11, at, attack: 0.025 });
-    }
-    if (event.pluck != null) {
-      this._pluck(ctx, g.music, midiToFrequency(event.pluck), at, event.pluckVolume);
-      if (event.pluckOctave) this._pluck(ctx, g.music, midiToFrequency(event.pluck + 7), at, event.pluckVolume * 0.42);
-    }
-    if (event.woodblock) {
-      this._tone(ctx, g.music, 740, 0.065, { type: 'sine', volume: 0.018, slide: -240, at, attack: 0.004 });
-    }
+  // Music steps down briefly so a prominent effect is heard without a harsh gap.
+  _dip(at, depth, hold = 0.35) {
+    const p = this._graph.duck.gain;
+    p.cancelScheduledValues(at);
+    p.setTargetAtTime(depth, at, 0.02);
+    p.setTargetAtTime(1, at + hold, 0.22);
   }
 
-  // Kept for compatibility/debugging: schedule one absolute step on the live graph.
-  scheduleStep(step, at) {
-    if (!this.context || !this._graph) return;
-    this._scheduleEvent(scoreEventForStep(step, this.mood), at, this.context, this._graph);
-  }
-
-  _tone(ctx, dest, freq, duration, { type = 'sine', volume = 0.16, slide = 0, at = 0, attack = 0.012 } = {}) {
-    const oscillator = ctx.createOscillator();
-    const gain = ctx.createGain();
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(freq, at);
-    if (slide) oscillator.frequency.exponentialRampToValueAtTime(Math.max(45, freq + slide), at + duration);
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.linearRampToValueAtTime(volume, at + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-    oscillator.connect(gain);
-    gain.connect(dest);
-    oscillator.start(at);
-    oscillator.stop(at + duration + 0.03);
-  }
-
-  tone(freq, duration = 0.15, { type = 'sine', volume = 0.16, slide = 0, delay = 0, at = null, music = false, attack = 0.012 } = {}) {
+  _sfx(name, { opts = {}, minGap = 0, dip = 0 } = {}) {
     if (!this.context || !this._graph || this.muted) return;
-    const start = at ?? this.context.currentTime + delay;
-    this._tone(this.context, music ? this._graph.music : this._graph.sfx, freq, duration, { type, volume, slide, at: start, attack });
+    const now = this.context.currentTime;
+    if (minGap && now - (this._lastSfxAt[name] || -1) < minGap) return;
+    this._lastSfxAt[name] = now;
+    const plan = sfxPlan(name, this._theme(), this._sfxRng, opts);
+    this._playPlan(this.context, this._graph, plan, now + 0.005, this.sfxBudget);
+    if (dip) this._dip(now, Math.min(dip, SFX_DIP + 0.1));
   }
 
-  _pluck(ctx, dest, freq, at, volume) {
-    this._tone(ctx, dest, freq, 0.34, { type: 'triangle', volume, at, attack: 0.008 });
-    this._tone(ctx, dest, freq * 2, 0.16, { type: 'sine', volume: volume * 0.24, at, attack: 0.005 });
-  }
-
-  pluck(freq, at, volume) {
-    if (!this.context || !this._graph || this.muted) return;
-    this._pluck(this.context, this._graph.music, freq, at, volume);
-  }
-
-  _pad(ctx, dest, freq, at, duration, volume) {
-    const gain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 1050;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.linearRampToValueAtTime(volume, at + 0.38);
-    gain.gain.setValueAtTime(volume, at + Math.max(0.4, duration - 0.55));
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-    filter.connect(gain);
-    gain.connect(dest);
-    for (const [type, detune] of [['sine', -3], ['triangle', 3]]) {
-      const oscillator = ctx.createOscillator();
-      oscillator.type = type;
-      oscillator.frequency.value = freq;
-      oscillator.detune.value = detune;
-      oscillator.connect(filter);
-      oscillator.start(at);
-      oscillator.stop(at + duration + 0.04);
-    }
-  }
-
-  pad(freq, at, duration, volume) {
-    if (!this.context || !this._graph || this.muted) return;
-    this._pad(this.context, this._graph.music, freq, at, duration, volume);
-  }
-
-  click() { this.tone(420, 0.07, { type: 'triangle', volume: 0.1, slide: 90 }); }
-  drag() { this.tone(360, 0.12, { type: 'sine', volume: 0.12, slide: 240 }); }
-  send() { this.tone(620, 0.055, { type: 'triangle', volume: 0.035, slide: 80 }); }
-  capture(streak = 1) {
-    const semitones = streak >= 3 ? 4 : streak === 2 ? 2 : 0;
-    const mul = 2 ** (semitones / 12);
-    [523, 659, 784].forEach((note, index) => this.tone(note * mul, 0.18, { type: 'triangle', volume: 0.14, delay: index * 0.07 }));
-  }
+  click() { this._sfx('click'); }
+  drag() { this._sfx('drag'); }
+  send(kind = 'road') { this._sfx('send', { opts: { kind }, minGap: kind === 'air' ? 0.8 : 0.16 }); }
+  capture(streak = 1) { this._sfx('capture', { opts: { streak }, dip: streak >= 3 ? 0.5 : 0.65 }); }
   clash() {
-    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (now - (this._lastClashAt || 0) < 180) return;
-    this._lastClashAt = now;
-    this.tone(290, 0.065, { type: 'triangle', volume: 0.055, slide: -95 });
+    this._clashEnergy = Math.min(1, this._clashEnergy + 0.1);
+    this._sfx('clash', { minGap: 0.2 });
   }
-  tierUp(tier = 2) {
-    const base = tier >= 3 ? 784 : 659;
-    this.tone(base, 0.14, { type: 'triangle', volume: 0.11, slide: 60 });
-    this.tone(base * 1.25, 0.22, { type: 'sine', volume: 0.12, delay: 0.09 });
-  }
-  lost() { this.tone(330, 0.28, { type: 'sine', volume: 0.12, slide: -110 }); }
-  win() { [523, 659, 784, 1047, 784, 1047].forEach((note, index) => this.tone(note, 0.24, { type: 'triangle', volume: 0.16, delay: index * 0.1 })); }
-  lose() { [392, 330, 262].forEach((note, index) => this.tone(note, 0.25, { type: 'sine', volume: 0.11, delay: index * 0.13 })); }
+  tierUp(tier = 2) { this._sfx('tierUp', { opts: { tier }, dip: 0.65 }); }
+  lost() { this._sfx('lost', { dip: 0.7 }); }
+  win() { this._sfx('win', { dip: 0.45 }); }
+  lose() { this._sfx('lose', { dip: 0.55 }); }
+  liftoff() { this._sfx('liftoff', { minGap: 0.8, dip: 0.7 }); }
+  landing() { this._sfx('landing', { minGap: 0.5, dip: 0.7 }); }
+  tunnel() { this._sfx('tunnel', { minGap: 0.5 }); }
+  bridge() { this._sfx('bridge', { minGap: 0.4 }); }
 
   // Routes an HTMLMediaElement (read-aloud guide) into the voice bus, so master
   // mute and the compressor apply to it and music can duck underneath.
@@ -609,7 +446,7 @@ export class AudioManager {
     if (!this.context) this.ensure();
     if (!this.context || !this._graph || typeof MediaRecorder === 'undefined') throw new Error('Audio recording is unavailable');
     const destination = this.context.createMediaStreamDestination();
-    this._graph.compressor.connect(destination);
+    this._graph.limiter.connect(destination);
     const recorder = new MediaRecorder(destination.stream, { mimeType: 'audio/webm;codecs=opus' });
     const chunks = [];
     recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
@@ -620,42 +457,32 @@ export class AudioManager {
     await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
     recorder.stop();
     const blob = await stopped;
-    this._graph.compressor.disconnect(destination);
+    this._graph.limiter.disconnect(destination);
     return blob;
   }
 
   /**
-   * Deterministic offline render of the production graph + scheduler on an
-   * OfflineAudioContext (browser proof / CI loudness measurement).
-   * Options: seconds, mood, paused, ducked, muted, solo ('music'|'sfx'|'voice'|
-   * null), sfx (schedule a deterministic SFX demo pattern), voiceUrl (fetch +
-   * decode an audio file into the voice bus), sampleRate, startStep, tail.
-   * Returns { buffer, channels, stats, ... } where stats come from
-   * analyzeSamples (peak/rms/nonSilentSamples).
+   * Deterministic offline render of the production graph + engine on an
+   * OfflineAudioContext (browser proof / CI loudness measurement / listening
+   * examples). Options: seconds, theme (id; default from mood), mood, seed,
+   * intensity, tension (fixed levels, or { intensityTo } for a ramp), paused,
+   * ducked, muted, solo ('music'|'sfx'|'voice'|null), sfx (list of
+   * { name, at, opts } effects), voiceUrl, sampleRate, tail.
+   * Returns { buffer, channels, stats, ... } with analyzeSamples() stats.
    */
   async renderOffline({
-    seconds = 20,
-    mood = 'menu',
-    paused = false,
-    ducked = false,
-    muted = false,
-    solo = null,
-    sfx = false,
-    voiceUrl = null,
-    sampleRate = 22050,
-    startStep = 0,
-    tail = 0.5,
-    lookahead = LOOKAHEAD_S,
-    tick = SCHEDULER_INTERVAL_MS / 1000,
+    seconds = 20, theme = null, mood = 'menu', seed = 1, intensity = 0.4, intensityTo = null, tension = 0,
+    paused = false, ducked = false, muted = false, solo = null, sfx = [], voiceUrl = null,
+    sampleRate = 22050, tail = 1, lookahead = LOOKAHEAD_S, tick = SCHEDULER_INTERVAL_MS / 1000,
   } = {}) {
     const OfflineCtx = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
     if (!OfflineCtx) throw new Error('OfflineAudioContext is unavailable');
-    if (!MOODS.includes(mood)) throw new Error(`Unknown mood: ${mood}`);
-    if (solo && !['music', 'sfx', 'voice'].includes(solo)) throw new Error(`Unknown solo bus: ${solo}`);
+    validateRenderOptions({ mood, theme, solo });
+    const themeId = theme || themeForMood(mood);
     const renderSeconds = seconds + tail;
     const ctx = new OfflineCtx(1, Math.ceil(renderSeconds * sampleRate), sampleRate);
     const g = this._buildGraph(ctx);
-    const gains = musicGainFor({ mood, paused, ducked, muted });
+    const gains = musicGainFor({ mood, paused, ducked, muted, brightness: THEMES[themeId].brightness, tension });
     g.master.gain.value = gains.masterGain;
     g.music.gain.value = gains.musicGain;
     g.musicFilter.frequency.value = gains.filterHz;
@@ -671,53 +498,59 @@ export class AudioManager {
       source.connect(g.voiceGain);
       source.start(0.25);
     }
-    // Same pure transport + event code as the live scheduler (deterministic).
-    let transport = createTransport(0.08, startStep);
+    const engine = new MusicEngine(ctx, g, { seed });
+    engine.setTheme(themeId);
+    const seq = createSequencer(0.08);
+    const options = {
+      onStep: (step, time) => { if (time < seconds) engine.onStep(step, time); },
+      stepSeconds: () => engine.stepSeconds(),
+      lookahead, hidden: false, running: true, muted: false,
+    };
     let now = 0;
     while (now < seconds) {
-      const result = advanceTransport(transport, now, { lookahead, hidden: false, running: true, muted: false });
-      transport = result.transport;
-      for (const event of result.events) {
-        if (event.time >= seconds) continue;
-        this._scheduleEvent(scoreEventForStep(event.step, mood), event.time, ctx, g);
-      }
+      const level = intensityTo == null ? intensity : intensity + (intensityTo - intensity) * (now / seconds);
+      engine.setLevels(level, tension, false);
+      advanceSequencer(seq, now, options);
       now += tick;
     }
-    if (sfx) this._scheduleSfxDemo(ctx, g, [1, 3, 5].filter((t) => t < seconds));
+    this._renderSfx(ctx, g, sfx, THEMES[themeId], seed, seconds);
     const buffer = await ctx.startRendering();
     const channels = [];
     for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
     const stats = analyzeSamples(channels, sampleRate);
-    return { buffer, channels, stats, sampleRate, seconds: renderSeconds, mood, solo, sfx, ducked, muted, paused, voiceUrl, startStep };
+    return { buffer, channels, stats, sampleRate, seconds: renderSeconds, theme: themeId, mood, solo, ducked, muted, paused, voiceUrl, seed, engine: engine.getStats() };
   }
 
-  _scheduleSfxDemo(ctx, g, times) {
-    const pattern = [
-      (t) => this._tone(ctx, g.sfx, 420, 0.07, { type: 'triangle', volume: 0.1, slide: 90, at: t }),
-      (t) => { [523, 659, 784].forEach((n, i) => this._tone(ctx, g.sfx, n, 0.18, { type: 'triangle', volume: 0.14, at: t + i * 0.07 })); },
-      (t) => { [523, 659, 784, 1047, 784, 1047].forEach((n, i) => this._tone(ctx, g.sfx, n, 0.24, { type: 'triangle', volume: 0.16, at: t + i * 0.1 })); },
-    ];
-    times.forEach((t, i) => pattern[i % pattern.length](t));
+  _renderSfx(ctx, g, list, theme, seed, seconds) {
+    const budget = new VoiceBudget(SFX_VOICE_CAP, 2);
+    const rng = mulberry32(hashSeed(seed, 'sfx'));
+    for (const item of list) {
+      if (item.at < seconds) this._playPlan(ctx, g, sfxPlan(item.name, theme, rng, item.opts || {}), item.at, budget);
+    }
   }
 
   getStats() {
-    const info = barForStep(this.step);
+    const engine = this.engine ? this.engine.getStats() : null;
     return {
       state: this.context?.state || 'locked',
       mood: this.mood,
-      pendingMood: this.pendingMood,
-      step: this.step,
-      loopIndex: info.loopIndex,
-      phraseId: info.phraseId,
-      barIndex: info.barIndex,
+      theme: engine?.theme ?? this._theme().id,
+      pendingTheme: engine?.pendingTheme ?? null,
+      bpm: engine?.bpm ?? this._theme().bpm,
+      bar: engine?.bar ?? 0,
+      phrase: engine?.phrase ?? 0,
+      role: engine?.role ?? null,
       muted: this.muted,
       paused: this.paused,
       ducked: this.ducked,
+      calm: this.calm,
+      intensity: this.intensity,
+      tension: this.tension,
       musicGain: this.music?.gain.value || 0,
       voiceGain: this.voiceGain?.gain.value || 0,
       nextNoteIn: this.context ? Math.max(0, this.nextNoteTime - this.context.currentTime) : 0,
-      loopSeconds: MUSIC_SCORE.loopSeconds,
-      cycleSeconds: MUSIC_SCORE.cycleSeconds,
+      voicesDenied: (engine?.voicesDenied ?? 0) + this.sfxBudget.denied,
+      songs: engine?.songs ?? 0,
     };
   }
 
@@ -727,5 +560,8 @@ export class AudioManager {
     if (this.context) this.context.onstatechange = null;
     this.voiceGain?.disconnect();
     this.context?.close().catch(() => {});
+    this.context = null;
+    this.engine = null;
+    this._graph = null;
   }
 }
