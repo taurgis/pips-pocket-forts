@@ -224,7 +224,8 @@ test('repository package-lock.json and public/THIRD_PARTY_NOTICES.txt pass polic
 
   const noticesText = readFileSync(join(REPO_ROOT, 'public', 'THIRD_PARTY_NOTICES.txt'), 'utf8');
   const sections = parseNoticeSections(noticesText);
-  assert.equal(sections.length, 4, 'expected 4 curated notice sections (three.js, Workbox, Bricolage Grotesque, Manrope)');
+  // three.js, Workbox, vite-plugin-pwa, vite, off-main-thread, Bricolage Grotesque, Manrope
+  assert.equal(sections.length, 7, 'expected 7 curated notice sections');
 });
 
 test('detectBundledPackages and checkNoticesAndDist catch missing notices, missing license bodies, and unattributed assets', () => {

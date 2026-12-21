@@ -10,7 +10,7 @@
 //   node tools/check-licenses.mjs --lockfile-only
 //   node tools/check-licenses.mjs --root <dir> --dist <dir>
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -516,7 +516,10 @@ function parseCliArgs(argv) {
   return { rootDir, distDir, lockfileOnly };
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// realpath on both sides: from a symlinked path (/tmp -> /private/tmp) a plain
+// compare would skip the check and exit 0 (a silent false pass).
+const realOrSelf = (path) => { try { return realpathSync(path); } catch { return path; } };
+const isMain = process.argv[1] && realOrSelf(resolve(process.argv[1])) === realOrSelf(fileURLToPath(import.meta.url));
 
 if (isMain) {
   const opts = parseCliArgs(process.argv.slice(2));
