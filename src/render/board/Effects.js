@@ -69,6 +69,7 @@ export class Effects {
       throw new Error(`Shared particle budget tier ${this.sharedBudget.tier} does not match ${preset.tier}`);
     }
     this.preset = preset;
+    this.ensureCapacity(preset.particles);
     if (this.sharedBudget) {
       this.budget = this.sharedBudget;
       this.applyLimit(this.budget.effects);
@@ -95,7 +96,49 @@ export class Effects {
   setParticleBudget(budget) {
     this.sharedBudget = budget;
     this.budget = budget;
-    if (budget) this.applyLimit(budget.effects);
+    if (budget) {
+      this.ensureCapacity(Math.max(budget.total ?? 0, budget.effects ?? 0));
+      this.applyLimit(budget.effects);
+    }
+  }
+
+  /**
+   * Grows pool and instanced buffers only when a tier upgrade exceeds current
+   * capacity. Downgrades keep the existing buffer and lower this.limit instead.
+   */
+  ensureCapacity(targetCapacity) {
+    const nextCapacity = effectCount(targetCapacity);
+    if (nextCapacity <= this.maxParticles) return false;
+    for (let i = this.maxParticles; i < nextCapacity; i++) {
+      this.pool.push({
+        life: 0, maxLife: 1, position: new THREE.Vector3(), velocity: new THREE.Vector3(),
+        rotation: new THREE.Vector3(), spin: new THREE.Vector3(), color: new THREE.Color(), size: 1, gravity: 1,
+      });
+    }
+    const oldMesh = this.mesh;
+    const nextMesh = new THREE.InstancedMesh(oldMesh.geometry, oldMesh.material, nextCapacity);
+    nextMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    nextMesh.frustumCulled = false;
+    nextMesh.count = oldMesh.count;
+    nextMesh.renderOrder = oldMesh.renderOrder;
+    if (oldMesh.count > 0) {
+      nextMesh.instanceMatrix.array.set(oldMesh.instanceMatrix.array.subarray(0, oldMesh.count * 16));
+    }
+    const white = new THREE.Color('#ffffff');
+    for (let i = 0; i < nextCapacity; i++) nextMesh.setColorAt(i, white);
+    if (oldMesh.count > 0 && oldMesh.instanceColor && nextMesh.instanceColor) {
+      nextMesh.instanceColor.array.set(oldMesh.instanceColor.array.subarray(0, oldMesh.count * 3));
+    }
+    if (oldMesh.count > 0) {
+      nextMesh.instanceMatrix.needsUpdate = true;
+      if (nextMesh.instanceColor) nextMesh.instanceColor.needsUpdate = true;
+    }
+    if (this.parent) this.parent.add(nextMesh);
+    oldMesh.removeFromParent();
+    oldMesh.dispose();
+    this.mesh = nextMesh;
+    this.maxParticles = nextCapacity;
+    return true;
   }
 
   syncBudget() {

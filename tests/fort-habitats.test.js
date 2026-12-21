@@ -108,7 +108,7 @@ test('public FortBatch API is unchanged (BoardScene contract)', () => {
   assert.equal(batch.body, undefined, 'generic body removed');
   assert.equal(batch.roof, undefined, 'generic roof removed');
   assert.equal(batch.bodyOutline, undefined, 'generic body outline removed');
-  assert.equal(batch.meshes.length, 6, 'shared kit: contact, glow, base, ring, pole, flag');
+  assert.equal(batch.meshes.length, 5, 'shared kit: contact, base, ring, pole, flag (glow is lazily allocated)');
   batch.dispose();
 });
 
@@ -286,6 +286,7 @@ test('every above-ground habitat vertex is covered by the cadet clearance circle
 test('owner colors ride ring, glow, flag and accent kit; materials stay matte', () => {
   const towers = makeTowers(['p1', 'n1', 'e1']);
   const { batch } = makeBatch(towers);
+  batch.setQuality(QUALITY_PRESETS.high);
   batch.sync(towers, 0.016, 0.5);
   const color = new THREE.Color();
   const channelClose = (a, b) => Math.abs(a.r - b.r) < 1e-4 && Math.abs(a.g - b.g) < 1e-4 && Math.abs(a.b - b.b) < 1e-4;
@@ -356,6 +357,7 @@ test('line-flicker fixes are preserved (ring band, annulus contact, flag offset)
 test('glow and selection tint pulse while idle depth matrices stay static', () => {
   const towers = makeTowers(['p1', 'n1']);
   const { batch } = makeBatch(towers);
+  batch.setQuality(QUALITY_PRESETS.high);
   batch.reducedMotion = false;
   batch.setInteraction({ selectedId: 'p1', validIds: ['n1'], focusId: null });
   const snapshot = (elapsed) => {
@@ -484,7 +486,7 @@ test('setQuality keeps habitats visible on every tier with bounded shadow draws'
       assert.equal(habitat.structure.castShadow, preset.shadows && preset.tier !== 'low', `tier ${preset.tier}: structure shadows`);
       assert.equal(habitat.accent.castShadow, false, `tier ${preset.tier}: accents never cast`);
     }
-    assert.equal(batch.glow.visible, preset.tier === 'high', `tier ${preset.tier}: glow only on high`);
+    assert.equal(Boolean(batch.glow?.visible), preset.tier === 'high', `tier ${preset.tier}: glow only on high`);
     for (const mesh of [batch.flag, batch.selection]) {
       assert.equal(mesh.castShadow, false, `tier ${preset.tier}: decoration never casts shadows`);
       assert.equal(mesh.receiveShadow, false, `tier ${preset.tier}: decoration never receives shadows`);

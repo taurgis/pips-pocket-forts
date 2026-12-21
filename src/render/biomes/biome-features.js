@@ -1448,6 +1448,28 @@ const FEATURE_BUILDERS = {
 
 export const FEATURE_IDS = Object.freeze(Object.keys(FEATURE_BUILDERS));
 
+const FEATURE_MIN_TIERS = Object.freeze({
+  rootstack: 'low',
+  'mesa-landmark': 'low',
+  'circuit-stack': 'low',
+  conduits: 'low',
+  'hologram-card': 'low',
+  lighthouse: 'low',
+  'wave-ribbons': 'low',
+  'crystal-clusters': 'low',
+  'echo-arch': 'low',
+  'basalt-columns': 'low',
+  'lava-channel': 'low',
+  constellation: 'low',
+  fireflies: 'low',
+  lollipops: 'low',
+});
+
+/** Minimum quality tier required to build/display a feature (defaults to 'medium'). */
+export function getFeatureMinTier(id) {
+  return FEATURE_MIN_TIERS[id] || 'medium';
+}
+
 /**
  * Build one feature system. Returns null for unknown ids so a data typo can
  * never crash a level load. The caller owns disposal (scene-graph traversal).
@@ -1461,7 +1483,7 @@ export function createFeatureSystem(id, ctx) {
   return {
     id,
     group: system.group,
-    minTier: system.minTier || 'medium',
+    minTier: system.minTier || getFeatureMinTier(id),
     update: system.update || null,
     applyQuality: system.applyQuality || null,
   };

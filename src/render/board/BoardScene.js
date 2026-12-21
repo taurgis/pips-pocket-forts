@@ -14,7 +14,7 @@ import {
 import { buildIslandShell, buildAccentMesh } from '../biomes/island-mesh.js';
 import { planRiver, bridgeForCrossing } from '../biomes/river.js';
 import { buildWaterSystem } from '../biomes/water-mesh.js';
-import { createFeatureSystem } from '../biomes/biome-features.js';
+import { createFeatureSystem, getFeatureMinTier } from '../biomes/biome-features.js';
 import { variantIndexFor } from '../animals/animal-variants.js';
 import { FortBatch } from './FortBatch.js';
 import { PathBatch } from './PathBatch.js';
@@ -22,7 +22,7 @@ import { CadetBatch } from '../animals/CadetBatch.js';
 import { ArticulatedCadetBatch } from '../animals/ArticulatedCadetBatch.js';
 import { Effects } from './Effects.js';
 import { BalloonFlightBatch } from '../animals/BalloonFlightBatch.js';
-import { ParticleBudget, QUALITY_PRESETS } from '../QualityManager.js';
+import { ParticleBudget } from '../QualityManager.js';
 import { FORT_TOP_Y, LABEL_ANCHOR_Y, LABEL_HALF_W, LABEL_VIEW_H } from './LabelBatch.js';
 import {
   linkCurveParams,
@@ -365,6 +365,7 @@ export class BoardScene {
     this.cloudSmoke = false;
     this.featureSystems = null;
     this.featureUpdaters = null;
+    this.deferredFeatures = null;
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3);
     this.dragPoint = new THREE.Vector3();
     this.dragDirection = new THREE.Vector3();
@@ -547,10 +548,9 @@ export class BoardScene {
     );
     this.fortBatch.setLevelContext(level.id, towerVariants);
     this.cadetBatch.setLevelContext(level.id, towerVariants);
-    // Effects pool capacity is the high-tier total (the largest budget), the
-    // same pattern as the weather mesh capacity; the shared budget clamps the
-    // live limit per tier. The budget itself stays caller-owned.
-    this.effects = new Effects(this.levelRoot, QUALITY_PRESETS.high.particles, { budget: this.particleBudget });
+    // Effects pool starts at the active tier's capacity and grows lazily on
+    // tier upgrades via Effects.ensureCapacity; the shared budget stays caller-owned.
+    this.effects = new Effects(this.levelRoot, preset.particles, { budget: this.particleBudget });
     this.setupShockwaves();
     this.buildEnvironment();
     this.buildSpecialFeatures();
@@ -621,6 +621,7 @@ export class BoardScene {
     this.haloMesh = null;
     this.featureSystems = null;
     this.featureUpdaters = null;
+    this.deferredFeatures = null;
   }
 
   computePositions(width, height) {
@@ -784,6 +785,17 @@ export class BoardScene {
         this.sun.shadow.map = null;
       }
     }
+    // Mesh resolution, relief and scatter density are tier-dependent: swap just the island
+    // layer when the tier changes under a live level (the coast itself never changes).
+    // Rebuild before environment quality so deferred features anchor to the upgraded island.
+    if (this.island && this.levelRoot && this.islandTier !== preset.tier) {
+      this.rebuildIslandLayer();
+    }
+    this.applyEnvironmentQuality(preset);
+  }
+
+  /** Applies tier-dependent instance counts to island scenery meshes. */
+  applyIslandSceneryQuality(preset) {
     if (this.treeTrunks) {
       this.treeTrunks.count = this.treeCrowns.count = Math.min(preset.decorations, this.treeData.length);
       this.rockMesh.count = Math.min(Math.ceil(preset.decorations / 3), this.rockData.length);
@@ -791,26 +803,45 @@ export class BoardScene {
     if (this.groundCoverMesh) {
       this.groundCoverMesh.count = Math.min(Math.ceil(preset.decorations * this.groundCoverFactor), this.groundCoverData.length);
     }
+  }
+
+  /** Applies quality settings to environment scenery, deferred features, halo, weather, and balloon. */
+  applyEnvironmentQuality(preset) {
+    this.applyIslandSceneryQuality(preset);
     if (this.cloudMesh) this.cloudMesh.count = Math.min(preset.clouds * 4, this.cloudData.length);
     if (this.silhouetteMesh) this.silhouetteMesh.count = Math.min(preset.clouds * 2 + 2, this.silhouetteData.length);
+    const rank = tierRank(preset.tier);
+    // Materialize deferred features whose minTier is now satisfied, preserving
+    // each feature's original (index + 1) RNG salt.
+    if (this.deferredFeatures && this.deferredFeatures.length && this.environment) {
+      const remaining = [];
+      for (const entry of this.deferredFeatures) {
+        if (rank >= tierRank(entry.minTier)) {
+          const system = createFeatureSystem(entry.id, this.featureContext(entry.index + 1));
+          if (system) {
+            this.environment.add(system.group);
+            this.featureSystems.push(system);
+            if (system.update) this.featureUpdaters.push(system.update);
+          }
+        } else {
+          remaining.push(entry);
+        }
+      }
+      this.deferredFeatures = remaining;
+    }
     // Feature systems: minTier gates visibility (draw-call budgets), applyQuality
     // scales instance counts within their pre-allocated capacities.
     if (this.featureSystems) {
-      const rank = tierRank(preset.tier);
       for (const system of this.featureSystems) {
         system.group.visible = rank >= tierRank(system.minTier);
         if (system.applyQuality) system.applyQuality(preset);
       }
     }
-    if (this.haloMesh) this.haloMesh.visible = tierRank(preset.tier) >= 1;
+    const showHalo = rank >= 1;
+    if (showHalo && !this.haloMesh) this.ensureHaloMesh();
+    if (this.haloMesh) this.haloMesh.visible = showHalo;
     this.refreshWeather();
     this.updateBalloonVisibility();
-    // Mesh resolution, relief and scatter density are tier-dependent: swap just the island
-    // layer when the tier changes under a live level (the coast itself never changes).
-    if (this.island && this.levelRoot && this.islandTier !== preset.tier) {
-      this.rebuildIslandLayer();
-      this.setQuality(preset, null);
-    }
   }
 
   /**
@@ -848,7 +879,7 @@ export class BoardScene {
     this.buildWeather();
     this.buildBalloon();
     this.buildFeatures();
-    this.setQuality(this.preset);
+    this.applyEnvironmentQuality(this.preset);
   }
 
   /** Deterministic per-feature random stream + shared world context. */
@@ -875,10 +906,17 @@ export class BoardScene {
   buildFeatures() {
     this.featureSystems = [];
     this.featureUpdaters = [];
+    this.deferredFeatures = [];
     const ids = [...(this.biome.features || [])];
     if (this.biome.ambient && this.biome.ambient.mist) ids.push('mist');
     if (this.biome.ambient && this.biome.ambient.fireflies) ids.push('fireflies');
+    const currentRank = tierRank(this.preset.tier);
     ids.forEach((id, index) => {
+      const minTier = getFeatureMinTier(id);
+      if (currentRank < tierRank(minTier)) {
+        this.deferredFeatures.push({ id, index, minTier });
+        return;
+      }
       const system = createFeatureSystem(id, this.featureContext(index + 1));
       if (!system) return;
       this.environment.add(system.group);
@@ -1534,17 +1572,11 @@ export class BoardScene {
 
   /**
    * ONE InstancedMesh weather system per level, driven by createWeatherState /
-   * sampleWeather from biome-variants.js. Capacity is the high-tier count (the
-   * largest budget); lower tiers and reduced motion only shrink state.count,
-   * so a single mesh serves every quality tier. Buffers are pre-allocated and
-   * the dummy Object3D is cached — the per-frame update allocates nothing.
+   * sampleWeather from biome-variants.js. Capacity starts at the active tier's
+   * capped count and grows lazily in refreshWeather() on tier upgrades.
    */
-  buildWeather() {
-    this.weatherMesh = null;
-    this.weatherState = null;
-    const high = weatherForBiome(this.biome, { tier: 'high' });
-    const capacity = Math.max(1, high.count);
-    const style = WEATHER_STYLES[high.kind] || WEATHER_STYLES.none;
+  _createWeatherMesh(descriptor, capacity) {
+    const style = WEATHER_STYLES[descriptor.kind] || WEATHER_STYLES.none;
     const material = new THREE.MeshBasicMaterial({
       color: '#ffffff',
       transparent: true,
@@ -1558,7 +1590,7 @@ export class BoardScene {
     mesh.renderOrder = 3;
     mesh.count = 0;
     const color = new THREE.Color();
-    for (let i = 0; i < capacity; i++) mesh.setColorAt(i, color.set(high.colors[i % high.colors.length]));
+    for (let i = 0; i < capacity; i++) mesh.setColorAt(i, color.set(descriptor.colors[i % descriptor.colors.length]));
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     this.weatherScaleX = style.scaleMul[0];
     this.weatherScaleY = style.scaleMul[1];
@@ -1566,6 +1598,15 @@ export class BoardScene {
     this.weatherMesh = mesh;
     mesh.name = 'Weather particles';
     this.environment.add(mesh);
+    return mesh;
+  }
+
+  buildWeather() {
+    this.weatherMesh = null;
+    this.weatherState = null;
+    const descriptor = weatherForBiome(this.biome, { tier: this.preset.tier });
+    const capacity = Math.max(1, Math.min(descriptor.count, this.preset.weatherParticles));
+    this._createWeatherMesh(descriptor, capacity);
     this.refreshWeather();
   }
 
@@ -1589,6 +1630,15 @@ export class BoardScene {
     }
     const requested = this.weatherState.descriptor ? this.weatherState.descriptor.count : this.weatherState.count;
     budget.setWeather(requested);
+    if (budget.weather > this.weatherMesh.instanceMatrix.count) {
+      const oldMesh = this.weatherMesh;
+      oldMesh.removeFromParent();
+      oldMesh.geometry.dispose();
+      oldMesh.material.dispose();
+      oldMesh.dispose();
+      const descriptor = this.weatherState.descriptor || weatherForBiome(this.biome, { tier });
+      this._createWeatherMesh(descriptor, budget.weather);
+    }
     this.weatherState.count = budget.weather;
     this.weatherMesh.count = budget.weather;
     if (this.effects) {
@@ -1605,6 +1655,7 @@ export class BoardScene {
     this.balloon = null;
     this.balloonBase = null;
     if (!this.biome.ambient || !this.biome.ambient.balloon) return; // meadow + candy only
+    if (this.preset.tier === 'low') return;
     let texture = null;
     if (typeof document !== 'undefined') {
       const canvas = document.createElement('canvas');
@@ -1648,7 +1699,11 @@ export class BoardScene {
    * Gameplay (including mobile portrait) and wide desktop menus keep it.
    */
   updateBalloonVisibility() {
-    if (!this.balloon) return;
+    if (!this.balloon) {
+      if (this.preset.tier === 'low' || !this.environment || !this.biome?.ambient?.balloon) return;
+      this.buildBalloon();
+      return;
+    }
     const narrowMenu = this.mode === 'menu' && this.width < 700;
     this.balloon.visible = this.preset.tier !== 'low' && !narrowMenu;
   }
@@ -1761,7 +1816,17 @@ export class BoardScene {
     skyDome.renderOrder = -10;
     this.environment.add(skyDome);
 
-    // Floating island aura / cloud-ripple halo (medium & high tiers only).
+    this.haloMaterial = null;
+    this.haloMesh = null;
+    if (tierRank(this.preset.tier) >= 1) {
+      this.ensureHaloMesh();
+    }
+  }
+
+  /** Floating island aura / cloud-ripple halo (medium & high tiers only). */
+  ensureHaloMesh() {
+    if (this.haloMesh || !this.environment || !this.biome) return;
+    const skyBase = new THREE.Color(this.biome.sky);
     const haloRadius = Math.max(this.worldWidth, this.worldDepth) * 0.68;
     const haloGeo = new THREE.RingGeometry(0.18, 1.0, 48).rotateX(-Math.PI / 2);
     const haloColor = skyBase.clone().lerp(new THREE.Color('#ffffff'), 0.45);
