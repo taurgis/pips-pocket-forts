@@ -128,6 +128,59 @@ export function rimPointFor(ctx, inset = 0.55) {
   return rimPoint(ctx.random, ctx.worldWidth, ctx.worldDepth, inset);
 }
 
+/** Default clearances for ground dressing (world units). */
+export const DRESSING_CLEAR = Object.freeze({ inset: 0.4, road: 0.75, fort: 1.45, river: 0.75 });
+
+/** True when (x, z) is on the island and clear of the play corridor (no island → true). */
+export function dressingClear(island, x, z, clear = DRESSING_CLEAR) {
+  if (!island) return true;
+  if (island.inset(x, z) < clear.inset) return false;
+  const mask = island.mask;
+  if (mask && (mask.roadDistance(x, z) < clear.road || mask.fortDistance(x, z) < clear.fort)) return false;
+  if (island.riverDistance && island.riverDistance(x, z) < clear.river) return false;
+  return true;
+}
+
+/**
+ * First lateral offset (from `candidates`) at which a landmark side piece of footprint
+ * radius `r` at (x0 + dx·off, z0 + dz·off) stays on land and off the play corridor;
+ * null when none fits (the piece is then left out). No island → first candidate.
+ */
+export function clearOffset(island, x0, z0, dx, dz, candidates, r = 0.4) {
+  if (!island) return candidates[0];
+  const clear = { inset: 0.35, road: 0.55 + r, fort: 1.0 + r, river: 0.4 + r };
+  for (const off of candidates) {
+    if (dressingClear(island, x0 + dx * off, z0 + dz * off, clear)) return off;
+  }
+  return null;
+}
+
+/**
+ * Coast anchor for a big landmark of footprint radius `r`: steps inland and, if it must,
+ * shrinks the landmark until the whole footprint disc is on the island and off the play
+ * corridor (visual audit 2026-12: pads and pyramids hung over narrow coast lobes).
+ * Returns { x, z, scale }; the best effort (smallest, deepest) when nothing fits.
+ */
+export function fitLandmark(island, dir, inside, r) {
+  const clear = { inset: 0.05, road: 0.45, fort: 1.0, river: 0.45 };
+  const fits = (p, radius) => {
+    if (!dressingClear(island, p.x, p.z, clear)) return false;
+    for (let k = 0; k < 12; k++) {
+      const th = (k / 12) * Math.PI * 2;
+      if (!dressingClear(island, p.x + Math.cos(th) * radius, p.z + Math.sin(th) * radius, clear)) return false;
+    }
+    return true;
+  };
+  for (const scale of [1, 0.85, 0.7, 0.55]) {
+    for (const extra of [0, 0.4, 0.8, 1.2]) {
+      const a = island.anchor(dir, inside + extra);
+      if (a && fits(a, r * scale)) return { x: a.x, z: a.z, scale };
+    }
+  }
+  const a = island.anchor(dir, inside + 0.4);
+  return { x: a.x, z: a.z, scale: 0.55 };
+}
+
 /** Scale an instanced count by quality tier without exceeding capacity. */
 export function tierCount(capacity, preset, basis = 'decorations', min = 0) {
   const total = basis === 'clouds' ? preset.clouds * 4 : preset.decorations;
@@ -305,14 +358,24 @@ export function createTerrain(style, ctx) {
       new THREE.MeshStandardMaterial({ color: terrain.topAlt || biome.grassLight, roughness: 1, metalness: 0 }),
       14,
     );
+    let rippleCount = 0;
     for (let i = 0; i < 14; i++) {
       const p = rimPointFor(ctx, 0.2 + random() * 0.6);
+      const yaw = random() * Math.PI;
+      const len = 0.8 + random() * 1.4;
+      // Audit 2026-12: a long strip near the coast could stick out over the lip.
+      if (island) {
+        const hx = Math.cos(yaw) * len * 0.5;
+        const hz = -Math.sin(yaw) * len * 0.5;
+        if (island.inset(p.x + hx, p.z + hz) < 0.15 || island.inset(p.x - hx, p.z - hz) < 0.15) continue;
+      }
       dummy.position.set(p.x, island ? island.heightAt(p.x, p.z) + 0.015 : 0.145, p.z);
-      dummy.rotation.set(0, random() * Math.PI, 0);
-      dummy.scale.set(0.8 + random() * 1.4, 1, 1);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(len, 1, 1);
       dummy.updateMatrix();
-      ripples.setMatrixAt(i, dummy.matrix);
+      ripples.setMatrixAt(rippleCount++, dummy.matrix);
     }
+    ripples.count = rippleCount;
     group.add(ripples);
     // Ancient Antiquity landmarks: two sandstone pyramids + a golden-capped obelisk outside play area.
     const antiquity = coloredMesh([
@@ -321,8 +384,9 @@ export function createTerrain(style, ctx) {
       [new THREE.CylinderGeometry(0.11, 0.19, 1.5, 4).rotateY(Math.PI / 4).translate(1.3, 0.75, -0.05), '#e8cb8e'],
       [new THREE.ConeGeometry(0.14, 0.28, 4).rotateY(Math.PI / 4).translate(1.3, 1.62, -0.05), '#ffd35c'],
     ], { flatShading: true });
-    const antSpot = island ? island.anchor('back', 1.8) : { x: 0, z: -depth / 2 + 0.7 };
+    const antSpot = island ? fitLandmark(island, 'back', 1.8, 2.0) : { x: 0, z: -depth / 2 + 0.7, scale: 1 };
     antiquity.position.set(antSpot.x, 0.12, antSpot.z);
+    antiquity.scale.setScalar(antSpot.scale);
     antiquity.castShadow = true;
     group.add(antiquity);
     return group;
@@ -405,7 +469,10 @@ export function createTerrain(style, ctx) {
         [new THREE.OctahedronGeometry(0.17, 0).translate(0, 2.15, 0), '#f6c94c'],
       ], { flatShading: true });
       const pylonSpot = island ? island.anchor('back', 1.5) : { x: 0, z: -depth / 2 + 0.55 };
-      pylon.position.set(island ? pylonSpot.x + side * 2.6 : side * (width / 2 - 0.55), 0.12, pylonSpot.z);
+      // Audit 2026-12: a fixed ±2.6 offset could plant a pylon on a fort (levels 174/198).
+      const off = clearOffset(island, pylonSpot.x, pylonSpot.z, side, 0, [2.6, 3.2, 2.0, 1.5], 0.3);
+      if (off === null) { pylon.geometry.dispose(); pylon.material.dispose(); continue; }
+      pylon.position.set(island ? pylonSpot.x + side * off : side * (width / 2 - 0.55), 0.12, pylonSpot.z);
       pylon.castShadow = true;
       group.add(pylon);
     }
@@ -434,18 +501,26 @@ export function createTerrain(style, ctx) {
     cone.position.set(volcanoSpot.x, 0.1, volcanoSpot.z);
     cone.castShadow = true;
     group.add(cone);
-    // Obsidian fortress watch-pillars flanking the volcano cone.
-    const pillars = coloredMesh([
-      [new THREE.BoxGeometry(0.58, 1.3, 0.58).translate(-2.45, 0.65, 0), '#352229'],
-      [new THREE.BoxGeometry(0.72, 0.22, 0.72).translate(-2.45, 1.38, 0), '#4a2c2a'],
-      [new THREE.BoxGeometry(0.32, 0.14, 0.32).translate(-2.45, 1.56, 0), '#ff6f61'],
-      [new THREE.BoxGeometry(0.58, 1.3, 0.58).translate(2.45, 0.65, 0), '#352229'],
-      [new THREE.BoxGeometry(0.72, 0.22, 0.72).translate(2.45, 1.38, 0), '#4a2c2a'],
-      [new THREE.BoxGeometry(0.32, 0.14, 0.32).translate(2.45, 1.56, 0), '#ff6f61'],
-    ], { flatShading: true });
-    pillars.position.set(volcanoSpot.x, 0.12, island ? volcanoSpot.z + 0.6 : -depth / 2 + 0.8);
-    pillars.castShadow = true;
-    group.add(pillars);
+    // Obsidian fortress watch-pillars flanking the volcano cone (each side slides
+    // inward/outward to stay off forts and roads, or is left out — audit 2026-12, level 163).
+    const pillarZ = island ? volcanoSpot.z + 0.6 : -depth / 2 + 0.8;
+    const pillarParts = [];
+    for (const side of [-1, 1]) {
+      const off = clearOffset(island, volcanoSpot.x, pillarZ, side, 0, [2.45, 2.9, 2.1], 0.55);
+      if (off === null) continue;
+      const px = side * off;
+      pillarParts.push(
+        [new THREE.BoxGeometry(0.58, 1.3, 0.58).translate(px, 0.65, 0), '#352229'],
+        [new THREE.BoxGeometry(0.72, 0.22, 0.72).translate(px, 1.38, 0), '#4a2c2a'],
+        [new THREE.BoxGeometry(0.32, 0.14, 0.32).translate(px, 1.56, 0), '#ff6f61'],
+      );
+    }
+    if (pillarParts.length) {
+      const pillars = coloredMesh(pillarParts, { flatShading: true });
+      pillars.position.set(volcanoSpot.x, 0.12, pillarZ);
+      pillars.castShadow = true;
+      group.add(pillars);
+    }
     return group;
   }
 
