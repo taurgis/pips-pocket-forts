@@ -125,6 +125,7 @@ export function createFeature(ctx) {
     const pill = narrow();
     if (menuButton?.isConnected && menuButton.classList.contains('pd-pill') === pill) { refreshMenuButton(); return; }
     menuButton?.remove();
+    document.getElementById('menu')?.style.removeProperty('--dock-extra');
     const dock = document.querySelector('#menu .menu-dock');
     const card = dock?.querySelector('.map-card');
     const bar = document.querySelector('#menu .topbar-actions');
@@ -137,6 +138,8 @@ export function createFeature(ctx) {
     if (pill && card) {
       menuButton.className = 'secondary-button pd-menu-button pd-pill';
       card.insertAdjacentElement('afterend', menuButton);
+      // The menu buttons sit above the dock: make room for the extra pill row.
+      document.getElementById('menu')?.style.setProperty('--dock-extra', '68px');
     } else if (bar) {
       menuButton.className = 'icon-button pd-menu-button';
       bar.insertBefore(menuButton, bar.querySelector('#menu-settings'));
