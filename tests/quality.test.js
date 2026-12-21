@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QualityManager, detectInitialTier, ParticleBudget, QUALITY_PRESETS } from '../src/render/QualityManager.js';
+import {
+  QualityManager,
+  detectInitialTier,
+  resolveInitialTier,
+  shouldUseBootAntialias,
+  computeRenderScale,
+  MIN_RENDER_SCALE,
+  ParticleBudget,
+  QUALITY_PRESETS,
+} from '../src/render/QualityManager.js';
 
 function renderer() {
   return {
@@ -103,4 +112,122 @@ test('long background gaps are ignored rather than triggering a downgrade', () =
   monitor.sample(2);
   assert.equal(monitor.windowFrames, 0);
   assert.equal(monitor.tier, 'high');
+});
+
+test('boot tier resolution and MSAA selection enable MSAA only on medium tier', () => {
+  assert.equal(resolveInitialTier({ mode: 'battery', hardwareConcurrency: 8, deviceMemory: 8 }), 'low');
+  assert.equal(resolveInitialTier({ mode: 'auto', hardwareConcurrency: 2, deviceMemory: 2 }), 'low');
+  assert.equal(resolveInitialTier({ mode: 'balanced', hardwareConcurrency: 8, deviceMemory: 8 }), 'medium');
+  assert.equal(resolveInitialTier({ mode: 'auto', hardwareConcurrency: 8, deviceMemory: 8, mobile: true }), 'medium');
+  assert.equal(resolveInitialTier({ mode: 'auto', hardwareConcurrency: 8, deviceMemory: 8, ceiling: 'medium' }), 'medium');
+  assert.equal(resolveInitialTier({ mode: 'high', hardwareConcurrency: 2, deviceMemory: 2 }), 'high');
+  assert.equal(resolveInitialTier({ mode: 'auto', hardwareConcurrency: 8, deviceMemory: 8 }), 'high');
+
+  assert.equal(shouldUseBootAntialias('low'), false);
+  assert.equal(shouldUseBootAntialias('medium'), true);
+  assert.equal(shouldUseBootAntialias('high'), false);
+});
+
+test('maxPixelCount caps drawing-buffer load across phone, tablet, and desktop viewports', () => {
+  assert.equal(QUALITY_PRESETS.high.maxPixelCount, 2_500_000);
+  assert.equal(QUALITY_PRESETS.medium.maxPixelCount, 1_200_000);
+  assert.equal(QUALITY_PRESETS.low.maxPixelCount, 800_000);
+
+  const bufferPixels = (width, height, ratio) => Math.floor(width * ratio) * Math.floor(height * ratio);
+
+  // Simulated iPad Air 2: 1024x768 DPR 2 in medium -> <= 1.2 MP (down from 1.7695 MP).
+  const ipadAirGPU = renderer();
+  const ipadAir = new QualityManager(ipadAirGPU, {
+    mode: 'balanced',
+    devicePixelRatio: 2,
+    viewportWidth: 1024,
+    viewportHeight: 768,
+  });
+  assert.ok(ipadAirGPU.ratio < 1.5, 'iPad Air 2 medium should clamp below 1.5x DPR cap');
+  assert.ok(bufferPixels(1024, 768, ipadAirGPU.ratio) <= 1_200_000);
+  assert.equal(ipadAir.getStats().maxPixelCount, 1_200_000);
+
+  // 12.9-inch iPad Pro: 1366x1024 DPR 2 in medium -> sub-1.0 scale, <= 1.2 MP (down from 3.15 MP).
+  const ipadProGPU = renderer();
+  new QualityManager(ipadProGPU, {
+    mode: 'balanced',
+    devicePixelRatio: 2,
+    viewportWidth: 1366,
+    viewportHeight: 1024,
+  });
+  assert.ok(ipadProGPU.ratio < 1.0, '12.9-inch iPad Pro medium should scale below 1.0');
+  assert.ok(ipadProGPU.ratio >= MIN_RENDER_SCALE);
+  assert.ok(bufferPixels(1366, 1024, ipadProGPU.ratio) <= 1_200_000);
+
+  // Low-end laptop 1366x768 DPR 1 in low -> sub-1.0 scale, <= 0.8 MP.
+  const laptopScale = computeRenderScale(QUALITY_PRESETS.low, 1, 1366, 768);
+  assert.ok(laptopScale < 1.0 && laptopScale > MIN_RENDER_SCALE);
+  assert.ok(bufferPixels(1366, 768, laptopScale) <= 800_000);
+
+  // 1920x1080 DPR 1 in low -> scales below 1.0 and enforces the 0.65 readability floor.
+  const desktopLowGPU = renderer();
+  const desktopLow = new QualityManager(desktopLowGPU, {
+    mode: 'battery',
+    devicePixelRatio: 1,
+    viewportWidth: 1920,
+    viewportHeight: 1080,
+  });
+  assert.equal(desktopLowGPU.ratio, MIN_RENDER_SCALE);
+  assert.equal(desktopLow.getStats().maxPixelCount, 800_000);
+
+  // Extreme 4K viewport in low still respects the 0.65 readability floor.
+  assert.equal(computeRenderScale(QUALITY_PRESETS.low, 2, 3840, 2160), MIN_RENDER_SCALE);
+
+  // High-tier phone 390x844 DPR 1 keeps 1.25 supersampling (487x1055 = 0.514 MP << 2.5 MP).
+  const phoneHighGPU = renderer();
+  const phoneHigh = new QualityManager(phoneHighGPU, {
+    mode: 'high',
+    devicePixelRatio: 1,
+    viewportWidth: 390,
+    viewportHeight: 844,
+  });
+  assert.equal(phoneHighGPU.ratio, 1.25);
+  assert.equal(Math.floor(390 * phoneHighGPU.ratio), 487);
+  assert.equal(Math.floor(844 * phoneHighGPU.ratio), 1055);
+  assert.equal(phoneHigh.getStats().maxPixelCount, 2_500_000);
+
+  // High-tier 1080p DPR 2 caps to <= 2.5 MP instead of 8.29 MP.
+  const highDesktopScale = computeRenderScale(QUALITY_PRESETS.high, 2, 1920, 1080);
+  assert.ok(highDesktopScale < 2 && highDesktopScale > 1);
+  assert.ok(bufferPixels(1920, 1080, highDesktopScale) <= 2_500_000);
+});
+
+test('viewport resize and mode switches recalculate render scale without spurious tier rebuilds', () => {
+  const gpu = renderer();
+  let changes = 0;
+  const monitor = new QualityManager(gpu, {
+    mode: 'balanced',
+    devicePixelRatio: 2,
+    viewportWidth: 390,
+    viewportHeight: 844,
+    onChange: () => { changes += 1; },
+  });
+  assert.equal(changes, 1);
+  assert.equal(gpu.ratio, 1.5);
+
+  // Grow viewport to 1366x1024 -> render scale drops below 1.0 without firing onChange.
+  const nextScale = monitor.setViewport(1366, 1024);
+  assert.equal(changes, 1, 'viewport resize must not trigger a full tier rebuild');
+  assert.equal(gpu.ratio, nextScale);
+  assert.ok(gpu.ratio < 1.0);
+  assert.ok(Math.floor(1366 * gpu.ratio) * Math.floor(1024 * gpu.ratio) <= 1_200_000);
+
+  // Switching to high recalculates against the active 1366x1024 viewport and fires onChange.
+  monitor.setMode('high');
+  assert.equal(changes, 2);
+  assert.ok(gpu.ratio > 1.0 && gpu.ratio < 1.5);
+  assert.ok(Math.floor(1366 * gpu.ratio) * Math.floor(1024 * gpu.ratio) <= 2_500_000);
+  assert.equal(monitor.getStats().maxPixelCount, 2_500_000);
+
+  // Switching to battery recalculates against the active 1366x1024 viewport.
+  monitor.setMode('battery');
+  assert.equal(changes, 3);
+  assert.ok(gpu.ratio < 1.0 && gpu.ratio >= MIN_RENDER_SCALE);
+  assert.ok(Math.floor(1366 * gpu.ratio) * Math.floor(1024 * gpu.ratio) <= 800_000);
+  assert.equal(monitor.getStats().maxPixelCount, 800_000);
 });

@@ -59,10 +59,12 @@ export class ParticleBudget {
   }
 }
 
+export const MIN_RENDER_SCALE = 0.65;
+
 export const QUALITY_PRESETS = Object.freeze({
-  high: Object.freeze({ tier: 'high', label: 'High', outlines: 'all', pixelRatioCap: 2, minPixelRatio: 1.25, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
-  medium: Object.freeze({ tier: 'medium', label: 'Balanced', outlines: 'forts', pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
-  low: Object.freeze({ tier: 'low', label: 'Battery saver', outlines: 'none', pixelRatioCap: 1, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
+  high: Object.freeze({ tier: 'high', label: 'High', outlines: 'all', pixelRatioCap: 2, minPixelRatio: 1.25, maxPixelCount: 2_500_000, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
+  medium: Object.freeze({ tier: 'medium', label: 'Balanced', outlines: 'forts', pixelRatioCap: 1.5, maxPixelCount: 1_200_000, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
+  low: Object.freeze({ tier: 'low', label: 'Battery saver', outlines: 'none', pixelRatioCap: 1, maxPixelCount: 800_000, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
 });
 
 const MODE_TIER = { high: 'high', balanced: 'medium', battery: 'low' };
@@ -74,16 +76,55 @@ export function detectInitialTier({ hardwareConcurrency = 8, deviceMemory = 8, m
   return 'high';
 }
 
+function capTier(tier, ceiling = 'high') {
+  const safeTier = QUALITY_PRESETS[tier] ? tier : 'medium';
+  const safeCeiling = QUALITY_PRESETS[ceiling] ? ceiling : 'high';
+  return ORDER.indexOf(safeTier) > ORDER.indexOf(safeCeiling) ? safeCeiling : safeTier;
+}
+
+/** Resolves the boot quality tier from saved mode, device ceiling, and hardware signals. */
+export function resolveInitialTier(options = {}) {
+  const mode = options.mode || 'auto';
+  if (MODE_TIER[mode]) return MODE_TIER[mode];
+  const candidate = QUALITY_PRESETS[options.initialTier] ? options.initialTier : detectInitialTier(options);
+  return capTier(candidate, options.ceiling);
+}
+
+/**
+ * Boot-time WebGL2 MSAA selection:
+ * - `medium`: direct rendering without PostFX, so keep MSAA on.
+ * - `high`: PostFX runs FXAA, avoiding a redundant default-framebuffer MSAA buffer.
+ * - `low`: disable MSAA to save fill rate and memory bandwidth.
+ */
+export function shouldUseBootAntialias(tier) {
+  return tier === 'medium';
+}
+
+/** Computes the effective render scale from DPR, tier bounds, and total pixel budget. */
+export function computeRenderScale(preset, dpr = 1, viewportWidth = 0, viewportHeight = 0) {
+  const safeDpr = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
+  const baseRatio = Math.min(Math.max(safeDpr, preset.minPixelRatio || 1), preset.pixelRatioCap);
+  const hasViewport = Number.isFinite(viewportWidth) && viewportWidth > 0
+    && Number.isFinite(viewportHeight) && viewportHeight > 0;
+  if (!hasViewport || !Number.isFinite(preset.maxPixelCount) || preset.maxPixelCount <= 0) {
+    return baseRatio;
+  }
+  const pixelCapRatio = Math.sqrt(preset.maxPixelCount / (viewportWidth * viewportHeight));
+  return Math.max(MIN_RENDER_SCALE, Math.min(baseRatio, pixelCapRatio));
+}
+
 /** Measures real frame delivery and changes one bounded step at a time. */
 export class QualityManager {
   constructor(renderer, options = {}) {
     this.renderer = renderer;
     this.mode = options.mode || 'auto';
     this.dpr = options.devicePixelRatio || globalThis.devicePixelRatio || 1;
+    this.viewportWidth = Number.isFinite(options.viewportWidth) && options.viewportWidth > 0 ? options.viewportWidth : 0;
+    this.viewportHeight = Number.isFinite(options.viewportHeight) && options.viewportHeight > 0 ? options.viewportHeight : 0;
     this.onChange = options.onChange || (() => {});
     // Auto never climbs above the ceiling (older iPhones/iPads: battery saver).
     this.ceiling = QUALITY_PRESETS[options.ceiling] ? options.ceiling : 'high';
-    this.tier = MODE_TIER[this.mode] || this.capped(options.initialTier || detectInitialTier(options));
+    this.tier = resolveInitialTier({ ...options, mode: this.mode, ceiling: this.ceiling });
     this.fps = 60;
     this.time = 0;
     this.windowTime = 0;
@@ -97,7 +138,7 @@ export class QualityManager {
   get preset() { return QUALITY_PRESETS[this.tier]; }
 
   capped(tier) {
-    return ORDER.indexOf(tier) > ORDER.indexOf(this.ceiling) ? this.ceiling : tier;
+    return capTier(tier, this.ceiling);
   }
 
   setMode(mode) {
@@ -119,9 +160,26 @@ export class QualityManager {
     this.apply();
   }
 
+  /** Updates CSS viewport dimensions (and optional DPR) and reapplies the pixel-budgeted render scale. */
+  setViewport(width, height, dpr) {
+    const nextWidth = Number.isFinite(width) && width > 0 ? width : 0;
+    const nextHeight = Number.isFinite(height) && height > 0 ? height : 0;
+    const nextDpr = Number.isFinite(dpr) && dpr > 0 ? dpr : this.dpr;
+    this.viewportWidth = nextWidth;
+    this.viewportHeight = nextHeight;
+    this.dpr = nextDpr;
+    return this.updateRenderScale();
+  }
+
+  updateRenderScale() {
+    const ratio = computeRenderScale(this.preset, this.dpr, this.viewportWidth, this.viewportHeight);
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
+    return ratio;
+  }
+
   apply() {
     const preset = this.preset;
-    const ratio = Math.min(Math.max(this.dpr, preset.minPixelRatio || 1), preset.pixelRatioCap);
+    const ratio = computeRenderScale(preset, this.dpr, this.viewportWidth, this.viewportHeight);
     this.renderer.setPixelRatio(ratio);
     this.renderer.shadowMap.enabled = preset.shadows;
     this.onChange(preset, this.tier);
@@ -157,6 +215,13 @@ export class QualityManager {
   }
 
   getStats() {
-    return { tier: this.tier, mode: this.mode, ceiling: this.ceiling, fps: Math.round(this.fps), pixelRatio: this.renderer.getPixelRatio() };
+    return {
+      tier: this.tier,
+      mode: this.mode,
+      ceiling: this.ceiling,
+      fps: Math.round(this.fps),
+      pixelRatio: this.renderer.getPixelRatio(),
+      maxPixelCount: this.preset.maxPixelCount,
+    };
   }
 }

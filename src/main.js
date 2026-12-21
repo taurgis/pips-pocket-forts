@@ -17,7 +17,13 @@ import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
 import { policy as runPlayerBot } from './core/level-runner.js';
 import { updatePlayerModel, getDifficulty } from './core/player-model.js';
 import { Engine } from './render/Engine.js';
-import { QualityManager, detectInitialTier, ParticleBudget } from './render/QualityManager.js';
+import {
+  QualityManager,
+  detectInitialTier,
+  resolveInitialTier,
+  shouldUseBootAntialias,
+  ParticleBudget,
+} from './render/QualityManager.js';
 import { classifyDevice } from './platform/device-class.js';
 import { AudioManager } from './audio/AudioManager.js';
 import { themeForBiome } from './audio/music/themes.js';
@@ -685,23 +691,38 @@ async function boot() {
     onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
     onUpdateReady: (apply) => ui.showUpdate(apply),
   });
+  const device = classifyDevice(navigator, window.screen);
+  const detectedTier = device.startTier || detectInitialTier({
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    deviceMemory: navigator.deviceMemory,
+    mobile: window.matchMedia('(pointer: coarse)').matches,
+  });
+  const bootTier = resolveInitialTier({
+    mode: store.qualityMode,
+    ceiling: device.ceiling,
+    initialTier: detectedTier,
+  });
   try {
-    engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });
+    engine = new Engine(canvas, {
+      antialias: shouldUseBootAntialias(bootTier),
+      onFrame: frame,
+      onResize: (width, height) => {
+        quality?.setViewport(width, height, window.devicePixelRatio);
+        board?.resize(width, height);
+      },
+    });
   } catch (error) {
     console.error('WebGL initialization failed', error);
     ui.showUnsupported();
     return;
   }
-  const device = classifyDevice(navigator, window.screen);
   quality = new QualityManager(engine.renderer, {
     mode: store.qualityMode,
     ceiling: device.ceiling,
-    initialTier: device.startTier || detectInitialTier({
-      hardwareConcurrency: navigator.hardwareConcurrency,
-      deviceMemory: navigator.deviceMemory,
-      mobile: window.matchMedia('(pointer: coarse)').matches,
-    }),
+    initialTier: detectedTier,
     devicePixelRatio: window.devicePixelRatio,
+    viewportWidth: canvas.parentElement.clientWidth,
+    viewportHeight: canvas.parentElement.clientHeight,
     onChange: (preset) => {
       // Replace the owner before BoardScene/Effects sees the new tier. Effects
       // intentionally rejects a mismatched shared budget instead of silently
@@ -778,6 +799,7 @@ async function boot() {
         ...info.render,
         render: info.render,
         memory: info.memory,
+        antialias: info.antialias,
         postFX: info.postFX,
         postFXPasses: info.postFXPasses,
         pixelRatio: info.pixelRatio,

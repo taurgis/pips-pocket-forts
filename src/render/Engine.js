@@ -19,13 +19,14 @@ installToonShading();
 export class Engine {
   /**
    * @param {HTMLCanvasElement} canvas - Target WebGL2 canvas element.
-   * @param {{ onFrame?: (dt: number, elapsed: number) => void, onResize?: (width: number, height: number, aspect: number) => void }} [callbacks]
+   * @param {{ onFrame?: (dt: number, elapsed: number) => void, onResize?: (width: number, height: number, aspect: number) => void, antialias?: boolean }} [callbacks]
    */
-  constructor(canvas, { onFrame = () => {}, onResize = () => {} } = {}) {
+  constructor(canvas, { onFrame = () => {}, onResize = () => {}, antialias = true } = {}) {
     this.canvas = canvas;
     this.onFrame = onFrame;
     this.onResize = onResize;
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.antialias = Boolean(antialias);
+    this.renderer = new WebGLRenderer({ canvas, antialias: this.antialias, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -128,9 +129,11 @@ export class Engine {
   /** Diagnostics only; not called in the render loop. */
   getRenderInfo() {
     const gl = this.renderer.getContext();
+    const contextAntialias = gl.getContextAttributes?.()?.antialias;
     return {
       render: { ...this.renderer.info.render },
       memory: { ...this.renderer.info.memory },
+      antialias: typeof contextAntialias === 'boolean' ? contextAntialias : this.antialias,
       postFX: Boolean(this.postFX?.enabled),
       postFXPasses: this.postFX?.composer?.passes?.filter((pass) => pass.enabled).length || 0,
       pixelRatio: this.renderer.getPixelRatio(),
