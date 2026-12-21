@@ -11,13 +11,13 @@ const NEUTRAL = 'neutral';
 const KID_MIN_TROOPS = 6;
 
 /** Levels that always get the hand until the child succeeded twice. */
-export const BASIC_LEVEL_MAX = 3;
+const BASIC_LEVEL_MAX = 3;
 /** Seconds without a stream before the hand first appears on a level. */
-export const FIRST_DELAY = 2;
+const FIRST_DELAY = 2;
 /** Idle seconds (from the `idle` event) before the hand returns. */
-export const RETURN_IDLE = 8;
+const RETURN_IDLE = 8;
 /** Successful captures after which a tutorial key stops showing. */
-export const SUCCESSES_NEEDED = 2;
+const SUCCESSES_NEEDED = 2;
 
 /**
  * The first level that introduces each special mechanic, derived from data.
