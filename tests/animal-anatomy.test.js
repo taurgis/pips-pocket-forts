@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RIG_SPECS, SPECIES_IDS, CADET_SCALE, VARIANT_TO_SPECIES } from '../src/render/animals/animal-rig-data.js';
 import { buildSpeciesRig } from '../src/render/animals/animal-rig.js';
+import { buildSpeciesModel } from '../src/render/animals/animal-models.js';
 import { ANIMAL_VARIANTS } from '../src/render/animals/animal-variants.js';
 
 /**
@@ -131,5 +132,33 @@ test('accent geometry contains no leg/foot primitives (owner color never paints 
     assert.ok(idx.size > 0);
     rig.body.dispose();
     rig.accent.dispose();
+  }
+});
+
+/** Signed volume of a closed indexed mesh: positive when its faces wind outward. */
+function signedVolume(geometry) {
+  const pos = geometry.attributes.position;
+  const index = geometry.index;
+  let volume = 0;
+  for (let i = 0; i < index.count; i += 3) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = [0, 1, 2].flatMap((k) => {
+      const v = index.getX(i + k);
+      return [pos.getX(v), pos.getY(v), pos.getZ(v)];
+    });
+    volume += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
+  }
+  return volume;
+}
+
+test('swept-tube tails face outward on every tier (inside out = solid ink under the outline hull)', () => {
+  for (const tier of ['low', 'medium', 'high']) {
+    for (const species of ['squirrel', 'fox']) {
+      const spec = RIG_SPECS[species];
+      const idx = new Map(spec.parts.map((p, i) => [p.name, i]));
+      const model = buildSpeciesModel(species, spec, idx, COLORS[species], tier);
+      const tails = model.body.filter((entry) => entry.partIndex === idx.get('tail')).flatMap((entry) => entry.geos);
+      assert.ok(tails.length > 0, `${species}/${tier}: has tail geometry`);
+      for (const geometry of tails) assert.ok(signedVolume(geometry) > 0, `${species}/${tier}: tail winds outward`);
+    }
   }
 });

@@ -214,21 +214,21 @@ export function tube({ path, steps, ring: sides, radius, color, wobble = null })
       const b2 = i * sides + ((j + 1) % sides);
       const c2 = (i + 1) * sides + j;
       const d = (i + 1) * sides + ((j + 1) % sides);
-      index.push(a, c2, b2, b2, c2, d);
+      index.push(a, b2, c2, b2, d, c2); // counter-clockwise seen from outside
     }
   }
-  // closing fans: start cap (reversed) and tip
+  // closing fans: start cap and tip, both facing away from the tube
   const startCenter = positions.length / 3;
   curve.getPoint(0, p);
   positions.push(p.x, p.y, p.z);
   color(0, 0, out); colors.push(out.r, out.g, out.b);
-  for (let j = 0; j < sides; j++) index.push(startCenter, j, (j + 1) % sides);
+  for (let j = 0; j < sides; j++) index.push(startCenter, (j + 1) % sides, j);
   const tipCenter = positions.length / 3;
   curve.getPoint(1, p);
   positions.push(p.x, p.y, p.z);
   color(1, 0, out); colors.push(out.r, out.g, out.b);
   const last = steps * sides;
-  for (let j = 0; j < sides; j++) index.push(tipCenter, last + ((j + 1) % sides), last + j);
+  for (let j = 0; j < sides; j++) index.push(tipCenter, last + j, last + ((j + 1) % sides));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
