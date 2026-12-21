@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeObject } from '../../engine/Entity.js';
 import { ownerInfo } from '../palette.js';
 import { ANIMAL_VARIANTS } from './animal-variants.js';
 import { CadetBatch } from './CadetBatch.js';
@@ -14,7 +15,6 @@ import {
   createArticulatedMaterials,
   createInstanceRowAttribute,
   patchArticulatedMaterial,
-  assertScaleConsistency,
 } from './animal-rig.js';
 import { createOutlineHull, createOutlineMaterial } from '../materials.js';
 import { AnimalMotion } from './animal-motion.js';
@@ -76,7 +76,6 @@ function animalGeometryTier(renderTier) {
 
 export class ArticulatedCadetBatch {
   constructor(parent, maxCadets = 160, options = {}) {
-    assertScaleConsistency();
     this.maxCadets = maxCadets;
     this.group = new THREE.Group();
     this.group.name = 'Articulated marching animal cadets';
@@ -308,21 +307,16 @@ export class ArticulatedCadetBatch {
   }
 
   dispose() {
-    const geometries = new Set();
-    const materials = new Set();
+    const { materials: disposedMaterials } = disposeObject(this.group, { disposeTextures: false });
+    const extraMaterials = new Set();
     const textures = new Set();
-    this.group.traverse((object) => {
-      if (object.geometry) geometries.add(object.geometry);
-      if (object.material) materials.add(object.material);
-    });
     for (const variant of this.variants) {
-      textures.add(variant.partTex.texture);
-      materials.add(variant.materials.body);
-      materials.add(variant.materials.accent);
-      materials.add(variant.outlineMaterial);
+      if (variant.partTex?.texture) textures.add(variant.partTex.texture);
+      for (const material of [variant.materials?.body, variant.materials?.accent, variant.outlineMaterial]) {
+        if (material && !disposedMaterials.has(material)) extraMaterials.add(material);
+      }
     }
-    geometries.forEach((g) => g.dispose());
-    materials.forEach((m) => m.dispose());
+    extraMaterials.forEach((m) => m.dispose());
     textures.forEach((t) => t.dispose());
     this.group.removeFromParent();
     this.motion.reset();

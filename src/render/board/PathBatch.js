@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeObject } from '../../engine/Entity.js';
 import { ownerInfo } from '../palette.js';
 import {
   ARROW_BASE_DIST,
@@ -581,14 +582,10 @@ export class PathBatch {
   }
 
   dispose() {
-    const geometries = new Set();
-    const materials = new Set([this.baseMaterial, this.lowBaseMaterial]);
-    this.group.traverse((object) => {
-      if (object.geometry) geometries.add(object.geometry);
-      if (object.material) materials.add(object.material);
-    });
-    geometries.forEach((geometry) => geometry.dispose());
-    materials.forEach((material) => material.dispose());
+    const activeBaseMaterial = this.base.material;
+    disposeObject(this.group, { disposeTextures: false });
+    if (this.baseMaterial && this.baseMaterial !== activeBaseMaterial) this.baseMaterial.dispose();
+    if (this.lowBaseMaterial && this.lowBaseMaterial !== activeBaseMaterial) this.lowBaseMaterial.dispose();
     this.group.removeFromParent();
   }
 }

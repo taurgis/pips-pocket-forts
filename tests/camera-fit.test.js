@@ -232,3 +232,34 @@ test('portrait threshold is shared with the world-dims switch', () => {
   assert.equal(board.worldDepth, 13.0);
   board.dispose();
 });
+
+test('menu mode syncs fort anchors and label layout in rest pose while animating levelRoot', () => {
+  const { board } = makeBoard();
+  board.setMode('menu');
+  board.resize(1280, 800);
+  board.reducedMotion = false;
+  const game = {
+    towers: board.level.towers.map((t) => ({ ...t })),
+    streams: [],
+    groups: [],
+  };
+  const frames = 10;
+  const dt = 1 / 60;
+  const poses = [];
+  for (let i = 1; i <= frames; i += 1) {
+    const elapsed = i * dt;
+    board.update(dt, elapsed, game);
+    poses.push({ y: board.levelRoot.position.y, ry: board.levelRoot.rotation.y });
+  }
+  const anchorStats = board.fortBatch.anchorStats();
+  const labelCache = board.fortBatch.labelBatch.cacheStats;
+  assert.equal(labelCache.misses, 1, 'only the first menu frame computes label layout');
+  assert.equal(labelCache.hits, frames - 1, 'subsequent menu frames hit the label layout cache');
+  assert.equal(anchorStats.misses, game.towers.length, 'only the first menu frame computes fort anchors');
+  assert.equal(anchorStats.hits, game.towers.length * (frames - 1), 'subsequent menu frames hit the fort anchor cache');
+  assert.ok(poses.some((p) => Math.abs(p.y) > 1e-4), 'levelRoot.position.y still bobs in menu mode');
+  assert.ok(poses.some((p) => Math.abs(p.ry) > 1e-4), 'levelRoot.rotation.y still sways in menu mode');
+  assert.notEqual(poses[0].y, poses[frames - 1].y, 'menu bob advances across frames');
+  assert.notEqual(poses[0].ry, poses[frames - 1].ry, 'menu sway advances across frames');
+  board.dispose();
+});
