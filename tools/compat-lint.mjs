@@ -13,9 +13,9 @@
 // Wat deze lint controleert (bewust NIET het oude Safari-13-allowlist — die
 // floor is door gebruikersbeslissing vervallen; die failures staan in de audit):
 //  1. ES5-parse van de klassieke fallback-bootstrap (public/unsupported.js en
-//     eventuele inline classic <script> in index.html) — acorn ecmaVersion 5
-//     wanneer beschikbaar, anders een regex-denylist. De bootstrap moet op de
-//     oudste browsers parsen, anders faalt de fallback zelf.
+//     eventuele inline classic <script> in index.html) met acorn ecmaVersion 5.
+//     De bootstrap moet op de oudste browsers parsen, anders faalt de fallback
+//     zelf.
 //  2. Post-floor JS-API's en -syntax in heel src/** (recursief, inclusief
 //     engine/ en locales/), sw.js, vite.config.js en inline module-scripts:
 //     Object.groupBy/Map.groupBy/Promise.withResolvers (Safari 17.4),
@@ -63,12 +63,9 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, isAbsolute, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import * as acorn from 'acorn';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(import.meta.url);
-let acorn = null;
-try { acorn = require('acorn'); } catch { acorn = null; }
 
 const argDist = process.argv[2];
 const distDir = argDist ? (isAbsolute(argDist) ? argDist : join(root, argDist)) : join(root, 'dist');
@@ -92,32 +89,11 @@ function walk(dir, out = []) {
 
 // --- 1. ES5-checks (fallback-bootstrap) -------------------------------------
 
-const ES5_DENYLIST = [ // fallback wanneer acorn niet resolvebaar is
-  [/=>/, 'arrow function'],
-  [/\bconst\b|\blet\b/, 'const/let'],
-  [/\bclass\b/, 'class'],
-  [/`/, 'template literal'],
-  [/\?\.|\?\?/, 'optional chaining / nullish coalescing'],
-  [/\.\.\./, 'spread/rest'],
-  [/\basync\b|\bawait\b|\byield\b/, 'async/await/yield'],
-  [/\bfor\s*\([^)]*\bof\b/, 'for-of'],
-  [/\*\*/, 'exponent operator'],
-  [/\b0[bBoO][0-9a-fA-F]+/, 'binary/octal literal'],
-];
-
 function checkEs5(label, src) {
-  if (acorn) {
-    try {
-      acorn.parse(src, { ecmaVersion: 5, sourceType: 'script' });
-      return;
-    } catch (e) {
-      fail(`${label}: niet ES5-parseerbaar (acorn ecmaVersion 5): ${e.message}`);
-      return;
-    }
-  }
-  const stripped = stripComments(src);
-  for (const [re, name] of ES5_DENYLIST) {
-    if (re.test(stripped)) fail(`${label}: ES5-denylist treffer (fallback zonder acorn): ${name} ${re}`);
+  try {
+    acorn.parse(src, { ecmaVersion: 5, sourceType: 'script' });
+  } catch (e) {
+    fail(`${label}: niet ES5-parseerbaar (acorn ecmaVersion 5): ${e.message}`);
   }
 }
 
@@ -291,18 +267,14 @@ function checkBundle() {
     const rel = relative(root, f).split('\\').join('/');
     const src = readFileSync(f, 'utf8');
     const isModule = rel.includes('/assets/');
-    if (acorn) {
-      let ast = null;
-      try {
-        ast = acorn.parse(src, { ecmaVersion: 2021, sourceType: isModule ? 'module' : 'script' });
-      } catch (e) {
-        fail(`bundle ${rel}: parse op ecmaVersion 2021 mislukt (post-ES2021-syntax zoals static blocks? floor Safari 15): ${e.message}`);
-      }
-      if (ast && isModule && findTopLevelAwait(ast)) {
-        fail(`bundle ${rel}: top-level await op module-niveau — Safari-ondersteuning is daarvoor deels/buggy; boven de floor`);
-      }
-    } else {
-      warn('acorn niet beschikbaar — bundle-syntaxcheck beperkt tot regexes');
+    let ast = null;
+    try {
+      ast = acorn.parse(src, { ecmaVersion: 2021, sourceType: isModule ? 'module' : 'script' });
+    } catch (e) {
+      fail(`bundle ${rel}: parse op ecmaVersion 2021 mislukt (post-ES2021-syntax zoals static blocks? floor Safari 15): ${e.message}`);
+    }
+    if (ast && isModule && findTopLevelAwait(ast)) {
+      fail(`bundle ${rel}: top-level await op module-niveau — Safari-ondersteuning is daarvoor deels/buggy; boven de floor`);
     }
     checkJsFloor(`bundle ${rel}`, src, true); // raw: minified code, comment-strip zou regex-literals korrumperen
   }
@@ -365,5 +337,5 @@ if (failures.length) {
 }
 console.log(`COMPAT LINT OK — floor Safari/iOS 15 / Chrome-Edge 111 / Firefox 114; ` +
   `${srcJs.length + 2} src/js-bestanden recursief, src/styles.css + inline styles, index.html-structuur, ` +
-  `bootstrap ES5${acorn ? ' (acorn ecmaVersion 5)' : ' (regex-denylist, acorn ontbreekt)'}` +
-  `${existsSync(distDir) ? `, bundle-checks op ${distDir}${acorn ? ' (acorn ecmaVersion 2021)' : ''}` : ''}`);
+  `bootstrap ES5 (acorn ecmaVersion 5)` +
+  `${existsSync(distDir) ? `, bundle-checks op ${distDir} (acorn ecmaVersion 2021)` : ''}`);
