@@ -7,7 +7,7 @@
 // which only human playtests can assess (docs/research/frustration-metrics.md Part A).
 import {
   createGame, toggleStream, hasStream, step, on,
-  PLAYER, NEUTRAL, ENEMY_OWNERS, isEnemy,
+  PLAYER, NEUTRAL, isEnemy,
 } from './simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './adaptive-ai.js';
 import { createPlayerModel, getDifficulty } from './player-model.js';

@@ -44,23 +44,23 @@ test('a passing level exits 0 at live parity with a full-matrix grid', () => {
 
 test('gate violations fail honestly with measured detail (kid-guard anchor)', () => {
   // No campaign level is unwinnable, so failure reporting is anchored on a measured
-  // gate violation: extending --gate-levels to level 15 makes kid-guard apply there,
-  // and kid wins but loses a tower (measured after the smarter-AI pass: the computer
-  // now expands and counter-attacks, so the zero-loss guard only holds on the band-1
-  // on-ramp levels 1-5; level 20 used to be the anchor). Stalemate-
+  // gate violation: extending --gate-levels to level 20 makes kid-guard apply there,
+  // and kid wins but loses 1 tower (level 15 clears with zero losses since the
+  // troop-weighted director and the timer fix, PR #57; re-measured with the
+  // anti-rush trigger on any first player stream). Stalemate-
   // classification-in-reports coverage lives in the CLI passive-tape test and
   // the runner's synthetic micro-level tests.
-  const proc = verify(['--gate-levels', '15'], { LEVEL: '15' });
+  const proc = verify(['--gate-levels', '20'], { LEVEL: '20' });
   assert.equal(proc.status, 1);
-  assert.match(proc.stdout, /15 WWWWWW {2}seed=15135 {2}winners=6\/6 {2}FAIL kid-guard\(kid won t=[\d.]+ lost=1 seed=15135\)/);
+  assert.match(proc.stdout, /20 WWWWWW {2}seed=20180 {2}winners=6\/6 {2}FAIL kid-guard\(kid won t=[\d.]+ lost=1 seed=20180\)/);
   assert.match(proc.stdout, /FAIL: 1\/1 level\(s\) failing/);
-  assert.match(proc.stdout, /kid-guard: L15/);
+  assert.match(proc.stdout, /kid-guard: L20/);
 });
 
 test('gates report violations honestly and pass when satisfied', () => {
-  // kid-guard negative (measured): level 15 under extended gate-levels — kid wins
-  // but loses a tower, so the zero-loss guard fails loudly.
-  const kid = verify(['--gate-levels', '15'], { LEVEL: '15' });
+  // kid-guard negative (measured): level 20 under extended gate-levels — kid wins
+  // but loses 1 tower, so the zero-loss guard fails loudly.
+  const kid = verify(['--gate-levels', '20'], { LEVEL: '20' });
   assert.equal(kid.status, 1);
   assert.match(kid.stdout, /kid-guard\(kid won t=[\d.]+ lost=1/);
 
@@ -94,24 +94,24 @@ test('--json emits a machine-readable report with config, criteria and cells', (
 });
 
 test('--json reports failures with exit 1 and failing criteria', () => {
-  // Measured anchor: level 15 under extended gate-levels fails kid-guard
-  // (kid wins but loses a tower); casual-guard passes (win-only gate).
-  const proc = verify(['--gate-levels', '15', '--json'], { LEVEL: '15' });
+  // Measured anchor: level 20 under extended gate-levels fails kid-guard
+  // (kid wins but loses 1 tower); casual-guard passes (win-only gate).
+  const proc = verify(['--gate-levels', '20', '--json'], { LEVEL: '20' });
   assert.equal(proc.status, 1);
   const body = JSON.parse(proc.stdout);
   assert.equal(body.summary.passed, false);
-  assert.deepEqual(body.summary.failingLevels, [15]);
-  assert.deepEqual(body.summary.failedCriteria['kid-guard'], [15]);
+  assert.deepEqual(body.summary.failingLevels, [20]);
+  assert.deepEqual(body.summary.failedCriteria['kid-guard'], [20]);
   const kidGuard = body.levels[0].criteria.find((c) => c.id === 'kid-guard');
   assert.equal(kidGuard.pass, false);
-  assert.match(kidGuard.detail, /kid won t=[\d.]+ lost=1 seed=15135/);
+  assert.match(kidGuard.detail, /kid won t=[\d.]+ lost=1 seed=20180/);
   // Measured cell evidence behind the violation.
   const kidCell = body.levels[0].cells.find((cell) => cell.profile === 'kid');
   assert.equal(kidCell.won, true);
   assert.equal(kidCell.lostTowers, 1);
   const casualGuard = body.levels[0].criteria.find((c) => c.id === 'casual-guard');
   assert.equal(casualGuard.pass, true);
-  assert.match(casualGuard.detail, /casual won t=[\d.]+ lost=0/);
+  assert.match(casualGuard.detail, /casual won t=[\d.]+ lost=1/);
 });
 
 test('T9: verify JSON and human output carry parity and proxy labels', () => {

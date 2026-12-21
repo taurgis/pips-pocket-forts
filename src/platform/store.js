@@ -6,7 +6,7 @@
  */
 
 import { createPlayerModel } from '../core/player-model.js';
-import { LEVELS } from '../levels/index.js';
+import { LEVEL_COUNT } from '../levels/catalog.js';
 import { FEAT_IDS } from '../core/sticker-feats.js';
 import { LIMIT_CHOICES, BREAK_CHOICES } from './play-limits.js';
 import { LOCALE_IDS } from '../ui/locale-list.js';
@@ -68,8 +68,14 @@ const DEFAULTS = {
  * @property {boolean} recovered - True when the main save was unusable and an older copy was used.
  */
 
+/** @typedef {'ok'|'recovered'|'sessionOnly'} StorageHealth */
+/** @typedef {'ok'|'invalid'|'storage_failed'} ImportStatus */
+/** @typedef {{ ok: boolean, status: ImportStatus }} ImportResult */
+
 /** @type {LoadInfo} */
 let lastLoadInfo = { source: 'defaults', recovered: false };
+/** @type {StorageHealth} */
+let storageHealth = 'ok';
 
 /**
  * Tell which storage slot the last `loadStore()` used, and whether it had to recover.
@@ -79,6 +85,15 @@ let lastLoadInfo = { source: 'defaults', recovered: false };
  */
 export function getLastLoadInfo() {
   return { ...lastLoadInfo };
+}
+
+/**
+ * Report the current browser storage health (`'ok'`, `'recovered'`, or `'sessionOnly'`).
+ *
+ * @returns {StorageHealth}
+ */
+export function getStorageHealth() {
+  return storageHealth;
 }
 
 /**
@@ -111,7 +126,7 @@ function isPlainObject(value) {
  */
 function sanitize(input) {
   const saved = isPlainObject(input) ? input : {};
-  const maxLevel = LEVELS.length;
+  const maxLevel = LEVEL_COUNT;
   const isLevelId = (id) => Number.isInteger(id) && id >= 1 && id <= maxLevel;
 
   const beaten = [...new Set(Array.isArray(saved.beaten) ? saved.beaten.filter(isLevelId) : [])]
@@ -294,10 +309,12 @@ export function loadStore() {
     if (store) {
       const recovered = source === 'backup' || (source === 'legacy' && mainRaw !== null);
       lastLoadInfo = { source, recovered };
+      storageHealth = recovered ? 'recovered' : 'ok';
       return store;
     }
   }
   lastLoadInfo = { source: 'defaults', recovered: false };
+  storageHealth = 'ok';
   return sanitize({});
 }
 
@@ -339,23 +356,44 @@ export function saveStore(store) {
       }
     }
     localStorage.setItem(STORAGE_NAME, envelope);
-    if (localStorage.getItem(STORAGE_NAME) === envelope) return true;
+    if (localStorage.getItem(STORAGE_NAME) === envelope) {
+      storageHealth = 'ok';
+      return true;
+    }
     // Write came back different: put the previous good save back if we can.
     if (previous !== null && parseSave(previous)) localStorage.setItem(STORAGE_NAME, previous);
+    storageHealth = 'sessionOnly';
     return false;
   } catch {
     // Private browsing mode: keep progress in memory for this session only.
+    storageHealth = 'sessionOnly';
     return false;
   }
 }
 
 /**
- * Export the current save as text a parent can copy somewhere safe.
+ * Export a save as text a parent can copy somewhere safe.
+ * Uses the provided live `store` when given, or falls back to `loadStore()`.
  *
+ * @param {SaveStore} [store]
  * @returns {string} JSON text that `importSave()` understands.
  */
-export function exportSave() {
-  return buildEnvelope(loadStore());
+export function exportSave(store) {
+  return buildEnvelope(store ?? loadStore());
+}
+
+/**
+ * Restore a save from text made by `exportSave()` (or an old plain save),
+ * distinguishing invalid backup text from browser storage write failures.
+ *
+ * @param {string} text
+ * @returns {ImportResult}
+ */
+export function importSaveDetailed(text) {
+  const store = parseSave(text);
+  if (!store) return { ok: false, status: 'invalid' };
+  if (!saveStore(store)) return { ok: false, status: 'storage_failed' };
+  return { ok: true, status: 'ok' };
 }
 
 /**
@@ -366,7 +404,5 @@ export function exportSave() {
  * @returns {boolean} True when the text was valid and has been saved.
  */
 export function importSave(text) {
-  const store = parseSave(text);
-  if (!store) return false;
-  return saveStore(store);
+  return importSaveDetailed(text).ok;
 }

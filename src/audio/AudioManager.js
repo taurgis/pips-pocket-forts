@@ -42,6 +42,7 @@ export const VOICE_GAIN = 1;        // guides keep their normalized -16 LUFS fil
 const SFX_DIP = 0.62;               // music dips to ~62 % (-4 dB) under prominent SFX
 const SFX_VOICE_CAP = 10;
 const BATTLE_THEME_FALLBACK = 'meadow';
+const MUTE_SUSPEND_DELAY_MS = 100;
 
 /** Theme id that plays for a mood (battle follows the level's theme). */
 export function themeForMood(mood, battleTheme = BATTLE_THEME_FALLBACK) {
@@ -59,9 +60,9 @@ export function musicGainFor({ mood = 'menu', paused = false, ducked = false, mu
   return { musicGain, filterHz, masterGain };
 }
 
-export function visibilityAction({ hidden = false, paused = false } = {}) {
+export function visibilityAction({ hidden = false, paused = false, muted = false } = {}) {
   if (hidden) return 'suspend';
-  if (!paused) return 'resume';
+  if (!paused && !muted) return 'resume';
   return 'none';
 }
 
@@ -165,6 +166,9 @@ export class AudioManager {
     this._pipGate = new PipVoiceGate();
     this.sequencer = createSequencer(0);
     this.nextNoteTime = 0;
+    this.musicTimer = null;
+    this._muteSuspendTimer = null;
+    this.visibilityHandler = null;
     this._sfxRng = mulberry32(1);
     this._seqOptions = {
       onStep: (step, time) => this.engine.onStep(step, time),
@@ -230,9 +234,35 @@ export class AudioManager {
     return { master, sfx, music, duck, musicFilter, reverbSend, compressor, limiter, voiceGain };
   }
 
-  ensure() {
+  _isHidden() {
+    return typeof document !== 'undefined' && Boolean(document.hidden);
+  }
+
+  _startScheduler() {
+    if (!this.context || this.muted || this._isHidden() || this.musicTimer != null) return;
+    if (typeof window === 'undefined' || !window.setInterval) return;
+    // Timer jitter is absorbed by scheduling 250 ms ahead on the audio clock.
+    this.musicTimer = window.setInterval(() => this.scheduler(), SCHEDULER_INTERVAL_MS);
+  }
+
+  _stopScheduler() {
+    if (this.musicTimer == null) return;
+    if (typeof window !== 'undefined' && window.clearInterval) window.clearInterval(this.musicTimer);
+    else clearInterval(this.musicTimer);
+    this.musicTimer = null;
+  }
+
+  _clearMuteSuspendTimer() {
+    if (this._muteSuspendTimer == null) return;
+    if (typeof window !== 'undefined' && window.clearTimeout) window.clearTimeout(this._muteSuspendTimer);
+    else clearTimeout(this._muteSuspendTimer);
+    this._muteSuspendTimer = null;
+  }
+
+  ensure({ force = false } = {}) {
+    if (this.muted && !force) return;
     if (!this.context) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const AudioContext = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
       if (!AudioContext) return;
       this.context = new AudioContext();
       const g = this._buildGraph(this.context);
@@ -252,25 +282,36 @@ export class AudioManager {
       g.master.gain.value = musicGainFor({ muted: this.muted }).masterGain;
       this._resync();
       this.updateMusicGain(true);
-      // Timer jitter is absorbed by scheduling 250 ms ahead on the audio clock.
-      this.musicTimer = window.setInterval(() => this.scheduler(), SCHEDULER_INTERVAL_MS);
+      this._startScheduler();
       this.visibilityHandler = () => {
         if (!this.context) return;
-        const action = visibilityAction({ hidden: document.hidden, paused: this.paused });
+        const action = visibilityAction({ hidden: this._isHidden(), paused: this.paused, muted: this.muted });
         if (action === 'suspend') {
+          this._clearMuteSuspendTimer();
+          this._stopScheduler();
           this.sequencer.nextTime = 0;
-          this.context.suspend().catch(() => {});
+          this.context.suspend?.().catch?.(() => {});
         } else if (action === 'resume') {
-          this.context.resume().then(() => this._resync()).catch(() => {});
+          this.context.resume?.().then(() => {
+            if (!this.context || this.muted || this._isHidden()) return;
+            this._resync();
+            this._startScheduler();
+          }).catch(() => {});
         }
       };
-      document.addEventListener('visibilitychange', this.visibilityHandler);
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.visibilityHandler);
       // Browser-initiated suspends (phone call, OS) must not cause a catch-up burst.
       this.context.onstatechange = () => {
-        if (this.context && this.context.state === 'running' && !document.hidden) this._resync();
+        if (this.context && this.context.state === 'running' && !this.muted && !this._isHidden()) {
+          this._resync();
+          this._startScheduler();
+        }
       };
     }
-    if (this.context.state === 'suspended') this.context.resume().catch(() => {});
+    if (this.context.state === 'suspended' && (force || !this._isHidden())) {
+      this.context.resume?.().catch?.(() => {});
+    }
+    this._startScheduler();
   }
 
   _resync() {
@@ -279,13 +320,39 @@ export class AudioManager {
   }
 
   setMuted(muted) {
-    this.muted = muted;
+    this.muted = Boolean(muted);
+    this._clearMuteSuspendTimer();
     if (this.master && this.context) {
-      const { masterGain } = musicGainFor({ muted });
+      const { masterGain } = musicGainFor({ muted: this.muted });
       this.master.gain.setTargetAtTime(masterGain, this.context.currentTime, 0.025);
     }
-    if (muted) this.sequencer.nextTime = 0;
-    else if (this.context) this._resync();
+    if (this.muted) {
+      this.sequencer.nextTime = 0;
+      this._stopScheduler();
+      if (this.context && typeof this.context.suspend === 'function' && this.context.state !== 'suspended' && this.context.state !== 'closed') {
+        const schedule = typeof window !== 'undefined' && window.setTimeout ? window.setTimeout.bind(window) : setTimeout;
+        this._muteSuspendTimer = schedule(() => {
+          this._muteSuspendTimer = null;
+          if (this.muted && this.context && this.context.state !== 'suspended' && this.context.state !== 'closed') {
+            this.context.suspend().catch(() => {});
+          }
+        }, MUTE_SUSPEND_DELAY_MS);
+      }
+    } else if (!this._isHidden()) {
+      if (!this.context) {
+        this.ensure();
+      } else {
+        if (this.context.state === 'suspended' && typeof this.context.resume === 'function') {
+          this.context.resume().then(() => {
+            if (!this.context || this.muted || this._isHidden()) return;
+            this._resync();
+            this._startScheduler();
+          }).catch(() => {});
+        }
+        this._resync();
+        this._startScheduler();
+      }
+    }
   }
 
   // The theme changes at the next bar line with a crossfade; gains follow immediately (they ramp, click-free).
@@ -316,8 +383,16 @@ export class AudioManager {
   setPaused(paused) {
     this.paused = paused;
     this.updateMusicGain();
-    if (!paused && typeof document !== 'undefined' && !document.hidden && this.context?.state === 'suspended') {
-      this.context.resume().then(() => this._resync()).catch(() => {});
+    if (!paused && !this.muted && !this._isHidden() && this.context) {
+      if (this.context.state === 'suspended') {
+        this.context.resume?.().then(() => {
+          if (!this.context || this.muted || this._isHidden()) return;
+          this._resync();
+          this._startScheduler();
+        }).catch(() => {});
+      } else {
+        this._startScheduler();
+      }
     }
   }
 
@@ -462,7 +537,7 @@ export class AudioManager {
 
   /** Debug/CI capture of the actual master mix, including music and voice. */
   async record(seconds = 8) {
-    if (!this.context) this.ensure();
+    if (!this.context) this.ensure({ force: true });
     if (!this.context || !this._graph || typeof MediaRecorder === 'undefined') throw new Error('Audio recording is unavailable');
     const destination = this.context.createMediaStreamDestination();
     this._graph.limiter.connect(destination);
@@ -577,8 +652,12 @@ export class AudioManager {
   }
 
   destroy() {
-    clearInterval(this.musicTimer);
-    if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this._stopScheduler();
+    this._clearMuteSuspendTimer();
+    if (this.visibilityHandler && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = null;
+    }
     if (this.context) this.context.onstatechange = null;
     this.voiceGain?.disconnect();
     this.context?.close().catch(() => {});

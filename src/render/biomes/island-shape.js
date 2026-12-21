@@ -400,6 +400,100 @@ export function polylineDistance(xs, zs, count, x, z) {
   return best;
 }
 
+const COAST_CHUNK_SIZE = 8;
+
+/**
+ * Precompute coast edge vectors, inverse squared lengths, and 8-edge chunk AABBs
+ * for exact polygon distance queries in `island.inset`.
+ */
+function buildCoastInset(center, radii, vx, vz, N) {
+  const ex = new Float64Array(N);
+  const ez = new Float64Array(N);
+  const invLen2 = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N;
+    const sx = vx[j] - vx[i];
+    const sz = vz[j] - vz[i];
+    ex[i] = sx;
+    ez[i] = sz;
+    const len2 = sx * sx + sz * sz;
+    invLen2[i] = len2 > 1e-12 ? 1 / len2 : 0;
+  }
+
+  const numChunks = Math.ceil(N / COAST_CHUNK_SIZE);
+  const cMinX = new Float64Array(numChunks);
+  const cMaxX = new Float64Array(numChunks);
+  const cMinZ = new Float64Array(numChunks);
+  const cMaxZ = new Float64Array(numChunks);
+  for (let c = 0; c < numChunks; c++) {
+    const start = c * COAST_CHUNK_SIZE;
+    const end = Math.min(N, start + COAST_CHUNK_SIZE);
+    let x0 = Infinity; let x1 = -Infinity; let z0 = Infinity; let z1 = -Infinity;
+    for (let i = start; i < end; i++) {
+      const j = (i + 1) % N;
+      const ax = vx[i]; const az = vz[i];
+      const bx = vx[j]; const bz = vz[j];
+      if (ax < x0) x0 = ax; if (ax > x1) x1 = ax;
+      if (bx < x0) x0 = bx; if (bx > x1) x1 = bx;
+      if (az < z0) z0 = az; if (az > z1) z1 = az;
+      if (bz < z0) z0 = bz; if (bz > z1) z1 = bz;
+    }
+    cMinX[c] = x0; cMaxX[c] = x1;
+    cMinZ[c] = z0; cMaxZ[c] = z1;
+  }
+
+  const segDist2 = (x, z, i) => {
+    const px = x - vx[i];
+    const pz = z - vz[i];
+    const sx = ex[i];
+    const sz = ez[i];
+    let t = (px * sx + pz * sz) * invLen2[i];
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const rx = px - sx * t;
+    const rz = pz - sz * t;
+    return rx * rx + rz * rz;
+  };
+
+  const cx = center.x;
+  const cz = center.z;
+
+  /** Distance to the coast (positive inside, negative outside). Exact polygon distance. */
+  return (x, z) => {
+    const dx = x - cx;
+    const dz = z - cz;
+    let u = (Math.atan2(dz, dx) / TAU) * N;
+    u -= Math.floor(u / N) * N;
+    const uFloor = Math.floor(u);
+    const sec = uFloor % N; // % guards u === N after float rounding of tiny negatives
+    const f = u - uFloor;
+    const r = radii[sec] * (1 - f) + radii[(sec + 1) % N] * f;
+    const inside = Math.hypot(dx, dz) <= r;
+
+    const prev = sec === 0 ? N - 1 : sec - 1;
+    const next = sec === N - 1 ? 0 : sec + 1;
+    let best2 = segDist2(x, z, sec);
+    let d2 = segDist2(x, z, prev);
+    if (d2 < best2) best2 = d2;
+    d2 = segDist2(x, z, next);
+    if (d2 < best2) best2 = d2;
+
+    for (let c = 0; c < numChunks; c++) {
+      const bx = x < cMinX[c] ? cMinX[c] - x : (x > cMaxX[c] ? x - cMaxX[c] : 0);
+      const bz = z < cMinZ[c] ? cMinZ[c] - z : (z > cMaxZ[c] ? z - cMaxZ[c] : 0);
+      if (bx * bx + bz * bz >= best2) continue;
+      const start = c * COAST_CHUNK_SIZE;
+      const end = start + COAST_CHUNK_SIZE < N ? start + COAST_CHUNK_SIZE : N;
+      for (let i = start; i < end; i++) {
+        if (i === sec || i === prev || i === next) continue;
+        const ed2 = segDist2(x, z, i);
+        if (ed2 < best2) best2 = ed2;
+      }
+    }
+    const best = Math.sqrt(best2);
+    return inside ? best : -best;
+  };
+}
+
 /**
  * Generate the island for one level.
  * @param {{levelId:number, forts:{x:number,z:number}[], roads:{x:number,z:number}[][],
@@ -425,7 +519,20 @@ export function generateIsland({ levelId, forts, roads, worldWidth, worldDepth, 
 
   const cosT = new Float64Array(N);
   const sinT = new Float64Array(N);
-  for (let i = 0; i < N; i++) { cosT[i] = Math.cos((i / N) * TAU); sinT[i] = Math.sin((i / N) * TAU); }
+  const vx = new Float64Array(N);
+  const vz = new Float64Array(N);
+  const outline = [];
+  let bx0 = Infinity; let bx1 = -Infinity; let bz0 = Infinity; let bz1 = -Infinity;
+  for (let i = 0; i < N; i++) {
+    cosT[i] = Math.cos((i / N) * TAU);
+    sinT[i] = Math.sin((i / N) * TAU);
+    const x = center.x + cosT[i] * radii[i];
+    const z = center.z + sinT[i] * radii[i];
+    vx[i] = x;
+    vz[i] = z;
+    outline.push({ x, z });
+    bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z);
+  }
 
   const radiusAt = (theta) => {
     let u = (theta / TAU) * N;
@@ -439,27 +546,7 @@ export function generateIsland({ levelId, forts, roads, worldWidth, worldDepth, 
     const dz = z - center.z;
     return Math.hypot(dx, dz) <= radiusAt(Math.atan2(dz, dx));
   };
-  /** Distance to the coast (positive inside, negative outside). Exact polygon distance. */
-  const inset = (x, z) => {
-    let best = Infinity;
-    for (let i = 0; i < N; i++) {
-      const j = (i + 1) % N;
-      const d = pointSegDist(x, z, center.x + cosT[i] * radii[i], center.z + sinT[i] * radii[i],
-        center.x + cosT[j] * radii[j], center.z + sinT[j] * radii[j]);
-      if (d < best) best = d;
-    }
-    return contains(x, z) ? best : -best;
-  };
-
-  // Outline points + bounds.
-  const outline = [];
-  let bx0 = Infinity; let bx1 = -Infinity; let bz0 = Infinity; let bz1 = -Infinity;
-  for (let i = 0; i < N; i++) {
-    const x = center.x + cosT[i] * radii[i];
-    const z = center.z + sinT[i] * radii[i];
-    outline.push({ x, z });
-    bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z);
-  }
+  const inset = buildCoastInset(center, radii, vx, vz, N);
 
   const hillSeed = levelId * 4421 + 7;
   const hs = style.hill;

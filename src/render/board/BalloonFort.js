@@ -33,6 +33,8 @@ const NEUTRAL_STRIPE = '#f0b24f';
 const BALLOON_LAYOUT = Object.freeze({
   cx: 1.0, cy: 2.75, cz: -0.8, radius: 0.72, gores: 8,
 });
+const NECK_Y = BALLOON_LAYOUT.cy + BALLOON_LAYOUT.radius * 1.18 * Math.cos(Math.PI * 0.94);
+const BASKET_Y = NECK_Y - 0.62;
 
 class Geo {
   constructor() { this.pos = []; this.nrm = []; this.col = []; this.idx = []; }
@@ -165,15 +167,15 @@ function buildGroundGeometry() {
   return geo.build();
 }
 
-/** Cream parts of the balloon (odd gores, collar, basket, ropes). */
+/** Cream parts of the balloon (odd gores, collar, basket, suspension ropes). */
 function buildAirCreamGeometry() {
   const geo = new Geo();
-  const { cx, cy, cz, radius: R } = BALLOON_LAYOUT;
+  const { cx, cz, radius: R } = BALLOON_LAYOUT;
   envelope(geo, 1, CREAM);
-  const neckY = cy + R * 1.18 * Math.cos(Math.PI * 0.94);
+  const neckY = NECK_Y;
   const collarR = R * 0.3;
   tube(geo, [cx, neckY - 0.04, cz], [cx, neckY + 0.06, cz], collarR, collarR, 10, WOOD_DARK, true);
-  const basketY = neckY - 0.62;
+  const basketY = BASKET_Y;
   // Wicker basket: wide-rimmed tapered tube + rim ring.
   tube(geo, [cx, basketY, cz], [cx, basketY + 0.26, cz], 0.17, 0.21, 10, WOOD, true);
   tube(geo, [cx, basketY + 0.24, cz], [cx, basketY + 0.3, cz], 0.225, 0.225, 10, WOOD_DARK, true);
@@ -182,10 +184,13 @@ function buildAirCreamGeometry() {
     const a = (k / 4) * Math.PI * 2 + 0.4;
     tube(geo, [cx + Math.cos(a) * 0.2, basketY + 0.28, cz + Math.sin(a) * 0.2], [cx + Math.cos(a) * collarR * 0.8, neckY - 0.02, cz + Math.sin(a) * collarR * 0.8], 0.012, 0.012, 4, ROPE, false);
   }
-  // Two tether ropes basket -> mooring posts.
-  for (const [px, pz] of POSTS) {
-    tube(geo, [cx + (px - cx) * 0.25, basketY + 0.05, cz + (pz - cz) * 0.25], [px, 0.6, pz], 0.013, 0.013, 4, ROPE, false);
-  }
+  return geo.build();
+}
+
+/** Unit-length tether rope along +Y from 0 to 1 (radius 0.013, color ROPE). */
+function buildTetherGeometry() {
+  const geo = new Geo();
+  tube(geo, [0, 0, 0], [0, 1, 0], 0.013, 0.013, 4, ROPE, false);
   return geo.build();
 }
 
@@ -217,23 +222,31 @@ export class BalloonFortBatch {
     this.dummy = new THREE.Object3D();
     this.color = new THREE.Color();
     this.phase = [];
+    this._up = new THREE.Vector3(0, 1, 0);
+    this._from = new THREE.Vector3();
+    this._to = new THREE.Vector3();
+    this._dir = new THREE.Vector3();
+    this._quat = new THREE.Quaternion();
+    this._scale = new THREE.Vector3(1, 1, 1);
+    this._tetherMat = new THREE.Matrix4();
     const standard = (extra = {}) => new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, vertexColors: true, ...extra });
     this.materials = { ground: standard(), cream: standard(), owner: standard(), outline: createOutlineMaterial({ thickness: 0.02 }) };
-    const mk = (geometry, material, name, tinted = false) => {
-      const mesh = new THREE.InstancedMesh(geometry, material, maxForts);
+    const mk = (geometry, material, name, tinted = false, capacity = maxForts) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, capacity);
       mesh.name = name;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       mesh.count = 0;
-      if (tinted) for (let i = 0; i < maxForts; i++) mesh.setColorAt(i, this.color.set(NEUTRAL_STRIPE));
+      if (tinted) for (let i = 0; i < capacity; i++) mesh.setColorAt(i, this.color.set(NEUTRAL_STRIPE));
       this.group.add(mesh);
       return mesh;
     };
     this.ground = mk(buildGroundGeometry(), this.materials.ground, 'Balloon fort mooring + windsock');
     this.cream = mk(buildAirCreamGeometry(), this.materials.cream, 'Balloon cream panels + basket');
     this.tint = mk(buildAirOwnerGeometry(), this.materials.owner, 'Balloon owner panels', true);
+    this.tethers = mk(buildTetherGeometry(), this.materials.cream, 'Balloon tethers', false, maxForts * POSTS.length);
     this.hulls = [this.ground, this.cream, this.tint].map((mesh) => {
       const hull = createOutlineHull(mesh, this.materials.outline);
       this.group.add(hull);
@@ -252,6 +265,7 @@ export class BalloonFortBatch {
       return p.x * 0.7 + p.z * 0.5;
     });
     for (const mesh of this.meshes) mesh.count = this.ids.length;
+    this.tethers.count = this.ids.length * POSTS.length;
     this.dummy.rotation.set(0, 0, 0);
     this.dummy.scale.set(1, 1, 1);
     for (let i = 0; i < this.ids.length; i++) {
@@ -277,6 +291,7 @@ export class BalloonFortBatch {
 
   writeBalloons(elapsed) {
     const d = this.dummy;
+    const { cx, cz } = BALLOON_LAYOUT;
     for (let i = 0; i < this.ids.length; i++) {
       const p = this.positions.get(this.ids[i]);
       const ph = this.phase[i];
@@ -285,12 +300,30 @@ export class BalloonFortBatch {
       // Rotate around the tether anchor line: the balloon leans a little in the breeze.
       d.position.set(p.x, p.y + bob, p.z);
       d.rotation.set(0, 0, sway);
+      d.scale.set(1, 1, 1);
       d.updateMatrix();
       this.cream.setMatrixAt(i, d.matrix);
       this.tint.setMatrixAt(i, d.matrix);
+      for (let j = 0; j < POSTS.length; j++) {
+        const [px, pz] = POSTS[j];
+        this._from.set(p.x + px, p.y + 0.6, p.z + pz);
+        this._to.set(cx + (px - cx) * 0.25, BASKET_Y + 0.05, cz + (pz - cz) * 0.25).applyMatrix4(d.matrix);
+        this._dir.subVectors(this._to, this._from);
+        const len = this._dir.length();
+        if (len > 1e-6) {
+          this._dir.divideScalar(len);
+          this._quat.setFromUnitVectors(this._up, this._dir);
+        } else {
+          this._quat.identity();
+        }
+        this._scale.set(1, len, 1);
+        this._tetherMat.compose(this._from, this._quat, this._scale);
+        this.tethers.setMatrixAt(i * POSTS.length + j, this._tetherMat);
+      }
     }
     this.cream.instanceMatrix.needsUpdate = true;
     this.tint.instanceMatrix.needsUpdate = true;
+    this.tethers.instanceMatrix.needsUpdate = true;
   }
 
   sync(towers, elapsed) {
@@ -308,6 +341,8 @@ export class BalloonFortBatch {
 
   dispose() {
     for (const mesh of this.meshes) { mesh.geometry.dispose(); mesh.dispose(); }
+    this.tethers.geometry.dispose();
+    this.tethers.dispose();
     for (const material of Object.values(this.materials)) material.dispose();
     this.group.removeFromParent();
   }

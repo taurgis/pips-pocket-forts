@@ -1165,3 +1165,136 @@ test('LabelBatch._safeInsets records #camera-controls under left in body.layout-
   }
   batch.dispose();
 });
+
+test('layout cache hits on same-width troop tick and owner change while updating aUv and stats.writes', () => {
+  const viewport = { width: 1280, height: 800 };
+  const camera = new THREE.OrthographicCamera(-10, 10, 6.25, -6.25, 0.1, 120);
+  camera.position.set(8, 18, 20);
+  camera.lookAt(0, 0.35, 0);
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+  const e = entry('a', { x: 0, z: 0, anchorY: 2.5, troops: 13, owner: 'player', obstacle: { min: [-0.6, 0, -0.6], max: [0.6, 2.5, 0.6] } });
+
+  batch.sync([e]);
+  const missesAfterFirst = batch.cacheStats.misses;
+  const writesAfterFirst = batch.stats.writes;
+  const uvInitial = Array.from(batch.aUv.array.slice(0, batch.geometry.instanceCount * 4));
+  const rectInitial = { ...batch.layout.get('a').placement.rect };
+
+  // Same digit width (13 -> 12): layout cache must hit, GPU UVs and writes must update.
+  e.troops = 12;
+  batch.sync([e]);
+  assert.equal(batch.cacheStats.hits, 1, 'same-width troop tick hits the layout cache');
+  assert.equal(batch.cacheStats.misses, missesAfterFirst, 'same-width troop tick does not re-solve layout');
+  assert.ok(batch.stats.writes > writesAfterFirst, 'troop digit change increments stats.writes');
+  const uvAfterTick = Array.from(batch.aUv.array.slice(0, batch.geometry.instanceCount * 4));
+  assert.notDeepEqual(uvAfterTick, uvInitial, 'aUv updates for the new digit glyph');
+  assert.deepEqual(batch.layout.get('a').placement.rect, rectInitial, 'cached placement rect is preserved');
+
+  // Owner change (player -> enemy) with same digit width: layout cache must hit, chip UV must update.
+  const writesAfterTick = batch.stats.writes;
+  e.owner = 'enemy';
+  batch.sync([e]);
+  assert.equal(batch.cacheStats.hits, 2, 'owner change with same width hits the layout cache');
+  assert.equal(batch.cacheStats.misses, missesAfterFirst, 'owner change does not re-solve layout');
+  assert.ok(batch.stats.writes > writesAfterTick, 'owner chip change increments stats.writes');
+  const uvAfterOwner = Array.from(batch.aUv.array.slice(0, batch.geometry.instanceCount * 4));
+  assert.notDeepEqual(uvAfterOwner, uvAfterTick, 'aUv updates for the new owner chip');
+  batch.dispose();
+});
+
+test('layout cache misses and re-solves when troop count crosses a digit width boundary (9->10, 98->cap)', () => {
+  const viewport = { width: 1280, height: 800 };
+  const camera = new THREE.OrthographicCamera(-10, 10, 6.25, -6.25, 0.1, 120);
+  camera.position.set(8, 18, 20);
+  camera.lookAt(0, 0.35, 0);
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+  const e = entry('a', { x: 0, z: 0, anchorY: 2.5, troops: 9, owner: 'player', obstacle: { min: [-0.6, 0, -0.6], max: [0.6, 2.5, 0.6] } });
+
+  batch.sync([e]);
+  const misses1 = batch.cacheStats.misses;
+  const width1 = batch.layout.get('a').placement.rect.w;
+
+  // Crossing 9 -> 10 widens the plate from 1 digit to 2 digits: must miss and re-solve.
+  e.troops = 10;
+  batch.sync([e]);
+  assert.equal(batch.cacheStats.misses, misses1 + 1, '9 -> 10 crossing invalidates layout cache');
+  assert.equal(batch.collisionStats.cacheHit, false, '9 -> 10 re-solves layout');
+  const width2 = batch.layout.get('a').placement.rect.w;
+  assert.ok(width2 > width1, '2-digit placement rect is wider than 1-digit rect');
+
+  // Crossing into cap (98 -> 99 where capAt defaults to 99, rendering MAX): must miss and re-solve.
+  e.troops = 98;
+  batch.sync([e]);
+  const missesBeforeCap = batch.cacheStats.misses;
+  e.troops = 99;
+  batch.sync([e]);
+  assert.equal(batch.cacheStats.misses, missesBeforeCap + 1, '98 -> cap (99) crossing invalidates layout cache');
+  assert.equal(batch.collisionStats.cacheHit, false, 'crossing to cap re-solves layout');
+  assert.ok(batch.layout.get('a').placement.rect.w > width2, 'MAX placement rect is wider than 2-digit rect');
+  assert.equal(batch.collisionStats.unresolved, 0, 're-solved placement remains strictly conflict-free');
+  batch.dispose();
+});
+
+test('staged lazy candidate search: unobstructed layout misses stay within local tiers and avoid full-viewport grid enumeration', () => {
+  const viewport = { width: 1280, height: 800 };
+  const camera = new THREE.OrthographicCamera(-12, 12, 7.5, -7.5, 0.1, 120);
+  camera.position.set(10, 18, 20);
+  camera.lookAt(0, 0.35, 0);
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  const box = (x, z) => ({ min: [x - 0.65, 0, z - 0.65], max: [x + 0.65, 2.7, z + 0.65] });
+  const entries = [
+    entry('f1', { x: -6, z: -2, anchorY: 2.7, troops: 12, owner: 'player', obstacle: box(-6, -2) }),
+    entry('f2', { x: -2, z: 2.2, anchorY: 2.7, troops: 24, owner: 'neutral', obstacle: box(-2, 2.2) }),
+    entry('f3', { x: 2.5, z: -1.8, anchorY: 2.7, troops: 42, owner: 'enemy', obstacle: box(2.5, -1.8) }),
+    entry('f4', { x: 6.2, z: 1.9, anchorY: 2.7, troops: 99, owner: 'enemy2', obstacle: box(6.2, 1.9) }),
+  ];
+  const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+  let fullCandidatesCalls = 0;
+  let tier3Calls = 0;
+  let conflictCalls = 0;
+  const origCandidates = batch._candidates.bind(batch);
+  batch._candidates = (...args) => { fullCandidatesCalls += 1; return origCandidates(...args); };
+  const origTier3 = batch._addTier3Candidates.bind(batch);
+  batch._addTier3Candidates = (...args) => { tier3Calls += 1; return origTier3(...args); };
+  const origConflict = batch._conflict.bind(batch);
+  batch._conflict = (...args) => { conflictCalls += 1; return origConflict(...args); };
+
+  batch.sync(entries);
+
+  assert.equal(batch.collisionStats.cacheHit, false, 'initial sync is a layout miss');
+  assert.equal(batch.collisionStats.unresolved, 0, 'no unresolved AABB case');
+  assert.equal(batch.collisionStats.labelOverlapMax, 0, 'no label-label overlap');
+  assert.equal(batch.collisionStats.obstacleOverlapMax, 0, 'no obstacle overlap');
+  assert.equal(fullCandidatesCalls, 0, 'unobstructed layout miss does not eagerly invoke full _candidates');
+  assert.equal(tier3Calls, 0, 'unobstructed layout miss avoids Tier 3 full-viewport grid enumeration');
+  assert.equal(conflictCalls, 0, 'unobstructed layout miss does not fall back to un-prepared _conflict filtering');
+  assert.ok(
+    batch.collisionStats.candidateTests > 0 && batch.collisionStats.candidateTests < entries.length * 40,
+    `candidateTests (${batch.collisionStats.candidateTests}) stays bounded to local tiers (< ${entries.length * 40})`,
+  );
+  // Direct _candidates compatibility check: still returns full Tier 1 + 2 + 3 list.
+  const firstLayout = batch.layout.get('f1');
+  const full = origCandidates(firstLayout, firstLayout.anchorScreen, batch.collisionStats.placementBounds, null);
+  assert.ok(full.length > 100, `_candidates still enumerates full grid for direct callers (got ${full.length})`);
+  assert.ok(full.some((c) => c.kind === 'grid'), '_candidates includes Tier 3 grid candidates');
+
+  // Obstructed fallback check: surround f2 with UI obstacles covering all local
+  // and ring positions so Tier 3 must lazily expand and still solve with zero overlap.
+  const f2 = batch.layout.get('f2');
+  const cx = f2.anchorScreen.x;
+  const cy = f2.anchorScreen.y;
+  batch.setUiObstaclesProvider(() => [
+    { x: cx - 500, y: cy - 300, w: 1000, h: 600 },
+  ]);
+  batch.sync(entries);
+  assert.equal(batch.collisionStats.unresolved, 0, 'lazy Tier 3 fallback keeps zero unresolved overlaps');
+  assert.equal(batch.collisionStats.labelOverlapMax, 0, 'lazy Tier 3 fallback keeps zero label overlap');
+  assert.equal(batch.collisionStats.obstacleOverlapMax, 0, 'lazy Tier 3 fallback keeps zero obstacle overlap');
+  assert.ok(tier3Calls > 0, 'Tier 3 expands lazily when local tiers are obstructed');
+  batch.dispose();
+});
