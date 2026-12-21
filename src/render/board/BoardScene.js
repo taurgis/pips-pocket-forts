@@ -321,7 +321,7 @@ function pointSegmentDistance(px, pz, a, b) {
  * claim: it is exercised by tests/biome-integration.test.js.
  */
 function createCadetBatch(parent, tier) {
-  if (BoardScene.articulatedCadets !== false) {
+  if (tier !== 'low' && BoardScene.articulatedCadets !== false) {
     try {
       return new ArticulatedCadetBatch(parent, 160, { tier });
     } catch (error) {
@@ -537,6 +537,7 @@ export class BoardScene {
     this.pathBatch = new PathBatch(this.levelRoot, Math.max(32, level.links.length * 2), this.biome.path);
     this.cadetBatch = createCadetBatch(this.levelRoot, this.preset?.tier);
     this.cadetBatch.attach(this.levelRoot);
+    this.cadetBatch.reducedMotion = this.reducedMotion;
     this.rebuildRoads();
     // Wire the per-level animal-variant salt explicitly (audit R6): BOTH batches get
     // the SAME level id and the SAME explicit tower→variant map, derived with
@@ -545,6 +546,7 @@ export class BoardScene {
     const towerVariants = new Map(
       level.towers.map((tower) => [tower.id, variantIndexFor(String(tower.id), level.id)]),
     );
+    this.towerVariants = towerVariants;
     this.fortBatch.setLevelContext(level.id, towerVariants);
     this.cadetBatch.setLevelContext(level.id, towerVariants);
     // Effects pool capacity is the high-tier total (the largest budget), the
@@ -569,6 +571,8 @@ export class BoardScene {
     this.fortBatch?.dispose();
     this.pathBatch?.dispose();
     this.cadetBatch?.dispose();
+    this.cadetBatch = null;
+    this.towerVariants = null;
     this.balloonFlights?.dispose();
     this.balloonFlights = null;
     this.balloonForts?.dispose();
@@ -771,6 +775,18 @@ export class BoardScene {
     }
     const activeBudget = this.particleBudget;
     this.fortBatch?.setQuality(preset);
+    if (this.levelRoot && this.cadetBatch) {
+      const wantArticulated = preset.tier !== 'low' && BoardScene.articulatedCadets !== false;
+      const isArticulated = this.cadetBatch instanceof ArticulatedCadetBatch;
+      if (wantArticulated !== isArticulated) {
+        this.cadetBatch.dispose();
+        this.cadetBatch = createCadetBatch(this.levelRoot, preset.tier);
+        this.cadetBatch.attach(this.levelRoot);
+        if (this.roadCurves) this.cadetBatch.setRoadCurves?.(this.roadCurves);
+        if (this.level) this.cadetBatch.setLevelContext(this.level.id, this.towerVariants);
+        this.cadetBatch.reducedMotion = this.reducedMotion;
+      }
+    }
     this.cadetBatch?.setQuality?.(preset);
     this.balloonFlights?.setQuality(preset);
     this.balloonForts?.setQuality(preset);

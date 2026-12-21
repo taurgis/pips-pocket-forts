@@ -453,6 +453,67 @@ test('articulated cadet batch can fall back to the legacy CadetBatch', () => {
   board.dispose();
 });
 
+test('low tier selects CadetBatch and setQuality swaps cleanly at runtime', () => {
+  const { board } = makeBoard();
+  const level = makeLevel(4);
+
+  board.loadLevel(level, QUALITY_PRESETS.low);
+  assert.equal(board.cadetBatch.constructor.name, 'CadetBatch', 'low tier constructs legacy CadetBatch');
+
+  board.loadLevel(level, QUALITY_PRESETS.medium);
+  assert.equal(board.cadetBatch.constructor.name, 'ArticulatedCadetBatch', 'medium tier constructs ArticulatedCadetBatch');
+
+  board.loadLevel(level, QUALITY_PRESETS.high);
+  assert.equal(board.cadetBatch.constructor.name, 'ArticulatedCadetBatch', 'high tier constructs ArticulatedCadetBatch');
+
+  board.setReducedMotion(true);
+  const game = createGame(level);
+  toggleStream(game, 'p1', 'n1', 'player');
+  for (let i = 0; i < 60; i++) step(game, 1 / 60);
+  board.update(1 / 60, 1, game, {});
+
+  // Swap high -> low: old ArticulatedCadetBatch disposed, replaced by CadetBatch with context preserved.
+  const firstBatch = board.cadetBatch;
+  let firstDisposed = false;
+  const origFirstDispose = firstBatch.dispose.bind(firstBatch);
+  firstBatch.dispose = () => { firstDisposed = true; origFirstDispose(); };
+
+  board.setQuality(QUALITY_PRESETS.low);
+  assert.equal(firstDisposed, true, 'old ArticulatedCadetBatch disposed on swap to low');
+  assert.equal(firstBatch.group.parent, null, 'old ArticulatedCadetBatch detached from levelRoot');
+  assert.equal(board.cadetBatch.constructor.name, 'CadetBatch', 'swapped to CadetBatch on low');
+  assert.equal(board.cadetBatch.roadCurves, board.roadCurves, 'roadCurves preserved on low swap');
+  assert.equal(board.cadetBatch.levelId, level.id, 'levelId preserved on low swap');
+  assert.equal(board.cadetBatch.towerVariants, board.towerVariants, 'towerVariants preserved on low swap');
+  assert.equal(board.cadetBatch.reducedMotion, true, 'reducedMotion preserved on low swap');
+  assert.doesNotThrow(() => board.update(1 / 60, 1.1, game, {}));
+  assert.ok(board.cadetBatch.poseCount > 0, 'CadetBatch renders active marchers after swap');
+
+  // Swap low -> medium: old CadetBatch disposed, replaced by ArticulatedCadetBatch with context preserved.
+  const lowBatch = board.cadetBatch;
+  let lowDisposed = false;
+  const origLowDispose = lowBatch.dispose.bind(lowBatch);
+  lowBatch.dispose = () => { lowDisposed = true; origLowDispose(); };
+
+  board.setQuality(QUALITY_PRESETS.medium);
+  assert.equal(lowDisposed, true, 'old CadetBatch disposed on swap to medium');
+  assert.equal(lowBatch.group.parent, null, 'old CadetBatch detached from levelRoot');
+  assert.equal(board.cadetBatch.constructor.name, 'ArticulatedCadetBatch', 'swapped to ArticulatedCadetBatch on medium');
+  assert.equal(board.cadetBatch.legacy.roadCurves, board.roadCurves, 'roadCurves preserved on medium swap');
+  assert.equal(board.cadetBatch.legacy.levelId, level.id, 'levelId preserved on medium swap');
+  assert.equal(board.cadetBatch.legacy.towerVariants, board.towerVariants, 'towerVariants preserved on medium swap');
+  assert.equal(board.cadetBatch.reducedMotion, true, 'reducedMotion preserved on medium swap');
+  assert.doesNotThrow(() => board.update(1 / 60, 1.2, game, {}));
+  assert.ok(board.cadetBatch.legacy.poseCount > 0, 'ArticulatedCadetBatch renders active marchers after swap');
+
+  // Switching medium -> high keeps the same ArticulatedCadetBatch instance.
+  const medBatch = board.cadetBatch;
+  board.setQuality(QUALITY_PRESETS.high);
+  assert.equal(board.cadetBatch, medBatch, 'medium -> high reuses existing ArticulatedCadetBatch');
+
+  board.dispose();
+});
+
 test('forest and desert are full worlds with signature terrain, features and weather', () => {
   const { board } = makeBoard();
   const load = (id) => board.loadLevel(makeLevel(id), QUALITY_PRESETS.high);
