@@ -28,6 +28,19 @@ export { MESSAGES };
 registerFeatureMessages('album', MESSAGES);
 
 const POP_SECONDS = 3.2;
+/** Most sticker thumbnails the result card shows; the rest become one "+N" button. */
+export const RESULT_STICKER_MAX = 3;
+
+/**
+ * Split this battle's new stickers into the thumbnails shown on the result card and a "+N" remainder.
+ * @param {string[]} ids
+ * @param {number} [max]
+ * @returns {{ shown: string[], more: number }}
+ */
+export function capResultStickers(ids, max = RESULT_STICKER_MAX) {
+  const shown = ids.slice(0, max);
+  return { shown, more: ids.length - shown.length };
+}
 const BOOK_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="m12 8 .9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 10.2l2.1-.3z"/></svg>';
 const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 const ARROW_ICON = (flip) => `<svg class="icon${flip ? ' pa-flip' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>`;
@@ -225,15 +238,24 @@ export function createFeature(ctx) {
     const card = document.getElementById('modal-card');
     if (!card || !fresh.length) return;
     card.querySelector('.pa-results')?.remove();
+    const { shown, more } = capResultStickers(fresh);
     const row = document.createElement('div');
     row.className = 'pa-results';
-    row.innerHTML = `<strong>${fresh.length > 1 ? text('newStickers') : text('newSticker')}</strong><div class="pa-results-row">${fresh.map((id) => `<button type="button" class="pa-result" data-id="${id}" aria-label="${animalName(id)}: ${featText(id)}">${stickerSvg(id)}</button>`).join('')}</div><small>${text('tapToSee')}</small>`;
+    row.setAttribute('role', 'group');
+    const label = fresh.length > 1 ? text('newStickers') : text('newSticker');
+    row.setAttribute('aria-label', label);
+    const thumbs = shown.map((id) => `<button type="button" class="pa-result" data-id="${id}" aria-label="${animalName(id)}: ${featText(id)}">${stickerSvg(id)}</button>`).join('');
+    // Never a wall of stickers: a few thumbnails, the rest behind "+N" (opens the album on the next new one).
+    const moreButton = more ? `<button type="button" class="pa-result pa-result-more" data-id="${fresh[shown.length]}" aria-label="${text('moreStickers', { count: more })}">+${more}</button>` : '';
+    row.innerHTML = `<strong>${label}</strong><div class="pa-results-row">${thumbs}${moreButton}</div><small class="pa-results-hint">${text('tapToSee')}</small>`;
     row.addEventListener('click', (event) => {
       const button = event.target.closest?.('.pa-result');
       if (!button) return;
       document.querySelector('#modal [data-modal-close]')?.click();
       openAlbum(button.dataset.id);
     });
+    const strip = card.querySelector('.result-rewards');
+    if (strip) { strip.appendChild(row); return; }
     const anchor = card.querySelector('.result-stars') || card.querySelector('.result-stats');
     if (anchor) anchor.insertAdjacentElement('afterend', row); else card.appendChild(row);
   }

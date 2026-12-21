@@ -6,7 +6,7 @@ export const MESSAGES = {
   en: {
     title: "Pip's album", open: "Open Pip's album", close: 'Close', count: '{count} of {total} stickers',
     prev: 'Previous page', next: 'Next page', page: 'Page {number} of {total}',
-    newSticker: 'New sticker!', newStickers: 'New stickers!', tapToSee: 'Tap to see it in the album',
+    newSticker: 'New sticker!', newStickers: 'New stickers!', moreStickers: '{count} more new stickers: open the album', tapToSee: 'Tap to see it in the album',
     howTo: 'How to get it:', times: 'Earned {count} times', once: 'Earned!', hidden: 'Not yet',
     empty: 'Do clever things in a battle to collect stickers!',
     pages: { start: 'First steps', routes: 'Roads and sky', clever: 'Clever attacks', brave: 'Brave defence', wins: 'Winning well' },
@@ -23,7 +23,7 @@ export const MESSAGES = {
   nl: {
     title: 'Het album van Pip', open: 'Open het album van Pip', close: 'Sluiten', count: '{count} van {total} stickers',
     prev: 'Vorige pagina', next: 'Volgende pagina', page: 'Pagina {number} van {total}',
-    newSticker: 'Nieuwe sticker!', newStickers: 'Nieuwe stickers!', tapToSee: 'Tik om hem in het album te zien',
+    newSticker: 'Nieuwe sticker!', newStickers: 'Nieuwe stickers!', moreStickers: 'Nog {count} nieuwe stickers: open het album', tapToSee: 'Tik om hem in het album te zien',
     howTo: 'Zo krijg je hem:', times: '{count} keer gehaald', once: 'Gehaald!', hidden: 'Nog niet',
     empty: 'Doe slimme dingen in een gevecht en verzamel stickers!',
     pages: { start: 'Eerste stappen', routes: 'Wegen en lucht', clever: 'Slimme aanvallen', brave: 'Dappere verdediging', wins: 'Mooi winnen' },
@@ -40,7 +40,7 @@ export const MESSAGES = {
   fr: {
     title: 'Album de Pip', open: "Ouvrir l'album de Pip", close: 'Fermer', count: '{count} sur {total} autocollants',
     prev: 'Page précédente', next: 'Page suivante', page: 'Page {number} sur {total}',
-    newSticker: 'Nouvel autocollant !', newStickers: 'Nouveaux autocollants !', tapToSee: "Touche pour le voir dans l'album",
+    newSticker: 'Nouvel autocollant !', newStickers: 'Nouveaux autocollants !', moreStickers: '{count} autres nouveaux autocollants : ouvre l’album', tapToSee: "Touche pour le voir dans l'album",
     howTo: 'Pour l’avoir :', times: 'Gagné {count} fois', once: 'Gagné !', hidden: 'Pas encore',
     empty: 'Fais des choses malignes en bataille pour gagner des autocollants !',
     pages: { start: 'Premiers pas', routes: 'Routes et ciel', clever: 'Attaques malignes', brave: 'Défense courageuse', wins: 'Belles victoires' },
@@ -57,7 +57,7 @@ export const MESSAGES = {
   de: {
     title: 'Pips Album', open: 'Pips Album öffnen', close: 'Schließen', count: '{count} von {total} Stickern',
     prev: 'Vorherige Seite', next: 'Nächste Seite', page: 'Seite {number} von {total}',
-    newSticker: 'Neuer Sticker!', newStickers: 'Neue Sticker!', tapToSee: 'Tippe, um ihn im Album zu sehen',
+    newSticker: 'Neuer Sticker!', newStickers: 'Neue Sticker!', moreStickers: 'Noch {count} neue Sticker: Album öffnen', tapToSee: 'Tippe, um ihn im Album zu sehen',
     howTo: 'So bekommst du ihn:', times: '{count}-mal geschafft', once: 'Geschafft!', hidden: 'Noch nicht',
     empty: 'Mach clevere Dinge im Kampf und sammle Sticker!',
     pages: { start: 'Erste Schritte', routes: 'Wege und Luft', clever: 'Clevere Angriffe', brave: 'Mutige Verteidigung', wins: 'Schön gewinnen' },

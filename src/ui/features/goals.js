@@ -202,8 +202,10 @@ export function createFeature(ctx) {
     sub.textContent = caption(goal);
     text.append(strong, sub);
     row.append(medal, text);
+    const strip = modal.querySelector('.result-rewards');
     const anchor = modal.querySelector('.result-stats') || modal.querySelector('.modal-actions');
-    if (anchor) anchor.before(row); else modal.appendChild(row);
+    if (strip) strip.appendChild(row);
+    else if (anchor) anchor.before(row); else modal.appendChild(row);
     if (met && awardMedal(ctx.store, levelIdOf)) ctx.save();
   }
   let levelIdOf = 0;
