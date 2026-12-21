@@ -62,9 +62,9 @@ export class ParticleBudget {
 export const MIN_RENDER_SCALE = 0.65;
 
 export const QUALITY_PRESETS = Object.freeze({
-  high: Object.freeze({ tier: 'high', label: 'High', outlines: 'all', pixelRatioCap: 2, minPixelRatio: 1.25, maxPixelCount: 2_500_000, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
-  medium: Object.freeze({ tier: 'medium', label: 'Balanced', outlines: 'forts', pixelRatioCap: 1.5, maxPixelCount: 1_200_000, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
-  low: Object.freeze({ tier: 'low', label: 'Battery saver', outlines: 'none', pixelRatioCap: 1, maxPixelCount: 800_000, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
+  high: Object.freeze({ tier: 'high', label: 'High', targetFps: 60, outlines: 'all', pixelRatioCap: 2, minPixelRatio: 1.25, maxPixelCount: 2_500_000, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
+  medium: Object.freeze({ tier: 'medium', label: 'Balanced', targetFps: 60, outlines: 'forts', pixelRatioCap: 1.5, maxPixelCount: 1_200_000, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
+  low: Object.freeze({ tier: 'low', label: 'Battery saver', targetFps: 60, outlines: 'none', pixelRatioCap: 1, maxPixelCount: 800_000, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
 });
 
 const MODE_TIER = { high: 'high', balanced: 'medium', battery: 'low' };
@@ -125,7 +125,8 @@ export class QualityManager {
     // Auto never climbs above the ceiling (older iPhones/iPads: battery saver).
     this.ceiling = QUALITY_PRESETS[options.ceiling] ? options.ceiling : 'high';
     this.tier = resolveInitialTier({ ...options, mode: this.mode, ceiling: this.ceiling });
-    this.fps = 60;
+    this.fps = this.preset.targetFps;
+    this.suspended = false;
     this.time = 0;
     this.windowTime = 0;
     this.windowFrames = 0;
@@ -136,6 +137,16 @@ export class QualityManager {
   }
 
   get preset() { return QUALITY_PRESETS[this.tier]; }
+
+  setSuspended(suspended) {
+    const next = Boolean(suspended);
+    if (this.suspended === next) return;
+    this.suspended = next;
+    if (next) {
+      this.windowTime = 0;
+      this.windowFrames = 0;
+    }
+  }
 
   capped(tier) {
     return capTier(tier, this.ceiling);
@@ -153,8 +164,12 @@ export class QualityManager {
 
   setTier(tier) {
     if (!QUALITY_PRESETS[tier] || tier === this.tier) return;
+    const prevTarget = this.preset.targetFps || 60;
+    const nextTarget = QUALITY_PRESETS[tier].targetFps || 60;
     this.tier = tier;
-    this.cooldown = 8;
+    // Stepping down to a lower FPS cap uses a longer hysteresis cooldown so a
+    // struggling device does not rapidly oscillate between 30 fps and 60 fps.
+    this.cooldown = nextTarget < prevTarget ? 20 : 8;
     this.goodWindows = 0;
     this.badWindows = 0;
     this.apply();
@@ -186,7 +201,7 @@ export class QualityManager {
   }
 
   sample(dt) {
-    if (!Number.isFinite(dt) || dt <= 0 || dt > 0.5) return;
+    if (this.suspended || !Number.isFinite(dt) || dt <= 0 || dt > 0.5) return;
     this.time += dt;
     this.windowTime += dt;
     this.windowFrames += 1;
@@ -198,10 +213,14 @@ export class QualityManager {
     this.windowFrames = 0;
     if (this.mode !== 'auto' || this.time < 5 || this.cooldown > 0) return;
 
-    if (this.fps < 43) {
+    const targetFps = this.preset.targetFps || 60;
+    const downgradeFps = targetFps * (43 / 60);
+    const upgradeFps = targetFps * (57 / 60);
+
+    if (this.fps < downgradeFps) {
       this.badWindows += 1;
       this.goodWindows = 0;
-    } else if (this.fps > 57) {
+    } else if (this.fps > upgradeFps) {
       this.goodWindows += 1;
       this.badWindows = 0;
     } else {
@@ -219,6 +238,7 @@ export class QualityManager {
       tier: this.tier,
       mode: this.mode,
       ceiling: this.ceiling,
+      targetFps: this.preset.targetFps,
       fps: Math.round(this.fps),
       pixelRatio: this.renderer.getPixelRatio(),
       maxPixelCount: this.preset.maxPixelCount,

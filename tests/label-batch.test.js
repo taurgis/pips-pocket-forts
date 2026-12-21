@@ -1264,3 +1264,39 @@ test('staged lazy candidate search: unobstructed layout misses stay within local
   batch.dispose();
 });
 
+test('standalone DOM fallback in _safeInsets honors left- and right-anchored camera-controls', () => {
+  const viewport = { width: 390, height: 844 };
+  const { batch } = makeBatch();
+  const prevDoc = globalThis.document;
+  try {
+    // Left-anchored camera-controls without explicit `right` property.
+    globalThis.document = {
+      getElementById: (id) => ({
+        'game-hud': { getBoundingClientRect: () => ({ bottom: 68, height: 68 }) },
+        'game-bottom': { getBoundingClientRect: () => ({ top: 716, height: 128 }) },
+        'camera-controls': { getBoundingClientRect: () => ({ left: 14, width: 60 }) },
+      }[id] || null),
+    };
+    const leftInsets = batch._safeInsets(viewport);
+    assert.equal(leftInsets.left, 74 + batch.safeMargin);
+    assert.equal(leftInsets.right, batch.safeMargin);
+    assert.equal(leftInsets.top, 68 + batch.safeMargin);
+    assert.equal(leftInsets.bottom, 128 + batch.safeMargin);
+
+    // Right-anchored camera-controls.
+    globalThis.document = {
+      getElementById: (id) => ({
+        'game-hud': { getBoundingClientRect: () => ({ bottom: 68, height: 68 }) },
+        'game-bottom': { getBoundingClientRect: () => ({ top: 716, height: 128 }) },
+        'camera-controls': { getBoundingClientRect: () => ({ left: 336, width: 54 }) },
+      }[id] || null),
+    };
+    const rightInsets = batch._safeInsets(viewport);
+    assert.equal(rightInsets.left, batch.safeMargin);
+    assert.equal(rightInsets.right, 54 + batch.safeMargin);
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+    batch.dispose();
+  }
+});

@@ -207,6 +207,10 @@ function eventSynth(initialVoices = [], { useProp = false, cancelFiresError = fa
   return synth;
 }
 
+// Speech the child actually hears: the silent (volume 0) utterance that unlocks
+// iOS speech inside the tap is left out.
+const heard = (synth) => synth.spoken.filter((u) => u.volume !== 0);
+
 test('LineReader pre-warms voices and defers first tap until voiceschanged delivers a match', () => {
   const clock = fakeClock();
   const synth = eventSynth([]);
@@ -224,26 +228,27 @@ test('LineReader pre-warms voices and defers first tap until voiceschanged deliv
     reader.speak('Hallo Pip', 'nl', { onEnd: () => ended++, onUnavailable: () => unavailable++ }),
     true,
   );
-  assert.equal(synth.spoken.length, 0, 'waits while voice list is empty');
+  assert.equal(heard(synth).length, 0, 'waits while voice list is empty');
+  assert.equal(synth.spoken.filter((u) => u.volume === 0).length, 1, 'unlocks speech inside the tap with one silent utterance (iOS)');
   assert.equal(clock.activeCount, 1, 'schedules voice-wait timeout');
 
   // Unrelated voices arriving first do not speak or abort the wait
   synth.setVoices([voice('Samantha', 'en-US')]);
-  assert.equal(synth.spoken.length, 0);
+  assert.equal(heard(synth).length, 0);
   assert.equal(unavailable, 0);
 
   // Matching voice arrives before timeout -> speaks immediately and clears wait timer
   synth.setVoices(VOICES);
-  assert.equal(synth.spoken.length, 1);
-  assert.equal(synth.spoken[0].text, 'Hallo Pip');
-  assert.equal(synth.spoken[0].voice.name, 'Ellen');
+  assert.equal(heard(synth).length, 1);
+  assert.equal(heard(synth)[0].text, 'Hallo Pip');
+  assert.equal(heard(synth)[0].voice.name, 'Ellen');
   assert.equal(unavailable, 0);
 
   // Advancing past the original 1000 ms voice wait does not trigger onUnavailable
   clock.advance(1500);
   assert.equal(unavailable, 0);
 
-  synth.spoken[0].onend();
+  heard(synth)[0].onend();
   assert.equal(ended, 1);
   assert.equal(clock.activeCount, 0, 'all timers cleared on completion');
 });
@@ -270,9 +275,9 @@ test('LineReader supports onvoiceschanged property and calls onUnavailable on vo
   let ended = 0;
   assert.equal(reader.speak('Bonjour Pip', 'fr', { onEnd: () => ended++, onUnavailable: () => unavailable++ }), true);
   synth.setVoices(VOICES);
-  assert.equal(synth.spoken.length, 1);
-  assert.equal(synth.spoken[0].voice.name, 'Thomas');
-  synth.spoken[0].onend();
+  assert.equal(heard(synth).length, 1);
+  assert.equal(heard(synth)[0].voice.name, 'Thomas');
+  heard(synth)[0].onend();
   assert.equal(ended, 1);
   assert.equal(unavailable, 1);
 });
@@ -299,7 +304,7 @@ test('LineReader.cancel() aborts pending voice waits and prevents stale callback
   // Neither voiceschanged nor advancing time fires callbacks for the cancelled wait
   synth.setVoices(VOICES);
   clock.advance(2000);
-  assert.equal(synth.spoken.length, 0);
+  assert.equal(heard(synth).length, 0);
   assert.equal(ended, 0);
   assert.equal(unavailable, 0);
 

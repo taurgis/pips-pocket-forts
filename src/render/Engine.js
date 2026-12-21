@@ -22,25 +22,30 @@ export class Engine {
    * @param {{
    *   onFrame?: (dt: number, elapsed: number) => void,
    *   onResize?: (width: number, height: number, aspect: number) => void,
+   *   onSuspendChange?: (suspended: boolean) => void,
    *   onContextLost?: (event: Event) => void,
    *   onContextRestored?: (event: Event) => void,
    *   antialias?: boolean,
+   *   renderer?: WebGLRenderer,
    * }} [callbacks]
    */
   constructor(canvas, {
     onFrame = () => {},
     onResize = () => {},
+    onSuspendChange = () => {},
     onContextLost = () => {},
     onContextRestored = () => {},
     antialias = true,
+    renderer = null,
   } = {}) {
     this.canvas = canvas;
     this.onFrame = onFrame;
     this.onResize = onResize;
+    this.onSuspendChange = onSuspendChange;
     this.onContextLost = onContextLost;
     this.onContextRestored = onContextRestored;
     this.antialias = Boolean(antialias);
-    this.renderer = new WebGLRenderer({ canvas, antialias: this.antialias, powerPreference: 'high-performance' });
+    this.renderer = renderer || new WebGLRenderer({ canvas, antialias: this.antialias, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -56,11 +61,18 @@ export class Engine {
     this.camera = new OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
     this.camera.position.set(10, 16, 18);
     this.camera.lookAt(0, 0, 0);
+    this.started = false;
     this.running = false;
     this.contextLost = false;
+    this.raf = 0;
     this.elapsed = 0;
     this.last = 0;
     this.canvasRect = null;
+    this.targetFps = 60;
+    this.minFrameIntervalMs = 0;
+    this.suspendLocks = new Set();
+    this.hidden = Boolean(document?.hidden);
+    this.firstFrameAfterResume = false;
     this.frame = this.frame.bind(this);
     this.resize = this.resize.bind(this);
     this.updateCanvasRect = this.updateCanvasRect.bind(this);
@@ -73,11 +85,47 @@ export class Engine {
       window.addEventListener('scroll', this.updateCanvasRect, { passive: true });
       window.addEventListener('orientationchange', this.updateCanvasRect, { passive: true });
     }
-    this.visibilityChange = () => { this.last = performance.now(); };
+    this.visibilityChange = () => {
+      const wasSuspended = this.isSuspended;
+      this.hidden = Boolean(document.hidden);
+      if (this.hidden) {
+        this.pauseLoop();
+      } else {
+        this.last = performance.now();
+        this.firstFrameAfterResume = true;
+        if (this.started && this.suspendLocks.size === 0) this.startLoop();
+      }
+      if (wasSuspended !== this.isSuspended) this.onSuspendChange(this.isSuspended);
+    };
     document.addEventListener('visibilitychange', this.visibilityChange);
     this.canvas.addEventListener('webglcontextlost', this.handleContextLost, false);
     this.canvas.addEventListener('webglcontextrestored', this.handleContextRestored, false);
     this.resize();
+  }
+
+  get isSuspended() {
+    return Boolean(this.suspendLocks?.size) || Boolean(this.hidden);
+  }
+
+  setTargetFps(fps) {
+    const next = Number.isFinite(fps) && fps > 0 ? fps : 60;
+    this.targetFps = next;
+    this.minFrameIntervalMs = next >= 60 ? 0 : 1000 / next;
+  }
+
+  startLoop() {
+    if (this.running || this.contextLost) return;
+    this.running = true;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  pauseLoop() {
+    this.running = false;
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
   }
 
   handleContextLost(event) {
@@ -154,26 +202,61 @@ export class Engine {
   }
 
   start() {
-    if (this.running || this.contextLost) return;
-    this.running = true;
-    this.last = performance.now();
-    this.raf = requestAnimationFrame(this.frame);
+    if (this.contextLost) return;
+    this.started = true;
+    if (this.isSuspended) return;
+    this.startLoop();
   }
 
   stop() {
-    this.running = false;
-    cancelAnimationFrame(this.raf);
+    this.started = false;
+    this.pauseLoop();
+  }
+
+  suspend(reason = 'app') {
+    const wasSuspended = this.isSuspended;
+    this.suspendLocks.add(reason);
+    this.pauseLoop();
+    if (!wasSuspended && this.isSuspended) this.onSuspendChange(true);
+  }
+
+  resume(reason = 'app') {
+    const wasSuspended = this.isSuspended;
+    this.suspendLocks.delete(reason);
+    if (!this.isSuspended) {
+      this.last = performance.now();
+      this.firstFrameAfterResume = true;
+      if (this.started) this.startLoop();
+    }
+    if (wasSuspended && !this.isSuspended) this.onSuspendChange(false);
+  }
+
+  renderOnce() {
+    if (this.hidden || this.contextLost) return;
+    this.renderer.info.reset();
+    this.onFrame(0, this.elapsed);
+    this.render(0);
   }
 
   frame(now) {
     if (!this.running || this.contextLost) return;
-    const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+    if (now < this.last) this.last = now;
+    const elapsedMs = now - this.last;
+    if (this.minFrameIntervalMs > 0 && elapsedMs < this.minFrameIntervalMs - 3) {
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
+    let dt = Math.min(0.1, Math.max(0, elapsedMs / 1000));
+    if (this.firstFrameAfterResume) {
+      dt = Math.min(1 / 60, dt);
+      this.firstFrameAfterResume = false;
+    }
     this.last = now;
     this.elapsed += dt;
     this.renderer.info.reset();
     this.onFrame(dt, this.elapsed);
     this.render(dt);
-    this.raf = requestAnimationFrame(this.frame);
+    if (this.running) this.raf = requestAnimationFrame(this.frame);
   }
 
   render(dt) {
@@ -221,6 +304,7 @@ export class Engine {
     this.updateCanvasRect();
     this.onResize(width, height, width / height);
     this.postFX?.setSize(width, height);
+    if (this.suspendLocks?.size > 0 && !this.hidden) this.renderOnce();
   }
 
   dispose() {
