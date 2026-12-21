@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  // Starting points of the program. Everything reachable from these is "used".
+  // (index.html -> src/main.js is detected automatically; listed ones are the extras.)
+  "entry": [
+    "sw.js",
+    "public/unsupported.js",
+    "vite.config.js",
+    "tests/**/*.{js,mjs}",
+    "tools/**/*.{js,mjs}"
+  ],
+  "ignorePatterns": ["tools/proof/**", "tools/audio-proof/**"],
+  // index.html loads this file from /public at runtime; tools/label-proof.js reads a generated file.
+  "ignoreUnresolvedImports": ["./unsupported.js", "../proof-build.json"],
+  "ignoreDependencies": [],
+  // Hard errors for things that really break the app; warnings for tidy-up work.
+  "rules": {
+    "circular-dependencies": "error",
+    "unresolved-imports": "error",
+    "unused-files": "warn",
+    "unused-exports": "warn",
+    "unused-class-members": "warn",
+    "unlisted-dependencies": "warn",
+    "unlisted-binaries": "off",
+    "duplicate-exports": "warn"
+  }
+}

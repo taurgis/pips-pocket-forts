@@ -30,6 +30,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint (oxlint)
+        run: npm run lint
+
+      - name: Dead-code check (fallow)
+        run: npm run deadcode
+
       - name: Run unit tests
         run: npm run test
 

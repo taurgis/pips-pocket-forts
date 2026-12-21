@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LEVELS } from '../src/levels.js';
+
+const MAIN = 'pip-pocket-forts.v2';
+const BACKUP = 'pip-pocket-forts.v2.backup';
+const LEGACY = 'towertactics.v1';
+
+/** Install a tiny in-memory localStorage; `failWrites` makes setItem throw. */
+function installStorage() {
+  const map = new Map();
+  const ls = {
+    failWrites: false,
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem(k, v) {
+      if (ls.failWrites) throw new Error('QuotaExceededError');
+      map.set(k, String(v));
+    },
+    removeItem: (k) => map.delete(k),
+  };
+  globalThis.localStorage = ls;
+  return ls;
+}
+
+const { loadStore, saveStore, getLastLoadInfo, exportSave, importSave } = await import('../src/store.js');
+
+test('round trip save and load via main slot', () => {
+  installStorage();
+  const s = loadStore();
+  s.beaten = [1, 2];
+  s.stars = { 1: 3, 2: 2 };
+  assert.equal(saveStore(s), true);
+  const back = loadStore();
+  assert.deepEqual(back.beaten, [1, 2]);
+  assert.equal(back.stars['1'], 3);
+  assert.deepEqual(getLastLoadInfo(), { source: 'main', recovered: false });
+});
+
+test('corrupt main falls back to backup', () => {
+  const ls = installStorage();
+  const s = loadStore();
+  s.beaten = [1];
+  saveStore(s);
+  s.beaten = [1, 2];
+  saveStore(s); // backup now holds [1]
+  ls.setItem(MAIN, '{"truncated');
+  const back = loadStore();
+  assert.deepEqual(back.beaten, [1]);
+  assert.deepEqual(getLastLoadInfo(), { source: 'backup', recovered: true });
+});
+
+test('tampered checksum is rejected', () => {
+  const ls = installStorage();
+  saveStore({ ...loadStore(), beaten: [1] });
+  const env = JSON.parse(ls.getItem(MAIN));
+  env.data.beaten = [1, 2, 3];
+  ls.setItem(MAIN, JSON.stringify(env));
+  assert.equal(loadStore().beaten.length, 0);
+  assert.equal(getLastLoadInfo().source, 'defaults');
+});
+
+test('corrupt main and backup fall back to legacy', () => {
+  const ls = installStorage();
+  ls.setItem(MAIN, 'nope');
+  ls.setItem(BACKUP, '[1,2');
+  ls.setItem(LEGACY, JSON.stringify({ beaten: [1, 2, 3] }));
+  const s = loadStore();
+  assert.deepEqual(s.beaten, [1, 2, 3]);
+  assert.deepEqual(getLastLoadInfo(), { source: 'legacy', recovered: true });
+});
+
+test('legacy migration without a main save is not flagged as recovery', () => {
+  const ls = installStorage();
+  ls.setItem(LEGACY, JSON.stringify({ beaten: [1] }));
+  loadStore();
+  assert.deepEqual(getLastLoadInfo(), { source: 'legacy', recovered: false });
+});
+
+test('everything corrupt gives defaults and never throws', () => {
+  const ls = installStorage();
+  ls.setItem(MAIN, '}{');
+  ls.setItem(BACKUP, 'null');
+  ls.setItem(LEGACY, '42');
+  const s = loadStore();
+  assert.equal(s.unlocked, 1);
+  assert.deepEqual(s.beaten, []);
+  assert.deepEqual(getLastLoadInfo(), { source: 'defaults', recovered: false });
+});
+
+test('old plain-object v2 saves still load', () => {
+  const ls = installStorage();
+  ls.setItem(MAIN, JSON.stringify({ unlocked: 5, beaten: [1, 2, 3, 4], stars: { 1: 3 }, locale: 'en', muted: true }));
+  const s = loadStore();
+  assert.equal(s.unlocked, 5);
+  assert.equal(s.locale, 'en');
+  assert.equal(s.muted, true);
+  assert.deepEqual(getLastLoadInfo(), { source: 'main', recovered: false });
+});
+
+test('quota errors on write do not throw', () => {
+  const ls = installStorage();
+  ls.failWrites = true;
+  assert.equal(saveStore(loadStore()), false);
+});
+
+test('garbage fields are sanitised', () => {
+  const ls = installStorage();
+  ls.setItem(MAIN, JSON.stringify({
+    unlocked: 'abc',
+    beaten: [1, 1, 2.5, -3, 0, LEVELS.length + 1, '4', 2, null],
+    stars: { 1: 3, 2: 9, 3: 'x', 4: 2.5, 9999: 2, foo: 1, 5: 1 },
+    muted: 'yes',
+    reducedMotion: 0,
+    locale: 'xx',
+    aiMode: 7,
+    qualityMode: {},
+    playerModel: 'garbage',
+  }));
+  const s = loadStore();
+  assert.deepEqual(s.beaten, [1, 2]);
+  assert.deepEqual(s.stars, { 1: 3, 5: 1 });
+  assert.equal(s.muted, true);
+  assert.equal(s.reducedMotion, false);
+  assert.equal(s.locale, 'nl');
+  assert.equal(s.aiMode, 'auto');
+  assert.equal(s.qualityMode, 'auto');
+  assert.equal(typeof s.playerModel, 'object');
+});
+
+test('unlocked respects beaten levels and is capped', () => {
+  const ls = installStorage();
+  ls.setItem(MAIN, JSON.stringify({ unlocked: 1, beaten: [1, 2, 3] }));
+  assert.equal(loadStore().unlocked, 4);
+  ls.setItem(MAIN, JSON.stringify({ unlocked: 99999, beaten: [LEVELS.length] }));
+  assert.equal(loadStore().unlocked, LEVELS.length);
+});
+
+test('export and import round trip, bad text is rejected', () => {
+  installStorage();
+  saveStore({ ...loadStore(), beaten: [1, 2] });
+  const text = exportSave();
+  installStorage();
+  assert.equal(importSave('not json'), false);
+  assert.equal(importSave(text), true);
+  assert.deepEqual(loadStore().beaten, [1, 2]);
+});

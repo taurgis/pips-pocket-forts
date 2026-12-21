@@ -524,7 +524,7 @@ const metadata = {
   roadOverlayMethod: 'vertical foot/envelope margin against FURNITURE_TOP_Y and ROAD_TOP_Y; lateral offset does not change Y',
   reducedMotionMethod: 'Both labels intentionally use identical production poses and the same registered normal+reduced superset envelope. All 720 pairs are expected to be identical; uniqueScenario* fields count each pair once. This is conservative coverage, NOT an independent reduced-motion simulation with a smaller envelope.',
 };
-let result = { ...metadata };
+const result = { ...metadata };
 if (!STATIC_ONLY) {
   const dynamic = runDynamic();
   result.dynamic = dynamic;

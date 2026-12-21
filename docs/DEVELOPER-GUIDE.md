@@ -76,6 +76,29 @@ npm run oracle -- check --profiles all --json
 ```
 See [docs/reference/cli-parity-flags.md](reference/cli-parity-flags.md) for all flags.
 
+## Code Quality
+
+Three small tools keep the code tidy. You do not need to configure anything: `npm install` sets them up.
+
+| Command | Tool | What it does |
+| --- | --- | --- |
+| `npm run lint` | [oxlint](https://oxc.rs) | Reads every JS file and reports bugs (errors) and suspicious code (warnings). Config: `.oxlintrc.json`. |
+| `npm run lint:fix` | oxlint | Same, and fixes the simple problems for you. |
+| `npm run deadcode` | [fallow](https://github.com/fallow-rs/fallow) | Finds files, exports and imports nobody uses, and circular imports. Config: `.fallowrc.json`. |
+| `npm run duplicates` | fallow | Shows copy-pasted code (informational, never fails). |
+
+**Errors vs warnings.** Errors fail the commit and the GitHub Pages deploy; fix them. Warnings are tidy-up hints (for example a function that is very long or has too many parameters): fix them when you touch that code, but they do not block you.
+
+**Project rules** live in `tools/lint-rules/pip-rules.mjs` (an oxlint JS plugin, about 60 lines):
+- `pip/no-modern-apis` - blocks `structuredClone`, `findLast`, `toSorted`, `Object.hasOwn` and similar. Safari/iOS 15 does not have them.
+- `pip/storage-only-in-store` - `localStorage` may only be used in `src/store.js`, so saves always go through the validated, recoverable save layer.
+
+Tests and tools run under Node, so they are allowed `console.log` and are not checked for these browser rules.
+
+**Pre-commit hook.** `.githooks/pre-commit` runs oxlint, fallow and `npm test` (about 20 seconds) before each commit. It is a plain shell script (no extra dependency); `npm install` activates it via `git config core.hooksPath .githooks`. In an emergency skip it with `git commit --no-verify`. CI runs the same checks, so a skipped hook is still caught on push.
+
+Suppress a single false positive with `// oxlint-disable-next-line <rule>` (or `// fallow-ignore-next-line <issue>`) and say why in the same comment.
+
 ## Guardrails Before Opening a PR
 
 Run the full check suite locally before committing:
@@ -84,7 +107,8 @@ Run the full check suite locally before committing:
 npm run verify
 ```
 
-This runs four checks in order:
+This runs these checks in order:
+0. **`npm run lint`** — oxlint (see [Code Quality](#code-quality)).
 1. **`npm run test`** — 434+ Node unit, geometry, animation, biome, label, and level-oracle tests.
 2. **`npm run build`** — Production Vite + VitePWA build into `dist/`.
 3. **`npm run lint:compat`** — Ensures browser compatibility down to **Safari/iOS 15+**, **Chrome/Edge 111+**, and **Firefox 114+** (no CSS nesting, ES5 bootstrap check, paired `-webkit-backdrop-filter`).

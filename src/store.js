@@ -10,6 +10,8 @@ import { LEVELS } from './levels.js';
 
 const STORAGE_NAME = 'pip-pocket-forts.v2';
 const LEGACY_STORAGE_NAME = 'towertactics.v1';
+const BACKUP_STORAGE_NAME = 'pip-pocket-forts.v2.backup';
+const ENVELOPE_VERSION = 2;
 
 /**
  * @typedef {Object} SaveStore
@@ -35,51 +37,230 @@ const DEFAULTS = {
   qualityMode: 'auto',
   reducedMotion: false,
   coachSeen: false,
-  playerModel: createPlayerModel(),
+  // playerModel is created fresh in `sanitize()` so no shared object leaks out.
 };
 
 /**
+ * @typedef {Object} LoadInfo
+ * @property {'main'|'backup'|'legacy'|'defaults'} source - Where the last load got its data.
+ * @property {boolean} recovered - True when the main save was unusable and an older copy was used.
+ */
+
+/** @type {LoadInfo} */
+let lastLoadInfo = { source: 'defaults', recovered: false };
+
+/**
+ * Tell which storage slot the last `loadStore()` used, and whether it had to recover.
+ * Useful for showing a friendly "we restored your progress" message later.
+ *
+ * @returns {LoadInfo}
+ */
+export function getLastLoadInfo() {
+  return { ...lastLoadInfo };
+}
+
+/**
+ * Small, fast string hash (FNV-1a, 32 bit) used to detect half-written saves.
+ * Not for security, only for noticing accidental corruption.
+ *
+ * @param {string} text
+ * @returns {string} Hash as 8 hex characters.
+ */
+function checksum(text) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** @param {unknown} value @returns {boolean} */
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Turn any value into a complete, safe save object. Never throws.
+ * Bad fields fall back to defaults; progress is never locked away.
+ *
+ * @param {unknown} input - Parsed (possibly garbage) save data.
+ * @returns {SaveStore}
+ */
+function sanitize(input) {
+  const saved = isPlainObject(input) ? input : {};
+  const maxLevel = LEVELS.length;
+  const isLevelId = (id) => Number.isInteger(id) && id >= 1 && id <= maxLevel;
+
+  const beaten = [...new Set(Array.isArray(saved.beaten) ? saved.beaten.filter(isLevelId) : [])]
+    .sort((a, b) => a - b);
+
+  const stars = {};
+  if (isPlainObject(saved.stars)) {
+    for (const [key, value] of Object.entries(saved.stars)) {
+      const id = Number(key);
+      if (isLevelId(id) && String(id) === key && Number.isInteger(value) && value >= 1 && value <= 3) {
+        stars[key] = value;
+      }
+    }
+  }
+
+  // Never lock a child out of a level after they beat the one before it.
+  const furthestBeaten = beaten.length ? beaten[beaten.length - 1] : 0;
+  const unlocked = Math.min(
+    maxLevel,
+    Math.max(1, Math.floor(Number(saved.unlocked)) || 1, furthestBeaten + 1),
+  );
+
+  let playerModel;
+  try {
+    playerModel = createPlayerModel(saved.playerModel);
+  } catch {
+    playerModel = createPlayerModel();
+  }
+
+  const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+  return {
+    ...DEFAULTS,
+    unlocked,
+    beaten,
+    stars,
+    muted: Boolean(saved.muted),
+    locale: pick(saved.locale, ['nl', 'fr', 'de', 'en'], DEFAULTS.locale),
+    aiMode: pick(saved.aiMode, ['auto', 'relaxed', 'tactician'], DEFAULTS.aiMode),
+    qualityMode: pick(saved.qualityMode, ['auto', 'high', 'balanced', 'battery'], DEFAULTS.qualityMode),
+    reducedMotion: Boolean(saved.reducedMotion),
+    coachSeen: Boolean(saved.coachSeen),
+    playerModel,
+  };
+}
+
+/**
+ * Parse stored text into a save object, or `null` if it cannot be trusted.
+ * Accepts the checksummed envelope and the old plain-object v2 format.
+ *
+ * @param {string|null|undefined} raw
+ * @returns {SaveStore|null}
+ */
+function parseSave(raw) {
+  if (typeof raw !== 'string' || raw === '') return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!isPlainObject(parsed)) return null;
+    const isEnvelope = 'checksum' in parsed && 'data' in parsed;
+    if (isEnvelope) {
+      if (parsed.version !== ENVELOPE_VERSION || !isPlainObject(parsed.data)) return null;
+      if (parsed.checksum !== checksum(JSON.stringify(parsed.data))) return null;
+      return sanitize(parsed.data);
+    }
+    return sanitize(parsed); // Old save from before envelopes existed.
+  } catch {
+    return null;
+  }
+}
+
+/** @param {string} name @returns {string|null} */
+function readKey(name) {
+  try {
+    return localStorage.getItem(name);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Load and sanitize the player's save state from `localStorage`.
- * Falls back cleanly to defaults if storage is empty, corrupt, or unavailable
- * (for example, in restricted private-browsing contexts).
+ * Tries the main save, then the backup, then the legacy key, then defaults.
+ * Never throws (for example, in restricted private-browsing contexts).
+ * Use `getLastLoadInfo()` to see which source was used.
  *
  * @returns {SaveStore}
  */
 export function loadStore() {
-  let saved = {};
-  try {
-    const currentRaw = localStorage.getItem(STORAGE_NAME) || 'null';
-    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_NAME) || '{}';
-    saved = JSON.parse(currentRaw) || JSON.parse(legacyRaw);
-  } catch {
-    saved = {};
+  const mainRaw = readKey(STORAGE_NAME);
+  const attempts = [
+    ['main', mainRaw],
+    ['backup', readKey(BACKUP_STORAGE_NAME)],
+    ['legacy', readKey(LEGACY_STORAGE_NAME)],
+  ];
+  for (const [source, raw] of attempts) {
+    const store = parseSave(raw);
+    if (store) {
+      const recovered = source === 'backup' || (source === 'legacy' && mainRaw !== null);
+      lastLoadInfo = { source, recovered };
+      return store;
+    }
   }
+  lastLoadInfo = { source: 'defaults', recovered: false };
+  return sanitize({});
+}
 
-  const store = { ...DEFAULTS, ...saved };
-  store.unlocked = Math.max(1, Math.min(LEVELS.length, Number(store.unlocked) || 1));
-  store.beaten = Array.isArray(store.beaten)
-    ? store.beaten.filter((id) => Number.isInteger(id))
-    : [];
-  store.stars = store.stars && typeof store.stars === 'object' ? store.stars : {};
-  store.locale = ['nl', 'fr', 'de', 'en'].includes(store.locale) ? store.locale : 'nl';
-  store.aiMode = ['auto', 'relaxed', 'tactician'].includes(store.aiMode) ? store.aiMode : 'auto';
-  store.qualityMode = ['auto', 'high', 'balanced', 'battery'].includes(store.qualityMode)
-    ? store.qualityMode
-    : 'auto';
-  store.playerModel = createPlayerModel(store.playerModel);
-  return store;
+/**
+ * Wrap a save object in a checksummed envelope and return it as text.
+ *
+ * @param {SaveStore} store
+ * @returns {string}
+ */
+function buildEnvelope(store) {
+  const data = sanitize(store);
+  return JSON.stringify({
+    version: ENVELOPE_VERSION,
+    savedAt: new Date().toISOString(),
+    checksum: checksum(JSON.stringify(data)),
+    data,
+  });
 }
 
 /**
  * Persist the player's save state to `localStorage`.
- * Silently ignores quota/privacy-mode write errors so gameplay is never interrupted.
+ * The previous good save is kept as a backup, and the new write is read back
+ * and verified. Silently ignores quota/privacy-mode errors so gameplay is
+ * never interrupted.
  *
  * @param {SaveStore} store - Current save object to serialize.
+ * @returns {boolean} True when the save was written and verified.
  */
 export function saveStore(store) {
   try {
-    localStorage.setItem(STORAGE_NAME, JSON.stringify(store));
+    const envelope = buildEnvelope(store);
+    const previous = readKey(STORAGE_NAME);
+    // Only copy to the backup when the current main save is known to be good.
+    if (previous !== null && parseSave(previous)) {
+      try {
+        localStorage.setItem(BACKUP_STORAGE_NAME, previous);
+      } catch {
+        // Backup is a bonus; keep going.
+      }
+    }
+    localStorage.setItem(STORAGE_NAME, envelope);
+    if (localStorage.getItem(STORAGE_NAME) === envelope) return true;
+    // Write came back different: put the previous good save back if we can.
+    if (previous !== null && parseSave(previous)) localStorage.setItem(STORAGE_NAME, previous);
+    return false;
   } catch {
     // Private browsing mode: keep progress in memory for this session only.
+    return false;
   }
+}
+
+/**
+ * Export the current save as text a parent can copy somewhere safe.
+ *
+ * @returns {string} JSON text that `importSave()` understands.
+ */
+export function exportSave() {
+  return buildEnvelope(loadStore());
+}
+
+/**
+ * Restore a save from text made by `exportSave()` (or an old plain save).
+ * Invalid text changes nothing.
+ *
+ * @param {string} text
+ * @returns {boolean} True when the text was valid and has been saved.
+ */
+export function importSave(text) {
+  const store = parseSave(text);
+  if (!store) return false;
+  return saveStore(store);
 }

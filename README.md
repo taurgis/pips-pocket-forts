@@ -8,6 +8,16 @@
 [![Languages](https://img.shields.io/badge/languages-NL%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20EN-blue)](#languages--privacy)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/taurgis)
 
+<p align="center">
+  <a href="https://taurgis.github.io/pips-pocket-forts/" title="Play Pip’s Pocket Forts in your browser">
+    <img src="docs/screenshots/menu-desktop.png" alt="Pip’s Pocket Forts main menu: click to play the game in your browser" width="720">
+  </a>
+  <br>
+  <a href="https://taurgis.github.io/pips-pocket-forts/"><strong>▶ Play now: taurgis.github.io/pips-pocket-forts</strong></a>
+  <br>
+  <sub>Free, no ads, works offline. On iPhone/iPad (iOS 15+): open in Safari, tap Share → “Add to Home Screen”.</sub>
+</p>
+
 A mobile- and desktop-friendly, offline-playable **3D tactical tower-capture game (PWA)** designed for kids aged ~7 and up. Help Pip and his animal friends connect forts across **200 islands** (10 chapters), outsmart a fair adaptive opponent using **Wooden Arch Bridges**, **Secret Tunnels**, and **Balloon Treehouses**, and capture every enemy fort — with **zero ads, accounts, tracking, loot boxes, or FOMO**.
 
 ## Screenshots

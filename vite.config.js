@@ -9,7 +9,9 @@ export default defineConfig({
   },
   plugins: [
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': a new version waits and is applied by src/pwa.js only while the
+      // app is hidden, so a child is never reloaded in the middle of a level.
+      registerType: 'prompt',
       // The virtual register module must also be resolved by `vite dev`.
       // Without this, production builds work but development returns HTTP 500.
       devOptions: { enabled: true },
@@ -26,7 +28,7 @@ export default defineConfig({
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
         orientation: 'any',
-        background_color: '#f7f2e8',
+        background_color: '#173f45',
         theme_color: '#173f45',
         categories: ['games', 'education', 'kids'],
         icons: [
@@ -38,11 +40,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,mp3}'],
+        // iOS launch images are only fetched by Safari at install time.
+        globIgnores: ['**/node_modules/**/*', '**/splash/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: true,
+        // No skipWaiting/clientsClaim: the update is applied deliberately by
+        // src/pwa.js (see registerType above).
       },
     }),
   ],

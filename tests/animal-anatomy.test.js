@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { RIG_SPECS, SPECIES_IDS, CADET_SCALE } from '../src/game/animal-rig-data.js';
+import { RIG_SPECS, SPECIES_IDS, CADET_SCALE, VARIANT_TO_SPECIES } from '../src/game/animal-rig-data.js';
 import { buildSpeciesRig } from '../src/game/animal-rig.js';
 import { ANIMAL_VARIANTS } from '../src/game/animal-variants.js';
-import { VARIANT_TO_SPECIES } from '../src/game/animal-rig-data.js';
 
 /**
  * Anatomy regression: "does the fox have four feet?" — yes, and this test

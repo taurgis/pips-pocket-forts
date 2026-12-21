@@ -43,6 +43,25 @@ export function isIOSSafari(win = typeof window !== 'undefined' ? window : null)
 }
 
 /**
+ * Ask the browser to keep our storage (save game + offline cache) even when the
+ * device is low on space. Safari 15.2+, Chrome and Firefox support this; older
+ * browsers simply skip it. Installed (Home Screen) apps on iOS are also exempt
+ * from Safari's 7-day cleanup of website data.
+ *
+ * @returns {Promise<boolean>} Whether storage is (now) persistent.
+ */
+export async function requestPersistentStorage() {
+  try {
+    const storage = navigator.storage;
+    if (!storage || typeof storage.persist !== 'function') return false;
+    if (typeof storage.persisted === 'function' && await storage.persisted()) return true;
+    return await storage.persist();
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Register the service worker and wire install callbacks.
  *
  * @param {Object} handlers - Lifecycle callbacks for the UI.
@@ -53,10 +72,27 @@ export function isIOSSafari(win = typeof window !== 'undefined' ? window : null)
  * @returns {(reloadPage?: boolean) => Promise<void>} Service-worker update handle from VitePWA.
  */
 export function initPWA({ onInstall, onIOSInstall, onOfflineReady, onInstalled }) {
+  requestPersistentStorage();
+
+  // registerType is 'prompt' (vite.config.js): a new version waits instead of
+  // reloading the page in the middle of a level. We apply it only while the
+  // app is hidden (child switched apps / locked the screen), so the next time
+  // they look, the fresh version is simply there.
+  let updatePending = false;
   const update = registerSW({
     immediate: true,
+    onNeedRefresh() {
+      updatePending = true;
+      if (document.visibilityState === 'hidden') update(true);
+    },
     onOfflineReady() { onOfflineReady?.(); },
     onRegisterError() { /* HTTP LAN preview can still be played online. */ },
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (updatePending && document.visibilityState === 'hidden') {
+      updatePending = false;
+      update(true);
+    }
   });
 
   if (isStandaloneMode()) {
