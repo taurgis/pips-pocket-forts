@@ -418,3 +418,12 @@ body.calm-motion *, body.calm-motion *::before, body.calm-motion *::after { anim
 .unsupported { overflow-y: auto; }
 .unsupported-detail { max-width: 520px; margin: 14px 0 0; font-size: 12px; font-weight: 700; line-height: 1.5; opacity: .75; overflow-wrap: break-word; }
 .noscript-note { position: fixed; z-index: 200; top: auto; right: 20px; bottom: 20px; left: 20px; margin: 0; padding: 16px 18px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 14px; font-weight: 700; line-height: 1.5; text-align: center; }
+
+/* Narrow phones: keep the language picker and all icon buttons (incl. Install)
+   on ONE row so they never wrap over the menu title. */
+@media (max-width: 420px) {
+  .topbar-actions { flex-wrap: nowrap; gap: 5px; }
+  .language-picker { min-width: 0; }
+  .language-picker button { min-width: 0; flex: 1 1 0; padding: 0 2px; }
+  .topbar-actions .icon-button, #install-button { width: 42px; height: 42px; }
+}
