@@ -149,14 +149,129 @@ test('BoardScene capture triggers shockwave ring without affecting ParticleBudge
   board.dispose();
 });
 
-test('PWA module supports standalone check and iOS Safari guide fallback', () => {
+test('PWA module supports standalone check, iOS Safari guide fallback, and mobile dock CTA', () => {
   const pwaSource = readFileSync(new URL('../src/platform/pwa.js', import.meta.url), 'utf8');
   assert.match(pwaSource, /export function isStandaloneMode/);
   assert.match(pwaSource, /export function isIOSSafari/);
   assert.match(pwaSource, /onIOSInstall/);
   assert.match(pwaSource, /onInstalled/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="dock-install-button"/);
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /#install-button\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(css, /\.dock-install-button \{ display: none; min-height: 44px;/);
+});
+
+test('PWA detection and prompt dismissal lifecycle (isStandaloneMode, isIOSSafari, initPWA)', async () => {
+  const { register } = await import('node:module');
+  const loaderSource = `
+    export async function resolve(specifier, context, nextResolve) {
+      if (specifier === 'virtual:pwa-register') {
+        return {
+          url: 'data:text/javascript,' + encodeURIComponent('export function registerSW() { return async () => {}; }'),
+          shortCircuit: true,
+        };
+      }
+      return nextResolve(specifier, context);
+    }
+  `;
+  register(`data:text/javascript,${encodeURIComponent(loaderSource)}`);
+  const { isStandaloneMode, isIOSSafari, initPWA } = await import('../src/platform/pwa.js');
+
+  const makeWin = ({ ua = '', platform = '', maxTouchPoints = 0, standalone = false, modes = [] } = {}) => ({
+    navigator: { userAgent: ua, platform, maxTouchPoints, standalone },
+    matchMedia: (q) => ({ matches: modes.includes(q) }),
+  });
+
+  // isStandaloneMode covers navigator.standalone, standalone, and minimal-ui
+  assert.equal(isStandaloneMode(null), false);
+  assert.equal(isStandaloneMode(makeWin()), false);
+  assert.equal(isStandaloneMode(makeWin({ standalone: true })), true);
+  assert.equal(isStandaloneMode(makeWin({ modes: ['(display-mode: standalone)'] })), true);
+  assert.equal(isStandaloneMode(makeWin({ modes: ['(display-mode: minimal-ui)'] })), true);
+
+  // isIOSSafari requires Safari/ and excludes WebViews, alternative browsers, and installed modes
+  const iosSafariUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Mobile/15E148 Safari/604.1';
+  const ipadDesktopUA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Safari/605.1.15';
+  const wkWebViewUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  assert.equal(isIOSSafari(makeWin({ ua: iosSafariUA })), true);
+  assert.equal(isIOSSafari(makeWin({ ua: ipadDesktopUA, platform: 'MacIntel', maxTouchPoints: 5 })), true);
+  assert.equal(isIOSSafari(makeWin({ ua: wkWebViewUA })), false, 'iOS WKWebView without Safari/ is excluded');
+  for (const token of ['CriOS/120.0', 'FxiOS/120.0', 'EdgiOS/120.0', 'OPiOS/120.0', 'GSA/300.0', 'DuckDuckGo/7']) {
+    assert.equal(
+      isIOSSafari(makeWin({ ua: `${iosSafariUA} ${token}` })),
+      false,
+      `alternative iOS browser ${token} is excluded`,
+    );
+  }
+  assert.equal(isIOSSafari(makeWin({ ua: iosSafariUA, modes: ['(display-mode: minimal-ui)'] })), false);
+  assert.equal(isIOSSafari(makeWin({ ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36' })), false);
+
+  // initPWA prompt dismissal hides install controls immediately until a fresh beforeinstallprompt arrives
+  const prevWin = globalThis.window;
+  const prevDoc = globalThis.document;
+  try {
+    const winTarget = new EventTarget();
+    const docTarget = new EventTarget();
+    const fakeWindow = {
+      navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/120.0 Mobile Safari/537.36', standalone: false },
+      matchMedia: () => ({ matches: false }),
+      addEventListener: (type, fn) => winTarget.addEventListener(type, fn),
+    };
+    const fakeDocument = {
+      visibilityState: 'visible',
+      addEventListener: (type, fn) => docTarget.addEventListener(type, fn),
+    };
+    globalThis.window = fakeWindow;
+    globalThis.document = fakeDocument;
+
+    const installCalls = [];
+    initPWA({ onInstall: (fn) => installCalls.push(fn) });
+
+    let prompted = 0;
+    const makePromptEvent = (outcome) => {
+      const ev = new Event('beforeinstallprompt', { cancelable: true });
+      ev.prompt = async () => { prompted++; };
+      ev.userChoice = Promise.resolve({ outcome });
+      return ev;
+    };
+
+    winTarget.dispatchEvent(makePromptEvent('dismissed'));
+    assert.equal(installCalls.length, 1);
+    assert.equal(typeof installCalls[0], 'function');
+
+    await installCalls[0]();
+    assert.equal(prompted, 1);
+    assert.equal(installCalls.length, 2, 'dismissal clears install handler immediately');
+    assert.equal(installCalls[1], null);
+
+    // Re-calling the stale handler does nothing, and a new beforeinstallprompt re-arms install
+    await installCalls[0]();
+    assert.equal(prompted, 1);
+    winTarget.dispatchEvent(makePromptEvent('accepted'));
+    assert.equal(installCalls.length, 3);
+    assert.equal(typeof installCalls[2], 'function');
+
+    // minimal-ui standalone mode immediately clears install controls and skips iOS guide
+    const minimalCalls = [];
+    let iosGuideCalls = 0;
+    globalThis.window = {
+      navigator: { userAgent: iosSafariUA, standalone: false },
+      matchMedia: (q) => ({ matches: q === '(display-mode: minimal-ui)' }),
+      addEventListener: () => {},
+    };
+    initPWA({
+      onInstall: (fn) => minimalCalls.push(fn),
+      onIOSInstall: () => { iosGuideCalls++; },
+    });
+    assert.deepEqual(minimalCalls, [null]);
+    assert.equal(iosGuideCalls, 0);
+  } finally {
+    if (prevWin === undefined) delete globalThis.window;
+    else globalThis.window = prevWin;
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
 });
 
 test('LabelBatch places labels tightly hugging their own hut rect', async () => {

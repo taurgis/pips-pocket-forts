@@ -51,7 +51,7 @@ export class UI {
       'modal', 'modal-card', 'level-grid', 'level-dots',
       'play-subtitle', 'menu-level-name', 'menu-level-number',
       'hud-level-number', 'hud-level-name', 'coach-text',
-      'forts-left', 'toast', 'capture-vignette', 'install-button',
+      'forts-left', 'toast', 'capture-vignette', 'install-button', 'dock-install-button',
       'map-progress', 'loading', 'unsupported', 'update-banner', 'update-button',
     ];
     for (const id of elementIds) {
@@ -453,10 +453,17 @@ export class UI {
 
   setInstallHandler(handler) {
     this.installHandler = handler || null;
-    const button = this.elements['install-button'];
-    button.classList.toggle('is-hidden', !handler);
+    for (const id of ['install-button', 'dock-install-button']) {
+      const button = this.elements[id];
+      if (!button) continue;
+      button.classList.toggle('is-hidden', !handler);
+      button.onclick = this.installHandler;
+    }
+    if (this.elements.menu) {
+      if (this.installHandler) this.elements.menu.style.setProperty('--dock-install-extra', '54px');
+      else this.elements.menu.style.removeProperty('--dock-install-extra');
+    }
     this.placeSoundInvite();
-    button.onclick = this.installHandler;
     if (this.modalType === 'settings' || this.modalType === 'grownups') this.renderModal(false);
   }
 
@@ -662,6 +669,9 @@ export class UI {
     });
     const noVoice = !this.readAvailable;
     const tile = (id, iconName, label, on) => `<button id="${id}" class="tile-switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon(iconName, 'tile-icon')}<span class="tile-label">${label}</span><span class="tile-state" aria-hidden="true">${t(on ? 'settings.on' : 'settings.off')}</span></button>`;
+    const installHtml = this.installHandler
+      ? `<button id="quick-settings-install" class="secondary-button compact settings-install-button" type="button">${icon('install')}${t('menu.install')}</button>`
+      : '';
     card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-cards">
       <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row">
         ${tile('sound-switch', this.store.muted ? 'mute' : 'sound', t('settings.sound'), !this.store.muted)}
@@ -672,7 +682,7 @@ export class UI {
         ${tile('left-switch', 'hand', t('settings.leftHand'), this.store.leftHanded)}
       </div></section>
       <section class="set-card" aria-labelledby="sc-lang"><h3 id="sc-lang">${icon('globe', 'small')}${t('settings.language')}</h3>${languageEntry}</section>
-      </div><button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
+      </div>${installHtml}<button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
       <div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelector('#settings-language').onclick = () => this.showLanguage();
     if (noVoice) {
@@ -684,6 +694,8 @@ export class UI {
     card.querySelector('#sound-switch').onclick = () => this.callbacks.onToggleSound();
     card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);
     card.querySelector('#left-switch').onclick = () => this.callbacks.onSetting('leftHanded', !this.store.leftHanded);
+    const install = card.querySelector('#quick-settings-install');
+    if (install) install.onclick = () => this.installHandler?.();
     card.querySelector('#open-grownups').onclick = () => this.openGate('grownups', { type: 'settings', data: {} });
     card.querySelector('#settings-done').onclick = () => this.closeModal();
   }

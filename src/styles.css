@@ -96,6 +96,8 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 .level-dots i.current { background: var(--yellow); box-shadow: 0 0 0 2px var(--ink); }
 .feature-row { display: flex; align-items: center; gap: 20px; color: var(--ink-soft); font-size: 11px; font-weight: 800; }
 .feature-row > span { display: inline-flex; align-items: center; gap: 6px; }
+.dock-install-button { display: none; min-height: 44px; padding: 0 18px; align-items: center; justify-content: center; gap: 8px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--paper); color: var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 4px 0 var(--ink); font-size: 13px; font-weight: 850; transition: transform .14s ease, box-shadow .14s ease; }
+.dock-install-button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 
 /* Island map */
 .level-select { overflow-y: auto; background: rgba(247,242,232,.96); pointer-events: auto; }
@@ -307,8 +309,6 @@ body.calm-motion .how-arrow { display: block; }
   .brand span { font-size: 9px; }
   .topbar-actions { width: 100%; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
   .topbar-actions .icon-button { width: 46px; height: 46px; flex: none; }
-  #install-button { width: 46px; height: 46px; padding: 0; }
-  #install-button span { display: none; }
   .menu-copy { top: 142px; left: 20px; width: calc(100% - 40px); }
   .eyebrow { margin-bottom: 12px; font-size: 9px; letter-spacing: 1.5px; }
   .menu h1 { font-size: clamp(42px, 12vw, 56px); letter-spacing: -2.5px; }
@@ -329,6 +329,7 @@ body.calm-motion .how-arrow { display: block; }
   .menu-stars-badge { padding: 3px 8px; font-size: 12px; }
   .level-dots { margin: 11px 3px 9px; }
   .feature-row { justify-content: center; gap: 14px; font-size: 10px; }
+  .dock-install-button { display: flex; margin: 8px auto 0; }
   .panel-shell { padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); }
   .panel-header { grid-template-columns: 50px 1fr 50px; }
   .panel-header h2 { font-size: 32px; }
@@ -465,14 +466,6 @@ body.calm-motion *, body.calm-motion *::before, body.calm-motion *::after { anim
 .unsupported-detail { max-width: 520px; margin: 14px 0 0; font-size: 12px; font-weight: 700; line-height: 1.5; opacity: .75; overflow-wrap: break-word; }
 .noscript-note { position: fixed; z-index: 200; top: auto; right: 20px; bottom: 20px; left: 20px; margin: 0; padding: 16px 18px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 14px; font-weight: 700; line-height: 1.5; text-align: center; }
 
-/* Narrow phones: the language picker plus four icon buttons fill the row, so
-   the Install button moves up next to the logo instead of wrapping over the
-   menu title. All targets stay >= 44px (tests/ui-targets.test.js). */
-@media (max-width: 420px) {
-  .topbar-actions { flex-wrap: nowrap; }
-  #install-button { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }
-}
-
 /* "New version" banner (src/platform/pwa.js → ui.showUpdate). Only shown on
    the menu and island map so it never interrupts a level. */
 .update-banner { position: fixed; z-index: 40; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; color: var(--ink); background: #fff8e6; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); font-weight: 800; font-size: 14px; }
@@ -559,7 +552,7 @@ body:not([data-screen='game']) .feature-layer { display: none; }
 
 @media (max-width: 700px) and (min-height: 760px) and (orientation: portrait) {
   .menu-copy { bottom: 0; display: flex; flex-direction: column; pointer-events: none; }
-  .menu-actions { margin-top: auto; margin-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 142px + var(--dock-extra, 0px)); pointer-events: auto; }
+  .menu-actions { margin-top: auto; margin-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 142px + var(--dock-extra, 0px) + var(--dock-install-extra, 0px)); pointer-events: auto; }
 }
 
 /* Left-handed layout (R18): body.layout-left mirrors the in-game buttons. Feature CSS may use the same class. */
@@ -590,6 +583,8 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 .tile-switch[aria-checked='true'] .tile-state { background: var(--yellow); color: var(--ink); }
 .set-note { margin: 8px 2px 0; color: var(--ink-soft); font-size: 12px; font-weight: 700; }
 .tile-switch:disabled { opacity: .55; box-shadow: 0 2px 0 var(--ink); }
+.settings-install-button { width: 100%; min-height: 48px; margin-top: 12px; }
+.settings-install-button .icon { display: inline-block; }
 .grownups-entry { margin-top: 12px; width: 100%; min-height: 60px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; border: 2px dashed var(--ink-soft); border-radius: 16px; background: transparent; color: var(--ink); text-align: start; }
 .grownups-entry > span { display: flex; flex-direction: column; }
 .grownups-entry strong { font-size: 14px; }
@@ -635,6 +630,7 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
   .set-card { padding: 9px 10px 10px; }
   .set-card h3 { margin-bottom: 7px; }
   .tile-switch { min-height: 76px; }
+  .settings-install-button { margin-top: 8px; }
   .grownups-entry { margin-top: 8px; min-height: 52px; }
   .modal-card .settings-cards ~ .modal-actions { margin-top: 10px; }
   .modal-card .settings-cards ~ .modal-actions .primary-button { min-height: 56px; }

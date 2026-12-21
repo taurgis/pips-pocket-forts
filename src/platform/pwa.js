@@ -21,7 +21,10 @@ export function isStandaloneMode(win = typeof window !== 'undefined' ? window : 
   if (!win) return false;
   try {
     if (win.navigator?.standalone === true) return true;
-    return Boolean(win.matchMedia?.('(display-mode: standalone)').matches);
+    return Boolean(
+      win.matchMedia?.('(display-mode: standalone)')?.matches
+      || win.matchMedia?.('(display-mode: minimal-ui)')?.matches,
+    );
   } catch {
     return false;
   }
@@ -29,7 +32,7 @@ export function isStandaloneMode(win = typeof window !== 'undefined' ? window : 
 
 /**
  * Return true on iOS/iPadOS Safari when the app is NOT yet installed.
- * Excludes alternative iOS browsers whose share sheets differ.
+ * Excludes alternative iOS browsers and in-app WebViews whose share sheets differ.
  *
  * @param {Window|null} [win] - Optional window stub for unit tests.
  * @returns {boolean}
@@ -41,7 +44,8 @@ export function isIOSSafari(win = typeof window !== 'undefined' ? window : null)
   const isIOS = /iPhone|iPad|iPod/i.test(ua)
     || (nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1);
   if (!isIOS) return false;
-  const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+  if (!/Safari\//i.test(ua)) return false;
+  const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo/i.test(ua);
   return !isOtherBrowser;
 }
 
@@ -123,9 +127,12 @@ export function initPWA({ onInstall, onIOSInstall, onOfflineReady, onInstalled, 
       if (!deferredPrompt) return;
       const prompt = deferredPrompt;
       deferredPrompt = null;
-      await prompt.prompt();
-      const choice = await prompt.userChoice;
-      if (choice.outcome === 'accepted') onInstall?.(null);
+      try {
+        await prompt.prompt();
+        await prompt.userChoice;
+      } finally {
+        onInstall?.(null);
+      }
     });
   });
 

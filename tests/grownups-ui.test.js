@@ -77,4 +77,27 @@ test('grown-ups corner: five sections as sidebar/tab nav, danger zone separated,
 test('phone menu top bar: language picker and install fold away so the gear is never clipped', () => {
   assert.match(css, /\.topbar-actions \.lang-entry--bar, #install-button \{ display: none; \}/);
   assert.match(html, /id="menu-settings"/);
+  assert.doesNotMatch(css, /#install-button \{ width: 46px;/, 'dead mobile #install-button sizing rule removed');
+  assert.doesNotMatch(css, /#install-button \{ position: absolute;/, 'dead narrow-phone #install-button rule removed');
+});
+
+test('mobile install CTA: dock pill and ungated Quick Settings install button stay in sync', () => {
+  const dockStart = html.indexOf('<footer class="menu-dock">');
+  const dockEnd = html.indexOf('</footer>', dockStart);
+  const dock = html.slice(dockStart, dockEnd);
+  assert.match(dock, /id="dock-install-button"[^>]*class="dock-install-button is-hidden"/);
+  assert.match(css, /\.dock-install-button \{ display: none; min-height: 44px;/);
+  assert.match(css, /@media \(max-width: 700px\) \{[\s\S]*?\.dock-install-button \{ display: flex;/);
+
+  const installStart = ui.indexOf('setInstallHandler(handler) {');
+  const installEnd = ui.indexOf('showToast(', installStart);
+  const installMethod = ui.slice(installStart, installEnd);
+  assert.match(installMethod, /'install-button',\s*'dock-install-button'/);
+
+  const settingsStart = ui.indexOf('renderSettings(card, close) {');
+  const settingsEnd = ui.indexOf('renderGate(card, close) {');
+  const settings = ui.slice(settingsStart, settingsEnd);
+  assert.match(settings, /this\.installHandler/);
+  assert.match(settings, /id="quick-settings-install"/);
+  assert.match(settings, /quick-settings-install'\);\s*if \(install\) install\.onclick = \(\) => this\.installHandler\?\.\(\);/);
 });

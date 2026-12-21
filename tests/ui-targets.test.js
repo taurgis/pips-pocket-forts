@@ -46,6 +46,7 @@ const INTERACTIVE = [
   '.primary-button', '.secondary-button', '.segmented button', '.modal-close',
   '.map-card', '.level-button', '#play-button', '.topbar-actions .icon-button',
   '.coach-card .icon-button', '.gate-key', '.camera-toggle',
+  '.dock-install-button', '.settings-install-button',
 ];
 
 test('no interactive target drops below the 44px WCAG 2.5.5 floor in any media query', () => {
