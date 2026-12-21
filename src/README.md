@@ -7,6 +7,7 @@ Start reading at **`main.js`**: it boots the game, wires every part together and
 | `core/` | The **game rules**: the deterministic battle simulation (`simulation.js`), the adaptive opponent (`adaptive-ai.js`), the player skill model and the headless level runner used by tests and tools. | No — pure logic, easy to unit-test |
 | `levels/` | The **campaign**: `index.js` exports `LEVELS` (200 islands); authored levels plus the seeded generators for chapters 3–10. | No |
 | `render/` | Everything you **see**: the WebGL `Engine`, quality tiers, post-processing, textures, colours. | Yes |
+| `render/materials.js` | The shared **soft-toy look**: global toon lighting patch + inverted-hull ink outlines (tier-gated via `preset.outlines`). | Yes |
 | `render/board/` | The island scene: forts, roads, labels, effects (`BoardScene.js` is the conductor). | Yes |
 | `render/animals/` | The marching animals: rig, motion, instanced batches and path spacing. | Yes |
 | `render/biomes/` | Island styles, props and decorations per chapter. | Yes |

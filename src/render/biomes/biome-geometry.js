@@ -38,14 +38,34 @@ export function translated(geometry, x, y, z) {
 }
 
 /** Attach a uniform vertex-color attribute so merged parts keep their colors. */
-export function paint(geometry, color) {
+export function paint(geometry, color, { ao = true } = {}) {
   const c = new THREE.Color(color);
-  const count = geometry.attributes.position.count;
+  const position = geometry.attributes.position;
+  const count = position.count;
   const array = new Float32Array(count * 3);
+  // Baked vertex AO ("soft toy" look): the lower part of every prop is tinted
+  // toward a cool shade so objects sit on the ground instead of floating on it.
+  // Flat parts (ground patches) are left untouched. Free at runtime.
+  let minY = Infinity;
+  let maxY = -Infinity;
+  if (ao) {
+    for (let i = 0; i < count; i++) {
+      const y = position.getY(i);
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  const height = maxY - minY;
+  const shaded = ao && height > 0.06;
   for (let i = 0; i < count; i++) {
-    array[i * 3] = c.r;
-    array[i * 3 + 1] = c.g;
-    array[i * 3 + 2] = c.b;
+    let k = 1;
+    if (shaded) {
+      const t = Math.min(1, Math.max(0, (position.getY(i) - minY) / (height * 0.6)));
+      k = 0.66 + 0.34 * t * t * (3 - 2 * t);
+    }
+    array[i * 3] = c.r * k * (k < 1 ? 0.96 + 0.04 * k : 1);
+    array[i * 3 + 1] = c.g * k;
+    array[i * 3 + 2] = c.b * Math.min(1, k * 1.06);
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(array, 3));
   return geometry;

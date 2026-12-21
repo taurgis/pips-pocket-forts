@@ -20,6 +20,9 @@ const GradeShader = {
       float luma = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));
       color.rgb = mix(vec3(luma), color.rgb, saturation);
       color.rgb = (color.rgb - 0.5) * 1.03 + 0.5;
+      // Storybook split-tone: shadows lean cool lavender, mid-tones stay true so owner
+      // colours (blue / coral / berry / sunny) keep their hue.
+      color.rgb = mix(color.rgb * vec3(0.93, 0.96, 1.06), color.rgb, smoothstep(0.08, 0.55, luma));
       // Subtle sunlit warmth in highlights without washing out shadows.
       color.rgb += vec3(0.012, 0.008, -0.006) * smoothstep(0.45, 0.95, luma);
       float edge = smoothstep(0.44, 0.92, distance(vUv, vec2(0.5)));

@@ -13,8 +13,10 @@ import {
   createPartTexture,
   createArticulatedMaterials,
   createInstanceRowAttribute,
+  patchArticulatedMaterial,
   assertScaleConsistency,
 } from './animal-rig.js';
+import { createOutlineHull, createOutlineMaterial } from '../materials.js';
 import { AnimalMotion } from './animal-motion.js';
 import { ENVELOPE_DATA } from './animal-envelope-data.js';
 
@@ -63,6 +65,9 @@ import { ENVELOPE_DATA } from './animal-envelope-data.js';
  *            motionEnvelopeScale?: number (only for envelope:'scale', default 1.5),
  *            onPose?: (pose, root, variant) => void (read-only observation hook) }
  */
+/** Outline thickness in rig units (instances are scaled by pose.scale). */
+const OUTLINE_THICKNESS = 0.06;
+
 export class ArticulatedCadetBatch {
   constructor(parent, maxCadets = 160, options = {}) {
     assertScaleConsistency();
@@ -112,6 +117,14 @@ export class ArticulatedCadetBatch {
       const materials = createArticulatedMaterials(partTex);
       const body = this.make(rig.body, materials.body, maxCadets, false);
       const accent = this.make(rig.accent, materials.accent, maxCadets, true);
+      // Ink outline (high tier): inverted hull sharing the body's instance matrices,
+      // with the same per-instance part-transform shader patch applied.
+      const outlineMaterial = createOutlineMaterial({
+        thickness: OUTLINE_THICKNESS,
+        patch: (m) => patchArticulatedMaterial(m, partTex, { programTag: 'articulated-outline-v1' }),
+      });
+      const hull = createOutlineHull(body, outlineMaterial);
+      this.group.add(hull);
 
       if (envelopeMode === 'swept') {
         const data = ENVELOPE_DATA[species];
@@ -139,6 +152,8 @@ export class ArticulatedCadetBatch {
         materials,
         body,
         accent,
+        hull,
+        outlineMaterial,
         scratch: new Float32Array(rig.partCount * 9),
       };
     });
@@ -156,6 +171,12 @@ export class ArticulatedCadetBatch {
     if (colors) for (let i = 0; i < count; i++) mesh.setColorAt(i, this.color.set('#ffffff'));
     this.group.add(mesh);
     return mesh;
+  }
+
+  /** Ink outlines on animals are a high-tier-only extra (preset.outlines === 'all'). */
+  setQuality(preset) {
+    const on = preset?.outlines === 'all';
+    for (const variant of this.variants) variant.hull.visible = on;
   }
 
   attach(parent) {
@@ -267,6 +288,7 @@ export class ArticulatedCadetBatch {
       textures.add(variant.partTex.texture);
       materials.add(variant.materials.body);
       materials.add(variant.materials.accent);
+      materials.add(variant.outlineMaterial);
     }
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
