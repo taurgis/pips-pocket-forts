@@ -633,13 +633,12 @@ body:not([data-screen='game']) .feature-layer { display: none; }
 @media (max-height: 520px) and (orientation: landscape) {
   .camera-toggle { display: inline-flex; width: 44px; height: 44px; border-radius: 12px; }
   #camera-controls:not(.open) .camera-button { display: none; }
-  body[data-screen='game'] #camera-controls.open { display: grid; grid-template-columns: repeat(3, 44px); }
 }
 
 /* One-hand reach (R18): on phones the dialogs sit at the bottom (thumb zone); How-to keeps its button in view. */
 @media (max-width: 700px) {
   .modal { align-items: end; padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left)); }
-  .modal-card.how-card-sheet .modal-actions { position: sticky; bottom: -23px; margin: 14px -18px -23px; padding: 12px 18px 23px; background: linear-gradient(rgba(255,247,229,0), var(--cream) 22%); }
+  .modal-card.how-card-sheet .modal-actions { position: sticky; bottom: -16px; margin: 14px -14px -16px; padding: 12px 14px 16px; background: linear-gradient(rgba(255,247,229,0), var(--cream) 22%); }
 }
 
 @media (max-width: 700px) and (min-height: 760px) and (orientation: portrait) {
