@@ -450,7 +450,7 @@ export function generateExtraLevels(seed = DEFAULT_SEED) {
 /**
  * Build ONE island with the campaign generator (same geometry validator and
  * clarity pass as ids 41..120) from an explicit seed and spec
- * `{ id, chapter 3..6, variant, family, aiStyle, singleEnemy? }`. Used by the
+ * `{ id, chapter 3..6, variant, family, aiStyle, singleEnemy?, neutralsFirst? }`. Used by the
  * daily island (src/levels/daily.js); pure and deterministic.
  */
 export function buildExtraLevel(seed, spec) {

@@ -288,11 +288,20 @@ export function createTerrain(style, ctx) {
   const width = worldWidth + 2.25;
   const depth = worldDepth + 2.25;
   const terrain = biome.terrain || {};
-  const topMap = createTerrainSurfaceTexture(biome);
-  const sideMap = createIslandSideTexture(biome);
+  let topMap;
+  let sideMap;
+  const getTopMap = () => {
+    if (topMap === undefined) topMap = createTerrainSurfaceTexture(biome);
+    return topMap;
+  };
+  const getSideMap = () => {
+    if (sideMap === undefined) sideMap = createIslandSideTexture(biome);
+    return sideMap;
+  };
   const sideMatParams = (baseColor, extra = {}) => {
     const p = { color: baseColor, roughness: 1, metalness: 0, ...extra };
-    if (sideMap) p.map = sideMap;
+    const map = getSideMap();
+    if (map) p.map = map;
     return new THREE.MeshStandardMaterial(p);
   };
   const addFallbackSlab = ({
@@ -324,7 +333,7 @@ export function createTerrain(style, ctx) {
         height: 1.5,
         baseColor: terrain.base || biome.earth,
         castShadow: true,
-        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, getTopMap())],
       });
     }
     const flare = new THREE.InstancedMesh(
@@ -373,7 +382,7 @@ export function createTerrain(style, ctx) {
       base.castShadow = true;
       base.receiveShadow = true;
       group.add(base);
-      group.add(flatTop(width - 0.9, depth - 0.9, 1.4, 0.13, terrain.top || biome.grass, 1, topMap));
+      group.add(flatTop(width - 0.9, depth - 0.9, 1.4, 0.13, terrain.top || biome.grass, 1, getTopMap()));
     }
     // Two asymmetric dune ridges framing the board (long windward, short lee slope).
     if (!island) {
@@ -527,7 +536,7 @@ export function createTerrain(style, ctx) {
         baseColor: terrain.base || biome.earth,
         materialExtra: { flatShading: true },
         castShadow: true,
-        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, getTopMap())],
       });
     }
     const rawVolcanoSpot = island ? island.anchor('back', 1.6) : { x: 0, z: -depth / 2 + 1.1 };
@@ -586,7 +595,7 @@ export function createTerrain(style, ctx) {
       height: 1.4,
       baseColor: terrain.base || biome.earth,
       castShadow: true,
-      tops: [flatTopShape(crescentShape(width - 0.34, depth - 0.34, 1.62, 0.9), 0.13, terrain.top || biome.grass, 1, topMap)],
+      tops: [flatTopShape(crescentShape(width - 0.34, depth - 0.34, 1.62, 0.9), 0.13, terrain.top || biome.grass, 1, getTopMap())],
     });
     const terraces = coloredMesh([
       [new THREE.CylinderGeometry(1.5, 1.7, 0.25, 14).translate(-width / 2 - 0.4, 0.02, depth * 0.1), '#55708c'],
@@ -601,14 +610,15 @@ export function createTerrain(style, ctx) {
     // Crescent Tide: crescent sand base with a central green play disc; the exposed
     // sand ring around the disc reads as the beach rim.
     if (island) return group; // sand ring, bay and islets come from the procedural coast
+    const coastTopMap = getTopMap();
     addFallbackSlab({
       shape: crescentShape(width, depth, 1.75, 1.0),
       height: 1.3,
       baseColor: terrain.base || '#f0d9a8',
       castShadow: true,
       tops: [
-        flatTopShape(crescentShape(width - 0.2, depth - 0.2, 1.7, 0.95), 0.135, '#f0d9a8', 1, topMap),
-        flatTop(worldWidth + 0.5, worldDepth + 0.5, 1.5, 0.14, terrain.top || '#7fc8a0', 1, topMap),
+        flatTopShape(crescentShape(width - 0.2, depth - 0.2, 1.7, 0.95), 0.135, '#f0d9a8', 1, coastTopMap),
+        flatTop(worldWidth + 0.5, worldDepth + 0.5, 1.5, 0.14, terrain.top || '#7fc8a0', 1, coastTopMap),
       ],
     });
     return group;
@@ -623,7 +633,7 @@ export function createTerrain(style, ctx) {
         baseColor: terrain.base || biome.earth,
         materialExtra: { flatShading: true },
         castShadow: false,
-        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap)],
+        tops: [flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, getTopMap())],
       });
     }
     const rim = new THREE.InstancedMesh(
