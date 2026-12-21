@@ -8,8 +8,7 @@
 
 import { createFeatureHub } from './ui/features/index.js';
 import './polyfills.js';
-import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/manrope';
+import './fonts.css';
 import './styles.css';
 import { LEVELS } from './levels/index.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
