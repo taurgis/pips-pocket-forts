@@ -1,59 +1,33 @@
 /**
- * @file Pip's album — one deterministic sticker per beaten island.
+ * @file Pip's album — tactical stickers.
  *
- * Healthy reward design: earned only by winning, never lost, no randomness,
- * no timers, no streaks. Ownership is derived from `store.beaten` (already
- * saved), so this feature adds no save field and works fully offline.
+ * A sticker is a reward for a clever moment in a battle (see
+ * `src/core/sticker-feats.js`), never for merely finishing an island. Healthy
+ * reward design: each sticker is earned once (a small ×N shows how often),
+ * nothing is ever taken away, no randomness, no timers or streaks.
  *
- * - `levelEnd` (won, first time this session): a small "new sticker!" card is
- *   injected into the result dialog; tapping it opens the album on that page.
+ * - `levelStart`: a tracker starts listening to the battle's events.
+ * - `update`: the tracker looks at the board a few times per second; a new
+ *   sticker pops up calmly next to the fort where it happened (one at a time,
+ *   the rest queue up; fade-only in calm motion). The pop never blocks taps.
+ * - `levelEnd`: new stickers of that battle are listed on the result screen;
+ *   tapping one opens the album on it.
  * - `menu`: a small album button is injected into the existing menu top bar
  *   (robust if the anchor is missing — the feature then simply has no button).
- * - The album is its own dialog (one page per chapter, silhouettes for stickers
- *   not yet earned). Features never change game rules.
+ * Features never change game rules.
  */
 import { registerFeatureMessages } from '../i18n.js';
+import { createStickerTracker, recordFeat, FEATS } from '../../core/sticker-feats.js';
 import {
-  pagesFor, stickerFor, stickerSvg, ownedIds, chapterOfLevel, levelsOnPage,
+  pagesFor, groupOfPage, pageOfFeat, featsOnPage, ownedFeats, stickerFor, stickerSvg, HINT_ICONS,
 } from './album-art.js';
+import { MESSAGES } from './album-text.js';
 
-export const MESSAGES = {
-  en: {
-    title: "Pip's album", open: "Open Pip's album", close: 'Close', count: '{count} of {total} stickers',
-    prev: 'Previous page', next: 'Next page', page: 'Page {number} of {total}',
-    newSticker: 'New sticker!', tapToSee: 'Tap to see it in the album', island: 'Island {number}',
-    earned: '{animal} from island {number}', locked: 'Win island {number} to get this sticker.',
-    empty: 'Win an island to get your first sticker!',
-    species: { fox: 'Fox', bunny: 'Bunny', bear: 'Bear', owl: 'Owl', frog: 'Frog', penguin: 'Penguin', cat: 'Cat', hedgehog: 'Hedgehog', panda: 'Panda', turtle: 'Turtle', mouse: 'Mouse' },
-  },
-  nl: {
-    title: 'Het album van Pip', open: 'Open het album van Pip', close: 'Sluiten', count: '{count} van {total} stickers',
-    prev: 'Vorige pagina', next: 'Volgende pagina', page: 'Pagina {number} van {total}',
-    newSticker: 'Nieuwe sticker!', tapToSee: 'Tik om hem in het album te zien', island: 'Eiland {number}',
-    earned: '{animal} van eiland {number}', locked: 'Win eiland {number} voor deze sticker.',
-    empty: 'Win een eiland voor je eerste sticker!',
-    species: { fox: 'Vos', bunny: 'Konijn', bear: 'Beer', owl: 'Uil', frog: 'Kikker', penguin: 'Pinguïn', cat: 'Kat', hedgehog: 'Egel', panda: 'Panda', turtle: 'Schildpad', mouse: 'Muis' },
-  },
-  fr: {
-    title: 'Album de Pip', open: "Ouvrir l'album de Pip", close: 'Fermer', count: '{count} sur {total} autocollants',
-    prev: 'Page précédente', next: 'Page suivante', page: 'Page {number} sur {total}',
-    newSticker: 'Nouvel autocollant !', tapToSee: "Touche pour le voir dans l'album", island: 'Île {number}',
-    earned: '{animal} de l’île {number}', locked: 'Gagne l’île {number} pour cet autocollant.',
-    empty: 'Gagne une île pour ton premier autocollant !',
-    species: { fox: 'Renard', bunny: 'Lapin', bear: 'Ours', owl: 'Chouette', frog: 'Grenouille', penguin: 'Pingouin', cat: 'Chat', hedgehog: 'Hérisson', panda: 'Panda', turtle: 'Tortue', mouse: 'Souris' },
-  },
-  de: {
-    title: 'Pips Album', open: 'Pips Album öffnen', close: 'Schließen', count: '{count} von {total} Stickern',
-    prev: 'Vorherige Seite', next: 'Nächste Seite', page: 'Seite {number} von {total}',
-    newSticker: 'Neuer Sticker!', tapToSee: 'Tippe, um ihn im Album zu sehen', island: 'Insel {number}',
-    earned: '{animal} von Insel {number}', locked: 'Gewinne Insel {number} für diesen Sticker.',
-    empty: 'Gewinne eine Insel für deinen ersten Sticker!',
-    species: { fox: 'Fuchs', bunny: 'Hase', bear: 'Bär', owl: 'Eule', frog: 'Frosch', penguin: 'Pinguin', cat: 'Katze', hedgehog: 'Igel', panda: 'Panda', turtle: 'Schildkröte', mouse: 'Maus' },
-  },
-};
+export { MESSAGES };
 
 registerFeatureMessages('album', MESSAGES);
 
+const POP_SECONDS = 3.2;
 const BOOK_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="m12 8 .9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 10.2l2.1-.3z"/></svg>';
 const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 const ARROW_ICON = (flip) => `<svg class="icon${flip ? ' pa-flip' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>`;
@@ -63,47 +37,52 @@ export function createFeature(ctx) {
   // Styles load lazily (Vite splits them out); plain Node tests have no CSS loader.
   import('./album.css').catch(() => {});
   const text = (key, vars) => ctx.t(`features.album.${key}`, vars);
-  const total = () => ctx.levels.length;
-  const owned = () => new Set(ownedIds(ctx.store.beaten, total()));
-  const pageCount = () => pagesFor(total());
-  // Stickers already shown this session (starts with everything beaten at boot).
-  const seen = new Set(owned());
+  const featText = (id) => text(`feats.${id}`);
+  const animalName = (id) => text(`species.${stickerFor(id).species}`);
+  const total = FEATS.length;
+  const pageCount = pagesFor();
+  const owned = () => new Set(ownedFeats(ctx.store.stickers));
+
+  let tracker = null;
   let overlay = null;
   let opener = null;
   let page = 1;
-  let selected = 0;
+  let selected = '';
   let menuButton = null;
+  let fresh = []; // new stickers earned in the current battle
+  const queue = [];
+  let pop = null;
+  let popLeft = 0;
 
-  const animalName = (id) => text(`species.${stickerFor(id).species}`);
-
-  function chapterName(chapter) {
-    return ctx.t(`chapters.${chapter}`);
-  }
-
+  // ----- album dialog ------------------------------------------------------
   function renderDetail(have) {
     const detail = overlay.querySelector('.pa-detail');
     if (!selected) { detail.innerHTML = ''; return; }
-    const sticker = stickerFor(selected);
     const owns = have.has(selected);
-    const caption = owns
-      ? text('earned', { animal: animalName(selected), number: sticker.id })
-      : text('locked', { number: sticker.id });
-    detail.innerHTML = `<div class="pa-detail-art">${stickerSvg(selected, { locked: !owns })}</div><p>${caption}</p>`;
+    const count = ctx.store.stickers?.[selected] || 0;
+    const sticker = stickerFor(selected);
+    const body = owns
+      ? `<strong>${animalName(selected)}</strong> ${featText(selected)}<small>${count > 1 ? text('times', { count }) : text('once')}</small>`
+      : `<strong>${text('howTo')}</strong> ${featText(selected)}<small class="pa-hint-big" aria-hidden="true">${HINT_ICONS[selected]}</small>`;
+    detail.innerHTML = `<div class="pa-detail-art">${stickerSvg(selected, { locked: !owns })}</div><p class="${sticker.isDog && owns ? 'is-dog' : ''}">${body}</p>`;
   }
 
   function renderPage() {
     const have = owned();
-    const ids = levelsOnPage(page, total());
-    overlay.querySelector('.pa-count').textContent = text('count', { count: have.size, total: total() });
-    overlay.querySelector('.pa-page-title').textContent = chapterName(page);
-    overlay.querySelector('.pa-page-no').textContent = text('page', { number: page, total: pageCount() });
+    const ids = featsOnPage(page);
+    overlay.querySelector('.pa-count').textContent = text('count', { count: have.size, total });
+    overlay.querySelector('.pa-page-title').textContent = text(`pages.${groupOfPage(page)}`);
+    overlay.querySelector('.pa-page-no').textContent = text('page', { number: page, total: pageCount });
     overlay.querySelector('.pa-prev').disabled = page <= 1;
-    overlay.querySelector('.pa-next').disabled = page >= pageCount();
-    const grid = overlay.querySelector('.pa-grid');
-    grid.innerHTML = ids.map((id) => {
+    overlay.querySelector('.pa-next').disabled = page >= pageCount;
+    overlay.querySelector('.pa-grid').innerHTML = ids.map((id) => {
       const owns = have.has(id);
-      const label = owns ? `${text('island', { number: id })}: ${animalName(id)}` : `${text('island', { number: id })}: ${text('locked', { number: id })}`;
-      return `<button type="button" class="pa-slot${owns ? ' is-owned' : ''}${id === selected ? ' is-selected' : ''}" data-id="${id}" aria-label="${label}">${stickerSvg(id, { locked: !owns })}<span class="pa-num">${id}</span></button>`;
+      const count = ctx.store.stickers?.[id] || 0;
+      const label = owns ? `${animalName(id)}: ${featText(id)}` : `${text('howTo')} ${featText(id)}`;
+      const tail = owns
+        ? (count > 1 ? `<span class="pa-times" aria-hidden="true">★${count}</span>` : '')
+        : `<span class="pa-hint" aria-hidden="true">${HINT_ICONS[id]}</span>`;
+      return `<button type="button" class="pa-slot${owns ? ' is-owned' : ''}${id === selected ? ' is-selected' : ''}" data-id="${id}" aria-label="${label}">${stickerSvg(id, { locked: !owns })}${tail}</button>`;
     }).join('');
     overlay.querySelector('.pa-empty').hidden = have.size > 0;
     renderDetail(have);
@@ -118,20 +97,26 @@ export function createFeature(ctx) {
     opener = null;
   }
 
+  function goto(next) {
+    page = Math.min(pageCount, Math.max(1, next));
+    selected = '';
+    renderPage();
+  }
+
   function onKey(event) {
     if (!overlay) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeAlbum(); }
-    else if (event.key === 'ArrowRight' && page < pageCount()) { page += 1; selected = 0; renderPage(); }
-    else if (event.key === 'ArrowLeft' && page > 1) { page -= 1; selected = 0; renderPage(); }
+    else if (event.key === 'ArrowRight') goto(page + 1);
+    else if (event.key === 'ArrowLeft') goto(page - 1);
   }
 
-  function openAlbum(startId = 0) {
+  function openAlbum(startId = '') {
     if (overlay) return;
     opener = document.activeElement;
+    selected = startId || '';
     const have = owned();
-    const latest = startId || ownedIds(ctx.store.beaten, total()).pop() || 0;
-    page = latest ? chapterOfLevel(latest) : 1;
-    selected = startId || 0;
+    const newest = startId || [...have].pop() || '';
+    page = newest ? pageOfFeat(newest) : 1;
     overlay = document.createElement('div');
     overlay.className = `pa-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
     overlay.setAttribute('role', 'dialog');
@@ -156,17 +141,17 @@ export function createFeature(ctx) {
       const target = event.target.closest?.('button, [data-pa-close]');
       if (!target) return;
       if (target.hasAttribute('data-pa-close')) closeAlbum();
-      else if (target.classList.contains('pa-prev')) { page -= 1; selected = 0; renderPage(); }
-      else if (target.classList.contains('pa-next')) { page += 1; selected = 0; renderPage(); }
-      else if (target.dataset.id) { selected = Number(target.dataset.id); renderPage(); }
+      else if (target.classList.contains('pa-prev')) goto(page - 1);
+      else if (target.classList.contains('pa-next')) goto(page + 1);
+      else if (target.dataset.id) { selected = target.dataset.id; renderPage(); }
     });
     document.body.appendChild(overlay);
     document.addEventListener('keydown', onKey, true);
     renderPage();
     overlay.querySelector('.pa-close').focus();
-    return have;
   }
 
+  // ----- menu button --------------------------------------------------------
   function refreshMenuButton() {
     if (menuButton) {
       menuButton.setAttribute('aria-label', text('open'));
@@ -191,33 +176,95 @@ export function createFeature(ctx) {
     refreshMenuButton();
   }
 
-  function showReveal(levelId) {
+  // ----- in-battle pop ------------------------------------------------------
+  function ensurePop() {
+    if (pop?.isConnected) return pop;
+    if (!ctx.layer) return null;
+    pop = document.createElement('div');
+    pop.className = 'pa-pop';
+    pop.setAttribute('role', 'status');
+    pop.hidden = true;
+    ctx.layer.appendChild(pop);
+    return pop;
+  }
+
+  function showNextPop() {
+    const next = queue.shift();
+    const el = ensurePop();
+    if (!next || !el) return;
+    el.innerHTML = `<span class="pa-pop-art">${stickerSvg(next.id)}</span><span class="pa-pop-copy"><strong>${text('newSticker')}</strong><small>${animalName(next.id)} · ${featText(next.id)}</small></span>`;
+    el.hidden = false;
+    el.classList.remove('is-in');
+    const width = Math.min(300, window.innerWidth - 16);
+    const spot = next.towerId && ctx.fortScreen ? ctx.fortScreen(next.towerId) : null;
+    const x = spot && spot.visible ? spot.x : window.innerWidth / 2;
+    const y = spot && spot.visible ? spot.y - 150 : 96;
+    el.style.width = `${width}px`;
+    el.style.left = `${Math.round(Math.min(window.innerWidth - width - 8, Math.max(8, x - width / 2)))}px`;
+    el.style.top = `${Math.round(Math.min(window.innerHeight - 120, Math.max(72, y)))}px`;
+    void el.offsetWidth; // restart the CSS transition
+    el.classList.add('is-in');
+    popLeft = POP_SECONDS;
+  }
+
+  function hidePop() {
+    popLeft = 0;
+    if (pop) { pop.hidden = true; pop.classList.remove('is-in'); }
+  }
+
+  function onFeat(id, towerId) {
+    const isNew = recordFeat(ctx.store, id);
+    ctx.save();
+    if (!isNew) return; // repeats only count up, silently
+    fresh.push(id);
+    queue.push({ id, towerId });
+  }
+
+  // ----- result screen --------------------------------------------------------
+  function showResultList() {
     const card = document.getElementById('modal-card');
-    const stars = card?.querySelector('.result-stars');
-    if (!card || !stars) return;
-    card.querySelector('.pa-reveal')?.remove();
-    const reveal = document.createElement('button');
-    reveal.type = 'button';
-    reveal.className = `pa-reveal${ctx.calmMotion() ? ' is-calm' : ''}`;
-    reveal.setAttribute('aria-label', `${text('newSticker')} ${animalName(levelId)}`);
-    reveal.innerHTML = `<span class="pa-reveal-art">${stickerSvg(levelId)}</span><span class="pa-reveal-copy"><strong>${text('newSticker')}</strong><small>${animalName(levelId)} · ${text('tapToSee')}</small></span>`;
-    reveal.addEventListener('click', () => {
+    if (!card || !fresh.length) return;
+    card.querySelector('.pa-results')?.remove();
+    const row = document.createElement('div');
+    row.className = 'pa-results';
+    row.innerHTML = `<strong>${fresh.length > 1 ? text('newStickers') : text('newSticker')}</strong><div class="pa-results-row">${fresh.map((id) => `<button type="button" class="pa-result" data-id="${id}" aria-label="${animalName(id)}: ${featText(id)}">${stickerSvg(id)}</button>`).join('')}</div><small>${text('tapToSee')}</small>`;
+    row.addEventListener('click', (event) => {
+      const button = event.target.closest?.('.pa-result');
+      if (!button) return;
       document.querySelector('#modal [data-modal-close]')?.click();
-      openAlbum(levelId);
+      openAlbum(button.dataset.id);
     });
-    stars.insertAdjacentElement('afterend', reveal);
+    const anchor = card.querySelector('.result-stars') || card.querySelector('.result-stats');
+    if (anchor) anchor.insertAdjacentElement('afterend', row); else card.appendChild(row);
   }
 
   function onEvent(name, payload) {
     if (name === 'menu') {
+      tracker = null;
+      hidePop();
       ensureMenuButton();
+    } else if (name === 'levelStart') {
+      fresh = [];
+      queue.length = 0;
+      hidePop();
+      tracker = payload?.game ? createStickerTracker(payload.game, onFeat) : null;
     } else if (name === 'levelEnd') {
-      if (!payload?.result?.won) return;
-      const id = ctx.getLevel?.()?.id;
-      if (!id || seen.has(id)) return;
-      seen.add(id);
-      if (owned().has(id)) showReveal(id);
+      queue.length = 0;
+      hidePop();
+      showResultList();
     }
+  }
+
+  function update(dt) {
+    if (tracker) {
+      const game = ctx.getGame();
+      if (game) tracker.tick(game);
+    }
+    if (popLeft > 0) {
+      popLeft -= dt;
+      if (popLeft <= 0) hidePop();
+    }
+    if (popLeft <= 0 && queue.length) showNextPop();
   }
 
   // The language picker lives in the menu: refresh the button label after it.
@@ -229,10 +276,12 @@ export function createFeature(ctx) {
 
   return {
     onEvent,
+    update,
     dispose() {
       document.removeEventListener('click', onLanguage);
       closeAlbum();
       menuButton?.remove();
+      pop?.remove();
     },
   };
 }

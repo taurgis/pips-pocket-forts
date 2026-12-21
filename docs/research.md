@@ -53,6 +53,7 @@ Every statement is marked as either:
 | [cvd/palette-report.md](reference/cvd/palette-report.md) | R9: kleurenblind-audit (Machado 2009, CIEDE2000, WCAG) van alle eigenaarskleuren, vóór/na en `tools/cvd-check.mjs` |
 | [playtest/protocol.md](playtest/protocol.md) | R10: kindvriendelijk playtest-protocol (toestemming, observeer-niet-help-script, waarnemingsblad, rapportage) |
 | [mastery-goals.md](research/mastery-goals.md) | R12: Pips uitdaging: optionele icoon-doelen per level (gegenereerd), uitdagingsmedaille los van sterren, bot-oracle voor haalbaarheid |
+| [tactical-stickers.md](research/tactical-stickers.md) | R8 v2: Pips album met 28 tactische stickers (geen level-beloning), 14 honden, pure feat-tracker, bot-oracle verdeling, onderzoek naar gezond beloningsontwerp voor kinderen |
 
 ### Visuals, dieren, eilanden en interactie
 

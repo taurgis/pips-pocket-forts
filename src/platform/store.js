@@ -7,6 +7,7 @@
 
 import { createPlayerModel } from '../core/player-model.js';
 import { LEVELS } from '../levels/index.js';
+import { FEAT_IDS } from '../core/sticker-feats.js';
 import { LIMIT_CHOICES, BREAK_CHOICES } from './play-limits.js';
 
 const STORAGE_NAME = 'pip-pocket-forts.v2';
@@ -20,6 +21,7 @@ const ENVELOPE_VERSION = 2;
  * @property {number[]} beaten - Level IDs that the player has won at least once.
  * @property {Record<string, number>} stars - Earned star ratings (1..3) keyed by level ID.
  * @property {Record<string, true>} medals - Challenge medals ("Pip's challenge" met) keyed by level ID; never removed by play.
+ * @property {Record<string, number>} stickers - Pip's album: tactical sticker feat id → how often it was earned (1..9999). Never lowered by play; never derived from beaten islands.
  * @property {boolean} muted - Whether sound effects and music are muted.
  * @property {boolean} soundChosen - True once the player toggled sound themselves.
  * @property {'nl'|'fr'|'de'|'en'|null} locale - Language the player picked, or `null` to follow the browser language.
@@ -41,6 +43,7 @@ const DEFAULTS = {
   beaten: [],
   stars: {},
   medals: {},
+  stickers: {},
   // Sound starts OFF: a game that suddenly plays music can startle a child or
   // a classroom. Once the player turns it on, that choice is remembered.
   muted: true,
@@ -131,6 +134,14 @@ function sanitize(input) {
     }
   }
 
+  const stickers = {};
+  if (isPlainObject(saved.stickers)) {
+    for (const id of FEAT_IDS) {
+      const count = saved.stickers[id];
+      if (Number.isInteger(count) && count >= 1) stickers[id] = Math.min(9999, count);
+    }
+  }
+
   // Never lock a child out of a level after they beat the one before it.
   const furthestBeaten = beaten.length ? beaten[beaten.length - 1] : 0;
   const unlocked = Math.min(
@@ -152,6 +163,7 @@ function sanitize(input) {
     beaten,
     stars,
     medals,
+    stickers,
     // Older saves always stored muted:false (the old default) without
     // `soundChosen`, so only a player's own choice is honoured.
     ...(saved.soundChosen === true
@@ -210,6 +222,7 @@ export function resetProgress(store) {
   store.beaten = fresh.beaten;
   store.stars = fresh.stars;
   store.medals = fresh.medals;
+  store.stickers = fresh.stickers;
   store.playerModel = fresh.playerModel;
   store.coachSeen = false;
   return store;

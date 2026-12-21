@@ -279,3 +279,34 @@ test('challenge medals: default empty, sanitised, kept, reset with progress (mig
   const { resetProgress } = await import('../src/platform/store.js');
   assert.deepEqual(resetProgress(kept).medals, {});
 });
+
+test('album stickers: old saves start empty (beaten islands are NOT converted), sanitised, exported, reset with progress', async () => {
+  const ls = installStorage();
+  // An old save that beat many islands but has no stickers field.
+  ls.setItem(MAIN, JSON.stringify({ beaten: [1, 2, 3, 4, 5], unlocked: 6, stars: { 1: 3 } }));
+  const old = loadStore();
+  assert.deepEqual(old.beaten, [1, 2, 3, 4, 5]);
+  assert.deepEqual(old.stickers, {}, 'migrated as empty');
+
+  const roundTrip = (stickers) => {
+    const s = loadStore();
+    s.stickers = stickers;
+    saveStore(s);
+    return loadStore();
+  };
+  const back = roundTrip({ first: 3, bridge: 1, nope: 4, rescue: 0, tunnel: -2, chain: 2.5, hold: '4', twin: 99999 });
+  assert.deepEqual(back.stickers, { first: 3, bridge: 1, twin: 9999 }, 'only known feats with whole counts >= 1 survive');
+  assert.deepEqual(roundTrip('garbage').stickers, {});
+  assert.deepEqual(roundTrip([1, 2]).stickers, {});
+
+  // Export / import keep the collection.
+  roundTrip({ first: 2, rescue: 1 });
+  const text = exportSave();
+  assert.deepEqual(JSON.parse(text).data.stickers, { first: 2, rescue: 1 });
+  installStorage();
+  assert.equal(importSave(text), true);
+  assert.deepEqual(loadStore().stickers, { first: 2, rescue: 1 });
+
+  const { resetProgress } = await import('../src/platform/store.js');
+  assert.deepEqual(resetProgress(loadStore()).stickers, {});
+});
