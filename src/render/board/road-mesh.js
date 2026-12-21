@@ -11,6 +11,7 @@
 
 import { sampleRoad, hashString } from './road-geometry.js';
 import { UNDERGROUND_Y, hiddenSpans } from './road-grade.js';
+import { HILL_STYLE, emitTunnelHills, hillDetail } from './tunnel-hill.js';
 import {
   ROAD_THIRD_ZONE,
   OVERLAY_THIRD_ZONE,
@@ -35,7 +36,7 @@ const BIAS_STEP = 0.003; // per-road lift so forks of overlapping roads never z-
 
 /** Per-vertex material codes read by the road fragment shader. */
 export const STYLE = Object.freeze({
-  COBBLE: 0, PLANK: 1, BOARDWALK: 2, STONES: 3, BLOCK: 4, DARK: 5, LANTERN: 6, RAIL: 7, MOUND: 8,
+  COBBLE: 0, PLANK: 1, BOARDWALK: 2, STONES: 3, BLOCK: 4, DARK: 5, LANTERN: 6, RAIL: 7, ...HILL_STYLE,
 });
 
 function ease(x) {
@@ -321,145 +322,19 @@ function emitBox(w, center, yaw, half, style) {
   }
 }
 
-/**
- * Stone portal (arch block, dark opening, lantern) at arc-length s. `dir` is +1
- * where the road enters the ground (the opening faces back along the road) and
- * -1 where it emerges. The gate stands against the front face of a hill
- * (emitHill), so the dark mouth reads as a tunnel into the mound.
- */
-function emitPortal(w, road, s, dir) {
-  sampleRoad(road, s, false, SAMPLE);
-  const fx = -SAMPLE.tx * dir; // direction the opening faces (toward open air)
-  const fz = -SAMPLE.tz * dir;
-  const yaw = Math.atan2(fx, fz);
-  const px = SAMPLE.x;
-  const pz = SAMPLE.z;
-  const base = 0.1;
-  const k = PORTAL_SCALE;
-  const rx = -fz; // right of the facing direction (x/z)
-  const rz = fx;
-  // Gate: two stone pillars, a lintel and a recessed dark mouth between them.
-  for (const side of [-1, 1]) {
-    emitBox(w, [px - fx * 0.2 * k + rx * side * 0.37 * k, base + 0.34 * k, pz - fz * 0.2 * k + rz * side * 0.37 * k], yaw, [0.15 * k, 0.34 * k, 0.26 * k], STYLE.BLOCK);
-    emitBox(w, [px - fx * 0.2 * k + rx * side * 0.37 * k, base + 0.74 * k, pz - fz * 0.2 * k + rz * side * 0.37 * k], yaw, [0.1 * k, 0.06 * k, 0.1 * k], STYLE.LANTERN);
-  }
-  emitBox(w, [px - fx * 0.2 * k, base + 0.76 * k, pz - fz * 0.2 * k], yaw, [0.52 * k, 0.1 * k, 0.28 * k], STYLE.BLOCK);
-  emitBox(w, [px - fx * 0.2 * k, base + 0.33 * k, pz - fz * 0.3 * k], yaw, [0.23 * k, 0.33 * k, 0.04 * k], STYLE.DARK);
-}
-
-/** Portal gates are a touch bigger than a fort door so the dark mouth reads from the default camera. */
-const PORTAL_SCALE = 1.3;
-const HILL_BASE = 0.07; // buried foot of the hill (the grass top is 0.13)
-const HILL_COLS = 9;
-const HILL_ROW = 0.14;
-const HILL_HALF = 1.0;
-/** The gate stands this far in front of the hill face (its pillars are embedded in the face). */
-const GATE_INSET = 0.2;
-
-/** Hill half-width at (x,z): never swallows another road or a third fort. */
-function hillWidth(road, others, forts, x, z, want) {
-  let w = want;
-  for (const o of others) {
-    if (o === road) continue;
-    for (let i = 0; i <= o.n; i++) {
-      const d = Math.hypot(o.px[i] - x, o.pz[i] - z);
-      if (d - 0.38 < w) w = Math.max(0.58, d - 0.38);
-    }
-  }
-  for (const f of forts) {
-    if (f.id === road.lo || f.id === road.hi) continue;
-    const d = Math.hypot(f.x - x, f.z - z);
-    if (d - 1.15 < w) w = Math.max(0.58, d - 1.15);
-  }
-  return w;
-}
-
-/** Push one hill vertex (position + analytic section normal). */
-function hillVertex(w, x, y, z, nx, ny, nz, s, u) {
-  vals.position[0] = x; vals.position[1] = y; vals.position[2] = z;
-  vals.normal[0] = nx; vals.normal[1] = ny; vals.normal[2] = nz;
-  vals.aRoad[0] = u * HALF; vals.aRoad[1] = s; vals.aRoad[2] = 0;
-  vals.aStyle = STYLE.MOUND;
-  return w.vertex(vals);
-}
-
-/**
- * A soft grassy hill swept along road [s0, s1]: rounded cross-section, gently
- * taller in the middle of long spans, flat vertical faces at the ends (where the
- * portal gates stand). `capStart` / `capEnd` close those faces.
- */
-function emitHill(w, road, s0, s1, shape, others, forts) {
-  if (s1 - s0 < 0.2) return;
-  const rows = Math.max(2, Math.ceil((s1 - s0) / HILL_ROW) + 1);
-  const grid = [];
-  for (let k = 0; k < rows; k++) {
-    const t = k / (rows - 1);
-    const s = s0 + (s1 - s0) * t;
-    sampleRoad(road, s, false, SAMPLE);
-    const rx = SAMPLE.tz;
-    const rz = -SAMPLE.tx;
-    const half = hillWidth(road, others, forts, SAMPLE.x, SAMPLE.z, shape.half);
-    const h = shape.height * (1 + shape.swell * Math.sin(Math.PI * t));
-    const row = [];
-    for (let c = 0; c < HILL_COLS; c++) {
-      const u = -1 + (2 * c) / (HILL_COLS - 1);
-      const q = Math.max(0, 1 - u * u);
-      const y = HILL_BASE + h * Math.pow(q, 0.62);
-      // d(height)/d(lateral) -> outward normal in the section plane.
-      const slope = q > 1e-4 ? (h * 0.62 * Math.pow(q, -0.38) * -2 * u) / half : (u < 0 ? 1 : -1) * 40;
-      const nl = Math.hypot(slope, 1);
-      const nu = -slope / nl;
-      row.push(hillVertex(w, SAMPLE.x + rx * u * half, y, SAMPLE.z + rz * u * half, nu * rx, 1 / nl, nu * rz, s, u));
-    }
-    grid.push({ row, x: SAMPLE.x, z: SAMPLE.z, tx: SAMPLE.tx, tz: SAMPLE.tz, s });
-  }
-  for (let k = 0; k < rows - 1; k++) {
-    for (let c = 0; c < HILL_COLS - 1; c++) {
-      const a = grid[k].row[c];
-      const b = grid[k].row[c + 1];
-      const d = grid[k + 1].row[c];
-      const e = grid[k + 1].row[c + 1];
-      w.tri(a, d, b);
-      w.tri(b, d, e);
-    }
-  }
-  const cap = (g, facing) => {
-    // Fan from a centre vertex low in the section, normal = facing direction (x/z).
-    const nx = g.tx * facing;
-    const nz = g.tz * facing;
-    const first = g.row[0];
-    const centre = hillVertex(w, w.arrays.position[first * 3] * 0.5 + w.arrays.position[g.row[HILL_COLS - 1] * 3] * 0.5, HILL_BASE, w.arrays.position[first * 3 + 2] * 0.5 + w.arrays.position[g.row[HILL_COLS - 1] * 3 + 2] * 0.5, nx, 0, nz, g.s, 0);
-    const ids = g.row.map((v) => {
-      const o = v * 3;
-      return hillVertex(w, w.arrays.position[o], w.arrays.position[o + 1], w.arrays.position[o + 2], nx, 0, nz, g.s, 0);
-    });
-    for (let c = 0; c < HILL_COLS - 1; c++) {
-      const tri = [centre, ids[c], ids[c + 1]];
-      const p = (i) => [w.arrays.position[i * 3], w.arrays.position[i * 3 + 1], w.arrays.position[i * 3 + 2]];
-      const p0 = p(tri[0]); const p1 = p(tri[1]); const p2 = p(tri[2]);
-      const cx = (p1[1] - p0[1]) * (p2[2] - p0[2]) - (p1[2] - p0[2]) * (p2[1] - p0[1]);
-      const cz = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
-      if (cx * nx + cz * nz >= 0) w.tri(tri[0], tri[1], tri[2]); else w.tri(tri[0], tri[2], tri[1]);
-    }
+/** Writer adapter for tunnel-hill.js: vertex + triangle + yawed stone box, all in the road buffers. */
+function hillSink(w) {
+  return {
+    v(x, y, z, nx, ny, nz, style, a, b, c) {
+      vals.position[0] = x; vals.position[1] = y; vals.position[2] = z;
+      vals.normal[0] = nx; vals.normal[1] = ny; vals.normal[2] = nz;
+      vals.aRoad[0] = a; vals.aRoad[1] = b; vals.aRoad[2] = c;
+      vals.aStyle = style;
+      return w.vertex(vals);
+    },
+    tri: (a, b, c) => w.tri(a, b, c),
+    box: (center, yaw, half, style) => emitBox(w, center, yaw, half, style),
   };
-  if (shape.capStart) cap(grid[0], -1);
-  if (shape.capEnd) cap(grid[rows - 1], 1);
-}
-
-/** Hills for every hidden span of a road: one long hill per secret tunnel, short buttresses for dips. */
-function emitHills(w, road, spans, others, forts) {
-  for (const span of spans) {
-    const len = span.s1 - span.s0;
-    if (span.kind === 'link') {
-      emitHill(w, road, span.s0 + GATE_INSET, span.s1 - GATE_INSET, { half: HILL_HALF, height: 1.0, swell: len > 2.2 ? 0.3 : 0.08, capStart: true, capEnd: true }, others, forts);
-    } else {
-      // The road above crosses mid-span: only short mounds against each gate.
-      const l = Math.max(0.25, Math.min(0.7, (len - 0.95) / 2));
-      const shape = { half: 0.8, height: 0.7, swell: 0, capStart: true, capEnd: true };
-      emitHill(w, road, span.s0 + GATE_INSET, span.s0 + GATE_INSET + l, shape, others, forts);
-      emitHill(w, road, span.s1 - GATE_INSET - l, span.s1 - GATE_INSET, shape, others, forts);
-    }
-  }
 }
 
 /**
@@ -473,6 +348,7 @@ export function buildRoadMeshData(roads, forts, options = {}) {
   const roadWriter = new Writer({ position: 3, normal: 3, aRoad: 3, aStyle: 1, aDyn: 4 });
   const stripWriter = new Writer({ position: 3, aStrip: 2, aDyn: 4 }, 1024, 3072);
   const list = [...roads.values()].sort((p, q) => (p.key < q.key ? -1 : 1));
+  const detail = hillDetail(options.tier);
   const recs = [];
   const scratch = { x: 0, y: 0, z: 0, tx: 0, tz: 1 };
   list.forEach((road, rank) => {
@@ -485,11 +361,9 @@ export function buildRoadMeshData(roads, forts, options = {}) {
     vals.aDyn = IDLE;
     for (const [sa, sb] of visibleIntervals(road, forts, ROAD_ENDPOINT_TUCK, ROAD_THIRD_ZONE, scratch)) emitRibbon(roadWriter, road, sa, sb, info);
     const spans = hiddenSpans(road);
-    for (const span of spans) {
-      emitPortal(roadWriter, road, span.s0, 1);
-      emitPortal(roadWriter, road, span.s1, -1);
+    if (spans.length) {
+      emitTunnelHills(hillSink(roadWriter), road, spans, { others: list, forts, detail, seedBase: hashString(`hill|${road.key}|${options.seed || 0}`) });
     }
-    emitHills(roadWriter, road, spans, list, forts);
     rec.vCount = roadWriter.vcount - rec.vStart;
     const overlay = visibleIntervals(road, forts, OVERLAY_ENDPOINT_INSET, OVERLAY_THIRD_ZONE, scratch);
     rec.fwd = emitStrip(stripWriter, road, overlay, info.bias, false);
