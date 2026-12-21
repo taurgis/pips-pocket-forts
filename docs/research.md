@@ -57,6 +57,7 @@ Every statement is marked as either:
 | [tactical-stickers.md](research/tactical-stickers.md) | R8 v2: Pips album met 28 tactische stickers (geen level-beloning), 14 honden, pure feat-tracker, bot-oracle verdeling, onderzoek naar gezond beloningsontwerp voor kinderen |
 | [medals.md](research/medals.md) | Medailles met gevoel van prestatie: competentie-gekoppeld en deterministisch, gelaagde SVG-medaille (lint, rand, embleem, tier per hoofdstuk), onthulling ~1,1 s, beloningsgeluid, rustige variant, medaillekast zonder druk |
 | [visual-audit-2026-12.md](research/visual-audit-2026-12.md) | Visuele audit van alle 200 levels (desktop/tablet/mobiel): props van de kust, clipping op forten/wegen/beek, zwevende plank (141), lava, rook, labels onder de zandloper; fixes + `tests/visual-audit.test.js` |
+| [languages.md](research/languages.md) | 16 talen (meest gesproken + kindergame-markten), taalkiezer met endoniemen zonder vlaggen (globe-knop + tegelraster), detectie via `navigator.languages`, RTL voor Arabisch, offline systeemlettertypen per schrift, meervoud via `Intl.PluralRules`, getalwoorden voor de ouderpoort, kindvriendelijke lokalisatie, lijst voor native review |
 
 ### Visuals, dieren, eilanden en interactie
 

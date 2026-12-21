@@ -42,7 +42,7 @@ function allSizes(selector, props = ['width', 'height', 'min-width', 'min-height
 }
 
 const INTERACTIVE = [
-  '.language-picker button', '.icon-button', '.hud-button', '.camera-button',
+  '.lang-entry--bar', '.lang-entry--card', '.lang-tile', '.icon-button', '.hud-button', '.camera-button',
   '.primary-button', '.secondary-button', '.segmented button', '.modal-close',
   '.map-card', '.level-button', '#play-button', '.topbar-actions .icon-button',
   '.coach-card .icon-button', '.gate-key', '.camera-toggle',
@@ -58,15 +58,14 @@ test('no interactive target drops below the 44px WCAG 2.5.5 floor in any media q
   }
 });
 
-test('language-picker buttons meet the 44px tier on desktop and mobile', () => {
-  const base = rulesFor('.language-picker button').find((rule) => rule.media.length === 0);
-  assert.ok(base, 'base .language-picker button rule exists');
-  assert.ok(pxValues(base.body, 'min-width').every((px) => px >= 44), 'base min-width >= 44');
-  assert.ok(pxValues(base.body, 'height').every((px) => px >= 44), 'base height >= 44');
-  const mobile = rulesFor('.language-picker button').find((rule) => rule.media.some((m) => m.includes('max-width: 700px')));
-  assert.ok(mobile, 'mobile .language-picker button rule exists');
-  assert.ok(pxValues(mobile.body, 'min-width').every((px) => px >= 44), 'mobile min-width >= 44');
-  assert.ok(pxValues(mobile.body, 'height').every((px) => px >= 44), 'mobile height >= 44');
+test('language picker: entry buttons and endonym tiles meet the 44/64px tiers on desktop and mobile', () => {
+  const bar = rulesFor('.lang-entry--bar').find((rule) => rule.media.length === 0);
+  assert.ok(bar && pxValues(bar.body, 'height').every((px) => px >= 44), 'top-bar entry height >= 44');
+  const card = rulesFor('.lang-entry--card').find((rule) => rule.media.length === 0);
+  assert.ok(card && pxValues(card.body, 'min-height').every((px) => px >= 44), 'settings entry min-height >= 44');
+  const tiles = allSizes('.lang-tile', ['min-height']);
+  assert.ok(tiles.length >= 2, 'tile sizes on desktop and mobile');
+  for (const { px, media } of tiles) assert.ok(px >= 64, `language tile min-height ${px}px >= 64 (child tier)${media.length ? ` in ${media.join(' / ')}` : ''}`);
 });
 
 test('the primary play action meets the 88px guideline on desktop and mobile portrait', () => {

@@ -50,9 +50,9 @@ export const de = {
     spiral: 'Spirale', ring: 'Ring', web: 'Netz', bridge: 'Brücke', star: 'Stern', zigzag: 'Zickzack',
     diamond: 'Diamant', grid: 'Raster', pincer: 'Zange', maze: 'Labyrinth', crown: 'Krone', snake: 'Schlange',
   },
-  select: { title: 'Wähle eine Insel', subtitle: 'Jede Insel ist ein neues Puzzle.', back: 'Zurück', locked: 'Schaffe zuerst Insel {number}', completed: 'Geschafft', current: 'Als Nächstes', stars: '{count} Sterne',
+  select: { title: 'Wähle eine Insel', subtitle: 'Jede Insel ist ein neues Puzzle.', back: 'Zurück', locked: 'Schaffe zuerst Insel {number}', completed: 'Geschafft', current: 'Als Nächstes', stars: { one: '{count} Stern', other: '{count} Sterne' },
     chapterRange: 'Inseln {first}–{last}', chapterTab: 'Kapitel {number}: {name}', difficulty: 'Schwierigkeit {level} von {max}' },
-  hud: { island: 'INSEL {number}', pause: 'Pause', soundOn: 'Ton an', soundOff: 'Ton aus', settings: 'Einstellungen', restart: 'Neu starten (halten)', fortsLeft: 'Noch {count} gegnerische Forts', ownership: 'Besitz der Forts' },
+  hud: { island: 'INSEL {number}', pause: 'Pause', soundOn: 'Ton an', soundOff: 'Ton aus', settings: 'Einstellungen', restart: 'Neu starten (halten)', fortsLeft: { one: 'Noch {count} gegnerisches Fort', other: 'Noch {count} gegnerische Forts' }, ownership: 'Besitz der Forts' },
   camera: { toggle: 'Kamera-Tasten', label: 'Kamera', rotateLeft: 'Ansicht nach links drehen', rotateRight: 'Ansicht nach rechts drehen', zoomIn: 'Vergrößern', zoomOut: 'Verkleinern', reset: 'Kamera zurücksetzen' },
   coach: {
     drag: 'Ziehe von einem blauen Fort zu einem anderen Fort.', tap: 'Oder tippe ein Fort und dann seinen Nachbarn an.',
@@ -68,7 +68,7 @@ export const de = {
     leftHand: 'Linkshänder-Layout', leftHandHelp: 'Legt die Knöpfe auf die andere Seite des Bildschirms.',
     title: 'Einstellungen', grownups: 'Elternbereich', grownupsHelp: 'Für Eltern: Spielzeit, Schwierigkeit, Sicherung.', language: 'Sprache', ai: 'Computer-Gegner', auto: 'Automatisch', relaxed: 'Sanft', tactician: 'Knifflig',
     aiHelp: 'Automatisch passt sich zwischen den Runden an. Der Computer bekommt nie extra Truppen.', quality: 'Grafik', high: 'Hoch', balanced: 'Ausgewogen', battery: 'Energiesparen',
-    performance: 'Jetzt: {quality} · {fps} fps', motion: 'Ruhige Bewegung', motionHelp: 'Schaltet Kamerafahrt und Konfetti aus.', sound: 'Ton & Musik', close: 'Fertig', credits: 'Open-Source-Lizenzen',
+    performance: 'Jetzt: {quality} · {fps} fps', motion: 'Ruhige Bewegung', motionHelp: 'Schaltet Kamerafahrt und Konfetti aus.', sound: 'Ton & Musik', close: 'Fertig', credits: 'Open-Source-Lizenzen', noVoice: 'Dieses Gerät hat keine Stimme für diese Sprache.',
   },
   how: {
     title: 'Drei kleine Schritte', anim1: 'Zieh von einem blauen Fort zu einem anderen Fort.', anim2: 'Die größere Zahl gewinnt. Das Fort wird blau!', anim3: 'Brücken, Tunnel und Ballons sind Abkürzungen!',
@@ -102,7 +102,7 @@ export const de = {
     minutes: '{count} Min.',
     limitHelp: 'Ist die Zeit um, darf dein Kind die Insel noch zu Ende spielen. Dann ruht sich Pip aus. Eine erwachsene Person kann {extra} Minuten dazugeben.',
     breakEvery: 'Pausen-Erinnerung',
-    every: 'alle {count} Inseln',
+    every: { one: 'nach jeder Insel', other: 'alle {count} Inseln' },
     breakHelp: 'Eine freundliche Erinnerung zum Strecken und Wassertrinken.',
     today: 'Heute gespielt: {count} Min.',
     game: 'Das Spiel',
@@ -169,6 +169,7 @@ export const de = {
   soundInvite: {
     text: 'Möchtest du Pip hören? Tipp auf den Lautsprecher!',
   },
+  language: { title: 'Wähle deine Sprache', button: 'Sprache: {name}', current: 'Gewählt' },
   quality: { high: 'Hoch', medium: 'Ausgewogen', low: 'Energiesparen' },
   installGuide: { title: 'Zum Home-Bildschirm', subtitle: 'Spiele Pocket Forts wie eine echte App, auch offline.', step1Title: 'Teilen antippen', step1Text: 'Drücke in Safari auf die Teilen-Taste.', step2Title: 'Zum Home-Bildschirm', step2Text: 'Scrolle kurz und wähle „Zum Home-Bildschirm“.', gotIt: 'Alles klar!' },
   unsupported: { title: 'Dieser Browser braucht ein Update', text: 'Pocket Forts braucht WebGL 2. Nutze einen neueren Browser oder aktiviere die Hardwarebeschleunigung.' },

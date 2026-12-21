@@ -50,9 +50,9 @@ export const nl = {
     spiral: 'Spiraal', ring: 'Ring', web: 'Web', bridge: 'Brug', star: 'Ster', zigzag: 'Zigzag',
     diamond: 'Diamant', grid: 'Raster', pincer: 'Tang', maze: 'Doolhof', crown: 'Kroon', snake: 'Slang',
   },
-  select: { title: 'Kies een eiland', subtitle: 'Elk eiland is een nieuwe puzzel.', back: 'Terug', locked: 'Maak eerst eiland {number} af', completed: 'Afgerond', current: 'Hierna', stars: '{count} sterren',
+  select: { title: 'Kies een eiland', subtitle: 'Elk eiland is een nieuwe puzzel.', back: 'Terug', locked: 'Maak eerst eiland {number} af', completed: 'Afgerond', current: 'Hierna', stars: { one: '{count} ster', other: '{count} sterren' },
     chapterRange: 'Eilanden {first}–{last}', chapterTab: 'Hoofdstuk {number}: {name}', difficulty: 'Moeilijkheid {level} van {max}' },
-  hud: { island: 'EILAND {number}', pause: 'Pauze', soundOn: 'Geluid aan', soundOff: 'Geluid uit', settings: 'Instellingen', restart: 'Opnieuw (ingedrukt houden)', fortsLeft: 'Nog {count} vijandige fortjes', ownership: 'Bezit van fortjes' },
+  hud: { island: 'EILAND {number}', pause: 'Pauze', soundOn: 'Geluid aan', soundOff: 'Geluid uit', settings: 'Instellingen', restart: 'Opnieuw (ingedrukt houden)', fortsLeft: { one: 'Nog {count} vijandig fortje', other: 'Nog {count} vijandige fortjes' }, ownership: 'Bezit van fortjes' },
   camera: { toggle: 'Cameraknoppen', label: 'Camera', rotateLeft: 'Draai beeld linksom', rotateRight: 'Draai beeld rechtsom', zoomIn: 'Zoom in', zoomOut: 'Zoom uit', reset: 'Reset camera' },
   coach: {
     drag: 'Sleep van een blauw fortje naar een ander fortje.', tap: 'Of tik op een fortje en daarna op zijn buur.',
@@ -68,7 +68,7 @@ export const nl = {
     leftHand: 'Linkshandige indeling', leftHandHelp: 'Zet de knoppen aan de andere kant van het scherm.',
     title: 'Instellingen', grownups: 'Ouderhoek', grownupsHelp: 'Voor ouders: speeltijd, moeilijkheid, bewaren.', language: 'Taal', ai: 'Computertegenstander', auto: 'Automatisch', relaxed: 'Rustig', tactician: 'Slim',
     aiHelp: 'Automatisch past tussen gevechten aan. De computer krijgt nooit extra troepen.', quality: 'Grafische kwaliteit', high: 'Hoog', balanced: 'Gebalanceerd', battery: 'Batterijbesparing',
-    performance: 'Nu: {quality} · {fps} fps', motion: 'Rustige beweging', motionHelp: 'Zet camerabeweging en confetti uit.', sound: 'Geluid & muziek', close: 'Klaar', credits: 'Opensourcelicenties',
+    performance: 'Nu: {quality} · {fps} fps', motion: 'Rustige beweging', motionHelp: 'Zet camerabeweging en confetti uit.', sound: 'Geluid & muziek', close: 'Klaar', credits: 'Opensourcelicenties', noVoice: 'Dit toestel heeft geen stem voor deze taal.',
   },
   how: {
     title: 'Drie kleine stapjes', anim1: 'Sleep van een blauw fort naar een ander fort.', anim2: 'Het grootste getal wint. Het fort wordt blauw!', anim3: 'Bruggen, tunnels en ballonnen zijn snelle routes!',
@@ -102,7 +102,7 @@ export const nl = {
     minutes: '{count} min',
     limitHelp: 'Als de tijd om is, mag je kind het eiland nog afmaken. Daarna rust Pip uit. Een volwassene kan er {extra} minuten bij doen.',
     breakEvery: 'Pauzeherinnering',
-    every: 'om de {count} eilanden',
+    every: { one: 'na elk eiland', other: 'om de {count} eilanden' },
     breakHelp: 'Een vriendelijke herinnering om te rekken en water te drinken.',
     today: 'Vandaag gespeeld: {count} min',
     game: 'Het spel',
@@ -169,6 +169,7 @@ export const nl = {
   soundInvite: {
     text: 'Wil je Pip horen? Tik op de luidspreker!',
   },
+  language: { title: 'Kies je taal', button: 'Taal: {name}', current: 'Gekozen' },
   quality: { high: 'Hoog', medium: 'Gebalanceerd', low: 'Batterijbesparing' },
   installGuide: { title: 'Zet op je beginscherm', subtitle: 'Speel Pocket Forts net als een echte app, ook offline.', step1Title: 'Tik op Delen', step1Text: 'Druk op de deelknop onder- of bovenin Safari.', step2Title: 'Zet op beginscherm', step2Text: 'Scroll even en kies ‘Zet op beginscherm’.', gotIt: 'Snap ik!' },
   unsupported: { title: 'Je browser heeft een update nodig', text: 'Pocket Forts heeft WebGL 2 nodig. Probeer een nieuwere browser of zet hardwareversnelling aan.' },

@@ -57,6 +57,7 @@
       <symbol id="icon-view-reset" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></symbol>
       <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
       <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+      <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
       <symbol id="icon-motion" viewBox="0 0 24 24"><path d="M3 9c3-3 5 3 9 0s6 3 9 0M3 15c3-3 5 3 9 0s6 3 9 0"/></symbol>
       <symbol id="icon-hand" viewBox="0 0 24 24"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4a1.5 1.5 0 0 1 3 0v7m0-5.5a1.5 1.5 0 0 1 3 0V13m0-4a1.5 1.5 0 0 1 3 0v5c0 4-2.5 7-6.500 7-3 0-4.500-1.500-6-4l-2.500-4a1.500 1.500 0 0 1 2.500-1.500L8 14"/></symbol>
       <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
@@ -100,13 +101,7 @@
       <header class="menu-topbar">
         <div class="brand"><svg class="brand-mark"><use href="#fort-mark"/></svg><div><strong>POCKET FORTS</strong><span>with Pip</span></div></div>
         <div class="topbar-actions">
-          <div class="language-picker" role="group" data-i18n-aria="menu.language" aria-label="Taal">
-            <svg class="icon small"><use href="#icon-globe"/></svg>
-            <button type="button" data-locale="nl" aria-pressed="true">NL</button>
-            <button type="button" data-locale="fr" aria-pressed="false">FR</button>
-            <button type="button" data-locale="de" aria-pressed="false">DE</button>
-            <button type="button" data-locale="en" aria-pressed="false">EN</button>
-          </div>
+          <button id="menu-language" class="lang-entry lang-entry--bar" type="button" aria-haspopup="dialog" aria-label="Taal: Nederlands"><svg class="icon small"><use href="#icon-globe"/></svg><span class="lang-entry-name" lang="nl">Nederlands</span><svg class="icon small lang-entry-chevron"><use href="#icon-chevron"/></svg></button>
           <button id="menu-read" class="icon-button labeled" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon"><use href="#icon-book"/></svg><span data-i18n="menu.read">Voorlezen</span></button>
           <button id="menu-sound" class="icon-button" type="button" data-i18n-aria="hud.soundOn" aria-label="Geluid aan"><svg class="icon"><use href="#icon-sound"/></svg></button>
           <button id="menu-settings" class="icon-button" type="button" data-i18n-aria="hud.settings" aria-label="Instellingen"><svg class="icon"><use href="#icon-settings"/></svg></button>
@@ -119,7 +114,7 @@
         <h1><span data-i18n="menu.line1">Kleine fortjes.</span><strong data-i18n="menu.line2">Slimme zetten.</strong></h1>
         <p data-i18n="menu.description">Help Pip de eilanden te veroveren. Teken een pad en kijk je kleine team marcheren!</p>
         <div class="menu-actions">
-          <button id="play-button" class="primary-button" type="button"><span class="button-icon"><svg class="icon"><use href="#icon-play"/></svg></span><span class="button-copy"><strong id="play-label" data-i18n="menu.play">Speel nu</strong><small id="play-subtitle"></small></span><svg class="icon button-arrow"><use href="#icon-arrow"/></svg></button>
+          <button id="play-button" class="primary-button" type="button"><span class="button-icon"><svg class="icon"><use href="#icon-play"/></svg></span><span class="button-copy"><strong id="play-label" data-i18n="menu.play">Speel nu</strong><small id="play-subtitle"></small></span><svg class="icon button-arrow" data-icon="arrow"><use href="#icon-arrow"/></svg></button>
           <button id="how-button" class="secondary-button" type="button"><svg class="icon"><use href="#icon-book"/></svg><span data-i18n="menu.how">Uitleg</span></button>
         </div>
       </div>
@@ -127,7 +122,7 @@
       <div class="pip-greeting"><div class="speech-bubble" data-i18n="menu.pip">Hoi, ik ben Pip! Zullen we een slim plan maken?</div><svg class="pip-avatar"><use href="#pip-fox"/></svg></div>
 
       <footer class="menu-dock">
-        <button id="open-map" class="map-card" type="button"><span class="map-card-icon"><svg class="icon"><use href="#icon-map"/></svg></span><span><small data-i18n="menu.map">Eilandenkaart</small><strong id="menu-level-name">Zonnig Begin</strong></span><span id="menu-level-number" class="level-number">01</span><svg class="icon"><use href="#icon-arrow"/></svg></button>
+        <button id="open-map" class="map-card" type="button"><span class="map-card-icon"><svg class="icon"><use href="#icon-map"/></svg></span><span><small data-i18n="menu.map">Eilandenkaart</small><strong id="menu-level-name">Zonnig Begin</strong></span><span id="menu-level-number" class="level-number">01</span><svg class="icon" data-icon="arrow"><use href="#icon-arrow"/></svg></button>
         <div id="level-dots" class="level-dots" aria-hidden="true"></div>
         <div class="feature-row"><span><svg class="icon small"><use href="#icon-offline"/></svg><span data-i18n="menu.offline">Werkt offline</span></span><span><svg class="icon small"><use href="#icon-spark"/></svg><span data-i18n="menu.adaptive">Eerlijke, meedenkende AI</span></span></div>
       </footer>
@@ -135,7 +130,7 @@
 
     <section id="level-select" class="screen level-select is-hidden" aria-label="Island map">
       <div class="panel-shell">
-        <header class="panel-header"><button id="map-back" class="icon-button" type="button" data-i18n-aria="select.back" aria-label="Terug"><svg class="icon"><use href="#icon-back"/></svg></button><div><span class="eyebrow-simple">POCKET FORTS</span><h2 data-i18n="select.title">Kies een eiland</h2><p data-i18n="select.subtitle">Elk eiland is een nieuwe puzzel.</p></div><div class="panel-header-spacer"></div></header>
+        <header class="panel-header"><button id="map-back" class="icon-button" type="button" data-i18n-aria="select.back" aria-label="Terug"><svg class="icon" data-icon="back"><use href="#icon-back"/></svg></button><div><span class="eyebrow-simple">POCKET FORTS</span><h2 data-i18n="select.title">Kies een eiland</h2><p data-i18n="select.subtitle">Elk eiland is een nieuwe puzzel.</p></div><div class="panel-header-spacer"></div></header>
         <div id="level-grid" class="level-grid"></div>
         <footer class="map-legend"><span><i class="legend-dot player"></i>Pip</span><span><svg class="icon small"><use href="#icon-star"/></svg><span data-i18n="result.stars">Jouw sterren</span></span><span><svg class="icon small"><use href="#icon-lock"/></svg><span id="map-progress"></span></span></footer>
       </div>
