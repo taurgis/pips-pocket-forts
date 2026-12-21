@@ -21,3 +21,13 @@ Start reading at **`main.js`**: it boots the game, wires every part together and
 - `core/` and `levels/` must never import from `render/`, `input/`, `ui/ui.js` or the DOM (plain locale data in `ui/locales/` is fine) — that keeps the rules testable in Node.
 - Only `platform/store.js` touches `localStorage` (enforced by `npm run lint`).
 - Stay within the Safari/iOS 15 floor (enforced by `npm run lint` and `npm run lint:compat`).
+
+## Procedural islands (`render/biomes/island-shape.js`, `island-mesh.js`)
+
+Every level gets its own island, seeded from the level id: a star-shaped coast (`generateIsland`) that always
+encloses all forts and road samples (margin `COAST_FORT`/`COAST_ROAD`), a play mask whose corridor is exactly
+`PLAY_Y` flat (hills/beach only outside it), satellite islets, Poisson-disc scatter (`scatterIsland`,
+`scatterAccents`) that respects `TREE_CLEAR`/`ROCK_CLEAR`, and one vertex-coloured shell mesh
+(`buildIslandShell`: grass → sand → cliff strata → underside, + foam ring). The 7 terrain styles are
+parameters in `STYLE_OVERRIDES`. `TIER_DETAIL` scales mesh resolution per quality tier (low ≈ legacy cost).
+`BoardScene` fits the camera to `island.fitPoints()`. Contract tests: `tests/island-shape.test.js`.

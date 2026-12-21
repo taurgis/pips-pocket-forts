@@ -61,19 +61,19 @@ function makeBoard() {
   return { board, engine };
 }
 
-// Legacy fit algorithm, replicated to pin non-portrait framing byte-for-byte.
+// Landscape/menu fit algorithm, replicated to pin non-portrait framing: legacy pose, padding
+// and heights, but the footprint is the generated island's coast outline (+1.4) instead of
+// the old rectangle (render/biomes/island-shape.js).
 function legacyBaseView(board, camera) {
   const saved = camera.position.clone();
   if (board.mode === 'menu') camera.position.set(11, 15, 19);
   else camera.position.set(8, 18, 20);
   camera.lookAt(0, 0.35, 0);
   camera.updateMatrixWorld();
-  const min = { x: -board.worldWidth / 2 - 1.4, y: -2.6, z: -board.worldDepth / 2 - 1.4 };
-  const max = { x: board.worldWidth / 2 + 1.4, y: 4.6, z: board.worldDepth / 2 + 1.4 };
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   const corner = new THREE.Vector3();
-  for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
-    corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+  for (const point of board.island.fitPoints(1.4)) for (const y of [-2.6, 4.6]) {
+    corner.set(point.x, y, point.z).applyMatrix4(camera.matrixWorldInverse);
     minX = Math.min(minX, corner.x); maxX = Math.max(maxX, corner.x);
     minY = Math.min(minY, corner.y); maxY = Math.max(maxY, corner.y);
   }
@@ -97,7 +97,7 @@ function legacyBaseView(board, camera) {
 const nearArray = (actual, expected, eps = 1e-9) => actual.length === expected.length
   && actual.every((v, i) => Math.abs(v - expected[i]) <= eps);
 
-test('desktop and landscape game framing is byte-identical to the legacy fit', () => {
+test('desktop and landscape game framing keeps the legacy pose and fits the island outline', () => {
   const { board, engine } = makeBoard();
   for (const [w, h] of [[1280, 800], [844, 390], [1024, 768]]) {
     board.resize(w, h);
@@ -112,7 +112,7 @@ test('desktop and landscape game framing is byte-identical to the legacy fit', (
   board.dispose();
 });
 
-test('menu framing is byte-identical to the legacy fit', () => {
+test('menu framing keeps the legacy pose and fits the island outline', () => {
   const { board, engine } = makeBoard();
   board.setMode('menu');
   for (const [w, h] of [[1280, 800], [390, 844]]) {

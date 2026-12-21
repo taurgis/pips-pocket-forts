@@ -32,7 +32,7 @@ export function transformed(geometry, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 
   return geometry;
 }
 
-export function translated(geometry, x, y, z) {
+function translated(geometry, x, y, z) {
   geometry.translate(x, y, z);
   return geometry;
 }
@@ -87,7 +87,7 @@ export function arcPoint(index, count, radius, spread = 0.9) {
 }
 
 /** Deterministic point on the rim ring just OUTSIDE the flat play area. */
-export function rimPoint(random, worldWidth, worldDepth, inset = 0.55) {
+function rimPoint(random, worldWidth, worldDepth, inset = 0.55) {
   const side = Math.floor(random() * 4);
   const hx = worldWidth / 2 + inset;
   const hz = worldDepth / 2 + inset;
@@ -96,6 +96,16 @@ export function rimPoint(random, worldWidth, worldDepth, inset = 0.55) {
   if (side === 1) return { x: t * hx, z: hz };
   if (side === 2) return { x: -hx, z: t * hz };
   return { x: hx, z: t * hz };
+}
+
+/**
+ * Rim point for a feature builder: on the procedural island (ctx.island) it is a seeded
+ * point `1.125 - inset` inside the coast, clear of the flat play corridor; without an
+ * island it falls back to the legacy rectangular rim ring.
+ */
+export function rimPointFor(ctx, inset = 0.55) {
+  if (ctx.island) return ctx.island.rimPoint(ctx.random, Math.max(0.25, 1.125 - inset));
+  return rimPoint(ctx.random, ctx.worldWidth, ctx.worldDepth, inset);
 }
 
 /** Scale an instanced count by quality tier without exceeding capacity. */
@@ -134,7 +144,7 @@ export function roundedRectShape(width, depth, radius) {
  * Rounded rectangle whose FRONT edge is a concave arc (a crescent bite).
  * biteDepth stays below the rim margin so the flat play rectangle stays covered.
  */
-export function crescentShape(width, depth, radius, biteDepth) {
+function crescentShape(width, depth, radius, biteDepth) {
   const w = width / 2;
   const d = depth / 2;
   const shape = new THREE.Shape();
@@ -160,7 +170,7 @@ export function extrudedSlab(shape, height, bevel = 0.18) {
   return geometry;
 }
 
-export function flatTopShape(shape, y, color, roughness = 1, map = null) {
+function flatTopShape(shape, y, color, roughness = 1, map = null) {
   const geometry = new THREE.ShapeGeometry(shape, 8);
   geometry.rotateX(-Math.PI / 2);
   const params = { color, roughness, metalness: 0 };
@@ -171,7 +181,7 @@ export function flatTopShape(shape, y, color, roughness = 1, map = null) {
   return mesh;
 }
 
-export function flatTop(width, depth, radius, y, color, roughness = 1, map = null) {
+function flatTop(width, depth, radius, y, color, roughness = 1, map = null) {
   return flatTopShape(roundedRectShape(width, depth, radius), y, color, roughness, map);
 }
 
@@ -183,7 +193,7 @@ export function flatTop(width, depth, radius, y, color, roughness = 1, map = nul
  * untouched. 'island' is handled by BoardScene's legacy path (meadow parity).
  */
 export function createTerrain(style, ctx) {
-  const { biome, worldWidth, worldDepth, random } = ctx;
+  const { biome, worldWidth, worldDepth, random, island } = ctx;
   const group = new THREE.Group();
   group.name = `Terrain: ${style}`;
   const width = worldWidth + 2.25;
@@ -201,24 +211,26 @@ export function createTerrain(style, ctx) {
 
   if (style === 'forest') {
     // Rootstack Reach floor: soil base, moss top, chunky root-flare skirt on the rim.
-    const base = new THREE.Mesh(
-      extrudedSlab(roundedRectShape(width, depth, 1.75), 1.5),
-      sideMatParams(terrain.base || biome.earth),
-    );
-    base.position.y = -0.12;
-    base.castShadow = true;
-    base.receiveShadow = true;
-    group.add(base);
-    group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+    if (!island) {
+      const base = new THREE.Mesh(
+        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.5),
+        sideMatParams(terrain.base || biome.earth),
+      );
+      base.position.y = -0.12;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+    }
     const flare = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.3, 1.0, 6),
       new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
       16,
     );
     for (let i = 0; i < 16; i++) {
-      const p = rimPoint(random, worldWidth, worldDepth, 0.75);
+      const p = rimPointFor(ctx, 0.75);
       const s = 0.7 + random() * 0.6;
-      dummy.position.set(p.x, 0.1, p.z);
+      dummy.position.set(p.x, island ? island.heightAt(p.x, p.z) - 0.03 : 0.1, p.z);
       dummy.rotation.set(Math.PI * 0.85, random() * Math.PI * 2, 0); // flare outward over the rim
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
@@ -235,7 +247,8 @@ export function createTerrain(style, ctx) {
       [new THREE.BoxGeometry(1.9, 0.12, 0.58).translate(0, 1.78, 0), '#58895c'],
     ];
     const arch = coloredMesh(archParts, { flatShading: true });
-    arch.position.set(0, 0.12, -depth / 2 + 0.55);
+    const archSpot = island ? island.anchor('back', 1.3) : { x: 0, z: -depth / 2 + 0.55 };
+    arch.position.set(archSpot.x, 0.12, archSpot.z);
     arch.castShadow = true;
     group.add(arch);
     return group;
@@ -243,18 +256,21 @@ export function createTerrain(style, ctx) {
 
   if (style === 'desert') {
     // Dune Step Mesa floor: stratified base + flat sand + two asymmetric dune ridges.
-    const strata = [terrain.baseAlt || biome.rock, terrain.base || biome.earth, '#d9a05b'];
-    const slabs = [];
-    for (let i = 0; i < 3; i++) {
-      const inset = i * 0.35;
-      slabs.push(paint(translated(extrudedSlab(roundedRectShape(width - inset, depth - inset, 1.75 - i * 0.2), 0.55, 0.12), 0, -1.35 + i * 0.55, 0), strata[i]));
+    if (!island) {
+      const strata = [terrain.baseAlt || biome.rock, terrain.base || biome.earth, '#d9a05b'];
+      const slabs = [];
+      for (let i = 0; i < 3; i++) {
+        const inset = i * 0.35;
+        slabs.push(paint(translated(extrudedSlab(roundedRectShape(width - inset, depth - inset, 1.75 - i * 0.2), 0.55, 0.12), 0, -1.35 + i * 0.55, 0), strata[i]));
+      }
+      const base = new THREE.Mesh(mergeColored(slabs), vertexMaterial({ flatShading: true }));
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+      group.add(flatTop(width - 0.9, depth - 0.9, 1.4, 0.13, terrain.top || biome.grass, 1, topMap));
     }
-    const base = new THREE.Mesh(mergeColored(slabs), vertexMaterial({ flatShading: true }));
-    base.castShadow = true;
-    base.receiveShadow = true;
-    group.add(base);
-    group.add(flatTop(width - 0.9, depth - 0.9, 1.4, 0.13, terrain.top || biome.grass, 1, topMap));
     // Two asymmetric dune ridges framing the board (long windward, short lee slope).
+    if (!island) {
     const duneA = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 7), new THREE.MeshStandardMaterial({ color: '#e8c07a', roughness: 1, metalness: 0, flatShading: true }));
     duneA.position.set(-worldWidth * 0.46, -0.2, worldDepth * 0.12);
     duneA.scale.set(2.8, 0.9, 1.6);
@@ -262,6 +278,7 @@ export function createTerrain(style, ctx) {
     duneB.position.set(worldWidth * 0.47, -0.25, -worldDepth * 0.18);
     duneB.scale.set(2.3, 0.75, 1.4);
     group.add(duneA, duneB);
+    }
     // Broad wind-ripple strips on the sand (rim only).
     const ripples = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 0.02, 0.05),
@@ -269,8 +286,8 @@ export function createTerrain(style, ctx) {
       14,
     );
     for (let i = 0; i < 14; i++) {
-      const p = rimPoint(random, worldWidth, worldDepth, 0.2 + random() * 0.6);
-      dummy.position.set(p.x, 0.145, p.z);
+      const p = rimPointFor(ctx, 0.2 + random() * 0.6);
+      dummy.position.set(p.x, island ? island.heightAt(p.x, p.z) + 0.015 : 0.145, p.z);
       dummy.rotation.set(0, random() * Math.PI, 0);
       dummy.scale.set(0.8 + random() * 1.4, 1, 1);
       dummy.updateMatrix();
@@ -284,7 +301,8 @@ export function createTerrain(style, ctx) {
       [new THREE.CylinderGeometry(0.11, 0.19, 1.5, 4).rotateY(Math.PI / 4).translate(1.3, 0.75, -0.05), '#e8cb8e'],
       [new THREE.ConeGeometry(0.14, 0.28, 4).rotateY(Math.PI / 4).translate(1.3, 1.62, -0.05), '#ffd35c'],
     ], { flatShading: true });
-    antiquity.position.set(0, 0.12, -depth / 2 + 0.7);
+    const antSpot = island ? island.anchor('back', 1.8) : { x: 0, z: -depth / 2 + 0.7 };
+    antiquity.position.set(antSpot.x, 0.12, antSpot.z);
     antiquity.castShadow = true;
     group.add(antiquity);
     return group;
@@ -293,6 +311,7 @@ export function createTerrain(style, ctx) {
   if (style === 'tech') {
     // Circuit Stack deck: powder-coated cream/lavender module pads, navy foundation,
     // navy rim strips and a cream cross-route inlay. Flat play surface at y = 0.13.
+    if (!island) {
     const foundation = new THREE.Mesh(
       new THREE.BoxGeometry(width - 0.6, 1.1, depth - 0.6),
       new THREE.MeshStandardMaterial({ color: terrain.base || '#3a2f6e', roughness: 0.9, metalness: 0 }),
@@ -357,6 +376,7 @@ export function createTerrain(style, ctx) {
       [new THREE.BoxGeometry(width - 1.4, 0.035, 0.08).translate(0, 0.145, 0), '#38e8d8'],
       [new THREE.BoxGeometry(0.08, 0.035, depth - 1.4).translate(0, 0.145, 0), '#38e8d8'],
     ]));
+    }
     // Twin corner futuristic beacon pylons framing the back edge of the deck.
     for (const side of [-1, 1]) {
       const pylon = coloredMesh([
@@ -364,7 +384,8 @@ export function createTerrain(style, ctx) {
         [new THREE.TorusGeometry(0.24, 0.045, 6, 12).rotateX(Math.PI / 2).translate(0, 1.55, 0), '#38e8d8'],
         [new THREE.OctahedronGeometry(0.17, 0).translate(0, 2.15, 0), '#f6c94c'],
       ], { flatShading: true });
-      pylon.position.set(side * (width / 2 - 0.55), 0.12, -depth / 2 + 0.55);
+      const pylonSpot = island ? island.anchor('back', 1.5) : { x: 0, z: -depth / 2 + 0.55 };
+      pylon.position.set(island ? pylonSpot.x + side * 2.6 : side * (width / 2 - 0.55), 0.12, pylonSpot.z);
       pylon.castShadow = true;
       group.add(pylon);
     }
@@ -373,21 +394,24 @@ export function createTerrain(style, ctx) {
 
   if (style === 'volcano') {
     // Basalt Kettle: flat front terrace + broad rounded cinder cone with bowl crater at back.
-    const base = new THREE.Mesh(
-      extrudedSlab(roundedRectShape(width, depth, 1.75), 1.4, 0.2),
-      sideMatParams(terrain.base || biome.earth, { flatShading: true }),
-    );
-    base.position.y = -0.12;
-    base.castShadow = true;
-    base.receiveShadow = true;
-    group.add(base);
-    group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+    if (!island) {
+      const base = new THREE.Mesh(
+        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.4, 0.2),
+        sideMatParams(terrain.base || biome.earth, { flatShading: true }),
+      );
+      base.position.y = -0.12;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+    }
+    const volcanoSpot = island ? island.anchor('back', 1.6) : { x: 0, z: -depth / 2 + 1.1 };
     const cone = coloredMesh([
       [new THREE.CylinderGeometry(0.55, 1.9, 2.0, 14).translate(0, 1.0, 0), '#4a2c2a'],
       [new THREE.CylinderGeometry(0.42, 0.58, 0.35, 14).translate(0, 2.05, 0), '#2e1a1f'], // crater bowl rim
       [new THREE.CylinderGeometry(0.3, 0.3, 0.1, 14).translate(0, 1.92, 0), '#ff6f61'], // matte lava in the bowl
     ], { flatShading: true });
-    cone.position.set(0, 0.1, -depth / 2 + 1.1);
+    cone.position.set(volcanoSpot.x, 0.1, volcanoSpot.z);
     cone.castShadow = true;
     group.add(cone);
     // Obsidian fortress watch-pillars flanking the volcano cone.
@@ -399,7 +423,7 @@ export function createTerrain(style, ctx) {
       [new THREE.BoxGeometry(0.72, 0.22, 0.72).translate(2.45, 1.38, 0), '#4a2c2a'],
       [new THREE.BoxGeometry(0.32, 0.14, 0.32).translate(2.45, 1.56, 0), '#ff6f61'],
     ], { flatShading: true });
-    pillars.position.set(0, 0.12, -depth / 2 + 0.8);
+    pillars.position.set(volcanoSpot.x, 0.12, island ? volcanoSpot.z + 0.6 : -depth / 2 + 0.8);
     pillars.castShadow = true;
     group.add(pillars);
     return group;
@@ -408,6 +432,7 @@ export function createTerrain(style, ctx) {
   if (style === 'crescent') {
     // Firefly Constellation: crescent-moon island (concave front bite) + two low
     // meadow terraces on the rim sides. Play rectangle stays fully covered.
+    if (island) return group; // the procedural coast already carries the crescent cove + islets
     const shape = crescentShape(width, depth, 1.75, 0.95);
     const base = new THREE.Mesh(
       extrudedSlab(shape, 1.4),
@@ -430,6 +455,7 @@ export function createTerrain(style, ctx) {
   if (style === 'coast') {
     // Crescent Tide: crescent sand base with a central green play disc; the exposed
     // sand ring around the disc reads as the beach rim.
+    if (island) return group; // sand ring, bay and islets come from the procedural coast
     const shape = crescentShape(width, depth, 1.75, 1.0);
     const base = new THREE.Mesh(
       extrudedSlab(shape, 1.3),
@@ -446,23 +472,25 @@ export function createTerrain(style, ctx) {
 
   if (style === 'geode') {
     // Echo Geode: open bowl — raised rocky rim wall ringing the flat play disc.
-    const base = new THREE.Mesh(
-      extrudedSlab(roundedRectShape(width, depth, 1.75), 1.4),
-      sideMatParams(terrain.base || biome.earth, { flatShading: true }),
-    );
-    base.position.y = -0.12;
-    base.receiveShadow = true;
-    group.add(base);
-    group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+    if (!island) {
+      const base = new THREE.Mesh(
+        extrudedSlab(roundedRectShape(width, depth, 1.75), 1.4),
+        sideMatParams(terrain.base || biome.earth, { flatShading: true }),
+      );
+      base.position.y = -0.12;
+      base.receiveShadow = true;
+      group.add(base);
+      group.add(flatTop(width - 0.34, depth - 0.34, 1.62, 0.13, terrain.top || biome.grass, 1, topMap));
+    }
     const rim = new THREE.InstancedMesh(
       new THREE.DodecahedronGeometry(0.5, 0),
       new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
       26,
     );
     for (let i = 0; i < 26; i++) {
-      const p = rimPoint(random, worldWidth, worldDepth, 0.85);
+      const p = rimPointFor(ctx, 0.85);
       const s = 0.7 + random() * 0.6;
-      dummy.position.set(p.x, 0.25 + (i % 2) * 0.35, p.z);
+      dummy.position.set(p.x, (island ? island.heightAt(p.x, p.z) : 0.13) + 0.12 + (i % 2) * 0.3, p.z);
       dummy.rotation.set(random(), random() * Math.PI, random());
       dummy.scale.set(s * 1.2, s, s * 1.2);
       dummy.updateMatrix();

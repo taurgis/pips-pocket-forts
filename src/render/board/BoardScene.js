@@ -7,6 +7,11 @@ import {
   biomeForLevel, weatherForBiome, createWeatherState, sampleWeather,
 } from '../biomes/biome-variants.js';
 import { createTerrain, tierRank, coloredMesh } from '../biomes/biome-geometry.js';
+import {
+  styleFor, generateIsland, roadPolyline, scatterIsland, scatterAccents, spreadOrder,
+  PLAY_Y, TREE_CLEAR,
+} from '../biomes/island-shape.js';
+import { buildIslandShell, buildAccentMesh } from '../biomes/island-mesh.js';
 import { createFeatureSystem } from '../biomes/biome-features.js';
 import { variantIndexFor } from '../animals/animal-variants.js';
 import { FortBatch } from './FortBatch.js';
@@ -24,11 +29,7 @@ import {
   evalLinkCurve,
   evalLinkCurveDerivative,
 } from '../animals/cadet-spatial.js';
-import {
-  createTerrainSurfaceTexture,
-  createIslandSideTexture,
-  createTreeFoliageTexture,
-} from '../textures.js';
+import { createTreeFoliageTexture } from '../textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -59,7 +60,8 @@ const PORTRAIT_PAD = 1.06; // breathing room around the fitted content
 const GAME_CAMERA_POS = Object.freeze({ x: 8, y: 18, z: 20 });
 const MENU_CAMERA_POS = Object.freeze({ x: 11, y: 15, z: 19 });
 // Content contract for the portrait fit (conservative maxima, verified in-browser):
-// - buildIsland() extrudes a base of worldWidth + 2.25 down to y ≈ -1.42.
+// - the procedural island (render/biomes/island-shape.js + island-mesh.js) reports its own
+//   bounds and bottom; these are only the fallback box used before an island exists.
 const ISLAND_EDGE = 1.125;
 const ISLAND_BOTTOM_Y = -1.42;
 // - Fort/label fit extents are LabelBatch's exported contract constants
@@ -284,22 +286,6 @@ function angleDelta(from, to) {
   if (delta > Math.PI) delta -= Math.PI * 2;
   if (delta < -Math.PI) delta += Math.PI * 2;
   return delta;
-}
-
-function roundedShape(width, height, radius) {
-  const x = -width / 2;
-  const y = -height / 2;
-  const shape = new THREE.Shape();
-  shape.moveTo(x + radius, y);
-  shape.lineTo(x + width - radius, y);
-  shape.quadraticCurveTo(x + width, y, x + width, y + radius);
-  shape.lineTo(x + width, y + height - radius);
-  shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-  shape.lineTo(x + radius, y + height);
-  shape.quadraticCurveTo(x, y + height, x, y + height - radius);
-  shape.lineTo(x, y + radius);
-  shape.quadraticCurveTo(x, y, x + radius, y);
-  return shape;
 }
 
 function pointSegmentDistance(px, pz, a, b) {
@@ -590,6 +576,9 @@ export class BoardScene {
     this.levelRoot.removeFromParent();
     this.levelRoot = null;
     this.environment = null;
+    this.island = null;
+    this.islandStats = null;
+    this.islandLayerNodes = null;
     this.treeTrunks = null;
     this.treeCrowns = null;
     this.treeData = null;
@@ -776,6 +765,12 @@ export class BoardScene {
     if (this.haloMesh) this.haloMesh.visible = tierRank(preset.tier) >= 1;
     this.refreshWeather();
     this.updateBalloonVisibility();
+    // Mesh resolution, relief and scatter density are tier-dependent: swap just the island
+    // layer when the tier changes under a live level (the coast itself never changes).
+    if (this.island && this.levelRoot && this.islandTier !== preset.tier) {
+      this.rebuildIslandLayer();
+      this.setQuality(preset, null);
+    }
   }
 
   /**
@@ -806,8 +801,7 @@ export class BoardScene {
     this.environment.name = 'Procedural island and instanced scenery';
     this.levelRoot.add(this.environment);
     this.buildAtmosphere();
-    this.buildIsland();
-    this.buildScenery();
+    this.buildIslandLayer();
     this.buildSilhouette();
     this.buildProp();
     this.buildClouds();
@@ -828,6 +822,7 @@ export class BoardScene {
       worldDepth: this.worldDepth,
       positions: this.positions,
       preset: this.preset,
+      island: this.island,
     };
   }
 
@@ -852,63 +847,58 @@ export class BoardScene {
     });
   }
 
+  /**
+   * Island shell + landmarks + scatter (trees, rocks, ground cover, accents). Built as one
+   * contiguous block of environment children so a quality-tier change can swap just this
+   * layer (outline resolution, relief and scatter density are tier-dependent) without
+   * rebuilding weather, balloon or feature systems.
+   */
+  buildIslandLayer() {
+    const first = this.environment.children.length;
+    this.buildIsland();
+    this.buildScenery();
+    this.islandLayerNodes = this.environment.children.slice(first);
+  }
+
+  rebuildIslandLayer() {
+    for (const node of this.islandLayerNodes || []) {
+      node.removeFromParent();
+      disposeEnvironment(node);
+    }
+    this.buildIslandLayer();
+  }
+
+  /**
+   * Procedural island for this level (render/biomes/island-*.js): a seeded organic
+   * coast around every fort and road, flat play corridor, relief and scatter outside
+   * it. Styles with landmarks (forest/desert/tech/volcano/geode…) add them on top via
+   * createTerrain (names stay `Terrain: <style>`). The old rectangular slab only
+   * survives inside createTerrain for callers that pass no island (unit tests).
+   */
   buildIsland() {
-    // Full replacement terrain languages (forest/desert/tech/volcano) are built by
-    // biome-geometry.js; 'island' keeps the legacy rounded island (meadow parity).
+    const forts = [...this.positions.values()].map((p) => ({ x: p.x, z: p.z }));
+    const roads = this.level.links.map(([a, b]) => roadPolyline(
+      this.positions.get(a),
+      this.positions.get(b),
+      lookupRoadCurve(this.roadCurves, a, b) || { arc: 0, sWave: 0 },
+    ));
+    this.island = generateIsland({
+      levelId: this.level.id,
+      forts,
+      roads,
+      worldWidth: this.worldWidth,
+      worldDepth: this.worldDepth,
+      style: styleFor(this.biome),
+      tier: this.preset.tier,
+    });
+    this.islandTier = this.preset.tier;
+    const shell = buildIslandShell(this.island, this.biome);
+    this.islandStats = { triangles: shell.triangles, drawCalls: shell.drawCalls, bottomY: shell.bottomY };
+    this.environment.add(shell.group);
     const style = this.biome.terrain ? this.biome.terrain.style : 'island';
     if (style && style !== 'island') {
-      const terrain = createTerrain(style, this.featureContext('terrain'));
-      this.environment.add(terrain);
-      return;
+      this.environment.add(createTerrain(style, this.featureContext('terrain')));
     }
-    const width = this.worldWidth + 2.25;
-    const depth = this.worldDepth + 2.25;
-    const baseShape = roundedShape(width, depth, 1.75);
-    const baseGeometry = new THREE.ExtrudeGeometry(baseShape, { depth: 1.3, steps: 1, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.18, bevelThickness: 0.18, curveSegments: 8 });
-    baseGeometry.rotateX(Math.PI / 2);
-    const earthMap = createIslandSideTexture(this.biome);
-    const grassMap = createTerrainSurfaceTexture(this.biome);
-    const earth = new THREE.MeshStandardMaterial({ color: this.biome.earth, roughness: 0.92, ...(earthMap ? { map: earthMap } : {}) });
-    const rock = new THREE.MeshStandardMaterial({ color: this.biome.rock, roughness: 0.95 });
-    const base = new THREE.Mesh(baseGeometry, [earth, rock]);
-    base.position.y = -0.12;
-    base.castShadow = true;
-    base.receiveShadow = true;
-    this.environment.add(base);
-
-    const grassGeometry = new THREE.ShapeGeometry(roundedShape(width - 0.34, depth - 0.34, 1.62), 8);
-    grassGeometry.rotateX(-Math.PI / 2);
-    const grass = new THREE.Mesh(grassGeometry, new THREE.MeshStandardMaterial({ color: this.biome.grass, roughness: 0.96, ...(grassMap ? { map: grassMap } : {}) }));
-    grass.position.y = 0.13;
-    grass.receiveShadow = true;
-    this.environment.add(grass);
-
-    const random = seededRandom(this.level.id * 971);
-    const patches = [];
-    for (let i = 0; i < 9; i++) {
-      const radius = 0.45 + random() * 0.85;
-      const geometry = new THREE.CircleGeometry(radius, 20);
-      geometry.rotateX(-Math.PI / 2);
-      geometry.translate((random() - 0.5) * (width - 3), 0.145, (random() - 0.5) * (depth - 3));
-      patches.push(geometry);
-    }
-    const patchGeometry = mergeGeometries(patches, false);
-    patches.forEach((patch) => patch.dispose());
-    const patchMesh = new THREE.Mesh(patchGeometry, new THREE.MeshBasicMaterial({ color: this.biome.grassLight, transparent: true, opacity: 0.32, depthWrite: false }));
-    this.environment.add(patchMesh);
-
-    const crystalGeometry = new THREE.DodecahedronGeometry(0.5, 0);
-    const crystals = new THREE.InstancedMesh(crystalGeometry, rock, 9);
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < 9; i++) {
-      dummy.position.set((random() - 0.5) * (width - 3), -1.25 - random() * 0.75, (random() - 0.5) * (depth - 3));
-      dummy.rotation.set(random(), random(), random());
-      dummy.scale.set(0.65 + random() * 0.6, 1.1 + random() * 1.25, 0.65 + random() * 0.6);
-      dummy.updateMatrix();
-      crystals.setMatrixAt(i, dummy.matrix);
-    }
-    crystals.castShadow = true;
-    this.environment.add(crystals);
   }
 
   buildScenery() {
@@ -943,22 +933,25 @@ export class BoardScene {
       const side = link.curve.arc > 0 ? -1 : 1;
       const fx = link.pa.x + dx * 0.5 + uz * (midOff + side * 1.48);
       const fz = link.pa.z + dz * 0.5 - ux * (midOff + side * 1.48);
-      if (Math.abs(fx) > this.worldWidth * 0.44 || Math.abs(fz) > this.worldDepth * 0.44) continue;
+      if (this.island.inset(fx, fz) < 1.0) continue;
       if (towers.some((position) => Math.hypot(fx - position.x, fz - position.z) < 1.85)) continue;
       if (!clearsAllCurvedRoads(fx, fz, 1.25)) continue;
       if (candidates.some((position) => Math.hypot(fx - position.x, fz - position.z) < 0.95)) continue;
       candidates.push({ x: fx, z: fz, scale: 0.92 + random() * 0.35, rotation: random() * Math.PI * 2 });
     }
 
-    // Second pass: ambient island trees strictly clearing every curved road & fort.
-    for (let attempt = 0; attempt < 550 && candidates.length < 30; attempt++) {
-      const x = (random() - 0.5) * (this.worldWidth + 0.4);
-      const z = (random() - 0.5) * (this.worldDepth + 0.4);
-      if (towers.some((position) => Math.hypot(x - position.x, z - position.z) < 1.75)) continue;
-      if (!clearsAllCurvedRoads(x, z, 1.28)) continue;
-      if (candidates.some((position) => Math.hypot(x - position.x, z - position.z) < 0.92)) continue;
-      candidates.push({ x, z, scale: 0.72 + random() * 0.55, rotation: random() * Math.PI * 2 });
+    // Second pass: Poisson-disc scatter over the island (island-shape.js), clear of every
+    // curved road & fort and of the coast. Final order is farthest-point-first so the
+    // first N instances (quality tiers) are always evenly spread over the island.
+    const scatter = scatterIsland(this.island, seededRandom(this.level.id * 3571 + 23));
+    for (const tree of scatter.trees) {
+      if (candidates.length >= 30) break;
+      if (!clearsAllCurvedRoads(tree.x, tree.z, TREE_CLEAR.road)) continue;
+      if (candidates.some((position) => Math.hypot(tree.x - position.x, tree.z - position.z) < 0.92)) continue;
+      candidates.push(tree);
     }
+    candidates.splice(0, candidates.length, ...spreadOrder(candidates, 30));
+    for (const item of candidates) item.ground = this.island.heightAt(item.x, item.z);
     this.treeData = candidates;
 
     const biomeId = this.biome.id;
@@ -974,12 +967,12 @@ export class BoardScene {
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
     candidates.forEach((item, index) => {
-      dummy.position.set(item.x, style.trunkY * item.scale + 0.15, item.z);
+      dummy.position.set(item.x, style.trunkY * item.scale + item.ground + 0.02, item.z);
       dummy.rotation.set(0, item.rotation, 0);
       dummy.scale.setScalar(item.scale);
       dummy.updateMatrix();
       this.treeTrunks.setMatrixAt(index, dummy.matrix);
-      dummy.position.y = style.crownY * item.scale + 0.15;
+      dummy.position.y = style.crownY * item.scale + item.ground + 0.02;
       dummy.updateMatrix();
       this.treeCrowns.setMatrixAt(index, dummy.matrix);
       this.treeCrowns.setColorAt(index, color.set(crownColors[index % crownColors.length]));
@@ -988,14 +981,10 @@ export class BoardScene {
     this.treeTrunks.receiveShadow = this.treeCrowns.receiveShadow = true;
     this.environment.add(this.treeTrunks, this.treeCrowns);
 
-    this.rockData = candidates
-      .filter((_, index) => index % 3 === 0)
-      .map((item) => ({ x: item.x + 0.45, z: item.z - 0.35, scale: 0.55 + random() * 0.45 }))
-      .filter((rock) => (
-        !towers.some((p) => Math.hypot(rock.x - p.x, rock.z - p.z) < 1.55)
-        && clearsAllCurvedRoads(rock.x, rock.z, 1.0)
-      ))
-      .slice(0, 10);
+    this.rockData = spreadOrder(scatter.rocks.filter((rock) => (
+      !towers.some((p) => Math.hypot(rock.x - p.x, rock.z - p.z) < 1.55)
+      && clearsAllCurvedRoads(rock.x, rock.z, 1.0)
+    )), 10);
     this.rockMesh = new THREE.InstancedMesh(
       new THREE.DodecahedronGeometry(0.38, 0),
       // Meadow keeps the legacy lavender; other biomes tint rocks with biome.rock.
@@ -1003,7 +992,7 @@ export class BoardScene {
       10,
     );
     this.rockData.forEach((item, index) => {
-      dummy.position.set(item.x, 0.32, item.z);
+      dummy.position.set(item.x, this.island.heightAt(item.x, item.z) + 0.19, item.z);
       dummy.rotation.set(random(), random(), random());
       dummy.scale.set(item.scale * 1.3, item.scale * 0.75, item.scale);
       dummy.updateMatrix();
@@ -1012,7 +1001,18 @@ export class BoardScene {
     this.rockMesh.castShadow = true;
     this.environment.add(this.rockMesh);
 
-    this.buildGroundCover(candidates, random, dummy, color);
+    this.buildGroundCover(scatter.ground, random, dummy, color);
+    this.buildAccents();
+  }
+
+  /** Shells, pebbles, bushes, cacti… baked into ONE vertex-coloured mesh (tier-scaled). */
+  buildAccents() {
+    const spots = scatterAccents(this.island, seededRandom(this.level.id * 6113 + 41), this.island.detail.accents);
+    // Keep accents clear of trees so silhouettes stay clean.
+    const kept = spots.filter((spot) => !this.treeData.some((tree) => Math.hypot(spot.x - tree.x, spot.z - tree.z) < 0.5));
+    const accents = buildAccentMesh(this.island, kept);
+    this.accentTriangles = accents.triangles;
+    this.environment.add(accents.mesh);
   }
 
   /** Instanced ground detail driven by biome.decorations.groundCover. */
@@ -1032,7 +1032,7 @@ export class BoardScene {
         material = new THREE.MeshStandardMaterial({ color: '#9db8d9', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.85 });
         for (const item of candidates.slice(0, 14)) {
           const s = 0.7 + random() * 0.6;
-          data.push({ x: item.x + 0.4, y: 0.155, z: item.z + 0.3, rotation: random() * Math.PI, sx: s * 1.4, sy: 1, sz: s });
+          data.push({ x: item.x, y: 0.155, z: item.z, rotation: random() * Math.PI, sx: s * 1.4, sy: 1, sz: s });
         }
         break;
       case 'snowmounds':
@@ -1040,19 +1040,41 @@ export class BoardScene {
         material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 });
         for (const item of candidates.slice(0, 16)) {
           const s = 0.7 + random() * 0.7;
-          data.push({ x: item.x + 0.35, y: 0.14, z: item.z + 0.3, rotation: random() * Math.PI, sx: s * 1.3, sy: s * 0.55, sz: s * 1.3 });
+          data.push({ x: item.x, y: 0.14, z: item.z, rotation: random() * Math.PI, sx: s * 1.3, sy: s * 0.55, sz: s * 1.3 });
         }
         break;
       case 'grid': {
         // Futuristic holo-grid: subtle framing lines so active roads & huts stay razor-clear.
         geometry = new THREE.BoxGeometry(1, 0.025, 0.045);
         material = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false });
-        const halfW = this.worldWidth * 0.42;
-        const halfD = this.worldDepth * 0.42;
-        for (let i = -2; i <= 2; i++) {
-          data.push({ x: 0, y: 0.16, z: i * (halfD / 2.5), rotation: 0, sx: halfW * 2, sy: 1, sz: 1, tint: i % 2 === 0 ? '#19e6d2' : '#ff4fd8' });
-          data.push({ x: i * (halfW / 2.5), y: 0.16, z: 0, rotation: Math.PI / 2, sx: halfD * 2, sy: 1, sz: 1, tint: i % 2 === 0 ? '#ff4fd8' : '#19e6d2' });
-        }
+        // Grid lines are clipped to the island (inset >= 0.9) so nothing hangs over the coast.
+        const b = this.island.bounds;
+        const clip = (fixed, horizontal, tint) => {
+          let start = null;
+          const step = 0.4;
+          const lo = horizontal ? b.minX : b.minZ;
+          const hi = horizontal ? b.maxX : b.maxZ;
+          for (let t = lo; t <= hi + step; t += step) {
+            const x = horizontal ? t : fixed;
+            const z = horizontal ? fixed : t;
+            const inside = t <= hi && this.island.inset(x, z) >= 0.9;
+            if (inside && start === null) start = t;
+            if ((!inside || t + step > hi) && start !== null) {
+              const end = inside ? t : t - step;
+              if (end - start > 0.8) {
+                const mid = (start + end) / 2;
+                data.push({ x: horizontal ? mid : fixed, y: 0.16, z: horizontal ? fixed : mid, rotation: horizontal ? 0 : Math.PI / 2, sx: end - start, sy: 1, sz: 1, tint });
+              }
+              start = null;
+            }
+          }
+        };
+        const gridStep = 3.2;
+        const gridZ0 = Math.ceil(b.minZ / gridStep) * gridStep;
+        const gridX0 = Math.ceil(b.minX / gridStep) * gridStep;
+        let gi = 0;
+        for (let z = gridZ0; z <= b.maxZ; z += gridStep) clip(z, true, gi++ % 2 === 0 ? '#19e6d2' : '#ff4fd8');
+        for (let x = gridX0; x <= b.maxX; x += gridStep) clip(x, false, gi++ % 2 === 0 ? '#ff4fd8' : '#19e6d2');
         break;
       }
       case 'lava-cracks':
@@ -1069,7 +1091,7 @@ export class BoardScene {
         const tints = ['#ffd9ec', '#d7c5ff', '#b8f3ef', '#fff3a6'];
         for (const item of candidates.slice(0, 16)) {
           const s = 0.8 + random() * 0.6;
-          data.push({ x: item.x + 0.4, y: 0.2, z: item.z + 0.35, rotation: random() * Math.PI, sx: s, sy: s * 0.85, sz: s, tint: tints[data.length % tints.length] });
+          data.push({ x: item.x, y: 0.2, z: item.z, rotation: random() * Math.PI, sx: s, sy: s * 0.85, sz: s, tint: tints[data.length % tints.length] });
         }
         break;
       }
@@ -1084,7 +1106,7 @@ export class BoardScene {
         material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, flatShading: true });
         for (const item of candidates.slice(0, 14)) {
           const s = 0.7 + random() * 0.7;
-          data.push({ x: item.x + 0.3, y: 0.13, z: item.z + 0.4, rotation: random() * Math.PI, sx: s, sy: s, sz: s, tint: random() < 0.6 ? '#ff6f61' : '#f6c94c' });
+          data.push({ x: item.x, y: 0.13, z: item.z, rotation: random() * Math.PI, sx: s, sy: s, sz: s, tint: random() < 0.6 ? '#ff6f61' : '#f6c94c' });
         }
         break;
       }
@@ -1097,7 +1119,7 @@ export class BoardScene {
         material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true });
         for (const item of candidates.slice(0, 16)) {
           const s = 0.7 + random() * 0.8;
-          data.push({ x: item.x + 0.3, y: 0.13, z: item.z + 0.3, rotation: random() * Math.PI, sx: s, sy: s, sz: s, tint: random() < 0.5 ? '#d9b98a' : '#c8a97e' });
+          data.push({ x: item.x, y: 0.13, z: item.z, rotation: random() * Math.PI, sx: s, sy: s, sz: s, tint: random() < 0.5 ? '#d9b98a' : '#c8a97e' });
         }
         break;
       }
@@ -1108,11 +1130,12 @@ export class BoardScene {
         material = new THREE.MeshBasicMaterial({ color: '#ffffff' });
         this.groundCoverFactor = 2;
         for (const item of candidates.slice(0, 20)) {
-          data.push({ x: item.x + 0.5, y: 0.26, z: item.z + 0.25, rotation: 0, sx: 1, sy: 1, sz: 1, tint: '#fff3a6' });
-          data.push({ x: item.x - 0.35, y: 0.26, z: item.z + 0.5, rotation: 0, sx: 1, sy: 1, sz: 1, tint: indexColor(this.level.id) });
+          data.push({ x: item.x + 0.22, y: 0.26, z: item.z + 0.1, rotation: 0, sx: 1, sy: 1, sz: 1, tint: '#fff3a6' });
+          data.push({ x: item.x - 0.2, y: 0.26, z: item.z + 0.2, rotation: 0, sx: 1, sy: 1, sz: 1, tint: indexColor(this.level.id) });
         }
         break;
     }
+    for (const item of data) item.y += this.island.heightAt(item.x, item.z) - PLAY_Y;
     if (!geometry || data.length === 0) return;
     const mesh = new THREE.InstancedMesh(geometry, material, data.length);
     data.forEach((item, index) => {
@@ -1208,7 +1231,12 @@ export class BoardScene {
       const z = backBias ? -(0.12 + random() * 0.3) * this.worldDepth : (random() - 0.5) * (this.worldDepth + 1.2);
       if (towers.some((position) => Math.hypot(x - position.x, z - position.z) < 1.9)) continue;
       if (links.some(([a, b]) => pointSegmentDistance(x, z, a, b) < 0.9)) continue;
+      if (this.island && (this.island.inset(x, z) < 1.4 || !this.island.mask.clears(x, z, { road: 1.2, fort: 1.9 }))) continue;
       return { x, z };
+    }
+    if (this.island) {
+      const spot = this.island.anchor(backBias ? 'back' : 'right', 1.6);
+      return { x: spot.x, z: spot.z };
     }
     return { x: this.worldWidth * 0.34, z: -this.worldDepth * 0.34 };
   }
@@ -1229,7 +1257,7 @@ export class BoardScene {
     this.propAnchor = spot;
     const group = new THREE.Group();
     group.name = `Biome prop: ${kind}`;
-    group.position.set(spot.x, 0.14, spot.z);
+    group.position.set(spot.x, this.island ? this.island.heightAt(spot.x, spot.z) + 0.01 : 0.14, spot.z);
     const spinners = [];
     const standard = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
     const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...extra });
@@ -2132,18 +2160,20 @@ export class BoardScene {
       centerY = (minY + maxY) / 2 - ndcY * viewHeight * 0.5;
       this.scheduleChromeRefit(insets);
     } else {
-      this.cameraBox.min.set(-this.worldWidth / 2 - 1.4, -2.6, -this.worldDepth / 2 - 1.4);
-      this.cameraBox.max.set(this.worldWidth / 2 + 1.4, 4.6, this.worldDepth / 2 + 1.4);
+      // Frame the generated island: coast outline (+ islets) pushed out by the old 1.4 breathing
+      // room, at the old box heights (-2.6 underside … 4.6 landmarks/labels). Fitting the outline
+      // instead of its bounding box stops rounded coasts from wasting screen space.
+      const bounds = this.islandBounds();
+      this.cameraBox.min.set(bounds.minX - 1.4, -2.6, bounds.minZ - 1.4);
+      this.cameraBox.max.set(bounds.maxX + 1.4, 4.6, bounds.maxZ + 1.4);
       minX = Infinity; maxX = -Infinity; minY = Infinity; maxY = -Infinity;
-      for (const x of [this.cameraBox.min.x, this.cameraBox.max.x]) {
+      for (const point of this.islandFitPoints(1.4)) {
         for (const y of [this.cameraBox.min.y, this.cameraBox.max.y]) {
-          for (const z of [this.cameraBox.min.z, this.cameraBox.max.z]) {
-            this.cameraCorner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-            minX = Math.min(minX, this.cameraCorner.x);
-            maxX = Math.max(maxX, this.cameraCorner.x);
-            minY = Math.min(minY, this.cameraCorner.y);
-            maxY = Math.max(maxY, this.cameraCorner.y);
-          }
+          this.cameraCorner.set(point.x, y, point.z).applyMatrix4(camera.matrixWorldInverse);
+          minX = Math.min(minX, this.cameraCorner.x);
+          maxX = Math.max(maxX, this.cameraCorner.x);
+          minY = Math.min(minY, this.cameraCorner.y);
+          maxY = Math.max(maxY, this.cameraCorner.y);
         }
       }
       const padding = this.mode === 'menu' ? 1.22 : 1.17;
@@ -2188,9 +2218,26 @@ export class BoardScene {
     return { anchorY: LABEL_ANCHOR_Y, halfW: LABEL_HALF_W, viewH: LABEL_VIEW_H };
   }
 
+  /** Coast/islet outline points pushed out by `pad`; four box corners before an island exists. */
+  islandFitPoints(pad) {
+    if (this.island) return this.island.fitPoints(pad);
+    const b = this.islandBounds();
+    return [
+      { x: b.minX - pad, z: b.minZ - pad }, { x: b.maxX + pad, z: b.minZ - pad },
+      { x: b.minX - pad, z: b.maxZ + pad }, { x: b.maxX + pad, z: b.maxZ + pad },
+    ];
+  }
+
+  /** XZ bounds of the generated island; the legacy rectangle before one exists. */
+  islandBounds() {
+    if (this.island) return this.island.bounds;
+    const hw = this.worldWidth / 2 + ISLAND_EDGE;
+    const hd = this.worldDepth / 2 + ISLAND_EDGE;
+    return { minX: -hw, maxX: hw, minZ: -hd, maxZ: hd };
+  }
+
   portraitContentBounds(camera) {
-    const hw = this.worldWidth / 2;
-    const hd = this.worldDepth / 2;
+    const bottomY = this.islandStats ? this.islandStats.bottomY : ISLAND_BOTTOM_Y;
     const labelExtents = this.labelFitExtents();
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     const accumulate = (x, y, z, dx = 0, dy = 0) => {
@@ -2200,11 +2247,9 @@ export class BoardScene {
       minY = Math.min(minY, this.cameraCorner.y - dy);
       maxY = Math.max(maxY, this.cameraCorner.y + dy);
     };
-    for (const x of [-hw - ISLAND_EDGE, hw + ISLAND_EDGE]) {
-      for (const z of [-hd - ISLAND_EDGE, hd + ISLAND_EDGE]) {
-        accumulate(x, ISLAND_BOTTOM_Y, z);
-        accumulate(x, 0.2, z);
-      }
+    for (const point of this.islandFitPoints(0.35)) {
+      accumulate(point.x, bottomY, point.z);
+      accumulate(point.x, 0.2, point.z);
     }
     for (const position of this.positions.values()) {
       accumulate(position.x, 0.2, position.z);
