@@ -3,7 +3,11 @@
  * Native review wanted: "kale" for fort, "ekip/hayvanlar" for crew, "Pip’in patisi" (hint), "Düşünme molası" (think time), playful level names 1–40, "Kenar" for Flank, "Kalas" for Plank.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Küçük kaleler, büyük fikirler' },
+  app: { title: 'Pip’s Pocket Forts — Küçük kaleler, büyük fikirler', withPip: 'Pip ile' },
+  board: {
+    region: '3B oyun tahtası',
+    canvas: 'Oyun tahtası. Kaleler arasında sürükle ya da ok tuşları ve Enter kullan. WASD kamerayı kaydırır, Q ve E döndürür, artı ve eksi yakınlaştırır, R görünümü sıfırlar.',
+  },
   menu: {
     eyebrow: 'KÜÇÜK BİR STRATEJİ MACERASI', line1: 'Küçük kaleler.', line2: 'Akıllıca hamleler.',
     description: 'Pip’e adaları almasında yardım et. Bir yol çiz ve minik ekibinin yürüyüşünü izle!',
@@ -164,7 +168,8 @@ export default {
     every: { one: 'her adadan sonra', other: 'her {count} adada bir' },
     breakHelp: 'Gerinmek ve biraz su içmek için dostça bir hatırlatma.',
     today: 'Bugün oynanan: {count} dk',
-    game: 'Oyun', readAloud: 'Sesli okuma', readAloudHelp: '“Bana oku” düğmelerini gösterir ya da gizler.',
+    game: 'Oyun',
+    installApp: 'Bu cihazdaki uygulama', readAloud: 'Sesli okuma', readAloudHelp: '“Bana oku” düğmelerini gösterir ya da gizler.',
     saves: 'Kayıtlar', exportTitle: 'İlerlemeyi yedekle',
     exportHelp: 'Bu metni kopyalayıp güvenli bir yerde saklayın. Geri yüklemek için daha sonra aşağıya yapıştırın.',
     copy: 'Kopyala', copied: 'Kopyalandı!', importTitle: 'İlerlemeyi geri yükle', importHelp: 'Yedeği buraya yapıştırın.',
@@ -204,6 +209,7 @@ export default {
   language: { title: 'Dilini seç', button: 'Dil: {name}', current: 'Seçili' },
   quality: { high: 'Yüksek', medium: 'Dengeli', low: 'Pil tasarrufu' },
   installGuide: {
+    kicker: 'Ana ekran uygulaması',
     title: 'Ana Ekrana Ekle', subtitle: 'Pocket Forts’u gerçek bir uygulama gibi oynayın, internetsiz bile.',
     step1Title: 'Paylaş’a dokunun', step1Text: 'Safari’deki Paylaş düğmesine basın.',
     step2Title: 'Ana Ekrana Ekle', step2Text: 'Aşağı kaydırın ve “Ana Ekrana Ekle”yi seçin.', gotIt: 'Anladım!',

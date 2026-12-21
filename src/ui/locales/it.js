@@ -3,7 +3,11 @@
  * Native review wanted: "fortino" for fort, "marcia" for march/stream, "zampa di Pip" (hint), "Tempo per pensare", "Movimento calmo", level names 41–120 (adjective + shape + place).
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Piccoli fortini, grandi idee' },
+  app: { title: 'Pip’s Pocket Forts — Piccoli fortini, grandi idee', withPip: 'con Pip' },
+  board: {
+    region: 'Tavolo di gioco 3D',
+    canvas: 'Tavolo di gioco. Trascina tra i fortini o usa le frecce e Invio. WASD sposta la telecamera, Q ed E ruotano, più e meno fanno zoom, R reimposta la vista.',
+  },
   menu: {
     eyebrow: 'UNA PICCOLA AVVENTURA DI STRATEGIA', line1: 'Piccoli fortini.', line2: 'Grandi idee.',
     description: 'Aiuta Pip a conquistare le isole. Traccia una strada e guarda la tua squadra marciare!',
@@ -179,7 +183,8 @@ export default {
     every: { one: 'dopo ogni isola', many: 'ogni {count} isole', other: 'ogni {count} isole' },
     breakHelp: 'Un promemoria gentile per sgranchirsi e bere un po’ d’acqua.',
     today: 'Giocato oggi: {count} min',
-    game: 'Il gioco', readAloud: 'Voce di lettura', readAloudHelp: 'Mostra o nasconde i pulsanti «Leggimelo».',
+    game: 'Il gioco',
+    installApp: 'App su questo dispositivo', readAloud: 'Voce di lettura', readAloudHelp: 'Mostra o nasconde i pulsanti «Leggimelo».',
     saves: 'Salvataggi', exportTitle: 'Fai un backup dei progressi',
     exportHelp: 'Copia questo testo e conservalo in un posto sicuro. Più avanti incollalo qui sotto per ripristinare.',
     copy: 'Copia', copied: 'Copiato!',
@@ -222,6 +227,7 @@ export default {
   language: { title: 'Scegli la lingua', button: 'Lingua: {name}', current: 'Scelta' },
   quality: { high: 'Alta', medium: 'Bilanciata', low: 'Risparmio batteria' },
   installGuide: {
+    kicker: 'App sulla schermata Home',
     title: 'Aggiungi alla schermata Home', subtitle: 'Gioca a Pocket Forts come una vera app, anche offline.',
     step1Title: 'Tocca Condividi', step1Text: 'Premi il pulsante Condividi in Safari.',
     step2Title: 'Aggiungi alla schermata Home', step2Text: 'Scorri in basso e scegli «Aggiungi alla schermata Home».',

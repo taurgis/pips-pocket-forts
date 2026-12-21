@@ -41,6 +41,8 @@ export class UI {
     this.toastTimer = null;
     this.coachKey = 'coach.drag';
     this.activeChapter = null;
+    this.activeLevel = null;
+    this.fortsLeftCount = null;
     this.elements = {};
     this.gate = createGateState();
     this.gateInput = '';
@@ -168,11 +170,22 @@ export class UI {
     document.body.classList.toggle('layout-left', Boolean(this.store.leftHanded));
     for (const id of ['menu-read', 'coach-read']) document.getElementById(id)?.classList.toggle('is-hidden', !this.store.readAloud);
     if (this.store.soundChosen) this.hideSoundInvite();
+    else if (this.inviteEl) {
+      const inviteText = this.inviteEl.querySelector('span');
+      if (inviteText) inviteText.textContent = t('soundInvite.text');
+      this.placeSoundInvite();
+    }
     document.querySelectorAll('[data-camera], .hud-button, .icon-button:not(.labeled)').forEach((button) => {
       const label = button.getAttribute('aria-label');
       if (label) button.title = label;
     });
     this.elements['coach-text'].textContent = t(this.coachKey);
+    if (!this.elements['game-hud'].classList.contains('is-hidden') && this.activeLevel) {
+      this.setLevel(this.activeLevel);
+      if (this.fortsLeftCount !== null) {
+        this.elements['forts-left'].setAttribute('aria-label', t('hud.fortsLeft', { count: this.fortsLeftCount }));
+      }
+    }
     if (!this.elements.menu.classList.contains('is-hidden')) this.updateMenu();
     if (!this.elements['level-select'].classList.contains('is-hidden')) this.renderLevelGrid();
     if (this.modalType) this.renderModal(false);
@@ -430,6 +443,8 @@ export class UI {
   }
 
   setLevel(level) {
+    this.activeLevel = level || null;
+    if (!level) return;
     this.elements['hud-level-number'].textContent = t('hud.island', { number: level.id });
     this.elements['hud-level-name'].textContent = levelName(level.id);
   }
@@ -455,6 +470,7 @@ export class UI {
     const scoreEnemy = document.getElementById('score-enemy');
     if (scorePlayer) scorePlayer.textContent = String(player);
     if (scoreEnemy) scoreEnemy.textContent = String(enemy);
+    this.fortsLeftCount = enemy;
     const label = this.elements['forts-left'];
     label.querySelector('span:last-child').textContent = String(enemy);
     label.setAttribute('aria-label', t('hud.fortsLeft', { count: enemy }));
@@ -795,7 +811,7 @@ export class UI {
     } else if (this.modalType === 'language') {
       this.renderLanguage(card, close);
     } else if (this.modalType === 'install-guide') {
-      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">PWA</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('installGuide.kicker')}</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
     }
     card.querySelectorAll('[data-modal-close]').forEach((button) => { button.onclick = () => this.closeModal(); });
@@ -954,7 +970,7 @@ export class UI {
         <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>`)}
       ${pane('game', t('grownups.game'), `<div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
         <div class="setting-row"><span class="setting-label">${t('settings.quality')}</span><div class="segmented">${qualityButtons}</div><span class="performance-badge">${t('settings.performance', { quality: t(`quality.${stats.tier}`), fps: stats.fps })}</span></div>
-        ${this.installHandler ? `<div class="setting-row"><span class="setting-label">PWA</span><button id="settings-install" class="secondary-button compact" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}`)}
+        ${this.installHandler ? `<div class="setting-row"><span class="setting-label">${t('grownups.installApp')}</span><button id="settings-install" class="secondary-button compact" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}`)}
       ${pane('saves', t('grownups.saves'), `${storageNoticeHtml}<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><p id="export-message" class="setting-help" role="status"></p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.importTitle')}</span><textarea id="import-text" class="save-text" rows="3" aria-label="${t('grownups.importTitle')}" placeholder="${t('grownups.importHelp')}"></textarea><p id="import-message" class="setting-help" role="status"></p><button id="import-go" class="secondary-button compact" type="button">${t('grownups.importButton')}</button></div>
         <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}

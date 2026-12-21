@@ -113,6 +113,11 @@ export function createFeature(ctx) {
           button.classList.toggle('is-calm', calm());
           setOffered(true);
         }
+      } else if (name === 'locale') {
+        button.setAttribute('aria-label', ctx.t('features.hintPaw.label'));
+        if (showLeft > 0) {
+          line.textContent = ctx.t(move ? 'features.hintPaw.move' : 'features.hintPaw.wait');
+        }
       }
     },
     update(dt) {

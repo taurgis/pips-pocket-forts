@@ -41,7 +41,8 @@ test('chapter tabs and level buttons use .sr-only instead of overriding aria-lab
 });
 
 test('daily island buttons rely on native visible text while desktop icon button keeps aria-label', () => {
-  const sheetStart = daily.indexOf('function openSheet() {');
+  // Day buttons are rendered in renderSheet() (re-rendered on a language change, PR #32).
+  const sheetStart = daily.indexOf('function renderSheet() {');
   const sheetEnd = daily.indexOf('function refreshMenuButton() {');
   const sheet = daily.slice(sheetStart, sheetEnd);
   assert.match(sheet, /class="pd-day/);

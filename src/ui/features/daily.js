@@ -80,15 +80,10 @@ export function createFeature(ctx) {
     ctx.startCustomLevel?.(level);
   }
 
-  function openSheet() {
-    if (overlay) return;
-    opener = document.activeElement;
+  function renderSheet() {
+    if (!overlay) return;
     const locale = getLocale();
     const entries = calendarEntries(new Date(), ctx.store.unlocked, played);
-    overlay = document.createElement('div');
-    overlay.className = `pd-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', text('title'));
     const items = entries.map((entry) => {
       const date = dayLabel(entry.dayIndex, locale);
@@ -102,6 +97,16 @@ export function createFeature(ctx) {
         <p class="pd-note">${text('note')}</p>
         <ul class="pd-list">${items}</ul>
       </section>`;
+  }
+
+  function openSheet() {
+    if (overlay) return;
+    opener = document.activeElement;
+    overlay = document.createElement('div');
+    overlay.className = `pd-overlay${ctx.calmMotion() ? ' is-calm' : ''}`;
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    renderSheet();
     overlay.addEventListener('click', (event) => {
       const target = event.target.closest?.('button, [data-pd-close]');
       if (!target) return;
@@ -216,12 +221,14 @@ export function createFeature(ctx) {
       const won = Boolean(payload?.result?.won);
       if (won) played.add(playedKey(level.daily.dayIndex, level.daily.band));
       dressResult(level, won);
+    } else if (name === 'locale') {
+      refreshMenuButton();
+      if (overlay) renderSheet();
+      const level = ctx.getLevel?.();
+      if (level?.daily) labelHud(level);
     }
   }
 
-  // main.js fires `pip:locale` once a new language is loaded and applied.
-  const onLanguage = () => refreshMenuButton();
-  document.addEventListener('pip:locale', onLanguage);
   const onResize = () => ensureMenuButton();
   window.addEventListener('resize', onResize);
   ensureMenuButton();
@@ -229,7 +236,6 @@ export function createFeature(ctx) {
   return {
     onEvent,
     dispose() {
-      document.removeEventListener('pip:locale', onLanguage);
       window.removeEventListener('resize', onResize);
       hudObserver?.disconnect();
       closeSheet();

@@ -413,7 +413,9 @@ test('plan-mode.js dirty-checks per-slot geometry and state to skip redundant SV
     });
 
     feature.onEvent('levelStart');
-    const button = layer.children[layer.children.length - 1];
+    // The think banner may be appended after the button (no banner stack here).
+    const button = layer.children.find((el) => String(el.className).includes('pip-think') && !String(el.className).includes('banner')
+      && typeof el.dispatchClick === 'function' && el.tagName?.toLowerCase?.() === 'button') ?? layer.children[layer.children.length - 2];
     button.dispatchClick(); // enter planning
 
     intercept('p1', 'n1'); // severs: true

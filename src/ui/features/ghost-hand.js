@@ -89,6 +89,11 @@ export function createFeature(ctx) {
     if (hadFocus) document.getElementById?.('game-canvas')?.focus?.();
   }
 
+  function updateCaption() {
+    if (!kind) return;
+    captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+  }
+
   function setShown(next) {
     if (next === shown) return;
     shown = next;
@@ -97,7 +102,7 @@ export function createFeature(ctx) {
     document.body.classList.toggle('gh-active', next); // the coach box would repeat the caption
     setCaptionVisible(next);
     if (next) {
-      captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+      updateCaption();
       fx = -1;
     }
   }
@@ -164,7 +169,7 @@ export function createFeature(ctx) {
           // Tap-tap variant: after the child taps the suggested source, the paw taps the target.
           tapMode = Boolean(move && payload.towerId === move.from);
           fx = -1;
-          if (shown) captionText.textContent = ctx.t(`features.ghostHand.${kind === 'basic' ? (tapMode ? 'tap' : 'drag') : kind}`);
+          if (shown) updateCaption();
           root.classList.toggle('gh-tap', tapMode);
           break;
         case 'capture':
@@ -172,6 +177,9 @@ export function createFeature(ctx) {
           break;
         case 'idle':
           machine.idle(payload.seconds);
+          break;
+        case 'locale':
+          if (shown) updateCaption();
           break;
         default:
       }

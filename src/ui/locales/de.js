@@ -1,5 +1,9 @@
 export const de = {
-  app: { title: 'Pip’s Pocket Forts — Kleine Forts, große Pläne' },
+  app: { title: 'Pip’s Pocket Forts — Kleine Forts, große Pläne', withPip: 'mit Pip' },
+  board: {
+    region: '3D-Spielbrett',
+    canvas: 'Spielbrett. Ziehe zwischen Forts oder nutze Pfeiltasten und Eingabe. WASD verschiebt die Kamera, Q und E drehen, Plus und Minus zoomen, R setzt die Ansicht zurück.',
+  },
   menu: {
     eyebrow: 'EIN KLEINES STRATEGIEABENTEUER', line1: 'Kleine Forts.', line2: 'Kluge Züge.',
     description: 'Hilf Pip, die Inseln zu erobern. Ziehe einen Weg und sieh deinem kleinen Team beim Marschieren zu!',
@@ -106,6 +110,7 @@ export const de = {
     breakHelp: 'Eine freundliche Erinnerung zum Strecken und Wassertrinken.',
     today: 'Heute gespielt: {count} Min.',
     game: 'Das Spiel',
+    installApp: 'App auf diesem Gerät',
     readAloud: 'Vorlese-Stimme',
     readAloudHelp: 'Zeigt oder versteckt die „Vorlesen“-Tasten.',
     saves: 'Sicherung',
@@ -174,7 +179,7 @@ export const de = {
   },
   language: { title: 'Wähle deine Sprache', button: 'Sprache: {name}', current: 'Gewählt' },
   quality: { high: 'Hoch', medium: 'Ausgewogen', low: 'Energiesparen' },
-  installGuide: { title: 'Zum Home-Bildschirm', subtitle: 'Spiele Pocket Forts wie eine echte App, auch offline.', step1Title: 'Teilen antippen', step1Text: 'Drücke in Safari auf die Teilen-Taste.', step2Title: 'Zum Home-Bildschirm', step2Text: 'Scrolle kurz und wähle „Zum Home-Bildschirm“.', gotIt: 'Alles klar!' },
+  installGuide: { kicker: 'App auf dem Startbildschirm', title: 'Zum Home-Bildschirm', subtitle: 'Spiele Pocket Forts wie eine echte App, auch offline.', step1Title: 'Teilen antippen', step1Text: 'Drücke in Safari auf die Teilen-Taste.', step2Title: 'Zum Home-Bildschirm', step2Text: 'Scrolle kurz und wähle „Zum Home-Bildschirm“.', gotIt: 'Alles klar!' },
   unsupported: { title: 'Dieser Browser braucht ein Update', text: 'Pocket Forts braucht WebGL 2. Nutze einen neueren Browser oder aktiviere die Hardwarebeschleunigung.' },
   recovery: { title: 'Deine Insel wird wiederhergestellt…', text: 'Einen kleinen Moment! Dein Fortschritt ist sicher.', stalled: 'Das dauert länger als erwartet. Lade die Seite neu, um weiterzuspielen.', reload: 'Neu laden' },
   bootError: { title: 'Spiel konnte nicht gestartet werden', text: 'Beim Laden von Pocket Forts ist etwas schiefgelaufen. Lade die Seite neu, um es noch einmal zu versuchen.', reload: 'Neu laden' },

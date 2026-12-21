@@ -46,12 +46,13 @@ export function createFeature(ctx) {
         document.getElementById?.('game-canvas')?.focus?.();
       }
       button.hidden = hide;
+      button.setAttribute('aria-label', ctx.t('menu.read'));
     }
   }
 
   return {
     onEvent(name) {
-      if (name === 'levelStart' || name === 'resume' || name === 'idle' || name === 'menu') sync();
+      if (name === 'levelStart' || name === 'resume' || name === 'idle' || name === 'menu' || name === 'locale') sync();
     },
   };
 }

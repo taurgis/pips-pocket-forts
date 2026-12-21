@@ -1,5 +1,9 @@
 export const nl = {
-  app: { title: 'Pip’s Pocket Forts — Kleine fortjes, grote plannen' },
+  app: { title: 'Pip’s Pocket Forts — Kleine fortjes, grote plannen', withPip: 'met Pip' },
+  board: {
+    region: '3D-spelbord',
+    canvas: 'Spelbord. Sleep tussen fortjes of gebruik de pijltjestoetsen en Enter. WASD verschuift de camera, Q en E draaien, plus en min zoomen, R zet het beeld terug.',
+  },
   menu: {
     eyebrow: 'EEN KLEIN STRATEGIEAVONTUUR', line1: 'Kleine fortjes.', line2: 'Slimme zetten.',
     description: 'Help Pip de eilanden te veroveren. Teken een pad en kijk je kleine team marcheren!',
@@ -106,6 +110,7 @@ export const nl = {
     breakHelp: 'Een vriendelijke herinnering om te rekken en water te drinken.',
     today: 'Vandaag gespeeld: {count} min',
     game: 'Het spel',
+    installApp: 'App op dit apparaat',
     readAloud: 'Voorleesstem',
     readAloudHelp: 'Toont of verbergt de knoppen “Voorlezen”.',
     saves: 'Opslag',
@@ -174,7 +179,7 @@ export const nl = {
   },
   language: { title: 'Kies je taal', button: 'Taal: {name}', current: 'Gekozen' },
   quality: { high: 'Hoog', medium: 'Gebalanceerd', low: 'Batterijbesparing' },
-  installGuide: { title: 'Zet op je beginscherm', subtitle: 'Speel Pocket Forts net als een echte app, ook offline.', step1Title: 'Tik op Delen', step1Text: 'Druk op de deelknop onder- of bovenin Safari.', step2Title: 'Zet op beginscherm', step2Text: 'Scroll even en kies ‘Zet op beginscherm’.', gotIt: 'Snap ik!' },
+  installGuide: { kicker: 'App op beginscherm', title: 'Zet op je beginscherm', subtitle: 'Speel Pocket Forts net als een echte app, ook offline.', step1Title: 'Tik op Delen', step1Text: 'Druk op de deelknop onder- of bovenin Safari.', step2Title: 'Zet op beginscherm', step2Text: 'Scroll even en kies ‘Zet op beginscherm’.', gotIt: 'Snap ik!' },
   unsupported: { title: 'Je browser heeft een update nodig', text: 'Pocket Forts heeft WebGL 2 nodig. Probeer een nieuwere browser of zet hardwareversnelling aan.' },
   recovery: { title: 'Je eiland wordt hersteld…', text: 'Een klein momentje! Je voortgang is veilig bewaard.', stalled: 'Dit duurt langer dan verwacht. Laad de pagina opnieuw om verder te spelen.', reload: 'Opnieuw laden' },
   bootError: { title: 'Het starten is niet gelukt', text: 'Er ging iets mis bij het laden van Pocket Forts. Laad de pagina opnieuw om het nog eens te proberen.', reload: 'Opnieuw laden' },

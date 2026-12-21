@@ -67,6 +67,7 @@ export function createFeature(ctx) {
   const queue = [];
   let pop = null;
   let popLeft = 0;
+  let popId = '';
 
   // ----- album dialog ------------------------------------------------------
   function renderDetail(have) {
@@ -211,6 +212,7 @@ export function createFeature(ctx) {
     const el = ensurePop();
     if (!next || !el) return;
     el.innerHTML = `<span class="pa-pop-art">${stickerSvg(next.id)}</span><span class="pa-pop-copy"><strong>${text('newSticker')}</strong><small>${animalName(next.id)} · ${featText(next.id)}</small></span>`;
+    popId = next.id;
     el.hidden = false;
     el.classList.remove('is-in');
     const width = Math.min(300, window.innerWidth - 16);
@@ -227,6 +229,7 @@ export function createFeature(ctx) {
 
   function hidePop() {
     popLeft = 0;
+    popId = '';
     if (pop) { pop.hidden = true; pop.classList.remove('is-in'); }
   }
 
@@ -265,6 +268,19 @@ export function createFeature(ctx) {
     if (anchor) anchor.insertAdjacentElement('afterend', row); else card.appendChild(row);
   }
 
+  function refreshOverlayLocale() {
+    if (!overlay) return;
+    overlay.setAttribute('aria-label', text('title'));
+    const heading = overlay.querySelector('.pa-head h2');
+    if (heading) heading.textContent = text('title');
+    overlay.querySelector('.pa-close')?.setAttribute('aria-label', text('close'));
+    const empty = overlay.querySelector('.pa-empty');
+    if (empty) empty.textContent = text('empty');
+    overlay.querySelector('.pa-prev')?.setAttribute('aria-label', text('prev'));
+    overlay.querySelector('.pa-next')?.setAttribute('aria-label', text('next'));
+    renderPage();
+  }
+
   function onEvent(name, payload) {
     if (name === 'menu') {
       tracker = null;
@@ -279,6 +295,13 @@ export function createFeature(ctx) {
       queue.length = 0;
       hidePop();
       showResultList();
+    } else if (name === 'locale') {
+      refreshMenuButton();
+      refreshOverlayLocale();
+      if (pop && !pop.hidden && popId) {
+        const copy = pop.querySelector('.pa-pop-copy');
+        if (copy) copy.innerHTML = `<strong>${text('newSticker')}</strong><small>${animalName(popId)} · ${featText(popId)}</small>`;
+      }
     }
   }
 
@@ -294,16 +317,12 @@ export function createFeature(ctx) {
     if (popLeft <= 0 && queue.length) showNextPop();
   }
 
-  // main.js fires `pip:locale` once a new language is loaded and applied.
-  const onLanguage = () => refreshMenuButton();
-  document.addEventListener('pip:locale', onLanguage);
   ensureMenuButton();
 
   return {
     onEvent,
     update,
     dispose() {
-      document.removeEventListener('pip:locale', onLanguage);
       closeAlbum();
       menuButton?.remove();
       pop?.remove();

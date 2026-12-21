@@ -135,6 +135,10 @@ export function createFeature(ctx) {
     onEvent(name) {
       if (name === 'levelStart') { leave(false); button.classList.add('is-ready'); }
       else if (name === 'levelEnd' || name === 'menu') reset();
+      else if (name === 'locale') {
+        label();
+        if (planning) paintCount();
+      }
     },
     update() {
       if (!planning) return;

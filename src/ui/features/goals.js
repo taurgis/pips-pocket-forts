@@ -160,6 +160,23 @@ export function createFeature(ctx) {
     }
   }
 
+  function syncLocale() {
+    if (goal) {
+      const text = caption(goal);
+      badge.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
+      card.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
+      cardKicker.textContent = `${ctx.t('features.goals.title')} · ${ctx.t('features.goals.optional')}`;
+      cardLine.textContent = text;
+    }
+    const levelGrid = document.getElementById('level-grid');
+    if (levelGrid) {
+      const medalLabel = ctx.t('features.goals.medal');
+      for (const medal of levelGrid.querySelectorAll('.level-medal')) {
+        medal.setAttribute('aria-label', medalLabel);
+      }
+    }
+  }
+
   function startLevel(level, game) {
     goal = assignGoal(level);
     tracker = createGoalTracker(goal);
@@ -167,14 +184,10 @@ export function createFeature(ctx) {
     badgeMark.innerHTML = ''; badgeNum.textContent = '';
     ring.hidden = true; ringShown = false;
     if (!goal) { goal = null; badge.hidden = true; hideCard(); return; }
-    const text = caption(goal);
     const key = iconKey(goal);
     badgeIcon.innerHTML = ICONS[key];
     cardIcon.innerHTML = ICONS[key];
-    badge.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
-    card.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
-    cardKicker.textContent = `${ctx.t('features.goals.title')} · ${ctx.t('features.goals.optional')}`;
-    cardLine.textContent = text;
+    syncLocale();
     badge.hidden = false;
     showCard();
     refresh(game);
@@ -252,6 +265,7 @@ export function createFeature(ctx) {
         if (payload.result) addResultBadge(payload.result);
         badge.hidden = true; hideCard(); ring.hidden = true; ringShown = false;
       } else if (name === 'menu') { goal = null; badge.hidden = true; hideCard(); ring.hidden = true; ringShown = false; }
+      else if (name === 'locale') syncLocale();
     },
     update(dt) {
       if (!goal) return;
