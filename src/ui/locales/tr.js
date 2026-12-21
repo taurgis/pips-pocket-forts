@@ -80,7 +80,8 @@ export default {
     restart: 'Yeniden başla (basılı tut)', fortsLeft: 'Kalan düşman kalesi: {count}', ownership: 'Kale sahipleri',
   },
   camera: {
-    toggle: 'Kamera düğmeleri', label: 'Kamera', rotateLeft: 'Görüntüyü sola çevir', rotateRight: 'Görüntüyü sağa çevir',
+    toggle: 'Kamera düğmeleri', label: 'Kamera', panUp: 'Görüntüyü yukarı kaydır', panDown: 'Görüntüyü aşağı kaydır',
+    panLeft: 'Görüntüyü sola kaydır', panRight: 'Görüntüyü sağa kaydır', rotateLeft: 'Görüntüyü sola çevir', rotateRight: 'Görüntüyü sağa çevir',
     zoomIn: 'Yakınlaştır', zoomOut: 'Uzaklaştır', reset: 'Kamerayı sıfırla',
   },
   coach: {

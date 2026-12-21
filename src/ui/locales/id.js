@@ -74,7 +74,8 @@ export default {
     ownership: 'Pemilik benteng',
   },
   camera: {
-    toggle: 'Tombol kamera', label: 'Kamera', rotateLeft: 'Putar ke kiri', rotateRight: 'Putar ke kanan',
+    toggle: 'Tombol kamera', label: 'Kamera', panUp: 'Geser ke atas', panDown: 'Geser ke bawah',
+    panLeft: 'Geser ke kiri', panRight: 'Geser ke kanan', rotateLeft: 'Putar ke kiri', rotateRight: 'Putar ke kanan',
     zoomIn: 'Perbesar', zoomOut: 'Perkecil', reset: 'Atur ulang kamera',
   },
   coach: {

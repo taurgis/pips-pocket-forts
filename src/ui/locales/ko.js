@@ -77,7 +77,8 @@ export default {
     settings: '설정', restart: '다시 시작 (꾹 누르기)', fortsLeft: '남은 적 요새: {count}개', ownership: '요새 주인',
   },
   camera: {
-    toggle: '카메라 버튼', label: '카메라', rotateLeft: '왼쪽으로 돌리기', rotateRight: '오른쪽으로 돌리기',
+    toggle: '카메라 버튼', label: '카메라', panUp: '위로 옮기기', panDown: '아래로 옮기기',
+    panLeft: '왼쪽으로 옮기기', panRight: '오른쪽으로 옮기기', rotateLeft: '왼쪽으로 돌리기', rotateRight: '오른쪽으로 돌리기',
     zoomIn: '크게 보기', zoomOut: '작게 보기', reset: '카메라 처음대로',
   },
   coach: {

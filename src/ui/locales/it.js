@@ -84,7 +84,8 @@ export default {
     ownership: 'Di chi sono i fortini',
   },
   camera: {
-    toggle: 'Pulsanti della telecamera', label: 'Telecamera', rotateLeft: 'Gira la vista a sinistra',
+    toggle: 'Pulsanti della telecamera', label: 'Telecamera', panUp: 'Sposta la vista in alto', panDown: 'Sposta la vista in basso',
+    panLeft: 'Sposta la vista a sinistra', panRight: 'Sposta la vista a destra', rotateLeft: 'Gira la vista a sinistra',
     rotateRight: 'Gira la vista a destra', zoomIn: 'Avvicina', zoomOut: 'Allontana', reset: 'Ripristina la telecamera',
   },
   coach: {

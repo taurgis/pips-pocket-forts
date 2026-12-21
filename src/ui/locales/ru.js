@@ -84,7 +84,8 @@ export default {
     ownership: 'Чьи форты',
   },
   camera: {
-    toggle: 'Кнопки камеры', label: 'Камера', rotateLeft: 'Повернуть влево', rotateRight: 'Повернуть вправо',
+    toggle: 'Кнопки камеры', label: 'Камера', panUp: 'Сдвинуть вверх', panDown: 'Сдвинуть вниз',
+    panLeft: 'Сдвинуть влево', panRight: 'Сдвинуть вправо', rotateLeft: 'Повернуть влево', rotateRight: 'Повернуть вправо',
     zoomIn: 'Приблизить', zoomOut: 'Отдалить', reset: 'Сбросить камеру',
   },
   coach: {

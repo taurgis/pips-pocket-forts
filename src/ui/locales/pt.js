@@ -86,7 +86,8 @@ export default {
     ownership: 'Donos dos fortes',
   },
   camera: {
-    toggle: 'Botões da câmera', label: 'Câmera', rotateLeft: 'Girar para a esquerda', rotateRight: 'Girar para a direita',
+    toggle: 'Botões da câmera', label: 'Câmera', panUp: 'Mover para cima', panDown: 'Mover para baixo',
+    panLeft: 'Mover para a esquerda', panRight: 'Mover para a direita', rotateLeft: 'Girar para a esquerda', rotateRight: 'Girar para a direita',
     zoomIn: 'Aproximar', zoomOut: 'Afastar', reset: 'Câmera normal',
   },
   coach: {

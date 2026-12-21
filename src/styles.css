@@ -165,9 +165,10 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 #capture-vignette.flash { animation: vignette .45s ease-out; }
 
 /* Camera controls (gameplay only, never on the menu) */
-#camera-controls { position: fixed; z-index: 4; top: 50%; right: max(14px, env(safe-area-inset-right)); transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; padding: 6px; border: 2.5px solid var(--ink); border-radius: 20px; background: rgba(255,250,240,.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 5px 0 rgba(23,63,69,.22); pointer-events: none; }
-body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto; }
+#camera-controls { position: fixed; z-index: 4; top: 50%; right: max(14px, env(safe-area-inset-right)); transform: translateY(-50%); display: none; grid-template-columns: repeat(2, auto); gap: 8px; padding: 6px; border: 2.5px solid var(--ink); border-radius: 20px; background: rgba(255,250,240,.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 5px 0 rgba(23,63,69,.22); pointer-events: none; }
+body[data-screen='game'] #camera-controls { display: grid; pointer-events: auto; }
 .camera-button { width: 56px; height: 56px; border-radius: 15px; background: rgba(255,250,240,.94); pointer-events: auto; }
+.camera-button[data-camera='reset'] { grid-column: 1 / -1; justify-self: center; }
 .camera-button .icon { width: 24px; height: 24px; }
 
 /* Modals, instructions, settings and results */
@@ -544,11 +545,14 @@ body:not([data-screen='game']) .feature-layer { display: none; }
 @media (max-width: 700px) {
   .camera-toggle { display: inline-flex; width: 48px; height: 48px; }
   #camera-controls:not(.open) .camera-button { display: none; }
-  #camera-controls:not(.open) { padding: 4px; }
+  #camera-controls:not(.open) { grid-template-columns: auto; padding: 4px; }
+  .camera-button[data-camera='reset'] { grid-column: auto; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .camera-toggle { display: inline-flex; width: 44px; height: 44px; }
   #camera-controls:not(.open) .camera-button { display: none; }
+  #camera-controls:not(.open) { grid-template-columns: auto; }
+  .camera-button[data-camera='reset'] { grid-column: auto; }
 }
 
 /* One-hand reach (R18): on phones the dialogs sit at the bottom (thumb zone); How-to keeps its button in view. */
@@ -821,4 +825,5 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
 }
 /* Number pads keep 1-2-3 left to right in RTL locales too (as phone keypads do). */
 [dir='rtl'] .gate-pad, [dir='rtl'] .gate-display { direction: ltr; }
+[dir='rtl'] #camera-controls { direction: ltr; }
 [dir='rtl'] .gate-pad svg[data-icon='back'] { transform: none; }

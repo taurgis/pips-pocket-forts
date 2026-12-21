@@ -79,7 +79,8 @@ export default {
     ownership: 'किसके कितने किले',
   },
   camera: {
-    toggle: 'कैमरा बटन', label: 'कैमरा', rotateLeft: 'नज़ारा बाएँ घुमाओ', rotateRight: 'नज़ारा दाएँ घुमाओ',
+    toggle: 'कैमरा बटन', label: 'कैमरा', panUp: 'नज़ारा ऊपर खिसकाओ', panDown: 'नज़ारा नीचे खिसकाओ',
+    panLeft: 'नज़ारा बाएँ खिसकाओ', panRight: 'नज़ारा दाएँ खिसकाओ', rotateLeft: 'नज़ारा बाएँ घुमाओ', rotateRight: 'नज़ारा दाएँ घुमाओ',
     zoomIn: 'पास से देखो', zoomOut: 'दूर से देखो', reset: 'कैमरा पहले जैसा करो',
   },
   coach: {

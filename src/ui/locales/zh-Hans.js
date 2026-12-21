@@ -100,6 +100,10 @@ export default {
   camera: {
     toggle: '镜头按钮',
     label: '镜头',
+    panUp: '向上移动',
+    panDown: '向下移动',
+    panLeft: '向左移动',
+    panRight: '向右移动',
     rotateLeft: '向左转',
     rotateRight: '向右转',
     zoomIn: '放大',

@@ -50,6 +50,10 @@
       <symbol id="icon-book" viewBox="0 0 24 24"><path d="M4 5c3-1 5 0 8 2v13c-3-2-5-3-8-2zm16 0c-3-1-5 0-8 2v13c3-2 5-3 8-2z"/></symbol>
       <symbol id="icon-spark" viewBox="0 0 24 24"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
       <symbol id="icon-offline" viewBox="0 0 24 24"><path d="M6 15a4 4 0 0 1 .5-8A6 6 0 0 1 18 9a3 3 0 0 1 0 6zm4 3 2 2 4-4"/></symbol>
+      <symbol id="icon-pan-up" viewBox="0 0 24 24"><path d="M12 19V6m-6 5 6-6 6 6"/></symbol>
+      <symbol id="icon-pan-down" viewBox="0 0 24 24"><path d="M12 5v13m-6-5 6 6 6-6"/></symbol>
+      <symbol id="icon-pan-left" viewBox="0 0 24 24"><path d="M19 12H6m5-6-6 6 6 6"/></symbol>
+      <symbol id="icon-pan-right" viewBox="0 0 24 24"><path d="M5 12h13m-5-6 6 6-6 6"/></symbol>
       <symbol id="icon-rotate-left" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
       <symbol id="icon-rotate-right" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
       <symbol id="icon-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></symbol>
@@ -148,12 +152,16 @@
     </div>
 
     <div id="camera-controls" role="group" data-i18n-aria="camera.label" aria-label="Camera">
-      <button type="button" id="camera-toggle" class="hud-button camera-toggle" aria-expanded="false" aria-controls="camera-controls" data-i18n-aria="camera.toggle" aria-label="Cameraknoppen"><svg class="icon"><use href="#icon-eye"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="rotate-left" data-i18n-aria="camera.rotateLeft" aria-label="Draai beeld linksom"><svg class="icon"><use href="#icon-rotate-left"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="rotate-right" data-i18n-aria="camera.rotateRight" aria-label="Draai beeld rechtsom"><svg class="icon"><use href="#icon-rotate-right"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="zoom-in" data-i18n-aria="camera.zoomIn" aria-label="Zoom in"><svg class="icon"><use href="#icon-zoom-in"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="zoom-out" data-i18n-aria="camera.zoomOut" aria-label="Zoom uit"><svg class="icon"><use href="#icon-zoom-out"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="reset" data-i18n-aria="camera.reset" aria-label="Reset camera"><svg class="icon"><use href="#icon-view-reset"/></svg></button>
+      <button type="button" id="camera-toggle" class="hud-button camera-toggle" aria-expanded="false" aria-controls="camera-controls" data-i18n-aria="camera.toggle" aria-label="Cameraknoppen"><svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="reset" data-i18n-aria="camera.reset" aria-label="Reset camera"><svg class="icon" aria-hidden="true"><use href="#icon-view-reset"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="pan-up" data-i18n-aria="camera.panUp" aria-label="Beeld omhoog schuiven"><svg class="icon" aria-hidden="true"><use href="#icon-pan-up"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="pan-down" data-i18n-aria="camera.panDown" aria-label="Beeld omlaag schuiven"><svg class="icon" aria-hidden="true"><use href="#icon-pan-down"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="pan-left" data-i18n-aria="camera.panLeft" aria-label="Beeld naar links schuiven"><svg class="icon" aria-hidden="true"><use href="#icon-pan-left"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="pan-right" data-i18n-aria="camera.panRight" aria-label="Beeld naar rechts schuiven"><svg class="icon" aria-hidden="true"><use href="#icon-pan-right"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="rotate-left" data-i18n-aria="camera.rotateLeft" aria-label="Draai beeld linksom"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-left"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="rotate-right" data-i18n-aria="camera.rotateRight" aria-label="Draai beeld rechtsom"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-right"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="zoom-in" data-i18n-aria="camera.zoomIn" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="#icon-zoom-in"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="zoom-out" data-i18n-aria="camera.zoomOut" aria-label="Zoom uit"><svg class="icon" aria-hidden="true"><use href="#icon-zoom-out"/></svg></button>
     </div>
 
     <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>

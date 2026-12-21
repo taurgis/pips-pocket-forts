@@ -409,7 +409,11 @@ export class GameInput {
   // On-screen camera buttons share the keyboard step sizes.
   cameraAction(action) {
     if (!this.enabled || !this.playing()) return;
-    if (action === 'rotate-left') this.board.rotateBy(-KEY_ROTATE_STEP, 0);
+    if (action === 'pan-up') this.board.panWorld(0, KEY_PAN_STEP);
+    else if (action === 'pan-down') this.board.panWorld(0, -KEY_PAN_STEP);
+    else if (action === 'pan-left') this.board.panWorld(-KEY_PAN_STEP, 0);
+    else if (action === 'pan-right') this.board.panWorld(KEY_PAN_STEP, 0);
+    else if (action === 'rotate-left') this.board.rotateBy(-KEY_ROTATE_STEP, 0);
     else if (action === 'rotate-right') this.board.rotateBy(KEY_ROTATE_STEP, 0);
     else if (action === 'zoom-in') this.board.zoomBy(KEY_ZOOM_FACTOR);
     else if (action === 'zoom-out') this.board.zoomBy(1 / KEY_ZOOM_FACTOR);

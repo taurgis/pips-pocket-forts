@@ -329,6 +329,29 @@ test('keyboard camera controls are unchanged', () => {
   assert.ok(input.cameraKey({ key: 'x', preventDefault() {} }) === false, 'unrelated keys pass through');
 });
 
+test('cameraAction directional pan actions invoke board.panWorld with KEY_PAN_STEP', () => {
+  const { input, board, game } = setup();
+  input.cameraAction('pan-up');
+  input.cameraAction('pan-down');
+  input.cameraAction('pan-left');
+  input.cameraAction('pan-right');
+  assert.deepEqual(board.calls.panWorld, [
+    [0, 0.9],
+    [0, -0.9],
+    [-0.9, 0],
+    [0.9, 0],
+  ]);
+
+  input.enabled = false;
+  input.cameraAction('pan-up');
+  assert.equal(board.calls.panWorld.length, 4, 'disabled input ignores pan actions');
+
+  input.enabled = true;
+  game.phase = 'won';
+  input.cameraAction('pan-left');
+  assert.equal(board.calls.panWorld.length, 4, 'non-playing phase ignores pan actions');
+});
+
 // Touch: a finger near (not on) your fort still grabs it instead of panning the map.
 function touchBoard(input, board, screen) {
   board.fortScreen = (id) => ({ x: screen[id]?.[0] ?? -999, y: screen[id]?.[1] ?? -999, visible: Boolean(screen[id]) });

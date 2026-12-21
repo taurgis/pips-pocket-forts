@@ -89,3 +89,28 @@ test('standard buttons meet the 64px tier on desktop', () => {
   assert.ok(hud, 'base .hud-button rule exists');
   assert.ok(pxValues(hud.body, 'width').every((px) => px >= 64), 'desktop .hud-button width >= 64');
 });
+
+test('camera toolbar includes directional pan buttons in a two-column grid with >= 44px targets', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [action, key] of [
+    ['pan-up', 'camera.panUp'],
+    ['pan-down', 'camera.panDown'],
+    ['pan-left', 'camera.panLeft'],
+    ['pan-right', 'camera.panRight'],
+  ]) {
+    assert.match(
+      html,
+      new RegExp(`class="hud-button camera-button" data-camera="${action}" data-i18n-aria="${key}"[^>]*><svg class="icon" aria-hidden="true">`),
+      `${action} button has localized aria-label and aria-hidden icon`,
+    );
+  }
+  const controls = rulesFor('#camera-controls').find((rule) => rule.media.length === 0);
+  assert.ok(controls && /grid-template-columns\s*:\s*repeat\(2,\s*auto\)/.test(controls.body), '#camera-controls uses a two-column grid');
+  for (const selector of ['.camera-button', '.camera-toggle']) {
+    const sizes = allSizes(selector);
+    assert.ok(sizes.length > 0, `${selector} has explicit target sizes`);
+    for (const { px, prop, media } of sizes) {
+      assert.ok(px >= 44, `${selector} ${prop} is ${px}px (>= 44 required)${media.length ? ` in ${media.join(' / ')}` : ''}`);
+    }
+  }
+});

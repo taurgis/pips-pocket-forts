@@ -95,3 +95,14 @@ test('browser language detection picks the first supported language', () => {
   assert.equal(detectBrowserLocale({ languages: ['sv-SE'] }), 'nl', 'unsupported falls back to Dutch');
   assert.equal(detectBrowserLocale({}), 'nl');
 });
+
+test('all four bundled locales define directional camera pan labels', () => {
+  for (const locale of LOCALE_IDS) {
+    setLocale(locale);
+    for (const key of ['camera.panUp', 'camera.panDown', 'camera.panLeft', 'camera.panRight']) {
+      const value = t(key);
+      assert.ok(typeof value === 'string' && value.length > 2, `${locale} ${key}`);
+      assert.notEqual(value, key, `${locale} ${key} should not fall back to raw key`);
+    }
+  }
+});

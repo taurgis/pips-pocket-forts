@@ -53,7 +53,7 @@ export const fr = {
   select: { title: 'Choisis une île', subtitle: 'Chaque île est un nouveau puzzle.', back: 'Retour', locked: 'Termine d’abord l’île {number}', completed: 'Terminé', current: 'À suivre', stars: { one: '{count} étoile', other: '{count} étoiles' },
     chapterRange: 'Îles {first}–{last}', chapterTab: 'Chapitre {number} : {name}', difficulty: 'Difficulté {level} sur {max}' },
   hud: { island: 'ÎLE {number}', pause: 'Pause', soundOn: 'Son activé', soundOff: 'Son coupé', settings: 'Réglages', restart: 'Recommencer (maintenir)', fortsLeft: { one: 'Encore {count} fort ennemi', other: 'Encore {count} forts ennemis' }, ownership: 'Possession des forts' },
-  camera: { toggle: 'Boutons de caméra', label: 'Caméra', rotateLeft: 'Rotation à gauche', rotateRight: 'Rotation à droite', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', reset: 'Réinitialiser la caméra' },
+  camera: { toggle: 'Boutons de caméra', label: 'Caméra', panUp: 'Déplacer la vue vers le haut', panDown: 'Déplacer la vue vers le bas', panLeft: 'Déplacer la vue vers la gauche', panRight: 'Déplacer la vue vers la droite', rotateLeft: 'Rotation à gauche', rotateRight: 'Rotation à droite', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', reset: 'Réinitialiser la caméra' },
   coach: {
     drag: 'Glisse d’un fort bleu vers un autre fort.', tap: 'Ou touche un fort, puis son voisin.',
     selected: 'Touche maintenant un voisin qui brille.', streamOn: 'Bravo ! Ton équipe avance. Trace la même ligne pour arrêter.',

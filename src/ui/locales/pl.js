@@ -87,7 +87,8 @@ export default {
     ownership: 'Czyje są forty',
   },
   camera: {
-    toggle: 'Przyciski kamery', label: 'Kamera', rotateLeft: 'Obróć widok w lewo', rotateRight: 'Obróć widok w prawo',
+    toggle: 'Przyciski kamery', label: 'Kamera', panUp: 'Przesuń widok w górę', panDown: 'Przesuń widok w dół',
+    panLeft: 'Przesuń widok w lewo', panRight: 'Przesuń widok w prawo', rotateLeft: 'Obróć widok w lewo', rotateRight: 'Obróć widok w prawo',
     zoomIn: 'Przybliż', zoomOut: 'Oddal', reset: 'Ustaw kamerę od nowa',
   },
   coach: {

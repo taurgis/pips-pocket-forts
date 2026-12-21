@@ -91,7 +91,8 @@ export default {
     ownership: 'مَن يملك الحصون',
   },
   camera: {
-    toggle: 'أزرار الكاميرا', label: 'الكاميرا', rotateLeft: 'تدوير المنظر لليسار', rotateRight: 'تدوير المنظر لليمين',
+    toggle: 'أزرار الكاميرا', label: 'الكاميرا', panUp: 'تحريك المنظر للأعلى', panDown: 'تحريك المنظر للأسفل',
+    panLeft: 'تحريك المنظر لليسار', panRight: 'تحريك المنظر لليمين', rotateLeft: 'تدوير المنظر لليسار', rotateRight: 'تدوير المنظر لليمين',
     zoomIn: 'تكبير', zoomOut: 'تصغير', reset: 'إعادة ضبط الكاميرا',
   },
   coach: {

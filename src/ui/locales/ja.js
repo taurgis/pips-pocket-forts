@@ -82,7 +82,8 @@ export default {
     restart: 'やりなおす（長おし）', fortsLeft: 'てきのとりで あと{count}こ', ownership: 'とりでのもちぬし',
   },
   camera: {
-    toggle: 'カメラボタン', label: 'カメラ', rotateLeft: '左にまわす', rotateRight: '右にまわす',
+    toggle: 'カメラボタン', label: 'カメラ', panUp: '上にうごかす', panDown: '下にうごかす',
+    panLeft: '左にうごかす', panRight: '右にうごかす', rotateLeft: '左にまわす', rotateRight: '右にまわす',
     zoomIn: 'ズームイン', zoomOut: 'ズームアウト', reset: 'カメラをもとにもどす',
   },
   coach: {

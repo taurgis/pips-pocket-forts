@@ -106,6 +106,10 @@ export default {
   camera: {
     toggle: 'Botones de cámara',
     label: 'Cámara',
+    panUp: 'Mover la vista hacia arriba',
+    panDown: 'Mover la vista hacia abajo',
+    panLeft: 'Mover la vista a la izquierda',
+    panRight: 'Mover la vista a la derecha',
     rotateLeft: 'Girar la vista a la izquierda',
     rotateRight: 'Girar la vista a la derecha',
     zoomIn: 'Acercar',
