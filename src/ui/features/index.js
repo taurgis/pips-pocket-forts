@@ -14,6 +14,8 @@
  * They must stay cheap (no per-frame allocations) for iPad Air 2.
  */
 
+import { createFeature as createForecast } from './forecast.js';
+
 /**
  * Events emitted by main.js:
  * - `levelStart` { level, game, index }
@@ -30,7 +32,7 @@ export const EVENTS = Object.freeze([
 ]);
 
 /** Registered feature factories, in render order. Add new features here. */
-const FEATURES = [];
+const FEATURES = [createForecast];
 
 /**
  * @typedef {object} FeatureContext

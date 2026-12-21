@@ -1,0 +1,18 @@
+/* Forecast chips: pooled, positioned with transform over target forts. */
+.forecast-layer { position: absolute; inset: 0; pointer-events: none; }
+.forecast-chip {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 2px;
+  padding: 3px 7px 3px 4px; border-radius: 999px; background: #fff;
+  border: 2px solid #1f2937; box-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+  font: 800 15px/1 system-ui, sans-serif; color: #1f2937; will-change: transform;
+}
+.forecast-chip[data-state='yes'] { border-color: #14532d; }
+.forecast-chip[data-state='almost'] { border-color: #92400e; }
+.forecast-chip[data-state='no'] { border-color: #1e3a8a; }
+.forecast-icon { width: 26px; height: 26px; display: block; }
+.forecast-icon svg { width: 100%; height: 100%; display: block; }
+.forecast-num:empty { display: none; }
+@media (max-width: 480px) {
+  .forecast-icon { width: 22px; height: 22px; }
+  .forecast-chip { font-size: 13px; padding: 2px 6px 2px 3px; }
+}
