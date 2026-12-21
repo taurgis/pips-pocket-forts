@@ -905,11 +905,20 @@ export class LabelBatch {
         const bottom = doc.getElementById('game-bottom')?.getBoundingClientRect();
         const controls = doc.getElementById('camera-controls');
         const controlsRect = controls?.getBoundingClientRect();
+        let left = 0;
+        let right = 0;
+        if (controlsRect?.width) {
+          if (controlsRect.left + controlsRect.width / 2 < viewport.width / 2) {
+            left = Math.max(0, controlsRect.right ?? (controlsRect.left + controlsRect.width));
+          } else {
+            right = Math.max(0, viewport.width - controlsRect.left);
+          }
+        }
         supplied = {
           top: hud?.height ? Math.max(0, hud.bottom) : 0,
           bottom: bottom?.height ? Math.max(0, viewport.height - bottom.top) : 0,
-          right: controlsRect?.width ? Math.max(0, viewport.width - controlsRect.left) : 0,
-          left: 0,
+          right,
+          left,
         };
       } catch { supplied = null; }
     }

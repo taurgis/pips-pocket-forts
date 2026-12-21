@@ -179,10 +179,21 @@ function stepDemoOpponents(demoGame) {
   stepAdaptiveAI(demoGame, demoGame.demoAI, DT, DEMO_DIFFICULTY);
 }
 
+function syncMenuMotion() {
+  if (state !== 'menu') return;
+  if (menuDemo.paused) {
+    engine?.suspend('menu-calm');
+    engine?.renderOnce();
+  } else {
+    engine?.resume('menu-calm');
+  }
+}
+
 function syncDemoPauseUI(result) {
   if (result.paused) demoAccumulator = 0;
   if (result.clearedFade) document.body.classList.remove('scene-fading');
   ui?.setDemoPaused(result.paused);
+  syncMenuMotion();
 }
 
 function setMenuDemoPaused(nextPaused) {
@@ -195,6 +206,9 @@ function applyMotion() {
   board?.setReducedMotion(calm);
   audio.setCalm(calm);
   syncDemoPauseUI(syncMenuDemoCalmMotion(menuDemo, calm));
+  if (engine?.isSuspended && (state !== 'menu' || !menuDemo.paused)) {
+    engine.renderOnce();
+  }
 }
 
 function showMenu() {
@@ -228,6 +242,16 @@ function showMenu() {
   ui.showMenu();
   audio.setMood('menu');
   audio.setPaused(false);
+  if (menuDemo.paused) {
+    engine?.suspend('menu-calm');
+    engine?.resume('map');
+    engine?.resume('modal');
+    engine?.renderOnce();
+  } else {
+    engine?.resume('menu-calm');
+    engine?.resume('map');
+    engine?.resume('modal');
+  }
 }
 
 function pushGameBackEntry() {
@@ -282,6 +306,9 @@ function startLevel(index, custom = null) {
   audio.setTheme(themeForBiome(biomeForLevel(level).id));
   audio.setMood('battle');
   audio.setPaused(false);
+  engine?.resume('map');
+  engine?.resume('modal');
+  engine?.resume('menu-calm');
   canvas.focus({ preventScroll: true });
   idleWholeSeconds = 0;
   features.emit('levelStart', { level, game, index });
@@ -428,6 +455,7 @@ function showResult() {
   features.emit('levelEnd', { result: resultData });
   resultDelay = -1;
   audio.setPaused(true);
+  engine?.suspend('modal');
 }
 
 function pauseGame() {
@@ -438,6 +466,7 @@ function pauseGame() {
   audio.setPaused(true);
   stopGuide();
   ui.showPause();
+  engine?.suspend('modal');
   features.emit('pause');
 }
 
@@ -450,6 +479,7 @@ function openSettings() {
   } else paused = true;
   stopGuide();
   ui.showSettings();
+  engine?.suspend('modal');
 }
 
 function openMap(origin = 'menu') {
@@ -460,6 +490,8 @@ function openMap(origin = 'menu') {
   input.reset();
   stopGuide();
   audio.setPaused(true);
+  engine?.suspend('map');
+  engine?.resume('modal');
   ui.showLevelSelect();
   if (origin !== 'game') backNav.clear();
   unregisterMapBack = backNav.push('map', () => closeMap({ fromBack: true }));
@@ -478,6 +510,7 @@ function closeMap({ fromBack = false } = {}) {
     input.enabled = game.phase === 'playing';
     audio.setMood('battle');
     audio.setPaused(false);
+    engine?.resume('map');
   } else showMenu();
 }
 
@@ -493,6 +526,7 @@ function readGuide(line) {
       input.reset();
       audio.setPaused(true);
       ui.showHow();
+      engine?.suspend('modal');
     }
     text = [t('how.title'), ...[1, 2, 3].map((step) => `${t(`how.step${step}Title`)}. ${t(`how.step${step}Text`)}`), t('how.stop')].join(' ');
   }
@@ -545,6 +579,7 @@ function syncPostFX(preset) {
     const high = quality ? quality.tier === 'high' : preset.tier === 'high';
     effects.enabled = high;
     if (high) effects.setSize(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
+    if (engine?.isSuspended) engine.renderOnce();
   });
 }
 
@@ -558,6 +593,9 @@ const callbacks = {
   onMap: openMap,
   onMapBack: closeMap,
   onMenu: showMenu,
+  onModalOpened: () => {
+    engine?.suspend('modal');
+  },
   onModalClosed: () => {
     stopGuide();
     paused = false;
@@ -568,6 +606,7 @@ const callbacks = {
       canvas.focus({ preventScroll: true });
       features.emit('resume');
     }
+    engine?.resume('modal');
   },
   onEscape: (type) => {
     if (type === 'result') openMap('result');
@@ -589,6 +628,7 @@ const callbacks = {
     else return;
     save();
     ui.refresh();
+    if (key === 'leftHanded' && board.mode === 'game') board.fitCamera();
   },
   onSave: save,
   getStorageHealth: () => {
@@ -633,6 +673,7 @@ const callbacks = {
   onQualityMode: (mode) => {
     store.qualityMode = mode;
     quality?.setMode(mode);
+    if (engine?.isSuspended) engine.renderOnce();
     save();
     ui.refresh();
   },
@@ -787,6 +828,9 @@ function handleContextRestored() {
   board?.refreshAfterContextRestore(activeSim, activeInteraction, activeView, engine.elapsed);
   ui?.hideContextRecovery(false);
   engine.start();
+  // Rendering stays suspended behind a modal: draw one frame so the restored
+  // canvas is not stale or blank behind it.
+  if (engine.isSuspended) engine.renderOnce?.();
   if (contextLostPaused) {
     contextLostPaused = false;
     paused = false;
@@ -848,6 +892,7 @@ async function boot() {
     engine = new Engine(canvas, {
       onFrame: frame,
       onResize: (width, height) => board?.resize(width, height),
+      onSuspendChange: (suspended) => quality?.setSuspended(suspended),
       onContextLost: handleContextLost,
       onContextRestored: handleContextRestored,
     });
@@ -871,10 +916,12 @@ async function boot() {
       // intentionally rejects a mismatched shared budget instead of silently
       // combining two different total particle limits.
       particleBudget = new ParticleBudget(preset);
+      engine?.setTargetFps(preset.targetFps);
       board?.setQuality(preset, particleBudget);
       syncPostFX(preset);
     },
   });
+  quality.setSuspended(engine.isSuspended);
   board = new BoardScene(engine, quality.preset, particleBudget);
   input = new GameInput({
     canvas,

@@ -722,6 +722,57 @@ test('dispose releases every geometry and material and detaches the group', () =
   assert.equal(batch.poseCount, 0);
 });
 
+test('headless CadetBatch allocates zero meshes/materials while preserving pose, poseWriter, rebuildDerived and dispose contracts', () => {
+  resetClearanceRegistry();
+  const parent = new THREE.Group();
+  const headless = new CadetBatch(parent, 8, null, { headless: true });
+  const rendered = new CadetBatch(new THREE.Group(), 8);
+
+  assert.equal(headless.headless, true);
+  assert.equal(headless.materials, null, 'headless skips material allocation');
+  assert.equal(headless.group.children.length, 0, 'headless allocates zero child meshes');
+  for (const variant of headless.variants) {
+    assert.equal(variant.body, null, `${variant.id}: no body mesh`);
+    assert.equal(variant.accent, null, `${variant.id}: no accent mesh`);
+    assert.ok(Array.isArray(variant.bands) && variant.bands.length > 0, `${variant.id}: bands derived`);
+    assert.ok(variant.radius > 0 && variant.maxHeight > 0, `${variant.id}: envelope derived`);
+  }
+
+  const positions = makePositions([['A', 0, 0], ['B', 8, 0]]);
+  const group = { from: 'A', to: 'B', owner: 'player', count: 1, progress: 0.4 };
+  headless.reducedMotion = true;
+  rendered.reducedMotion = true;
+
+  let writerCalls = 0;
+  headless.setPoseWriter(() => { writerCalls++; });
+  assert.equal(typeof headless.poseWriter, 'function', 'setPoseWriter still stores custom writer');
+
+  headless.sync([group], positions, 0.5);
+  rendered.sync([group], positions, 0.5);
+  assert.equal(writerCalls, 0, 'writePoses returns early in headless mode');
+  assert.equal(headless.poseCount, rendered.poseCount, 'headless computes same pose count');
+  assert.ok(Math.abs(headless.poses[0].x - rendered.poses[0].x) < 1e-9);
+  assert.ok(Math.abs(headless.poses[0].z - rendered.poses[0].z) < 1e-9);
+  assert.ok(Math.abs(headless.poses[0].scale - rendered.poses[0].scale) < 1e-9);
+
+  // Edge case: resetClearanceRegistry before rebuildDerived on a headless batch
+  // must derive valid bands from temporary geometries without crashing on null meshes.
+  resetClearanceRegistry();
+  assert.doesNotThrow(() => headless.computePoses([group], positions, 1.0));
+  assert.equal(headless.poseCount, 1);
+  for (const variant of headless.variants) {
+    assert.ok(Array.isArray(variant.bands) && variant.bands.length > 0);
+    assert.equal(variant.body, null);
+    assert.equal(variant.accent, null);
+  }
+
+  headless.dispose();
+  assert.equal(parent.children.length, 0, 'headless group detaches on dispose');
+  assert.equal(headless.variantCache.size, 0);
+  assert.equal(headless.poseCount, 0);
+  rendered.dispose();
+});
+
 // ---------------------------------------------------------------------------
 // triangle / draw-call budgets (audit H2/C5)
 // ---------------------------------------------------------------------------

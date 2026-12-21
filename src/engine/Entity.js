@@ -8,7 +8,9 @@ export function disposeObject(root, { disposeTextures = true } = {}) {
     for (const material of list) {
       materials.add(material);
       if (textures) {
-        for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+        for (const value of Object.values(material)) {
+          if (value?.isTexture && value.userData?.shared !== true) textures.add(value);
+        }
       }
     }
   });

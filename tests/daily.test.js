@@ -216,3 +216,26 @@ test('daily sheet layout: today spans li grid item, tracks shrink, and compact p
     /@media\s*\(max-width:\s*400px\)\s*\{[^}]*\.pd-list\s*\{[^}]*grid-template-columns:\s*1fr[^}]*\}[^}]*\.pd-list\s*>\s*li\.is-today\s*\{[^}]*grid-column:\s*auto/
   );
 });
+
+test('island of the day never starts you next to the computer: neutral forts come first', () => {
+  for (const day of SAMPLE_DAYS) {
+    for (let band = 1; band <= BAND_MAX; band++) {
+      const level = generateDaily(day, band);
+      const owner = Object.fromEntries(level.towers.map((t) => [t.id, t.owner]));
+      const adj = new Map(level.towers.map((t) => [t.id, []]));
+      for (const [a, b] of level.links) { adj.get(a).push(b); adj.get(b).push(a); }
+      for (const start of level.towers.filter((t) => t.owner === 'player')) {
+        assert.ok(adj.get(start.id).every((id) => owner[id] === 'neutral' || owner[id] === 'player'),
+          `day ${day} band ${band}: ${start.id} has a road straight to an enemy`);
+        const dist = new Map([[start.id, 0]]);
+        const queue = [start.id];
+        while (queue.length) {
+          const id = queue.shift();
+          for (const next of adj.get(id)) if (!dist.has(next)) { dist.set(next, dist.get(id) + 1); queue.push(next); }
+        }
+        const enemyHops = [...dist].filter(([id]) => String(owner[id]).startsWith('enemy')).map(([, d]) => d);
+        assert.ok(Math.min(...enemyHops) >= 2, `day ${day} band ${band}: enemy too close to ${start.id}`);
+      }
+    }
+  }
+});
