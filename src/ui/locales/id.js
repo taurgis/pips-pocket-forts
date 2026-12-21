@@ -3,7 +3,11 @@
  * Native review wanted: "Tapak Pip" (Pip's paw hint), "barisan" for a march, "Pojok Orang Tua", "Cerdik" (Tricky AI), "Gerakan tenang" (Calm motion), "progres" vs "kemajuan", playful level names 1–120.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Benteng mungil, ide besar' },
+  app: {
+    title: 'Pip’s Pocket Forts — Benteng mungil, ide besar',
+    board: 'Papan permainan 3D',
+    canvas: 'Papan permainan. Seret antar benteng atau gunakan tombol panah dan Enter. WASD menggeser kamera, Q dan E memutar, plus dan minus memperbesar, R mengatur ulang tampilan.',
+  },
   menu: {
     eyebrow: 'PETUALANGAN STRATEGI MUNGIL', line1: 'Benteng kecil.', line2: 'Langkah cerdas.',
     description: 'Bantu Pip merebut pulau-pulau. Gambar jalan, lalu lihat pasukan kecilmu berbaris!',

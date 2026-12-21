@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, toggleStream } from '../src/core/simulation.js';
 import { suggestMove, createOfferTracker } from '../src/ui/features/hint-paw-logic.js';
+import { createFeature } from '../src/ui/features/hint-paw.js';
+import { setLocale, t } from '../src/ui/i18n.js';
+import { installMockDom } from './helpers/mock-dom.mjs';
 
 const level = (towers, links, extra = {}) => ({
   id: 1, chapter: 0, towers, links, ...extra,
@@ -61,4 +64,33 @@ test('offer tracker: idle 20 s, or 2 losses on the same island', () => {
   assert.equal(tracker.shouldOffer(4), false, 'losses are per island');
   tracker.endLevel(7, true);
   assert.equal(tracker.lossCount(7), 0);
+});
+
+test('hint-paw refreshes aria-label and active hint line on locale event', () => {
+  const dom = installMockDom();
+  try {
+    setLocale('nl');
+    const game = createGame(level([tw('a', 'player', 20), tw('b', 'neutral', 5)], [['a', 'b']]));
+    const feature = createFeature({
+      layer: dom.layer,
+      t,
+      calmMotion: () => false,
+      getGame: () => game,
+      getLevel: () => ({ id: 1 }),
+      fortScreen: () => ({ x: 0, y: 0, visible: true }),
+    });
+    const button = dom.layer.querySelector('.pip-paw');
+    const line = dom.layer.querySelector('.pip-paw-line');
+    assert.equal(button.getAttribute('aria-label'), t('features.hintPaw.label'));
+    button.click();
+    assert.equal(line.textContent, t('features.hintPaw.move'));
+    setLocale('fr');
+    feature.onEvent('locale', { locale: 'fr' });
+    assert.equal(button.getAttribute('aria-label'), t('features.hintPaw.label'));
+    assert.equal(line.textContent, t('features.hintPaw.move'));
+    feature.dispose();
+  } finally {
+    setLocale('nl');
+    dom.restore();
+  }
 });

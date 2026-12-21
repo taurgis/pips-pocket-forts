@@ -45,6 +45,10 @@ export function createFeature(ctx) {
   return {
     onEvent(name) {
       if (name === 'levelStart' || name === 'resume' || name === 'idle' || name === 'menu') sync();
+      else if (name === 'locale') {
+        ensure();
+        if (button) button.setAttribute('aria-label', ctx.t('menu.read'));
+      }
     },
   };
 }

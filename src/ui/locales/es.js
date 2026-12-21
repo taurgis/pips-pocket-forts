@@ -5,7 +5,11 @@
  * "fuerte con globo", "la pata de Pip", "Tiempo para pensar", "Movimiento suave", level names 41–120.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Fuertes pequeños, grandes ideas' },
+  app: {
+    title: 'Pip’s Pocket Forts — Fuertes pequeños, grandes ideas',
+    board: 'Tablero de juego 3D',
+    canvas: 'Tablero de juego. Arrastra entre fuertes o usa las flechas y Enter. WASD mueve la cámara, Q y E la giran, más y menos hacen zoom, R restablece la vista.',
+  },
   menu: {
     eyebrow: 'UNA PEQUEÑA AVENTURA DE ESTRATEGIA',
     line1: 'Fuertes pequeños.',

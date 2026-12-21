@@ -536,6 +536,7 @@ const callbacks = {
     syncReadAloud();
     ui.refresh();
     document.querySelector('meta[name="description"]').setAttribute('content', t('menu.description'));
+    features.emit('locale', { locale: store.locale });
     document.dispatchEvent(new CustomEvent('pip:locale', { detail: { locale: store.locale } }));
   },
   onAIMode: (mode) => {

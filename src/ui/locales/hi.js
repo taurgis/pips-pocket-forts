@@ -4,7 +4,11 @@
  * "होम स्क्रीन में जोड़ें" (iOS label), level names 41–200, Pip phrased without gendered verbs on purpose.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — छोटे किले, बड़े आइडिया' },
+  app: {
+    title: 'Pip’s Pocket Forts — छोटे किले, बड़े आइडिया',
+    board: '3D गेम बोर्ड',
+    canvas: 'गेम बोर्ड। किलों के बीच खींचें या ऐरो की और Enter इस्तेमाल करें। WASD कैमरा घुमाता है, Q और E मोड़ते हैं, प्लस और माइनस ज़ूम करते हैं, R दृश्य रीसेट करता है।',
+  },
   menu: {
     eyebrow: 'एक छोटा-सा रणनीति रोमांच', line1: 'छोटे किले।', line2: 'बड़ी समझदार चालें!',
     description: 'पिप की मदद करो और टापू जीतो। रास्ता बनाओ और अपनी नन्ही टोली को चलते देखो!',

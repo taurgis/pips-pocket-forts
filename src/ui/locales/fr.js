@@ -1,5 +1,9 @@
 export const fr = {
-  app: { title: 'Pip’s Pocket Forts — Petits forts, grandes idées' },
+  app: {
+    title: 'Pip’s Pocket Forts — Petits forts, grandes idées',
+    board: 'Plateau de jeu 3D',
+    canvas: 'Plateau de jeu. Glisse entre les forts ou utilise les flèches et Entrée. WASD déplace la caméra, Q et E la font pivoter, plus et moins zooment, R réinitialise la vue.',
+  },
   menu: {
     eyebrow: 'UNE PETITE AVENTURE STRATÉGIQUE', line1: 'Petits forts.', line2: 'Grandes idées.',
     description: 'Aide Pip à conquérir les îles. Trace un chemin et regarde ta petite équipe avancer !',

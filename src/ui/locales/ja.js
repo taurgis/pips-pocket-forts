@@ -4,7 +4,11 @@
  * ピップのおてて (Pip's paw), おまかせ／やさしい／てごわい (AI modes), level-name wordplay.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 小さなとりで、大きなアイデア' },
+  app: {
+    title: 'Pip’s Pocket Forts — 小さなとりで、大きなアイデア',
+    board: '3Dゲームボード',
+    canvas: 'ゲームボード。とりでの間をドラッグするか、矢印キーとEnterキーを使います。WASDでカメラ移動、QとEで回転、プラスとマイナスでズーム、Rで視点をリセットします。',
+  },
   menu: {
     eyebrow: '小さなさくせんアドベンチャー', line1: '小さなとりで。', line2: 'ひらめきで大かつやく！',
     description: 'ピップといっしょに、しまをとろう！道をなぞると、小さななかまたちがてくてく歩いていくよ！',

@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, toggleStream, step, hasStream } from '../src/core/simulation.js';
 import { canQueue, createPlanQueue } from '../src/ui/features/plan-logic.js';
+import { createFeature } from '../src/ui/features/plan-mode.js';
+import { setLocale, t } from '../src/ui/i18n.js';
+import { installMockDom } from './helpers/mock-dom.mjs';
 
 const tw = (id, owner, troops) => ({ id, owner, troops, x: 0, y: 0 });
 const mk = () => createGame({ id: 1, chapter: 0, towers: [tw('p', 'player', 10), tw('n', 'neutral', 3), tw('e', 'enemy', 8), tw('q', 'player', 4)], links: [['p', 'n'], ['p', 'e'], ['p', 'q']] });
@@ -69,4 +72,38 @@ test('a frozen game stays identical (no stepping means no troops move)', () => {
   queue.apply(game);
   step(game, 1 / 60);
   assert.ok(game.groups.length > 0);
+});
+
+test('plan-mode refreshes aria-label and active banner text on locale event', () => {
+  const dom = installMockDom();
+  try {
+    setLocale('nl');
+    const game = mk();
+    const feature = createFeature({
+      layer: dom.layer,
+      t,
+      calmMotion: () => false,
+      getGame: () => game,
+      fortScreen: () => ({ x: 50, y: 50, visible: true }),
+      audio: {},
+      plan: { setFrozen() {}, setIntercept() {} },
+    });
+    const button = dom.layer.querySelector('.pip-think');
+    const banner = dom.layer.querySelector('.pip-think-banner');
+    assert.equal(button.getAttribute('aria-label'), t('features.plan.think'));
+    setLocale('en');
+    feature.onEvent('locale', { locale: 'en' });
+    assert.equal(button.getAttribute('aria-label'), t('features.plan.think'));
+    button.click();
+    assert.equal(button.getAttribute('aria-label'), t('features.plan.resume'));
+    assert.equal(banner.textContent, t('features.plan.banner'));
+    setLocale('fr');
+    feature.onEvent('locale', { locale: 'fr' });
+    assert.equal(button.getAttribute('aria-label'), t('features.plan.resume'));
+    assert.equal(banner.textContent, t('features.plan.banner'));
+    feature.dispose();
+  } finally {
+    setLocale('nl');
+    dom.restore();
+  }
 });

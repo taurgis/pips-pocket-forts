@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
+import { installMockDom } from './helpers/mock-dom.mjs';
 
 // Feature modules import their own .css (bundled by Vite); stub it for node.
 register('data:text/javascript,' + encodeURIComponent(`
@@ -9,6 +10,7 @@ export async function load(url, context, next) {
   return next(url, context);
 }`));
 const { createFeatureHub, EVENTS } = await import('../src/ui/features/index.js');
+const { createFeature: createReadLine } = await import('../src/ui/features/read-line.js');
 const { registerFeatureMessages, setLocale, t } = await import('../src/ui/i18n.js');
 
 globalThis.document ??= { documentElement: { lang: '' }, title: '' };
@@ -30,7 +32,7 @@ test('feature hub forwards events and updates, and isolates broken features', ()
   } finally {
     console.warn = warn;
   }
-  assert.ok(EVENTS.includes('levelStart') && EVENTS.includes('idle'));
+  assert.ok(EVENTS.includes('levelStart') && EVENTS.includes('idle') && EVENTS.includes('locale'));
 });
 
 test('features register their own translations in all four languages', () => {
@@ -39,4 +41,24 @@ test('features register their own translations in all four languages', () => {
   assert.equal(t('features.demo.hi'), 'Salut');
   setLocale('nl');
   assert.throws(() => registerFeatureMessages('bad', { nl: {}, fr: {}, de: {} }), /missing locale "en"/);
+});
+
+test('read-line refreshes .line-read-btn aria-label on locale event', () => {
+  const dom = installMockDom();
+  try {
+    setLocale('nl');
+    const caption = dom.createElement('div');
+    caption.className = 'gh-caption';
+    dom.layer.appendChild(caption);
+    const hub = createFeatureHub({ layer: dom.layer, store: { readAloud: true }, t }, [createReadLine]);
+    hub.emit('levelStart');
+    const btn = caption.querySelector('.line-read-btn');
+    assert.equal(btn.getAttribute('aria-label'), t('menu.read'));
+    setLocale('fr');
+    hub.emit('locale', { locale: 'fr' });
+    assert.equal(btn.getAttribute('aria-label'), t('menu.read'));
+  } finally {
+    setLocale('nl');
+    dom.restore();
+  }
 });

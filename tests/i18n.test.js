@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { nl } from '../src/ui/locales/nl.js';
 import { fr } from '../src/ui/locales/fr.js';
 import { de } from '../src/ui/locales/de.js';
@@ -8,7 +9,7 @@ import { LEVELS, CHAPTER_COUNT, FAMILIES, DIFFICULTY_MAX } from '../src/levels/i
 
 globalThis.document = { documentElement: { lang: '', dir: '' }, title: '' };
 const { leafKeys } = await import('./helpers/i18n-tree.mjs');
-const { setLocale, getLocale, t, levelName, detectBrowserLocale } = await import('../src/ui/i18n.js');
+const { setLocale, getLocale, t, levelName, detectBrowserLocale, applyTranslations } = await import('../src/ui/i18n.js');
 
 const DICTIONARIES = { nl, fr, de, en };
 const LOCALE_IDS = ['nl', 'fr', 'de', 'en'];
@@ -94,4 +95,39 @@ test('browser language detection picks the first supported language', () => {
   assert.equal(detectBrowserLocale({ languages: ['ja-JP'] }), 'ja');
   assert.equal(detectBrowserLocale({ languages: ['sv-SE'] }), 'nl', 'unsupported falls back to Dutch');
   assert.equal(detectBrowserLocale({}), 'nl');
+});
+
+test('index.html wires top-level landmarks to data-i18n-aria with Dutch defaults and hides all decorative SVGs', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="scene-wrap"[^>]*data-i18n-aria="app\.board"/);
+  assert.match(html, /id="game-canvas"[^>]*data-i18n-aria="app\.canvas"/);
+  assert.match(html, /id="menu"[^>]*data-i18n-aria="pause\.menu"/);
+  assert.match(html, /id="level-select"[^>]*data-i18n-aria="menu\.map"/);
+  // Default aria-label attributes match Dutch (<html lang="nl">) before JS runs.
+  assert.ok(html.includes(`aria-label="${nl.app.board}"`));
+  assert.ok(html.includes(`aria-label="${nl.app.canvas}"`));
+  assert.ok(html.includes(`aria-label="${nl.pause.menu}"`));
+  assert.ok(html.includes(`aria-label="${nl.menu.map}"`));
+  // Every inline <svg> in index.html must carry aria-hidden="true".
+  const svgs = html.match(/<svg\b[^>]*>/g) || [];
+  assert.ok(svgs.length >= 30, `expected at least 30 svgs, found ${svgs.length}`);
+  const exposed = svgs.filter((tag) => !tag.includes('aria-hidden="true"'));
+  assert.deepEqual(exposed, [], 'all decorative <svg> elements in index.html must have aria-hidden="true"');
+  // applyTranslations updates [data-i18n-aria] across all bundled locales.
+  const ariaEls = ['app.board', 'app.canvas', 'pause.menu', 'menu.map'].map((key) => {
+    const attrs = {};
+    return { dataset: { i18nAria: key }, setAttribute(k, v) { attrs[k] = v; }, attrs };
+  });
+  const root = {
+    querySelectorAll(sel) { return sel === '[data-i18n-aria]' ? ariaEls : []; },
+  };
+  for (const code of LOCALE_IDS) {
+    setLocale(code);
+    applyTranslations(root);
+    assert.equal(ariaEls[0].attrs['aria-label'], DICTIONARIES[code].app.board);
+    assert.equal(ariaEls[1].attrs['aria-label'], DICTIONARIES[code].app.canvas);
+    assert.equal(ariaEls[2].attrs['aria-label'], DICTIONARIES[code].pause.menu);
+    assert.equal(ariaEls[3].attrs['aria-label'], DICTIONARIES[code].menu.map);
+  }
+  setLocale('nl');
 });

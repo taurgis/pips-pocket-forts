@@ -6,7 +6,11 @@
  * "Pata do Pip"; "Tempo para pensar"; "Bonzinho/Esperto" AI modes; "backup"; level names 121–200.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Fortes pequenos, grandes ideias' },
+  app: {
+    title: 'Pip’s Pocket Forts — Fortes pequenos, grandes ideias',
+    board: 'Tabuleiro de jogo 3D',
+    canvas: 'Tabuleiro de jogo. Arraste entre fortes ou use as setas e Enter. WASD move a câmera, Q e E giram, mais e menos dão zoom, R redefine a vista.',
+  },
   menu: {
     eyebrow: 'UMA PEQUENA AVENTURA DE ESTRATÉGIA', line1: 'Fortes pequenos.', line2: 'Jogadas geniais.',
     description: 'Ajude o Pip a conquistar as ilhas. Desenhe um caminho e veja sua turminha marchar!',

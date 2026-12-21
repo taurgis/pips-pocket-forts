@@ -4,7 +4,11 @@
  * "Kładka" for Span in level names, "Lotny" for Drift (177–180), "Pip ziewa" for "Pip is tired".
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Małe forty, wielkie pomysły' },
+  app: {
+    title: 'Pip’s Pocket Forts — Małe forty, wielkie pomysły',
+    board: 'Plansza 3D',
+    canvas: 'Plansza gry. Przeciągnij między fortami lub użyj strzałek i klawisza Enter. WASD przesuwa kamerę, Q i E obracają, plus i minus powiększają, R resetuje widok.',
+  },
   menu: {
     eyebrow: 'MALUTKA PRZYGODA STRATEGICZNA', line1: 'Małe forty.', line2: 'Sprytne ruchy.',
     description: 'Pomóż Pipowi zdobyć wyspy. Narysuj drogę i patrz, jak maszeruje twoja mała drużyna!',

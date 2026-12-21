@@ -3,7 +3,11 @@
  * Native review wanted: 요새 for "fort", 친구들 for "crew", AI levels 순하게/까다롭게, 어른 코너, Pip의 발 (hint button), level-name adjectives (산들, 보송보송, 꾀많은), 옆쪽 (Flank) in levels 157–160.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 작은 요새, 큰 생각' },
+  app: {
+    title: 'Pip’s Pocket Forts — 작은 요새, 큰 생각',
+    board: '3D 게임 보드',
+    canvas: '게임 보드. 요새 사이를 드래그하거나 방향키와 Enter 키를 사용하세요. WASD로 카메라를 이동하고, Q와 E로 회전하며, 플러스와 마이너스로 확대/축소하고, R로 시점을 초기화합니다.',
+  },
   menu: {
     eyebrow: '작은 전략 모험', line1: '작은 요새.', line2: '똑똑한 작전.',
     description: 'Pip을 도와 섬들을 차지해요. 길을 그리고 작은 친구들이 행진하는 걸 지켜봐요!',

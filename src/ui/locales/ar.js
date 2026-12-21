@@ -7,7 +7,11 @@
  * ركن الكبار (grown-ups corner), level names 41–200, plural forms of minutes/troops.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — حصون صغيرة، أفكار كبيرة' },
+  app: {
+    title: 'Pip’s Pocket Forts — حصون صغيرة، أفكار كبيرة',
+    board: 'لوحة اللعب ثلاثية الأبعاد',
+    canvas: 'لوحة اللعب. اسحب بين الحصون أو استخدم مفاتيح الأسهم وEnter. مفاتيح WASD تحرّك الكاميرا، وQ وE تديرانها، وزائد وناقص للتقريب والإبعاد، وR لإعادة ضبط العرض.',
+  },
   menu: {
     eyebrow: 'مغامرة استراتيجية صغيرة', line1: 'حصون صغيرة.', line2: 'أفكار ذكية كبيرة.',
     description: 'ساعِد بيب على الفوز بالجزر. ارسم طريقًا وشاهد فريقك الصغير يسير!',

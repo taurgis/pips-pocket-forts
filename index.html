@@ -90,22 +90,22 @@
   </svg>
 
   <div id="app">
-    <main id="scene-wrap" aria-label="3D game board">
-      <canvas id="game-canvas" tabindex="0" aria-label="Game board. Drag between forts or use arrow keys and Enter. WASD pans the camera, Q and E rotate, plus and minus zoom, R resets the view."></canvas>
+    <main id="scene-wrap" data-i18n-aria="app.board" aria-label="3D-speelbord">
+      <canvas id="game-canvas" tabindex="0" data-i18n-aria="app.canvas" aria-label="Speelbord. Sleep tussen fortjes of gebruik de pijltjestoetsen en Enter. WASD beweegt de camera, Q en E draaien, plus en min zoomen in en uit, R zet het beeld terug."></canvas>
     </main>
     <div class="scene-shade" aria-hidden="true"></div>
     <div id="scene-fade" class="scene-fade" aria-hidden="true"></div>
     <div id="feature-layer" class="feature-layer"></div>
 
-    <section id="menu" class="screen menu is-hidden" aria-label="Main menu">
+    <section id="menu" class="screen menu is-hidden" data-i18n-aria="pause.menu" aria-label="Hoofdmenu">
       <header class="menu-topbar">
-        <div class="brand"><svg class="brand-mark"><use href="#fort-mark"/></svg><div><strong>POCKET FORTS</strong><span>with Pip</span></div></div>
+        <div class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#fort-mark"/></svg><div><strong>POCKET FORTS</strong><span>with Pip</span></div></div>
         <div class="topbar-actions">
-          <button id="menu-language" class="lang-entry lang-entry--bar" type="button" aria-haspopup="dialog" aria-label="Taal: Nederlands"><svg class="icon small"><use href="#icon-globe"/></svg><span class="lang-entry-name" lang="nl">Nederlands</span><svg class="icon small lang-entry-chevron"><use href="#icon-chevron"/></svg></button>
-          <button id="menu-read" class="icon-button labeled" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon"><use href="#icon-book"/></svg><span data-i18n="menu.read">Voorlezen</span></button>
-          <button id="menu-sound" class="icon-button" type="button" data-i18n-aria="hud.soundOn" aria-label="Geluid aan"><svg class="icon"><use href="#icon-sound"/></svg></button>
-          <button id="menu-settings" class="icon-button" type="button" data-i18n-aria="hud.settings" aria-label="Instellingen"><svg class="icon"><use href="#icon-settings"/></svg></button>
-          <button id="install-button" class="icon-button labeled is-hidden" type="button" data-i18n-aria="menu.install" aria-label="Installeren"><svg class="icon"><use href="#icon-install"/></svg><span data-i18n="menu.install">Installeren</span></button>
+          <button id="menu-language" class="lang-entry lang-entry--bar" type="button" aria-haspopup="dialog" aria-label="Taal: Nederlands"><svg class="icon small" aria-hidden="true"><use href="#icon-globe"/></svg><span class="lang-entry-name" lang="nl">Nederlands</span><svg class="icon small lang-entry-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+          <button id="menu-read" class="icon-button labeled" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="menu.read">Voorlezen</span></button>
+          <button id="menu-sound" class="icon-button" type="button" data-i18n-aria="hud.soundOn" aria-label="Geluid aan"><svg class="icon" aria-hidden="true"><use href="#icon-sound"/></svg></button>
+          <button id="menu-settings" class="icon-button" type="button" data-i18n-aria="hud.settings" aria-label="Instellingen"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></button>
+          <button id="install-button" class="icon-button labeled is-hidden" type="button" data-i18n-aria="menu.install" aria-label="Installeren"><svg class="icon" aria-hidden="true"><use href="#icon-install"/></svg><span data-i18n="menu.install">Installeren</span></button>
         </div>
       </header>
 
@@ -114,46 +114,46 @@
         <h1><span data-i18n="menu.line1">Kleine fortjes.</span><strong data-i18n="menu.line2">Slimme zetten.</strong></h1>
         <p data-i18n="menu.description">Help Pip de eilanden te veroveren. Teken een pad en kijk je kleine team marcheren!</p>
         <div class="menu-actions">
-          <button id="play-button" class="primary-button" type="button"><span class="button-icon"><svg class="icon"><use href="#icon-play"/></svg></span><span class="button-copy"><strong id="play-label" data-i18n="menu.play">Speel nu</strong><small id="play-subtitle"></small></span><svg class="icon button-arrow" data-icon="arrow"><use href="#icon-arrow"/></svg></button>
-          <button id="how-button" class="secondary-button" type="button"><svg class="icon"><use href="#icon-book"/></svg><span data-i18n="menu.how">Uitleg</span></button>
+          <button id="play-button" class="primary-button" type="button"><span class="button-icon"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg></span><span class="button-copy"><strong id="play-label" data-i18n="menu.play">Speel nu</strong><small id="play-subtitle"></small></span><svg class="icon button-arrow" data-icon="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+          <button id="how-button" class="secondary-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="menu.how">Uitleg</span></button>
         </div>
       </div>
 
-      <div class="pip-greeting"><div class="speech-bubble" data-i18n="menu.pip">Hoi, ik ben Pip! Zullen we een slim plan maken?</div><svg class="pip-avatar"><use href="#pip-fox"/></svg></div>
+      <div class="pip-greeting"><div class="speech-bubble" data-i18n="menu.pip">Hoi, ik ben Pip! Zullen we een slim plan maken?</div><svg class="pip-avatar" aria-hidden="true"><use href="#pip-fox"/></svg></div>
 
       <footer class="menu-dock">
-        <button id="open-map" class="map-card" type="button"><span class="map-card-icon"><svg class="icon"><use href="#icon-map"/></svg></span><span><small data-i18n="menu.map">Eilandenkaart</small><strong id="menu-level-name">Zonnig Begin</strong></span><span id="menu-level-number" class="level-number">01</span><svg class="icon" data-icon="arrow"><use href="#icon-arrow"/></svg></button>
+        <button id="open-map" class="map-card" type="button"><span class="map-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-map"/></svg></span><span><small data-i18n="menu.map">Eilandenkaart</small><strong id="menu-level-name">Zonnig Begin</strong></span><span id="menu-level-number" class="level-number">01</span><svg class="icon" data-icon="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
         <div id="level-dots" class="level-dots" aria-hidden="true"></div>
-        <div class="feature-row"><span><svg class="icon small"><use href="#icon-offline"/></svg><span data-i18n="menu.offline">Werkt offline</span></span><span><svg class="icon small"><use href="#icon-spark"/></svg><span data-i18n="menu.adaptive">Eerlijke, meedenkende AI</span></span></div>
+        <div class="feature-row"><span><svg class="icon small" aria-hidden="true"><use href="#icon-offline"/></svg><span data-i18n="menu.offline">Werkt offline</span></span><span><svg class="icon small" aria-hidden="true"><use href="#icon-spark"/></svg><span data-i18n="menu.adaptive">Eerlijke, meedenkende AI</span></span></div>
       </footer>
     </section>
 
-    <section id="level-select" class="screen level-select is-hidden" aria-label="Island map">
+    <section id="level-select" class="screen level-select is-hidden" data-i18n-aria="menu.map" aria-label="Eilandenkaart">
       <div class="panel-shell">
-        <header class="panel-header"><button id="map-back" class="icon-button" type="button" data-i18n-aria="select.back" aria-label="Terug"><svg class="icon" data-icon="back"><use href="#icon-back"/></svg></button><div><span class="eyebrow-simple">POCKET FORTS</span><h2 data-i18n="select.title">Kies een eiland</h2><p data-i18n="select.subtitle">Elk eiland is een nieuwe puzzel.</p></div><div class="panel-header-spacer"></div></header>
+        <header class="panel-header"><button id="map-back" class="icon-button" type="button" data-i18n-aria="select.back" aria-label="Terug"><svg class="icon" data-icon="back" aria-hidden="true"><use href="#icon-back"/></svg></button><div><span class="eyebrow-simple">POCKET FORTS</span><h2 data-i18n="select.title">Kies een eiland</h2><p data-i18n="select.subtitle">Elk eiland is een nieuwe puzzel.</p></div><div class="panel-header-spacer"></div></header>
         <div id="level-grid" class="level-grid"></div>
-        <footer class="map-legend"><span><i class="legend-dot player"></i>Pip</span><span><svg class="icon small"><use href="#icon-star"/></svg><span data-i18n="result.stars">Jouw sterren</span></span><span><svg class="icon small"><use href="#icon-lock"/></svg><span id="map-progress"></span></span></footer>
+        <footer class="map-legend"><span><i class="legend-dot player"></i>Pip</span><span><svg class="icon small" aria-hidden="true"><use href="#icon-star"/></svg><span data-i18n="result.stars">Jouw sterren</span></span><span><svg class="icon small" aria-hidden="true"><use href="#icon-lock"/></svg><span id="map-progress"></span></span></footer>
       </div>
     </section>
 
     <header id="game-hud" class="game-hud is-hidden">
-      <div class="hud-group"><button id="pause-button" class="hud-button" type="button" data-i18n-aria="hud.pause" aria-label="Pauze"><svg class="icon"><use href="#icon-pause"/></svg></button><button id="restart-button" class="hud-button optional-hud" type="button" data-i18n-aria="hud.restart" aria-label="Opnieuw"><svg class="icon"><use href="#icon-restart"/></svg></button></div>
+      <div class="hud-group"><button id="pause-button" class="hud-button" type="button" data-i18n-aria="hud.pause" aria-label="Pauze"><svg class="icon" aria-hidden="true"><use href="#icon-pause"/></svg></button><button id="restart-button" class="hud-button optional-hud" type="button" data-i18n-aria="hud.restart" aria-label="Opnieuw"><svg class="icon" aria-hidden="true"><use href="#icon-restart"/></svg></button></div>
       <div class="mission-pill"><small id="hud-level-number">EILAND 1</small><strong id="hud-level-name">Zonnig Begin</strong><div class="score-row"><span class="score-chip score-player"><i class="legend-dot player"></i><b id="score-player">1</b></span><span class="score-chip score-enemy"><i class="legend-dot enemy"></i><b id="score-enemy">1</b></span></div><div class="ownership-track" data-i18n-aria="hud.ownership" aria-label="Bezit van fortjes"><i id="own-player"></i><i id="own-enemy"></i><i id="own-neutral"></i></div></div>
-      <div class="hud-group"><button id="game-sound" class="hud-button" type="button" data-i18n-aria="hud.soundOn" aria-label="Geluid aan"><svg class="icon"><use href="#icon-sound"/></svg></button><button id="settings-button" class="hud-button" type="button" data-i18n-aria="hud.settings" aria-label="Instellingen"><svg class="icon"><use href="#icon-settings"/></svg></button></div>
+      <div class="hud-group"><button id="game-sound" class="hud-button" type="button" data-i18n-aria="hud.soundOn" aria-label="Geluid aan"><svg class="icon" aria-hidden="true"><use href="#icon-sound"/></svg></button><button id="settings-button" class="hud-button" type="button" data-i18n-aria="hud.settings" aria-label="Instellingen"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></button></div>
     </header>
 
     <div id="game-bottom" class="game-bottom is-hidden">
       <div id="forts-left" class="forts-left"><span class="legend-dot enemy"></span><span>3</span></div>
-      <div class="coach-card"><svg class="pip-avatar small"><use href="#pip-fox"/></svg><p id="coach-text" aria-live="polite" data-i18n="coach.drag">Sleep van een blauw fortje naar een ander fortje.</p><button id="coach-read" class="icon-button" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon"><use href="#icon-book"/></svg></button></div>
+      <div class="coach-card"><svg class="pip-avatar small" aria-hidden="true"><use href="#pip-fox"/></svg><p id="coach-text" aria-live="polite" data-i18n="coach.drag">Sleep van een blauw fortje naar een ander fortje.</p><button id="coach-read" class="icon-button" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg></button></div>
     </div>
 
     <div id="camera-controls" role="group" data-i18n-aria="camera.label" aria-label="Camera">
-      <button type="button" id="camera-toggle" class="hud-button camera-toggle" aria-expanded="false" aria-controls="camera-controls" data-i18n-aria="camera.toggle" aria-label="Cameraknoppen"><svg class="icon"><use href="#icon-eye"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="rotate-left" data-i18n-aria="camera.rotateLeft" aria-label="Draai beeld linksom"><svg class="icon"><use href="#icon-rotate-left"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="rotate-right" data-i18n-aria="camera.rotateRight" aria-label="Draai beeld rechtsom"><svg class="icon"><use href="#icon-rotate-right"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="zoom-in" data-i18n-aria="camera.zoomIn" aria-label="Zoom in"><svg class="icon"><use href="#icon-zoom-in"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="zoom-out" data-i18n-aria="camera.zoomOut" aria-label="Zoom uit"><svg class="icon"><use href="#icon-zoom-out"/></svg></button>
-      <button type="button" class="hud-button camera-button" data-camera="reset" data-i18n-aria="camera.reset" aria-label="Reset camera"><svg class="icon"><use href="#icon-view-reset"/></svg></button>
+      <button type="button" id="camera-toggle" class="hud-button camera-toggle" aria-expanded="false" aria-controls="camera-controls" data-i18n-aria="camera.toggle" aria-label="Cameraknoppen"><svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="rotate-left" data-i18n-aria="camera.rotateLeft" aria-label="Draai beeld linksom"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-left"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="rotate-right" data-i18n-aria="camera.rotateRight" aria-label="Draai beeld rechtsom"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-right"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="zoom-in" data-i18n-aria="camera.zoomIn" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="#icon-zoom-in"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="zoom-out" data-i18n-aria="camera.zoomOut" aria-label="Zoom uit"><svg class="icon" aria-hidden="true"><use href="#icon-zoom-out"/></svg></button>
+      <button type="button" class="hud-button camera-button" data-camera="reset" data-i18n-aria="camera.reset" aria-label="Reset camera"><svg class="icon" aria-hidden="true"><use href="#icon-view-reset"/></svg></button>
     </div>
 
     <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
@@ -169,8 +169,8 @@
       <section id="modal-card" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section>
     </div>
 
-    <section id="unsupported" class="screen unsupported is-hidden"><svg class="brand-mark large"><use href="#fort-mark"/></svg><h1 data-i18n="unsupported.title">Je browser heeft een update nodig</h1><p data-i18n="unsupported.text">Pocket Forts heeft WebGL 2 nodig.</p></section>
-    <section id="loading" class="loading"><div class="loading-hero" aria-hidden="true"><svg class="loading-fort"><use href="#fort-mark"/></svg><svg class="loading-pip"><use href="#pip-fox"/></svg></div><strong>POCKET FORTS</strong><div class="loading-track"><i></i></div><p data-i18n="loading">Je eiland wordt gebouwd…</p></section>
+    <section id="unsupported" class="screen unsupported is-hidden"><svg class="brand-mark large" aria-hidden="true"><use href="#fort-mark"/></svg><h1 data-i18n="unsupported.title">Je browser heeft een update nodig</h1><p data-i18n="unsupported.text">Pocket Forts heeft WebGL 2 nodig.</p></section>
+    <section id="loading" class="loading"><div class="loading-hero" aria-hidden="true"><svg class="loading-fort" aria-hidden="true"><use href="#fort-mark"/></svg><svg class="loading-pip" aria-hidden="true"><use href="#pip-fox"/></svg></div><strong>POCKET FORTS</strong><div class="loading-track"><i></i></div><p data-i18n="loading">Je eiland wordt gebouwd…</p></section>
   </div>
   <!-- Classic ES5 compat bootstrap (public/unsupported.js): runs before the
        deferred module bundle and shows a localized unsupported screen on

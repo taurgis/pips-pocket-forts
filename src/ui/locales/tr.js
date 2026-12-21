@@ -3,7 +3,11 @@
  * Native review wanted: "kale" for fort, "ekip/hayvanlar" for crew, "Pip’in patisi" (hint), "Düşünme molası" (think time), playful level names 1–40, "Kenar" for Flank, "Kalas" for Plank.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Küçük kaleler, büyük fikirler' },
+  app: {
+    title: 'Pip’s Pocket Forts — Küçük kaleler, büyük fikirler',
+    board: '3B oyun tahtası',
+    canvas: 'Oyun tahtası. Kaleler arasında sürükle ya da ok tuşları ve Enter kullan. WASD kamerayı kaydırır, Q ve E döndürür, artı ve eksi yakınlaştırır, R görünümü sıfırlar.',
+  },
   menu: {
     eyebrow: 'KÜÇÜK BİR STRATEJİ MACERASI', line1: 'Küçük kaleler.', line2: 'Akıllıca hamleler.',
     description: 'Pip’e adaları almasında yardım et. Bir yol çiz ve minik ekibinin yürüyüşünü izle!',

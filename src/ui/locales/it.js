@@ -3,7 +3,11 @@
  * Native review wanted: "fortino" for fort, "marcia" for march/stream, "zampa di Pip" (hint), "Tempo per pensare", "Movimento calmo", level names 41–120 (adjective + shape + place).
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Piccoli fortini, grandi idee' },
+  app: {
+    title: 'Pip’s Pocket Forts — Piccoli fortini, grandi idee',
+    board: 'Tavola da gioco 3D',
+    canvas: 'Tavola da gioco. Trascina tra i fortini o usa le frecce e Invio. WASD sposta la telecamera, Q ed E ruotano, più e meno fanno zoom, R reimposta la vista.',
+  },
   menu: {
     eyebrow: 'UNA PICCOLA AVVENTURA DI STRATEGIA', line1: 'Piccoli fortini.', line2: 'Grandi idee.',
     description: 'Aiuta Pip a conquistare le isole. Traccia una strada e guarda la tua squadra marciare!',

@@ -3,7 +3,11 @@
  * Native review wanted: 城堡 for "fort", 小队 for "crew", Pip的爪印 for "Pip's paw", 思考时间, 回放/再玩一次, sticker feat wording (snipe, justEnough, stopBig), level-name puns.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 小小城堡，大大妙计' },
+  app: {
+    title: 'Pip’s Pocket Forts — 小小城堡，大大妙计',
+    board: '3D 游戏棋盘',
+    canvas: '游戏棋盘。在城堡之间拖动，或使用方向键和 Enter 键。WASD 移动视角，Q 和 E 旋转，加号和减号缩放，R 重置视角。',
+  },
   menu: {
     eyebrow: '一场小小的策略冒险',
     line1: '小小城堡。',

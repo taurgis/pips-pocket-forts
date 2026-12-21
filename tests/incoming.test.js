@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, toggleStream } from '../src/core/simulation.js';
 import { scanThreats, createBubbleTracker } from '../src/ui/features/incoming-logic.js';
+import { createFeature } from '../src/ui/features/incoming.js';
+import { setLocale, t } from '../src/ui/i18n.js';
+import { installMockDom } from './helpers/mock-dom.mjs';
 
 const tw = (id, owner, troops) => ({ id, owner, troops, x: 0, y: 0 });
 const mk = (towers, links) => createGame({ id: 1, chapter: 0, towers, links });
@@ -51,4 +54,34 @@ test('bubble tracker: cap of 3, min gap, rebound and hide', () => {
   assert.equal(tracker.has('a'), false, 'rebound delay prevents flicker');
   tracker.clear();
   assert.equal(tracker.size, 0);
+});
+
+test('incoming refreshes bubble aria-labels and active sense chip on locale event', () => {
+  const dom = installMockDom();
+  try {
+    setLocale('nl');
+    const game = mk([tw('e', 'enemy', 10), tw('p', 'player', 5)], [['e', 'p']]);
+    game.aiIntent = { type: 'gathering', targetId: 'p', eta: 2 };
+    const feature = createFeature({
+      layer: dom.layer,
+      t,
+      calmMotion: () => false,
+      getGame: () => game,
+      fortScreen: () => ({ x: 100, y: 100, visible: true }),
+    });
+    feature.update(0.35);
+    const bubbles = dom.layer.querySelectorAll('.pip-incoming');
+    const sense = dom.layer.querySelector('.pip-sense');
+    assert.ok(bubbles.length > 0);
+    for (const el of bubbles) assert.equal(el.getAttribute('aria-label'), t('features.incoming.bubble'));
+    assert.equal(sense.textContent, t('features.incoming.sense'));
+    setLocale('de');
+    feature.onEvent('locale', { locale: 'de' });
+    for (const el of bubbles) assert.equal(el.getAttribute('aria-label'), t('features.incoming.bubble'));
+    assert.equal(sense.textContent, t('features.incoming.sense'));
+    feature.dispose();
+  } finally {
+    setLocale('nl');
+    dom.restore();
+  }
 });

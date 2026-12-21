@@ -1,5 +1,9 @@
 export const de = {
-  app: { title: 'Pip’s Pocket Forts — Kleine Forts, große Pläne' },
+  app: {
+    title: 'Pip’s Pocket Forts — Kleine Forts, große Pläne',
+    board: '3D-Spielbrett',
+    canvas: 'Spielbrett. Ziehe zwischen Forts oder nutze die Pfeiltasten und Enter. WASD bewegt die Kamera, Q und E drehen, Plus und Minus zoomen, R setzt die Ansicht zurück.',
+  },
   menu: {
     eyebrow: 'EIN KLEINES STRATEGIEABENTEUER', line1: 'Kleine Forts.', line2: 'Kluge Züge.',
     description: 'Hilf Pip, die Inseln zu erobern. Ziehe einen Weg und sieh deinem kleinen Team beim Marschieren zu!',

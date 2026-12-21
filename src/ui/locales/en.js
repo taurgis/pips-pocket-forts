@@ -1,5 +1,9 @@
 export const en = {
-  app: { title: "Pip’s Pocket Forts — Tiny forts, big ideas" },
+  app: {
+    title: "Pip’s Pocket Forts — Tiny forts, big ideas",
+    board: '3D game board',
+    canvas: 'Game board. Drag between forts or use arrow keys and Enter. WASD pans the camera, Q and E rotate, plus and minus zoom, R resets the view.',
+  },
   menu: {
     eyebrow: 'A TINY STRATEGY ADVENTURE', line1: 'Small forts.', line2: 'Big brain moves.',
     description: 'Help Pip conquer the islands. Draw a path and watch your tiny crew march!',
