@@ -11,8 +11,9 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
 import './styles.css';
 import { LEVELS } from './levels/index.js';
-import { createGame, step, on, toggleStream, isEnemy } from './core/simulation.js';
+import { createGame, step, on, isEnemy } from './core/simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
+import { policy as runPlayerBot } from './core/level-runner.js';
 import { updatePlayerModel, getDifficulty } from './core/player-model.js';
 import { Engine } from './render/Engine.js';
 import { QualityManager, detectInitialTier, ParticleBudget } from './render/QualityManager.js';
@@ -81,16 +82,30 @@ function stopGuide() { speech.cancel(); audio.setDucked(false); }
 // Keep the attract screen in daylight: a dark biome fights the light menu copy
 // and makes the first impression unnecessarily harsh for young children.
 // The campaign itself still rotates through every biome, including night.
-const DEMO_LEVEL = { ...LEVELS[4], biome: 'meadow' };
+// Menu attract mode: a random, richer island where a player bot battles the
+// real adaptive AI with the exact same rules as a campaign battle.
+const DEMO_POOL = LEVELS.filter((level) => level.id > 20 && level.towers.length >= 7);
+const DEMO_MAX_SECONDS = 90;
+const DEMO_BOT = { profile: 'aggressive', thinkEvery: 0.6 };
+const DEMO_DIFFICULTY = { cadenceScale: 1, noise: 0.3, coordination: 0.45, prediction: 0.45 };
 
 function createDemo() {
-  const level = DEMO_LEVEL;
+  const pool = DEMO_POOL.length ? DEMO_POOL : LEVELS;
+  const level = pool[Math.floor(Math.random() * pool.length)];
   const demoGame = createGame(level);
-  // Attract-mode streams use the exact same rules as a real battle.
-  toggleStream(demoGame, 'p1', 'n1', 'player');
-  toggleStream(demoGame, 'p1', 'n2', 'player');
-  toggleStream(demoGame, 'e1', 'n1', 'enemy');
+  demoGame.demoAI = createAdaptiveAI({ seed: Math.floor(Math.random() * 1e9) });
+  demoGame.demoBotTimer = DEMO_BOT.thinkEvery; // first move right away
   return demoGame;
+}
+
+/** Advance the demo's two opponents by one fixed simulation step. */
+function stepDemoOpponents(demoGame) {
+  demoGame.demoBotTimer += DT;
+  if (demoGame.demoBotTimer >= DEMO_BOT.thinkEvery) {
+    demoGame.demoBotTimer = 0;
+    runPlayerBot(demoGame, DEMO_BOT.profile);
+  }
+  stepAdaptiveAI(demoGame, demoGame.demoAI, DT, DEMO_DIFFICULTY);
 }
 
 function applyMotion() {
@@ -113,8 +128,6 @@ function showMenu() {
   resetRenderView(gameView);
   resetRenderView(demoView);
   if (board) {
-    // The demo shares level 5's layout with the campaign, but not its biome.
-    // Compare the pin as well so returning from night level 5 reloads the day demo.
     const demoSceneChanged = board.level?.id !== demo.level.id
       || board.level?.biome !== demo.level.biome;
     if (demoSceneChanged) board.loadLevel(demo.level, quality.preset);
@@ -450,16 +463,18 @@ function updateDemo(dt) {
   let loops = 0;
   while (demoAccumulator >= DT && loops < 5) {
     snapshotRenderView(demoView, demo.groups);
+    stepDemoOpponents(demo);
     step(demo, DT);
     collectArrivals(demoView);
     demoAccumulator -= DT;
     loops++;
   }
-  if (demo.time > 26 || demo.phase !== 'playing') {
+  if (demo.time > DEMO_MAX_SECONDS || demo.phase !== 'playing') {
     demo = createDemo();
     demoAccumulator = 0;
     resetRenderView(demoView);
-    board.effects.clear();
+    board.loadLevel(demo.level, quality.preset);
+    board.setMode('menu');
   }
 }
 
