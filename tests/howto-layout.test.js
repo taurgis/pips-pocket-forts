@@ -33,6 +33,8 @@ test('every locale has a caption and a spoken description per picture', () => {
       assert.ok(dictionary.how[`anim${step}`]?.length > 8, `anim${step}`);
       assert.ok(dictionary.how[`alt${step}`]?.length > 30, `alt${step}`);
     }
+    assert.ok(dictionary.how.plan?.length > 15, 'how.plan');
+    assert.ok(dictionary.coach.help?.length > 3, 'coach.help');
     assert.ok(dictionary.settings.leftHand && dictionary.settings.leftHandHelp);
   }
 });
@@ -49,16 +51,23 @@ test('the how-to modal reads the pictures through the shared renderer and keeps 
   assert.match(css, /\.how-card-sheet \.modal-actions \{ position: sticky|\.modal-card\.how-card-sheet \.modal-actions \{ position: sticky/);
 });
 
-test('left-handed layout: store-backed switch, body class and mirrored HUD / camera / paw / counter', () => {
+test('left-handed layout: store-backed switch, body class and mirrored HUD / camera / paw / coach / plan', () => {
   assert.match(ui, /'left-switch'/);
   assert.match(ui, /onSetting\('leftHanded'/);
   assert.match(ui, /classList\.toggle\('layout-left', Boolean\(this\.store\.leftHanded\)\)/);
   assert.match(main, /key === 'leftHanded'/);
   for (const selector of [
     'body.layout-left .game-hud .hud-group:first-child', 'body.layout-left .game-hud .hud-group:last-child',
-    'body.layout-left #camera-controls', 'body.layout-left .forts-left', 'body.layout-left .pip-paw',
+    'body.layout-left #camera-controls', 'body.layout-left .coach-toggle', 'body.layout-left .pip-paw',
   ]) assert.ok(css.includes(selector), selector);
   assert.match(css, /body\.layout-left #camera-controls \{ right: auto; left: max\(14px/);
+  const planCss = read('../src/ui/features/plan-mode-css.js');
+  assert.ok(planCss.includes('body.layout-left .pip-think'), 'body.layout-left .pip-think');
+  assert.ok(planCss.includes('body.layout-left .pip-think-tip'), 'body.layout-left .pip-think-tip');
+  const html = read('../index.html');
+  assert.ok(!html.includes('id="forts-left"'), '#forts-left removed from DOM');
+  assert.ok(!css.includes('.forts-left'), '.forts-left removed from CSS');
+  assert.match(ui, /scoreEnemy\.setAttribute\('aria-label', t\('hud\.fortsLeft'/);
 });
 
 test('the coach box steps aside while the ghost-hand caption shows', () => {

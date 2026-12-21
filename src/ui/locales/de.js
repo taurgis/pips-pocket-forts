@@ -59,6 +59,7 @@ export const de = {
     selected: 'Tippe jetzt auf einen leuchtenden Nachbarn.', streamOn: 'Super! Dein Team marschiert. Ziehe dieselbe Linie zum Stoppen.',
     capture: 'Du hast ein Fort erobert! Weiter so!', lost: 'Kein Problem—schütze deine blauen Forts!',
     idleHint: 'Tipp: Ziehe von einem blauen Fort zu einem Nachbarn, um zu starten!',
+    help: 'Pips Tipps',
   },
   update: { available: 'Es gibt eine neue Version von Pocket Forts!', reload: 'Aktualisieren' },
   toast: { holdRestart: 'Halte die Taste gedrückt, um neu zu starten', easierOn: 'Leichterer Versuch! Pip hat den Computer etwas gebremst.', captured: 'Fort erobert!', combo: 'Doppel-Eroberung! ×{count}', superCombo: 'Super-Serie! ×{count}!', tierUp: 'Fort verstärkt! Schnellere Tiere!', comeback: 'Los geht’s! Deine Forts sammeln neuen Mut!', lost: 'Ein blaues Fort braucht Hilfe!', stopped: 'Marsch gestoppt', invalid: 'Diese Forts sind nicht verbunden', speech: 'Auf diesem Gerät gibt es keine Vorlese-Stimme für diese Sprache.', offlineReady: 'Bereit zum Offline-Spielen!', installed: 'Pocket Forts ist auf deinem Startbildschirm!', balloon: 'Ballonhütte! Fliege über alle Wege!', tunnel: 'Geheimtunnel offen! Extra schnell!' },
@@ -75,7 +76,7 @@ export const de = {
     alt1: 'Animation: Ein Finger zieht von einem blauen Fort zu einem grauen Fort. Ein gepunkteter Weg erscheint und kleine Tiere marschieren darauf.',
     alt2: 'Animation: Ein blaues Fort mit 9 trifft ein rotes Fort mit 4. Neun ist größer, also wird das Fort blau.',
     alt3: 'Animation: Eine Brücke, ein Tunnel und ein Ballon bringen jeweils ein kleines Tier schnell hinüber.', step1Title: 'Wähle Blau', step1Text: 'Beginne auf einem deiner blauen Forts.', step2Title: 'Zeichne einen Weg', step2Text: 'Ziehe zu einem Nachbarn oder tippe beide Forts an.',
-    step3Title: 'Schau und gewinne', step3Text: 'Dein Team marschiert. Erobere alle gegnerischen Forts!', stop: 'Zeichne denselben Weg noch einmal, um den Marsch zu stoppen.', gotIt: 'Verstanden!',
+    step3Title: 'Schau und gewinne', step3Text: 'Dein Team marschiert. Erobere alle gegnerischen Forts!', stop: 'Zeichne denselben Weg noch einmal, um den Marsch zu stoppen.', plan: 'Tippe ab Insel 2 auf die Sanduhr, um die Zeit anzuhalten und deine Züge zu planen.', gotIt: 'Verstanden!',
   },
   result: {
     tipTitle: 'Pips Tipp',

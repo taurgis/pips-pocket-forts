@@ -310,3 +310,15 @@ test('album stickers: old saves start empty (beaten islands are NOT converted), 
   const { resetProgress } = await import('../src/platform/store.js');
   assert.deepEqual(resetProgress(loadStore()).stickers, {});
 });
+
+test('planModeSeen defaults false, survives round trip, and resets with progress', async () => {
+  installStorage();
+  const s = loadStore();
+  assert.equal(s.planModeSeen, false);
+  s.planModeSeen = true;
+  assert.equal(saveStore(s), true);
+  assert.equal(loadStore().planModeSeen, true);
+  const { resetProgress } = await import('../src/platform/store.js');
+  const cleared = resetProgress(loadStore());
+  assert.equal(cleared.planModeSeen, false);
+});

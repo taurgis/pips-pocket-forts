@@ -70,3 +70,95 @@ test('a frozen game stays identical (no stepping means no troops move)', () => {
   step(game, 1 / 60);
   assert.ok(game.groups.length > 0);
 });
+
+function createFakeDom() {
+  const mkClassList = () => {
+    const set = new Set();
+    return {
+      add: (...c) => c.forEach((k) => set.add(k)),
+      remove: (...c) => c.forEach((k) => set.delete(k)),
+      toggle: (k, force) => (force === undefined ? (set.has(k) ? (set.delete(k), false) : (set.add(k), true)) : (force ? (set.add(k), true) : (set.delete(k), false))),
+      contains: (k) => set.has(k),
+    };
+  };
+  const mkEl = (tag) => {
+    const listeners = new Map();
+    const attrs = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      className: '',
+      textContent: '',
+      style: {},
+      children: [],
+      classList: mkClassList(),
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) ?? null,
+      addEventListener: (ev, fn) => { listeners.set(ev, [...(listeners.get(ev) || []), fn]); },
+      click: () => (listeners.get('click') || []).forEach((fn) => fn()),
+      append: (...nodes) => { el.children.push(...nodes); },
+      appendChild: (node) => { el.children.push(node); return node; },
+      querySelector: (sel) => (sel === '.pip-think-count' ? mkEl('span') : null),
+      remove: () => {},
+    };
+    return el;
+  };
+  const head = mkEl('head');
+  const layer = mkEl('div');
+  const docListeners = new Map();
+  globalThis.document = {
+    documentElement: { lang: 'en', dir: 'ltr' },
+    title: '',
+    head,
+    getElementById: () => null,
+    createElement: (tag) => mkEl(tag),
+    createElementNS: (_ns, tag) => mkEl(tag),
+    addEventListener: (ev, fn) => { docListeners.set(ev, [...(docListeners.get(ev) || []), fn]); },
+    removeEventListener: (ev, fn) => { docListeners.set(ev, (docListeners.get(ev) || []).filter((f) => f !== fn)); },
+  };
+  return { layer };
+}
+
+test('plan mode hides .pip-think on Level 1 and shows it with a one-time tooltip on Level 2+', async () => {
+  const { layer } = createFakeDom();
+  const { createFeature } = await import('../src/ui/features/plan-mode.js');
+  const store = { planModeSeen: false };
+  let saved = 0;
+  let currentLevel = { id: 1 };
+  const game = mk();
+  const feature = createFeature({
+    layer,
+    store,
+    save: () => { saved += 1; },
+    getLevel: () => currentLevel,
+    getGame: () => game,
+    t: (key) => key,
+    calmMotion: () => false,
+    audio: {},
+    fortScreen: () => ({ x: 0, y: 0, visible: true }),
+    plan: { setFrozen: () => {}, setIntercept: () => {} },
+  });
+  const button = layer.children.find((el) => el.className === 'pip-think');
+  const tip = layer.children.find((el) => el.className === 'pip-think-tip');
+  const tipClose = tip.children.find((el) => el.className === 'pip-think-tip-close');
+
+  feature.onEvent('levelStart');
+  assert.equal(button.classList.contains('is-ready'), false, 'hidden on Level 1');
+  assert.equal(tip.classList.contains('is-on'), false, 'tooltip hidden on Level 1');
+
+  currentLevel = { id: 2 };
+  feature.onEvent('levelStart');
+  assert.equal(button.classList.contains('is-ready'), true, 'visible on Level 2');
+  assert.equal(tip.classList.contains('is-on'), true, 'tooltip shown on first Level 2 start');
+  assert.equal(store.planModeSeen, false);
+
+  tipClose.click();
+  assert.equal(tip.classList.contains('is-on'), false, 'tooltip hides on dismiss');
+  assert.equal(store.planModeSeen, true, 'planModeSeen persisted');
+  assert.equal(saved, 1);
+
+  currentLevel = { id: 3 };
+  feature.onEvent('levelStart');
+  assert.equal(button.classList.contains('is-ready'), true);
+  assert.equal(tip.classList.contains('is-on'), false, 'tooltip does not reappear after dismissal');
+  feature.dispose();
+});

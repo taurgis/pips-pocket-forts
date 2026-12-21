@@ -120,6 +120,7 @@ export default {
     capture: '¡Fuerte conquistado! ¡Sigue así!',
     lost: '¡Tranquilidad! ¡Protege tus fuertes azules!',
     idleHint: 'Consejo: ¡arrastra desde un fuerte azul hasta un vecino para empezar!',
+    help: 'Consejos de Pip',
   },
   update: {
     available: '¡Hay una nueva versión de Pocket Forts lista!',
@@ -193,6 +194,7 @@ export default {
     step3Title: 'Mira y gana',
     step3Text: 'Tu equipo marcha. ¡Conquista todos los fuertes enemigos!',
     stop: 'Dibuja el mismo camino otra vez para parar la marcha.',
+    plan: 'Toca el reloj de arena desde la isla 2 para pausar el tiempo y planear tus jugadas.',
     gotIt: '¡Entendido!',
   },
   result: {

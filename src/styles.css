@@ -151,8 +151,15 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 #own-enemy { background: linear-gradient(180deg, #ff897c 0%, var(--coral) 100%); }
 #own-neutral { background: var(--neutral); }
 .game-bottom { position: fixed; z-index: 4; right: 0; bottom: 0; left: 0; padding: 0 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.forts-left { margin: 0 4px 10px auto; padding: 8px 13px; display: flex; align-items: center; gap: 7px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font-size: 13px; font-weight: 900; }
-.coach-card { width: min(620px, 100%); min-height: 76px; padding: 8px 11px; display: flex; align-items: center; border: 3px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: inset 0 3px 0 rgba(255,255,255,.78), 0 5px 0 var(--ink); pointer-events: auto; }
+.coach-card { width: min(620px, 100%); min-height: 76px; padding: 8px 11px; display: flex; align-items: center; border: 3px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: inset 0 3px 0 rgba(255,255,255,.78), 0 5px 0 var(--ink); pointer-events: auto; transition: opacity .2s ease, transform .22s ease, visibility 0s linear; }
+.game-bottom.has-coach-toggle .coach-card { margin-bottom: 66px; }
+.game-bottom.is-collapsed .coach-card { opacity: 0; transform: translateY(14px) scale(.96); visibility: hidden; pointer-events: none; transition: opacity .2s ease, transform .22s ease, visibility 0s linear .2s; }
+.coach-toggle { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 48px; height: 48px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink); display: none; align-items: center; justify-content: center; pointer-events: auto; transition: transform .16s cubic-bezier(.22,1.28,.36,1), box-shadow .16s ease, background .12s ease; }
+.game-bottom.has-coach-toggle .coach-toggle { display: inline-flex; }
+.coach-toggle:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); background: #fff; }
+.coach-toggle:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.coach-toggle.coach-hint { border-color: var(--teal-dark); box-shadow: 0 4px 0 var(--teal-dark), 0 0 0 5px rgba(25,184,208,.28); animation: coach-pulse 1.8s ease-in-out infinite; }
+.coach-paw { width: 26px; height: 26px; display: block; }
 .coach-card.coach-hint { border-color: var(--teal-dark); box-shadow: inset 0 3px 0 rgba(255,255,255,.85), 0 5px 0 var(--teal-dark), 0 0 0 5px rgba(25,184,208,.28); animation: coach-pulse 1.8s ease-in-out infinite; }
 .coach-card p { flex: 1; margin: 0 12px; font-size: 14px; font-weight: 800; line-height: 1.4; }
 .coach-card .icon-button { flex: none; }
@@ -191,6 +198,7 @@ body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto;
 .how-step h3 { margin: 0; font-family: var(--display); font-size: 18px; font-weight: 850; }
 .how-step p { margin: 3px 0 0; color: var(--ink-soft); font-size: 12px; font-weight: 650; line-height: 1.4; }
 .how-note { margin-top: 14px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 14px; background: #fff0ad; font-size: 12px; font-weight: 800; line-height: 1.45; text-align: center; }
+.how-note--plan { margin-top: 8px; background: #efe9ff; }
 /* How to play: three looping pictures (R16). Base look = calm still frame; keyframes add the motion. */
 .how-list { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
 .how-card { margin: 0; padding: 10px 12px; display: grid; grid-template-columns: 200px 1fr; align-items: center; gap: 14px; border: 2px solid var(--ink); border-radius: 17px; background: var(--paper); }
@@ -355,7 +363,6 @@ body.calm-motion .how-arrow { display: block; }
   .coach-card .pip-avatar { width: 50px; height: 50px; }
   .coach-card p { margin: 0 8px; font-size: 12px; }
   .coach-card .icon-button { width: 44px; height: 44px; }
-  .forts-left { margin-right: 2px; }
   .toast { top: max(136px, calc(env(safe-area-inset-top) + 124px)); }
   .modal { padding: 12px; }
   .modal-card { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 23px 18px; border-radius: 23px; }
@@ -427,7 +434,6 @@ body.calm-motion .how-arrow { display: block; }
   .camera-button .icon { width: 20px; height: 20px; }
   .coach-card { width: min(520px, 75vw); min-height: 58px; }
   .coach-card .pip-avatar { width: 42px; height: 42px; }
-  .forts-left { position: absolute; right: 12px; bottom: 8px; }
 }
 
 @media (max-height: 700px) {
@@ -567,11 +573,8 @@ body.layout-left .game-hud .hud-group:first-child { grid-column: 3; grid-row: 1;
 body.layout-left .game-hud .mission-pill { grid-column: 2; grid-row: 1; }
 body.layout-left .game-hud .hud-group:last-child { grid-column: 1; grid-row: 1; flex-direction: row-reverse; justify-content: flex-end; }
 body.layout-left #camera-controls { right: auto; left: max(14px, env(safe-area-inset-left)); }
-body.layout-left .forts-left { margin: 0 auto 10px 4px; }
+body.layout-left .coach-toggle { right: auto; left: max(14px, env(safe-area-inset-left)); }
 body.layout-left .pip-paw { right: auto; left: max(14px, env(safe-area-inset-left)); }
-@media (max-height: 520px) and (orientation: landscape) {
-  body.layout-left .forts-left { right: auto; left: 12px; }
-}
 body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 
 /* Settings glow-up: child cards (icon tiles) + grown-ups corner (sidebar + pane / tab grid) */

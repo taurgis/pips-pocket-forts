@@ -59,6 +59,7 @@ export const nl = {
     selected: 'Tik nu op een oplichtende buur.', streamOn: 'Goed zo! Je team marcheert. Sleep dezelfde lijn om te stoppen.',
     capture: 'Je hebt een fortje veroverd! Ga zo door!', lost: 'Geen zorg—bescherm je blauwe fortjes!',
     idleHint: 'Tip: sleep van een blauw fortje naar een buur om te beginnen!',
+    help: 'Tips van Pip',
   },
   update: { available: 'Er is een nieuwe versie van Pocket Forts!', reload: 'Vernieuwen' },
   toast: { holdRestart: 'Houd de knop ingedrukt om opnieuw te beginnen', easierOn: 'Makkelijker proberen! Pip maakte de computer wat trager.', captured: 'Fortje veroverd!', combo: 'Dubbele verovering! ×{count}', superCombo: 'Super-reeks! ×{count}!', tierUp: 'Fort versterkt! Sneller nieuwe dieren!', comeback: 'Kom op! Je fortjes verzamelen extra moed!', lost: 'Blauw fortje heeft hulp nodig!', stopped: 'Mars gestopt', invalid: 'Die fortjes zijn niet verbonden', speech: 'Dit apparaat heeft geen voorleesstem voor deze taal.', offlineReady: 'Klaar om offline te spelen!', installed: 'Pocket Forts staat op je beginscherm!', balloon: 'Ballonhut! Vlieg over alle paden heen!', tunnel: 'Geheime tunnel ontdekt! Extra snel!' },
@@ -75,7 +76,7 @@ export const nl = {
     alt1: 'Animatie: een vinger sleept van een blauw fort naar een grijs fort. Er verschijnt een stippellijn en kleine diertjes marcheren erlangs.',
     alt2: 'Animatie: een blauw fort met 9 ontmoet een rood fort met 4. Negen is groter, dus het fort wordt blauw.',
     alt3: 'Animatie: een brug, een tunnel en een ballon brengen elk een diertje snel naar de overkant.', step1Title: 'Kies blauw', step1Text: 'Begin bij een van jouw blauwe fortjes.', step2Title: 'Teken een pad', step2Text: 'Sleep naar een buur of tik op beide fortjes.',
-    step3Title: 'Kijk en win', step3Text: 'Je team marcheert. Verover alle vijandige fortjes!', stop: 'Sleep hetzelfde pad opnieuw om de mars te stoppen.', gotIt: 'Begrepen!',
+    step3Title: 'Kijk en win', step3Text: 'Je team marcheert. Verover alle vijandige fortjes!', stop: 'Sleep hetzelfde pad opnieuw om de mars te stoppen.', plan: 'Tik vanaf eiland 2 op de zandloper om de tijd stil te zetten en je zetten te plannen.', gotIt: 'Begrepen!',
   },
   result: {
     tipTitle: 'Tip van Pip',

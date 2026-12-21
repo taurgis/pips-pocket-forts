@@ -36,6 +36,7 @@ export class UI {
     this.lastFocus = null;
     this.toastTimer = null;
     this.coachKey = 'coach.drag';
+    this.coachCollapsed = false;
     this.activeChapter = null;
     this.elements = {};
     this.gate = createGateState();
@@ -50,8 +51,8 @@ export class UI {
       'menu', 'level-select', 'game-hud', 'game-bottom',
       'modal', 'modal-card', 'level-grid', 'level-dots',
       'play-subtitle', 'menu-level-name', 'menu-level-number',
-      'hud-level-number', 'hud-level-name', 'coach-text',
-      'forts-left', 'toast', 'capture-vignette', 'install-button',
+      'hud-level-number', 'hud-level-name', 'coach-card', 'coach-text',
+      'coach-toggle', 'toast', 'capture-vignette', 'install-button',
       'map-progress', 'loading', 'unsupported', 'update-banner', 'update-button',
     ];
     for (const id of elementIds) {
@@ -81,6 +82,7 @@ export class UI {
     on('game-sound', 'click', () => this.callbacks.onToggleSound());
     on('menu-read', 'click', () => this.callbacks.onRead());
     on('coach-read', 'click', () => this.callbacks.onRead(this.elements['coach-text'].textContent));
+    on('coach-toggle', 'click', () => this.setCoachCollapsed(!this.coachCollapsed));
     on('menu-language', 'click', () => this.showLanguage());
     document.addEventListener('keydown', (event) => this.keyDown(event));
   }
@@ -144,7 +146,7 @@ export class UI {
     document.body.classList.toggle('layout-left', Boolean(this.store.leftHanded));
     for (const id of ['menu-read', 'coach-read']) document.getElementById(id)?.classList.toggle('is-hidden', !this.store.readAloud);
     if (this.store.soundChosen) this.hideSoundInvite();
-    document.querySelectorAll('[data-camera], .hud-button, .icon-button:not(.labeled)').forEach((button) => {
+    document.querySelectorAll('[data-camera], .hud-button, .icon-button:not(.labeled), .coach-toggle').forEach((button) => {
       const label = button.getAttribute('aria-label');
       if (label) button.title = label;
     });
@@ -209,6 +211,7 @@ export class UI {
     document.body.dataset.screen = 'game';
     this.setLevel(level);
     this.setCoach('coach.drag');
+    this.setCoachCollapsed(Boolean(this.store.coachSeen));
   }
 
   showLevelSelect() {
@@ -374,10 +377,22 @@ export class UI {
     const scorePlayer = document.getElementById('score-player');
     const scoreEnemy = document.getElementById('score-enemy');
     if (scorePlayer) scorePlayer.textContent = String(player);
-    if (scoreEnemy) scoreEnemy.textContent = String(enemy);
-    const label = this.elements['forts-left'];
-    label.querySelector('span:last-child').textContent = String(enemy);
-    label.setAttribute('aria-label', t('hud.fortsLeft', { count: enemy }));
+    if (scoreEnemy) {
+      scoreEnemy.textContent = String(enemy);
+      scoreEnemy.setAttribute('aria-label', t('hud.fortsLeft', { count: enemy }));
+    }
+  }
+
+  setCoachCollapsed(collapsed) {
+    this.coachCollapsed = Boolean(collapsed);
+    const bottom = this.elements['game-bottom'];
+    const card = this.elements['coach-card'];
+    const toggle = this.elements['coach-toggle'];
+    const showToggle = Boolean(this.store.coachSeen) || this.coachCollapsed;
+    bottom?.classList.toggle('is-collapsed', this.coachCollapsed);
+    bottom?.classList.toggle('has-coach-toggle', showToggle);
+    if (card) card.setAttribute('aria-hidden', String(this.coachCollapsed));
+    if (toggle) toggle.setAttribute('aria-expanded', String(!this.coachCollapsed));
   }
 
   setCoach(key, hint = false) {
@@ -385,8 +400,11 @@ export class UI {
     const line = t(key);
     this.elements['coach-text'].textContent = line;
     if (key !== this.pipCoachKey) { this.pipCoachKey = key; this.callbacks.onPipSay?.(line); }
-    const card = this.elements['coach-text'].closest('.coach-card');
+    const card = this.elements['coach-card'] || this.elements['coach-text'].closest('.coach-card');
+    const toggle = this.elements['coach-toggle'];
     if (card) card.classList.toggle('coach-hint', Boolean(hint));
+    if (toggle) toggle.classList.toggle('coach-hint', Boolean(hint));
+    if (hint) this.setCoachCollapsed(false);
   }
 
   setSound(muted) {
@@ -607,7 +625,7 @@ export class UI {
     card.classList.toggle('lang-card', this.modalType === 'language');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
-      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="how-note how-note--plan">${t('how.plan')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
       card.querySelector('#how-done').onclick = () => this.closeModal();
       card.querySelector('#how-read').onclick = () => this.callbacks.onRead();
       if (!this.store.readAloud) card.querySelector('#how-read').classList.add('is-hidden');

@@ -31,6 +31,7 @@ const ENVELOPE_VERSION = 2;
  * @property {'auto'|'high'|'balanced'|'battery'} qualityMode - Graphics quality preset mode.
  * @property {boolean} reducedMotion - Whether animations and camera shakes are softened.
  * @property {boolean} coachSeen - Whether the introductory coach tooltip was dismissed.
+ * @property {boolean} planModeSeen - Whether the one-time Plan Mode (think time) tooltip was dismissed.
  * @property {boolean} soundInvited - True once the one-time "hear Pip?" invitation was shown.
  * @property {boolean} readAloud - Whether the read-aloud (voice) buttons are shown.
  * @property {boolean} leftHanded - Mirror the in-game buttons to the other side (body class `layout-left`).
@@ -55,6 +56,7 @@ const DEFAULTS = {
   qualityMode: 'auto',
   reducedMotion: false,
   coachSeen: false,
+  planModeSeen: false,
   soundInvited: false,
   readAloud: true,
   leftHanded: false,
@@ -178,6 +180,7 @@ function sanitize(input) {
     qualityMode: pick(saved.qualityMode, ['auto', 'high', 'balanced', 'battery'], DEFAULTS.qualityMode),
     reducedMotion: Boolean(saved.reducedMotion),
     coachSeen: Boolean(saved.coachSeen),
+    planModeSeen: Boolean(saved.planModeSeen),
     soundInvited: Boolean(saved.soundInvited),
     readAloud: saved.readAloud !== false,
     leftHanded: saved.leftHanded === true,
@@ -226,6 +229,7 @@ export function resetProgress(store) {
   store.stickers = fresh.stickers;
   store.playerModel = fresh.playerModel;
   store.coachSeen = false;
+  store.planModeSeen = false;
   return store;
 }
 

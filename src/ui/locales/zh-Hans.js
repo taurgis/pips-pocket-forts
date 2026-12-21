@@ -114,6 +114,7 @@ export default {
     capture: '你拿下了一座城堡！继续加油！',
     lost: '别担心，保护好你的蓝色城堡！',
     idleHint: '小提示：从蓝色城堡拖到旁边的城堡，就开始啦！',
+    help: '皮普的小提示',
   },
   update: {
     available: 'Pocket Forts 有新版本了！',
@@ -187,6 +188,7 @@ export default {
     step3Title: '看着赢',
     step3Text: '你的小队出发了。拿下所有敌人城堡！',
     stop: '再画一次同样的路，小队就会停下。',
+    plan: '从第 2 座岛开始，点击沙漏即可暂停时间并规划行动。',
     gotIt: '知道了！',
   },
   result: {

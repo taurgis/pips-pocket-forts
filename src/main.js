@@ -416,7 +416,7 @@ function readGuide(line) {
       audio.setPaused(true);
       ui.showHow();
     }
-    text = [t('how.title'), ...[1, 2, 3].map((step) => `${t(`how.step${step}Title`)}. ${t(`how.step${step}Text`)}`), t('how.stop')].join(' ');
+    text = [t('how.title'), ...[1, 2, 3].map((num) => `${t(`how.step${num}Title`)}. ${t(`how.step${num}Text`)}`), t('how.stop'), t('how.plan')].join(' ');
   }
   audio.ensure();
   audio.setDucked(true);
@@ -654,7 +654,7 @@ function frame(dt, elapsed) {
       const hasPlayerStream = game.streams.some((s) => s.owner === 'player');
       if (hasPlayerStream) {
         idleSeconds = 0;
-        if (idleHintShown) { idleHintShown = false; ui.setCoach('coach.streamOn', false); }
+        if (idleHintShown) { idleHintShown = false; ui.setCoach('coach.streamOn', false); if (store.coachSeen) ui.setCoachCollapsed(true); }
       } else {
         idleSeconds += dt;
         if (idleSeconds >= 10 && !idleHintShown) {
@@ -725,6 +725,7 @@ async function boot() {
       else { audio.click(); ui.showToast(t('toast.stopped')); ui.setCoach('coach.drag', false); }
       store.coachSeen = true;
       save();
+      ui.setCoachCollapsed(true);
     },
     onInvalid: () => { audio.click(); ui.showToast(t('toast.invalid'), 1800, 'lost'); ui.setCoach('coach.drag', false); },
     onSelection: (selected) => {

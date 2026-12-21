@@ -59,6 +59,7 @@ export const en = {
     selected: 'Now tap a glowing neighbor.', streamOn: 'Great! Your crew is marching. Draw the same line to stop.',
     capture: 'You captured a fort! Keep going!', lost: 'No worries—protect your blue forts!',
     idleHint: 'Tip: drag from a blue fort to a neighbor to start!',
+    help: 'Pip’s tips',
   },
   update: { available: 'A new version of Pocket Forts is ready!', reload: 'Update' },
   toast: { holdRestart: 'Hold the button to start again', easierOn: 'Easier try! Pip slowed the computer down a bit.', captured: 'Fort captured!', combo: 'Double capture! ×{count}', superCombo: 'Super streak! ×{count}!', tierUp: 'Fort upgraded! Faster new animals!', comeback: 'Keep going! Your forts rally with extra courage!', lost: 'Blue fort needs help!', stopped: 'March stopped', invalid: 'Those forts are not connected', speech: 'This device has no read-aloud voice for this language.', offlineReady: 'Ready to play offline!', installed: 'Pocket Forts is on your home screen!', balloon: 'Balloon Fort! Soar over every road!', tunnel: 'Secret tunnel open! Extra fast!' },
@@ -75,7 +76,7 @@ export const en = {
     alt1: 'Animation: a finger drags from a blue fort to a grey fort. A dotted path appears and little animals march along it.',
     alt2: 'Animation: a blue fort with 9 meets a red fort with 4. Nine is bigger, so the fort turns blue.',
     alt3: 'Animation: a bridge, a tunnel and a balloon each carry a little animal quickly across.', step1Title: 'Pick blue', step1Text: 'Start on one of your blue forts.', step2Title: 'Draw a path', step2Text: 'Drag to a neighbor, or tap both forts.',
-    step3Title: 'Watch & win', step3Text: 'Your crew marches. Capture every enemy fort!', stop: 'Draw the same path again to stop the march.', gotIt: 'Got it!',
+    step3Title: 'Watch & win', step3Text: 'Your crew marches. Capture every enemy fort!', stop: 'Draw the same path again to stop the march.', plan: 'Tap the hourglass from island 2 to pause the clock and plan your moves.', gotIt: 'Got it!',
   },
   result: {
     tipTitle: 'Pip’s tip',

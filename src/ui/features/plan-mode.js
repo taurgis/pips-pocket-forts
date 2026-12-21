@@ -59,7 +59,17 @@ export function createFeature(ctx) {
   button.className = 'pip-think';
   button.innerHTML = `${GLASS}${PLAY}<span class="pip-think-count"></span>`;
   const count = button.querySelector('.pip-think-count');
-  ctx.layer.append(tint, svg, banner, button);
+  const tip = document.createElement('div');
+  tip.className = 'pip-think-tip';
+  tip.setAttribute('role', 'status');
+  const tipText = document.createElement('span');
+  tipText.className = 'pip-think-tip-text';
+  const tipClose = document.createElement('button');
+  tipClose.type = 'button';
+  tipClose.className = 'pip-think-tip-close';
+  tipClose.textContent = '\u00d7';
+  tip.append(tipText, tipClose);
+  ctx.layer.append(tint, svg, banner, tip, button);
 
   let planning = false;
   let drawn = 0;
@@ -67,6 +77,22 @@ export function createFeature(ctx) {
   function label() {
     button.setAttribute('aria-label', ctx.t(planning ? 'features.plan.resume' : 'features.plan.think'));
     button.setAttribute('aria-pressed', planning ? 'true' : 'false');
+    tipText.textContent = ctx.t('features.plan.think');
+    tipClose.setAttribute('aria-label', ctx.t('common.close'));
+  }
+  function hideTip() {
+    tip.classList.remove('is-on');
+  }
+  function showTip() {
+    label();
+    tip.classList.add('is-on');
+  }
+  function markPlanModeSeen() {
+    hideTip();
+    if (ctx.store && !ctx.store.planModeSeen) {
+      ctx.store.planModeSeen = true;
+      ctx.save?.();
+    }
   }
   function paintCount() {
     count.textContent = String(queue.size);
@@ -118,16 +144,35 @@ export function createFeature(ctx) {
   }
   function reset() {
     leave(false);
+    hideTip();
     button.classList.remove('is-ready');
   }
 
-  button.addEventListener('click', () => { if (planning) leave(true); else enter(); });
+  const onLocale = () => {
+    label();
+    if (planning) paintCount();
+  };
+  document.addEventListener?.('pip:locale', onLocale);
+  tipClose.addEventListener('click', () => {
+    markPlanModeSeen();
+    ctx.audio?.click?.();
+  });
+  button.addEventListener('click', () => {
+    markPlanModeSeen();
+    if (planning) leave(true);
+    else enter();
+  });
   label();
 
   return {
     onEvent(name) {
-      if (name === 'levelStart') { leave(false); button.classList.add('is-ready'); }
-      else if (name === 'levelEnd' || name === 'menu') reset();
+      if (name === 'levelStart') {
+        leave(false);
+        const ready = Number(ctx.getLevel()?.id) >= 2;
+        button.classList.toggle('is-ready', ready);
+        if (ready && !ctx.store?.planModeSeen) showTip();
+        else hideTip();
+      } else if (name === 'levelEnd' || name === 'menu') reset();
     },
     update() {
       if (!planning) return;
@@ -156,6 +201,10 @@ export function createFeature(ctx) {
       for (let i = total; i < drawn; i++) lines[i].style.display = dots[i].style.display = 'none';
       drawn = total;
     },
-    dispose() { leave(false); tint.remove(); svg.remove(); banner.remove(); button.remove(); },
+    dispose() {
+      leave(false);
+      document.removeEventListener?.('pip:locale', onLocale);
+      tint.remove(); svg.remove(); banner.remove(); tip.remove(); button.remove();
+    },
   };
 }

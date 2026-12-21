@@ -91,6 +91,7 @@ export default {
     capture: 'Bir kale aldın! Devam et!',
     lost: 'Üzülme, mavi kalelerini koru!',
     idleHint: 'İpucu: başlamak için mavi bir kaleden komşusuna sürükle!',
+    help: 'Pip’in ipuçları',
   },
   update: { available: 'Pocket Forts’un yeni sürümü hazır!', reload: 'Güncelle' },
   toast: {
@@ -130,7 +131,7 @@ export default {
     step1Title: 'Maviyi seç', step1Text: 'Mavi kalelerinden birinden başla.',
     step2Title: 'Yol çiz', step2Text: 'Bir komşuya sürükle ya da iki kaleye de dokun.',
     step3Title: 'İzle ve kazan', step3Text: 'Ekibin yürür. Bütün düşman kalelerini al!',
-    stop: 'Yürüyüşü durdurmak için aynı yolu yine çiz.', gotIt: 'Anladım!',
+    stop: 'Yürüyüşü durdurmak için aynı yolu yine çiz.', plan: '2. adadan itibaren zamanı durdurup hamlelerini planlamak için kum saatine dokun.', gotIt: 'Anladım!',
   },
   result: {
     tipTitle: 'Pip’in ipucu',

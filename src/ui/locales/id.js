@@ -85,6 +85,7 @@ export default {
     capture: 'Kamu merebut benteng! Terus maju!',
     lost: 'Tidak apa-apa. Jaga benteng birumu!',
     idleHint: 'Tips: seret dari benteng biru ke tetangganya untuk mulai!',
+    help: 'Tips Pip',
   },
   update: { available: 'Versi baru Pocket Forts sudah siap!', reload: 'Perbarui' },
   toast: {
@@ -132,6 +133,7 @@ export default {
     step2Title: 'Gambar jalan', step2Text: 'Seret ke tetangga, atau ketuk kedua benteng.',
     step3Title: 'Lihat & menang', step3Text: 'Pasukanmu berbaris. Rebut semua benteng musuh!',
     stop: 'Gambar jalan yang sama lagi untuk menghentikan barisan.',
+    plan: 'Ketuk jam pasir mulai pulau 2 untuk menjeda waktu dan merencanakan langkahmu.',
     gotIt: 'Mengerti!',
   },
   result: {

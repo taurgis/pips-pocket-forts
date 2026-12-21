@@ -88,6 +88,7 @@ export default {
     capture: '요새를 차지했어요! 계속 가요!',
     lost: '괜찮아요. 파란 요새를 지켜요!',
     idleHint: '팁: 파란 요새에서 옆 요새로 끌어서 시작해요!',
+    help: '핍의 팁',
   },
   update: { available: 'Pocket Forts 새 버전이 준비됐어요!', reload: '업데이트' },
   toast: {
@@ -131,7 +132,7 @@ export default {
     step1Title: '파랑 고르기', step1Text: '내 파란 요새 하나에서 시작해요.',
     step2Title: '길 그리기', step2Text: '옆 요새로 끌거나, 두 요새를 차례로 눌러요.',
     step3Title: '보고 이기기', step3Text: '친구들이 행진해요. 적 요새를 모두 차지해요!',
-    stop: '같은 길을 다시 그리면 행진이 멈춰요.', gotIt: '알겠어요!',
+    stop: '같은 길을 다시 그리면 행진이 멈춰요.', plan: '섬 2부터 모래시계를 눌러 시간을 멈추고 움직임을 계획해 보세요.', gotIt: '알겠어요!',
   },
   result: {
     tipTitle: 'Pip의 팁',

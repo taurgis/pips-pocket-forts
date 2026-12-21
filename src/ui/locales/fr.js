@@ -59,6 +59,7 @@ export const fr = {
     selected: 'Touche maintenant un voisin qui brille.', streamOn: 'Bravo ! Ton équipe avance. Trace la même ligne pour arrêter.',
     capture: 'Tu as conquis un fort ! Continue !', lost: 'Pas de souci—protège tes forts bleus !',
     idleHint: 'Astuce : glisse d’un fort bleu vers un voisin pour commencer !',
+    help: 'Conseils de Pip',
   },
   update: { available: 'Une nouvelle version de Pocket Forts est disponible !', reload: 'Mettre à jour' },
   toast: { holdRestart: 'Maintiens le bouton pour recommencer', easierOn: 'Essai plus facile ! Pip a un peu ralenti l’ordinateur.', captured: 'Fort conquis !', combo: 'Double capture ! ×{count}', superCombo: 'Super série ! ×{count} !', tierUp: 'Fort amélioré ! Animaux plus rapides !', comeback: 'Courage ! Tes forts reprennent des forces !', lost: 'Un fort bleu a besoin d’aide !', stopped: 'Marche arrêtée', invalid: 'Ces forts ne sont pas reliés', speech: 'Cet appareil n’a pas de voix de lecture pour cette langue.', offlineReady: 'Prêt à jouer hors ligne !', installed: 'Pocket Forts est sur ton écran d’accueil !', balloon: 'Fort Ballon ! Survole tous les chemins !', tunnel: 'Tunnel secret ! Extra rapide !' },
@@ -75,7 +76,7 @@ export const fr = {
     alt1: 'Animation : un doigt glisse d’un fort bleu vers un fort gris. Un chemin en pointillés apparaît et de petits animaux y marchent.',
     alt2: 'Animation : un fort bleu avec 9 rencontre un fort rouge avec 4. Neuf est plus grand, donc le fort devient bleu.',
     alt3: 'Animation : un pont, un tunnel et un ballon font chacun traverser rapidement un petit animal.', step1Title: 'Choisis le bleu', step1Text: 'Commence sur l’un de tes forts bleus.', step2Title: 'Trace un chemin', step2Text: 'Glisse vers un voisin ou touche les deux forts.',
-    step3Title: 'Regarde et gagne', step3Text: 'Ton équipe avance. Conquiers tous les forts ennemis !', stop: 'Trace à nouveau le même chemin pour arrêter la marche.', gotIt: 'Compris !',
+    step3Title: 'Regarde et gagne', step3Text: 'Ton équipe avance. Conquiers tous les forts ennemis !', stop: 'Trace à nouveau le même chemin pour arrêter la marche.', plan: 'Touche le sablier dès l’île 2 pour arrêter le temps et préparer tes coups.', gotIt: 'Compris !',
   },
   result: {
     tipTitle: 'Le conseil de Pip',

@@ -93,6 +93,7 @@ export default {
     capture: 'とりでをとったよ！そのちょうし！',
     lost: 'だいじょうぶ！青いとりでをまもろう！',
     idleHint: 'ヒント：青いとりでから、となりのとりでまでなぞってスタート！',
+    help: 'ピップのヒント',
   },
   update: { available: 'Pocket Forts の新しいバージョンがあります！', reload: 'アップデート' },
   toast: {
@@ -133,7 +134,7 @@ export default {
     step1Title: '青をえらぶ', step1Text: '自分の青いとりでからスタート。',
     step2Title: '道をなぞる', step2Text: 'となりまでなぞるか、ふたつのとりでをタップ。',
     step3Title: '見て、かとう', step3Text: 'なかまが歩いていくよ。てきのとりでをぜんぶとろう！',
-    stop: 'おなじ道をもういちどなぞると、なかまがとまるよ。', gotIt: 'わかった！',
+    stop: 'おなじ道をもういちどなぞると、なかまがとまるよ。', plan: 'しま2からは、すなどけいをタップして時間をとめて作戦を考えられるよ。', gotIt: 'わかった！',
   },
   result: {
     tipTitle: 'ピップのヒント',

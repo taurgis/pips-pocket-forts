@@ -95,6 +95,7 @@ export default {
     capture: 'Hai conquistato un fortino! Continua così!',
     lost: 'Niente paura: proteggi i tuoi fortini blu!',
     idleHint: 'Consiglio: trascina da un fortino blu a un vicino per iniziare!',
+    help: 'Consigli di Pip',
   },
   update: { available: 'È pronta una nuova versione di Pocket Forts!', reload: 'Aggiorna' },
   toast: {
@@ -142,6 +143,7 @@ export default {
     step2Title: 'Traccia la strada', step2Text: 'Trascina fino a un vicino, oppure tocca tutti e due i fortini.',
     step3Title: 'Guarda e vinci', step3Text: 'La tua squadra marcia. Conquista tutti i fortini nemici!',
     stop: 'Traccia di nuovo la stessa strada per fermare la marcia.',
+    plan: 'Tocca la clessidra dall’isola 2 per fermare il tempo e pianificare le tue mosse.',
     gotIt: 'Ho capito!',
   },
   result: {

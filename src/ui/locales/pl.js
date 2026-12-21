@@ -98,6 +98,7 @@ export default {
     capture: 'Fort zdobyty! Tak trzymaj!',
     lost: 'Spokojnie — broń swoich niebieskich fortów!',
     idleHint: 'Wskazówka: przeciągnij od niebieskiego fortu do sąsiada, żeby zacząć!',
+    help: 'Wskazówki Pipa',
   },
   update: { available: 'Nowa wersja Pocket Forts jest gotowa!', reload: 'Aktualizuj' },
   toast: {
@@ -145,6 +146,7 @@ export default {
     step2Title: 'Narysuj drogę', step2Text: 'Przeciągnij do sąsiada albo dotknij obu fortów.',
     step3Title: 'Patrz i wygrywaj', step3Text: 'Twoja drużyna maszeruje. Zdobądź każdy fort wroga!',
     stop: 'Narysuj tę samą drogę jeszcze raz, żeby zatrzymać marsz.',
+    plan: 'Od wyspy 2 stuknij klepsydrę, aby zatrzymać czas i zaplanować ruchy.',
     gotIt: 'Jasne!',
   },
   result: {

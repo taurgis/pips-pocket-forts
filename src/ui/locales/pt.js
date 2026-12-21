@@ -97,6 +97,7 @@ export default {
     capture: 'Forte conquistado! Continue assim!',
     lost: 'Tudo bem! Proteja seus fortes azuis!',
     idleHint: 'Dica: arraste de um forte azul até um vizinho para começar!',
+    help: 'Dicas do Pip',
   },
   update: { available: 'Há uma nova versão de Pocket Forts!', reload: 'Atualizar' },
   toast: {
@@ -135,7 +136,7 @@ export default {
     step1Title: 'Escolha o azul', step1Text: 'Comece em um dos seus fortes azuis.',
     step2Title: 'Desenhe um caminho', step2Text: 'Arraste até um vizinho ou toque nos dois fortes.',
     step3Title: 'Veja e vença', step3Text: 'Sua turminha marcha. Conquiste todos os fortes inimigos!',
-    stop: 'Desenhe o mesmo caminho de novo para parar a marcha.', gotIt: 'Entendi!',
+    stop: 'Desenhe o mesmo caminho de novo para parar a marcha.', plan: 'Toque na ampulheta a partir da ilha 2 para parar o tempo e planejar suas jogadas.', gotIt: 'Entendi!',
   },
   result: {
     tipTitle: 'Dica do Pip',
