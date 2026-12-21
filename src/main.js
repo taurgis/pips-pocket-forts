@@ -943,7 +943,10 @@ async function boot() {
   try {
     engine = new Engine(canvas, {
       onFrame: frame,
-      onResize: (width, height) => board?.resize(width, height),
+      onResize: (width, height) => {
+        quality?.setViewport(width, height, window.devicePixelRatio);
+        board?.resize(width, height);
+      },
       onSuspendChange: (suspended) => quality?.setSuspended(suspended),
       onContextLost: handleContextLost,
       onContextRestored: handleContextRestored,
@@ -970,6 +973,8 @@ async function boot() {
     ceiling: device.ceiling,
     initialTier: probedTier === 'low' ? 'low' : (device.startTier || probedTier),
     devicePixelRatio: window.devicePixelRatio,
+    viewportWidth: canvas.parentElement?.clientWidth || window.innerWidth,
+    viewportHeight: canvas.parentElement?.clientHeight || window.innerHeight,
     onChange: (preset) => {
       // Replace the owner before BoardScene/Effects sees the new tier. Effects
       // intentionally rejects a mismatched shared budget instead of silently

@@ -61,8 +61,8 @@ export class ParticleBudget {
 
 export const QUALITY_PRESETS = Object.freeze({
   high: Object.freeze({ tier: 'high', label: 'High', targetFps: 60, outlines: 'all', pixelRatioCap: 2, minPixelRatio: 1.25, shadows: true, shadowMapSize: 2048, particles: 180, weatherParticles: 160, minEffectParticles: 20, decorations: 30, clouds: 7 }),
-  medium: Object.freeze({ tier: 'medium', label: 'Balanced', targetFps: 60, outlines: 'forts', pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
-  low: Object.freeze({ tier: 'low', label: 'Battery saver', targetFps: 60, outlines: 'none', pixelRatioCap: 1, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
+  medium: Object.freeze({ tier: 'medium', label: 'Balanced', targetFps: 60, outlines: 'forts', pixelRatioCap: 1.5, maxPixelCount: 1_200_000, shadows: true, shadowMapSize: 1024, particles: 90, weatherParticles: 80, minEffectParticles: 10, decorations: 16, clouds: 4 }),
+  low: Object.freeze({ tier: 'low', label: 'Battery saver', targetFps: 60, outlines: 'none', pixelRatioCap: 1, maxPixelCount: 800_000, shadows: false, shadowMapSize: 512, particles: 36, weatherParticles: 24, minEffectParticles: 12, decorations: 7, clouds: 2 }),
 });
 
 const MODE_TIER = { high: 'high', balanced: 'medium', battery: 'low' };
@@ -85,12 +85,30 @@ export function detectInitialTier({
   return 'high';
 }
 
+export const MIN_RENDER_SCALE = 0.65;
+
+/**
+ * Render scale from DPR, tier bounds and an optional total-pixel budget (from PR #75).
+ * Balanced and Battery saver cap the drawing buffer so big tablets don't fill-rate
+ * bottleneck; High has no budget, so desktops stay sharp. Never below 0.65.
+ */
+export function computeRenderScale(preset, dpr = 1, viewportWidth = 0, viewportHeight = 0) {
+  const safeDpr = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
+  const baseRatio = Math.min(Math.max(safeDpr, preset.minPixelRatio || 1), preset.pixelRatioCap);
+  const hasViewport = viewportWidth > 0 && viewportHeight > 0;
+  if (!hasViewport || !(preset.maxPixelCount > 0)) return baseRatio;
+  const pixelCapRatio = Math.sqrt(preset.maxPixelCount / (viewportWidth * viewportHeight));
+  return Math.max(MIN_RENDER_SCALE, Math.min(baseRatio, pixelCapRatio));
+}
+
 /** Measures real frame delivery and changes one bounded step at a time. */
 export class QualityManager {
   constructor(renderer, options = {}) {
     this.renderer = renderer;
     this.mode = options.mode || 'auto';
     this.dpr = options.devicePixelRatio || globalThis.devicePixelRatio || 1;
+    this.viewportWidth = options.viewportWidth > 0 ? options.viewportWidth : 0;
+    this.viewportHeight = options.viewportHeight > 0 ? options.viewportHeight : 0;
     this.onChange = options.onChange || (() => {});
     // Auto never climbs above the ceiling (older iPhones/iPads: battery saver).
     this.ceiling = QUALITY_PRESETS[options.ceiling] ? options.ceiling : 'high';
@@ -145,9 +163,19 @@ export class QualityManager {
     this.apply();
   }
 
+  /** CSS viewport size (and DPR) changed: re-apply the pixel-budgeted render scale. */
+  setViewport(width, height, dpr) {
+    this.viewportWidth = width > 0 ? width : 0;
+    this.viewportHeight = height > 0 ? height : 0;
+    if (dpr > 0) this.dpr = dpr;
+    const ratio = computeRenderScale(this.preset, this.dpr, this.viewportWidth, this.viewportHeight);
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
+    return ratio;
+  }
+
   apply() {
     const preset = this.preset;
-    const ratio = Math.min(Math.max(this.dpr, preset.minPixelRatio || 1), preset.pixelRatioCap);
+    const ratio = computeRenderScale(preset, this.dpr, this.viewportWidth, this.viewportHeight);
     this.renderer.setPixelRatio(ratio);
     this.renderer.shadowMap.enabled = preset.shadows;
     this.onChange(preset, this.tier);

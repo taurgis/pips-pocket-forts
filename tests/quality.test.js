@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { QualityManager, detectInitialTier, ParticleBudget, QUALITY_PRESETS } from '../src/render/QualityManager.js';
+import { QualityManager, detectInitialTier, ParticleBudget, QUALITY_PRESETS, computeRenderScale, MIN_RENDER_SCALE } from '../src/render/QualityManager.js';
 
 function renderer() {
   return {
@@ -469,4 +469,29 @@ test('quality sampling is skipped while the render loop is suspended', () => {
   sampleAt(monitor, 30);
   sampleAt(monitor, 30);
   assert.equal(monitor.tier, 'medium');
+});
+
+test('pixel budget (from PR #75): Balanced/Battery cap big screens, High stays sharp', () => {
+  const { high, medium, low } = QUALITY_PRESETS;
+  // 1180x820 iPad at DPR 2: High keeps its 2x, Balanced drops from 1.5 to the 1.2 MP budget.
+  assert.equal(computeRenderScale(high, 2, 1180, 820), 2);
+  const mediumRatio = computeRenderScale(medium, 2, 1180, 820);
+  assert.ok(mediumRatio < 1.5 && mediumRatio > 1);
+  assert.ok(Math.abs(1180 * 820 * mediumRatio ** 2 - 1_200_000) < 1000);
+  // Small phone: under budget, so the normal DPR cap applies.
+  assert.equal(computeRenderScale(medium, 3, 375, 812), 1.5);
+  // Huge screen on Battery saver never drops below the floor.
+  assert.equal(computeRenderScale(low, 1, 3840, 2160), MIN_RENDER_SCALE);
+  // No viewport known yet: plain DPR cap.
+  assert.equal(computeRenderScale(medium, 2, 0, 0), 1.5);
+});
+
+test('setViewport re-applies the budgeted render scale on resize', () => {
+  const r = renderer();
+  const q = new QualityManager(r, { mode: 'balanced', devicePixelRatio: 2, viewportWidth: 375, viewportHeight: 812 });
+  assert.equal(r.ratio, 1.5);
+  q.setViewport(1180, 820, 2);
+  assert.ok(r.ratio < 1.5);
+  q.setViewport(375, 812, 2);
+  assert.equal(r.ratio, 1.5);
 });
