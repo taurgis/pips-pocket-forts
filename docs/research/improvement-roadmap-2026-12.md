@@ -118,3 +118,5 @@ Effort S ≤ 1 day, M ≈ 2–3 days, L > 3 days. Perf column is for iPad Air 2 
 - [S12] Game Accessibility Guidelines: https://gameaccessibilityguidelines.com/intermediate/
 - [S13] Xbox Accessibility Guideline 103, additional channels for visual and audio cues: https://learn.microsoft.com/en-gb/gaming/accessibility/xbox-accessibility-guidelines/103
 - [S14] Wong, Points of View: Color blindness, Nature Methods: https://www.nature.com/articles/nmeth.1618
+
+> **R1 status:** implemented as `src/ui/features/ghost-hand.js` (+ `-logic.js`, `.css`); screenshots in `docs/screenshots/ghost-hand/`.
