@@ -65,10 +65,10 @@ test('run --expect turns outcomes into assertions (exit 1 on mismatch)', () => {
   assert.equal(timeoutMatch.status, 0, timeoutMatch.stderr);
 
   // 'lost' expectation matching on a measured mutation anchor: level 1 with e1
-  // inflated to 99 troops loses for casual (measured post-balance: t=287.98).
-  const lostMatch = cli(['sweep', '1', '--path', 'towers.e1.troops', '--values', '99', '--profiles', 'casual', '--expect', 'lost']);
+  // inflated to 99 troops at skill 90 loses for casual.
+  const lostMatch = cli(['sweep', '1', '--path', 'towers.e1.troops', '--values', '99', '--profiles', 'casual', '--skill', '90', '--expect', 'lost']);
   assert.equal(lostMatch.status, 0, lostMatch.stderr);
-  const lostMismatch = cli(['sweep', '1', '--path', 'towers.e1.troops', '--values', '99', '--profiles', 'casual', '--expect', 'won']);
+  const lostMismatch = cli(['sweep', '1', '--path', 'towers.e1.troops', '--values', '99', '--profiles', 'casual', '--skill', '90', '--expect', 'won']);
   assert.equal(lostMismatch.status, 1);
 
   const badExpect = cli(['run', '1', '--expect', 'banana']);

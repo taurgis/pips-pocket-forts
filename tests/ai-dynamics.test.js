@@ -437,3 +437,91 @@ test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 isl
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// Garrison reserves, surplus-gated dual streams, and skill-scaled subsystems.
+// ---------------------------------------------------------------------------
+test('maintenance: enforces garrison reserve floor on pressured attacks while preserving unpressured neutral expansion', () => {
+  // Pressured enemy fort attacking a player fort must sever when it drops to its reserve floor,
+  // rather than draining all the way down to 1 troop.
+  const pressured = createGame(level([
+    tower('e', ENEMY, 5), tower('p1', PLAYER, 16), tower('p2', PLAYER, 3),
+  ], [['e', 'p1'], ['e', 'p2']], { aiPersonality: 'turtle' }));
+  toggleStream(pressured, 'e', 'p2', ENEMY);
+  stepAdaptiveAI(pressured, createAdaptiveAI({ seed: 1 }), 2, SMART);
+  assert.equal(hasStream(pressured, 'e', 'p2'), false, 'severs attack stream when below garrison reserve floor');
+
+  // Unpressured enemy fort expanding to a neutral fort keeps the 1-troop reserve exception.
+  const neutralExp = createGame(level([
+    tower('e', ENEMY, 3), tower('n', NEUTRAL, 2), tower('p', PLAYER, 10),
+  ], [['e', 'n']], { aiPersonality: 'turtle' }));
+  toggleStream(neutralExp, 'e', 'n', ENEMY);
+  stepAdaptiveAI(neutralExp, createAdaptiveAI({ seed: 1 }), 2, SMART);
+  assert.equal(hasStream(neutralExp, 'e', 'n'), true, 'unpressured neutral expansion stays open above 1 troop');
+});
+
+test('dual streams: trims excess outgoing stream first when a fort drops below its surplus threshold', () => {
+  // Fort has 2 open streams and 9 troops (above reserve ~3, below dual-stream surplus threshold).
+  // Maintenance must trim 1 excess stream first while keeping the other stream active.
+  const game = createGame(level([
+    tower('e', ENEMY, 9), tower('n1', NEUTRAL, 2), tower('n2', NEUTRAL, 5), tower('p', PLAYER, 10),
+  ], [['e', 'n1'], ['e', 'n2']], { aiPersonality: 'balanced' }));
+  toggleStream(game, 'e', 'n1', ENEMY);
+  toggleStream(game, 'e', 'n2', ENEMY);
+  const ai = createAdaptiveAI({ seed: 2 });
+  stepAdaptiveAI(game, ai, 2, SMART);
+  const remaining = game.streams.filter((s) => s.from === 'e' && s.owner === ENEMY);
+  assert.equal(remaining.length, 1, 'trims excess stream down to 1 when below surplus threshold');
+  assert.equal(remaining[0].to, 'n1', 'keeps the more urgent / weaker target stream open');
+});
+
+test('launchPending: cancels or skips telegraphed sources that dropped below garrison reserve', () => {
+  const game = createGame(level([
+    tower('a', ENEMY, 20), tower('b', ENEMY, 20), tower('p', PLAYER, 10),
+  ], [['a', 'p'], ['b', 'p']], { aiPersonality: 'balanced' }));
+  const events = [];
+  on(game, 'aiIntent', (payload) => events.push(payload));
+  const ai = createAdaptiveAI({ seed: 3 });
+  stepAdaptiveAI(game, ai, 2, SMART);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].phase, 'gathering');
+
+  // Drain both sources down to 4 troops (still >= 2, but below balanced reserve + pressure guard ~5).
+  towerById(game, 'a').troops = 4;
+  towerById(game, 'b').troops = 4;
+  for (let i = 0; i < 40; i++) stepAdaptiveAI(game, ai, 0.1, SMART);
+  assert.equal(events.at(-1).phase, 'cancel', 'cancels launch when sources fall below reserve floor');
+  assert.equal(game.streams.length, 0);
+});
+
+test('skill scaling: higher prediction detects early stream threats and higher coordination redistributes sooner', () => {
+  // Early threat: player has opened a stream at `fort` (no marching groups yet).
+  // High prediction sees the incoming stream drain and reinforces; low prediction misses it.
+  // Gap (12 - 7 = 5) is below redistribute minGap at coordination=0.2, isolating defense behavior.
+  const makeDefenseGame = () => {
+    const g = createGame(level([
+      tower('p', PLAYER, 20), tower('fort', ENEMY, 7), tower('helper', ENEMY, 12),
+    ], [['p', 'fort'], ['fort', 'helper']], { aiPersonality: 'balanced' }));
+    toggleStream(g, 'p', 'fort', PLAYER);
+    return g;
+  };
+  const lowPred = makeDefenseGame();
+  const highPred = makeDefenseGame();
+  stepAdaptiveAI(lowPred, createAdaptiveAI({ seed: 4 }), 2, { cadenceScale: 1, noise: 0, coordination: 0.2, prediction: 0.1 });
+  stepAdaptiveAI(highPred, createAdaptiveAI({ seed: 4 }), 2, { cadenceScale: 1, noise: 0, coordination: 0.2, prediction: 1 });
+  assert.equal(hasStream(lowPred, 'helper', 'fort'), false, 'low prediction misses early stream-only threat');
+  assert.equal(hasStream(highPred, 'helper', 'fort'), true, 'high prediction proactively reinforces stream threat');
+
+  // Redistribution: rear fort has 18 troops, front fort has 14 troops (gap = 4).
+  // High coordination redistributes (minGap = 2); low coordination waits (minGap = 8).
+  const makeRedistGame = () => createGame(level([
+    tower('rear', ENEMY, 18), tower('front', ENEMY, 14), tower('p', PLAYER, 40),
+  ], [['rear', 'front'], ['front', 'p']], { aiPersonality: 'balanced' }));
+  const lowCoord = makeRedistGame();
+  const highCoord = makeRedistGame();
+  stepAdaptiveAI(lowCoord, createAdaptiveAI({ seed: 5 }), 2, { cadenceScale: 1, noise: 0, coordination: 0.1, prediction: 0.5 });
+  stepAdaptiveAI(highCoord, createAdaptiveAI({ seed: 5 }), 2, { cadenceScale: 1, noise: 0, coordination: 0.9, prediction: 0.9 });
+  assert.equal(hasStream(lowCoord, 'rear', 'front'), false, 'low coordination does not redistribute small surplus');
+  assert.equal(hasStream(highCoord, 'rear', 'front'), true, 'high coordination feeds front-line fort');
+});
+
