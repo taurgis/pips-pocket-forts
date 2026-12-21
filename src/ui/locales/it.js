@@ -113,6 +113,8 @@ export default {
     installed: 'Pocket Forts è nella tua schermata Home!',
     balloon: 'Fortino mongolfiera! Vola sopra tutte le strade!',
     tunnel: 'Tunnel segreto aperto! Velocissimo!',
+    saveSessionOnly: "Impossibile salvare i progressi su questo browser. Resteranno solo per questa sessione.",
+    saveRecovered: "I tuoi progressi salvati sono stati ripristinati da un backup.",
   },
   pause: {
     title: 'Facciamo una pausa', subtitle: 'La tua isola ti aspetta.', resume: 'Continua a giocare',
@@ -186,6 +188,9 @@ export default {
     about: 'Info, licenze e privacy', support: 'Sostieni l’autore',
     supportHelp: 'Ti piace Pocket Forts? Un caffè aiuta a creare nuove isole. Apre un sito web in una nuova scheda.',
     supportButton: 'Offrimi un caffè', back: 'Indietro', done: 'Fatto',
+    storageSessionOnly: "Questo browser non riesce a salvare i progressi in questo momento. Copia il testo di backup qui sotto prima di chiudere questa scheda.",
+    copyManual: "Impossibile copiare automaticamente. Il testo è selezionato così puoi copiarlo manualmente.",
+    importStorageFailed: "Il backup è valido, ma questo browser non è riuscito a salvarlo in questo momento.",
   },
   gate: {
     title: 'Per i grandi', askMath: 'Risolvi per continuare', askType: 'Scrivi questo numero',

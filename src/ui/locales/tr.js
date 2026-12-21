@@ -103,6 +103,8 @@ export default {
     speech: 'Bu cihazda bu dil için sesli okuma yok.', offlineReady: 'İnternetsiz oynamaya hazır!',
     installed: 'Pocket Forts ana ekranında!', balloon: 'Balon kale! Bütün yolların üstünden uç!',
     tunnel: 'Gizli tünel açık! Çok hızlı!',
+    saveSessionOnly: "İlerleme bu tarayıcıda kaydedilemiyor. Yalnızca bu oturum boyunca kalacak.",
+    saveRecovered: "Kayıtlı ilerlemeniz yedekten geri yüklendi.",
   },
   pause: {
     title: 'Biraz mola ver', subtitle: 'Adan seni bekleyecek.', resume: 'Oynamaya devam et',
@@ -170,6 +172,9 @@ export default {
     about: 'Hakkında, lisanslar ve gizlilik', support: 'Yapımcıyı destekleyin',
     supportHelp: 'Pocket Forts’u beğendiniz mi? Bir kahve, yeni adaların gelmesine yardım eder. Yeni sekmede bir web sitesi açar.',
     supportButton: 'Bana bir kahve ısmarla', back: 'Geri', done: 'Tamam',
+    storageSessionOnly: "Bu tarayıcı şu anda ilerlemeyi kaydedemiyor. Bu sekmeyi kapatmadan önce aşağıdaki yedek metnini kopyalayın.",
+    copyManual: "Otomatik kopyalanamadı. Kendiniz kopyalayabilmeniz için metin seçili bırakıldı.",
+    importStorageFailed: "Yedek geçerli, ancak bu tarayıcı şu anda kaydedemedi.",
   },
   gate: {
     title: 'Büyükler için', askMath: 'Devam etmek için bunu çözün', askType: 'Bu sayıyı yazın',

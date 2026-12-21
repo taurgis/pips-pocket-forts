@@ -105,6 +105,8 @@ export default {
     speech: 'このきかいには、このことばの読みあげの声がないよ。',
     offlineReady: 'オフラインであそべるよ！', installed: 'Pocket Forts がホームがめんに入ったよ！',
     balloon: 'ききゅうのとりで！どの道もひとっとび！', tunnel: 'ひみつのトンネルがひらいた！とってもはやい！',
+    saveSessionOnly: "このブラウザでは進行状況を保存できません。このセッションの間だけ残ります。",
+    saveRecovered: "バックアップから進行状況を復元しました。",
   },
   pause: {
     title: 'ちょっとひとやすみ', subtitle: 'しまはまっていてくれるよ。', resume: 'つづける',
@@ -172,6 +174,9 @@ export default {
     about: '概要・ライセンス・プライバシー', support: '制作者を応援する',
     supportHelp: 'Pocket Forts を楽しんでいただけていますか？コーヒー1杯の応援が、新しいしまづくりの力になります。新しいタブでウェブサイトが開きます。',
     supportButton: 'コーヒーをおごる', back: '戻る', done: '完了',
+    storageSessionOnly: "現在このブラウザでは進行状況を保存できません。このタブを閉じる前に下のバックアップ文字列をコピーしてください。",
+    copyManual: "自動でコピーできませんでした。テキストを選択済みなので、手動でコピーしてください。",
+    importStorageFailed: "バックアップは有効ですが、現在このブラウザに保存できませんでした。",
   },
   gate: {
     title: 'おとなの方へ', askMath: '続けるには、この問題を解いてください', askType: 'この数字を入力してください',

@@ -116,6 +116,8 @@ export default {
     installed: 'Pocket Forts jest na ekranie głównym!',
     balloon: 'Balonowy fort! Leć nad wszystkimi drogami!',
     tunnel: 'Tajny tunel otwarty! Ekstra szybko!',
+    saveSessionOnly: "Nie można zapisać postępów w tej przeglądarce. Pozostaną tylko w tej sesji.",
+    saveRecovered: "Zapisane postępy zostały przywrócone z kopii zapasowej.",
   },
   pause: {
     title: 'Mała przerwa', subtitle: 'Twoja wyspa na ciebie poczeka.', resume: 'Graj dalej',
@@ -187,6 +189,9 @@ export default {
     about: 'O grze, licencje i prywatność', support: 'Wesprzyj twórcę',
     supportHelp: 'Podoba ci się Pocket Forts? Kawa pomaga tworzyć nowe wyspy. Otwiera stronę w nowej karcie.',
     supportButton: 'Postaw mi kawę', back: 'Wstecz', done: 'Gotowe',
+    storageSessionOnly: "Ta przeglądarka nie może teraz zapisać postępów. Skopiuj poniższy tekst kopii zapasowej przed zamknięciem tej karty.",
+    copyManual: "Nie udało się skopiować automatycznie. Tekst jest zaznaczony, więc możesz skopiować go ręcznie.",
+    importStorageFailed: "Kopia zapasowa jest prawidłowa, ale ta przeglądarka nie mogła jej teraz zapisać.",
   },
   gate: {
     title: 'Dla dorosłych', askMath: 'Rozwiąż, aby przejść dalej', askType: 'Wpisz tę liczbę',
