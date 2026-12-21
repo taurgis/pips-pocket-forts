@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Headless, deterministic level runner shared by the agent CLI and tests.
 // No DOM, canvas, renderer, or browser APIs are imported here.
 //

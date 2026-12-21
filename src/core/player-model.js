@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Serializable, between-battle player skill estimate.
  *

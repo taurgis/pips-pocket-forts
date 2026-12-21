@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Read-only world model for the adaptive AI: board context, arrival-time
  * forecasting and the influence (pressure) map.

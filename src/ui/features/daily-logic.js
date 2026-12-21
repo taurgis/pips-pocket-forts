@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Island of the day — pure presentation logic (no DOM, no storage).
  * The level itself comes from `src/levels/daily.js`; this file only turns days

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pure helpers for the ghost-hand tutorial (no DOM, no game mutation):
  * which target to suggest, which levels get the hand, and the show/hide

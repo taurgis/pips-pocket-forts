@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pure logic for Pip's hint paw: `suggestMove` (read-only move finder) and
  * the offer tracker (when the paw may appear). No DOM, no game mutation.

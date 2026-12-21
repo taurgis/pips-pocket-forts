@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file The three looping "How to play" pictures (R16): pure SVG strings, animated
  * by CSS (`.how-*` rules in styles.css). No JS timers, no images, no text inside the

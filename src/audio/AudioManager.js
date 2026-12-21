@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pip's Pocket Forts — procedural WebAudio score, SFX and voice bus.
 //
 // The music is generated, not recorded: src/audio/music/* composes seeded,

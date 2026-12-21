@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Presentation-only render interpolation for marching groups.
 //
 // Fase 1 of the render-interpolation plan (docs/reference/render-interpolation-measurements.md).

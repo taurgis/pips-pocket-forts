@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Road mesh builder (presentation only, no GPU objects): turns the shared
 // RoadCurves into ONE merged indexed ribbon mesh, ONE merged overlay-strip mesh
 // and the arrow anchors. Everything is precomputed once per level build.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Core Three.js WebGL2 engine wrapper.
  *

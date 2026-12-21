@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Island of the day (R17): free play, no streaks, no FOMO.
  *

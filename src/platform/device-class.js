@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Recognises older iPhones / iPads so "Auto" graphics starts at Balanced
  * and never climbs to High there (docs/research/touch.md, section "Older devices").

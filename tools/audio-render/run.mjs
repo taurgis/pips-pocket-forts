@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 // Offline listening renders of the procedural score (and SFX) from the real
 // production build: build -> serve a dist snapshot -> drive Chrome via
 // agent-browser -> OfflineAudioContext render (same code path as live) ->

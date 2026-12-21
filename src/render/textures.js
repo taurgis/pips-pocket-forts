@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Procedural storybook diorama textures for Pip's Pocket Forts.
 // Zero extra draw calls, zero runtime network, deterministic via seededRandom.
 // Every factory returns null gracefully when document/2D canvas is unavailable

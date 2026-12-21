@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file R11 — "think time" (plan mode). A 56 px hourglass button freezes the
  * simulation (and so the computer opponent) but leaves the board fully

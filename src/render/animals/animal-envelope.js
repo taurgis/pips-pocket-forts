@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Vertex-sweep motion envelopes for the articulated cadet rigs.
  *

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Bot-oracle for the tactical stickers: which feats does each bot profile earn?
 // Usage: node tools/sticker-rates.mjs [stride=7] [profiles=all] [--json]
 import { LEVELS } from '../src/levels/index.js';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Read-only short-link convoy spacing + deterministic lateral-formation study.
  *

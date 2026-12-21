@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Browser audio proof for Pip's Pocket Forts — runs inside the production page
 // (opened with ?audio-proof=1&pip-proof=1 so src/audio/AudioManager.js exposes
 // window.__PIP_AUDIO__ / window.__PIP_AUDIO_LIB__ and src/main.js exposes the

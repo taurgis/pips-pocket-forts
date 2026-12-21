@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /** Compact read-only spacing evidence; no game/level files are changed. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

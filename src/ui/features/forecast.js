@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Forecast chips ("will it capture?"): when the child selects one of their
  * forts, a small icon chip floats over each reachable target fort.

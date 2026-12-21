@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MEDAL_CSS, medalMiniSVG, medalReveal, medalSVG, medalTier } from '../src/ui/features/medal-art.js';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import * as THREE from 'three';
 import { seededRandom } from '../canvas-textures.js';
 import { ParticleBudget } from '../QualityManager.js';

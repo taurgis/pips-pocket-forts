@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /*
  * Builds the two immutable production dists for the path A/B proof:
  *   <out>/dist-after   current src/render/board/PathBatch.js (root vite config)

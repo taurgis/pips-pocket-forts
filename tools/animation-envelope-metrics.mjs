@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * CANONICAL readability metrics for the articulated-cadet production envelope,
  * plus an explicit attribution of absolute-number differences.

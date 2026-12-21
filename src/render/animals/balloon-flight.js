@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pure flight-curve maths for hot-air-balloon air routes (no three.js).
  *

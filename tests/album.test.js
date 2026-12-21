@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FEATS, FEAT_IDS, FEAT_GROUPS } from '../src/core/sticker-feats.js';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Lookahead step sequencer ("A Tale of Two Clocks"): a JS timer wakes every
 // ~50 ms, and everything due in the next LOOKAHEAD_S of *audio-clock* time is
 // scheduled with exact start times. Pure: Web Audio is only reached through the

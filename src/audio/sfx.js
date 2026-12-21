@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Sound-effect recipes as *pure plans*: (name, key, rng) -> list of steps.
 // A plan step is { type: 'note'|'whoosh'|'pop'|'glide', at (s from now), ... }.
 // Every note comes from the current theme's pentatonic scale, so effects are

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Balloon Treehouse markers: the "this fort can FLY" look.
 //
 // A balloon fort keeps its normal animal habitat (FortBatch) and gets a small,

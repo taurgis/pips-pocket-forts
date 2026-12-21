@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /* Pip's album — scoped under .pa-* so it never touches game styles. */
 .pa-menu-button .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pa-menu-button .icon path:last-child { fill: currentColor; stroke-width: 1; }

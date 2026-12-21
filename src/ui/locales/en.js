@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 export const en = {
   app: { title: "Pip’s Pocket Forts — Tiny forts, big ideas" },
   menu: {

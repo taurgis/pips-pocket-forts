@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Every UI language the game ships, in picker order. Dependency-free so
  * the save store, the i18n core and the picker can all share it.

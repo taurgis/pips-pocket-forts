@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Targeted open-point evidence for the articulated cadet animation.
  *

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Hot-air-balloon renderer for "air" connections (Balloon Treehouse -> any fort).
  *

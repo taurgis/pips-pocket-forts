@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Pure data for the articulated animal-cadet rigs (Pip's Pocket Forts).
  *

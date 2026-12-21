@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // GENERATED FILE — do not edit by hand.
 // Regenerate with: node tools/animation-envelope-sweep.mjs
 // Vertex-swept motion envelopes per species (see src/render/animals/animal-envelope.js).

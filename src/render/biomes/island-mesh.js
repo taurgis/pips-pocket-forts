@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pip's Pocket Forts — island meshing (Three.js). Turns the pure island model from
 // island-shape.js into ONE vertex-coloured shell mesh (sand/grass top, cliff walls
 // with three rock strata, rounded underside, satellite islets), one soft foam ring

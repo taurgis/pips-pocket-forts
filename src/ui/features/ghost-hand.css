@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /* Ghost hand: all elements are 0×0 anchors moved with transform; never takes input. */
 .gh-root { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
 .gh-root.gh-on:not(.gh-off) { opacity: 1; }

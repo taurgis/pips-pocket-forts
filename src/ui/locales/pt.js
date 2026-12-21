@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Portuguese (pt) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Written in Brazilian Portuguese (pt-BR, "você"), also served to pt-PT users.

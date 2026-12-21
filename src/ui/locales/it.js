@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Italian (it) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: "fortino" for fort, "marcia" for march/stream, "zampa di Pip" (hint), "Tempo per pensare", "Movimento calmo", level names 41–120 (adjective + shape + place).

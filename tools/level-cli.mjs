@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 // Agent-friendly, headless campaign lab. No browser or renderer is started.
 // Examples:
 //   node tools/level-cli.mjs list

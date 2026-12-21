@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Guards for the compact result card (docs/research/result-screen.md).
 // The layout itself is checked in a real browser (docs/screenshots/wave2/result/).
 import test from 'node:test';

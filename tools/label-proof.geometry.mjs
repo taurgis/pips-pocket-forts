@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Geometric feasibility classifier for leader-free label adjacency.
 //
 // For every real level, viewport and camera action this tool asks, per label:

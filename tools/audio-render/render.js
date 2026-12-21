@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Injected into the production page (opened with ?audio-proof=1) by run.mjs.
 // Renders listening examples with the exact production graph + MusicEngine on
 // an OfflineAudioContext and PUTs them as 16-bit mono WAV to /upload/<name>.

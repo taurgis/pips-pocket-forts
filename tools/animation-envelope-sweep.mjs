@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Generates src/render/animals/animal-envelope-data.js (static, deterministic) by running
  * the vertex sweep in src/render/animals/animal-envelope.js over every species, and prints

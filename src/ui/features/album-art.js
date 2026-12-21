@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pip's album — pure sticker art and layout (procedural SVG, no image files).
  *

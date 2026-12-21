@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Project-specific lint rules for Pip's Pocket Forts (oxlint JS plugin, ESLint-style API).
 // Each rule is small on purpose: read `create(context)` top-down to see what it reports.
 

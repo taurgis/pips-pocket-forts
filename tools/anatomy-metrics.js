@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import * as THREE from 'three';
 import { RIG_SPECS } from '/src/render/animals/animal-rig-data.js';
 import { quatRotateVec } from '/src/render/animals/animal-motion.js';

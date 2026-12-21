@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Persistent local save storage for Pip's Pocket Forts.
  *

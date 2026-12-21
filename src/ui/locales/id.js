@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Indonesian (id) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: "Tapak Pip" (Pip's paw hint), "barisan" for a march, "Pojok Orang Tua", "Cerdik" (Tricky AI), "Gerakan tenang" (Calm motion), "progres" vs "kemajuan", playful level names 1–120.

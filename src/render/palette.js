@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 export const OWNER_INFO = {
   player: { label: 'Pip’s crew', color: '#19b8d0', dark: '#087f95', light: '#b3f3f9', symbol: '●' },
   enemy: { label: 'Coral crew', color: '#fd6d5c', dark: '#c94545', light: '#d9ac99', symbol: '▲' },

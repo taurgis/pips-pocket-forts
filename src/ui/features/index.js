@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Feature hub: the one seam between the game loop and optional UI
  * features (tutorial ghost hand, hint paw, forecast chips, …).

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /**
  * Reference-evidence curation check (read-only; writes nothing).
  *

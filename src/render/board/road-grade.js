@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Grade separation of crossing roads (presentation only, deterministic).
 //
 // Wherever two road polylines intersect (or come closer than one road width)

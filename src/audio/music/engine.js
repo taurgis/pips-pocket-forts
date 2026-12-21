@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // MusicEngine: turns the pure composer output into scheduled Web Audio voices.
 // It owns the "song" state (current theme, bar counter, crossfade buses, voice
 // budget) but no timers: AudioManager (live) or renderOffline() drives it by

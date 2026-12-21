@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Daily play-time bookkeeping for the Grown-ups corner.
  *

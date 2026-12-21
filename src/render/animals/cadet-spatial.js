@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Conservative, height/shape-aware visual-clearance math for marching cadets
  * and path furniture (roads, stream overlays, arrows).

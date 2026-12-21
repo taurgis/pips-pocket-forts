@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file "Pip's challenge" (R12): one optional mastery goal per level, from
  * chapter 2 on. Pure rules, no DOM: the UI feature and the bot oracle share it.

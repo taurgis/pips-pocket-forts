@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Focused tests voor de compat-fallback (optie B+C, floor Safari/iOS 15 /
 // Chrome-Edge 111 / Firefox 114). Zie docs/research/compatibility-audit.md.
 //

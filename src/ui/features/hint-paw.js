@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file R2 — Pip's hint paw. A small paw button fades in when the child seems
  * stuck (20 s without an open stream, or 2 losses on the same island). Tapping

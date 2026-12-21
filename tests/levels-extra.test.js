@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Tests for the generated extra campaign (src/levels/generated-levels.js, levels 41–120).
 //
 // Structural tests independently check graph geometry, metadata, determinism and

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Graphics quality presets, shared particle budget, and adaptive FPS scaler.
  *

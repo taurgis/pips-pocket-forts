@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file R14 — fort emotes. Small icon bubbles over forts from engine events:
  * ★ when the child captures a fort, ♥ when one of their forts reaches a higher

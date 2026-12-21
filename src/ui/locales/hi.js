@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Hindi (hi) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: किला/टोली for fort/crew, स्लेटी for grey (neutral), "कम हलचल" (Calm motion),

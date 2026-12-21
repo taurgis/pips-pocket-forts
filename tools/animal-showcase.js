@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Rest-pose turntable of the animal rigs for look-development.
 //   ?species=all|squirrel|...  ?tier=low|medium|high  ?yaw=<deg>  ?pitch=<deg>
 //   ?zoom=<k> (1 = whole row / single animal framed)  ?owner=<css colour>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Re-simulate representative spacing alternatives without changing game files.
  * Input is the read-only baseline produced by tools/spacing-metrics.mjs.

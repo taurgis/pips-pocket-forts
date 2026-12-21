@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Whole numbers 0–99 spelled out in every UI language.
  *

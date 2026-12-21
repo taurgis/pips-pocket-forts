@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * Build an immutable, production-only label proof without changing the app's
  * vite.config.js or dist/. Run from the repository root:

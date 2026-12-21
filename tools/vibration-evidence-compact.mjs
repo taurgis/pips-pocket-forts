@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Compact the measured vibration evidence without changing its meaning.
  * Reads the immutable before/convoy-fix/after outputs in /tmp and writes

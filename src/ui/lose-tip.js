@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Picks ONE short, kind tip for the lose screen from battle stats.
  * Never blames the child; each tip is a concrete thing to try next.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Shared language picker: one entry button (globe + current language)
  * used in the menu top bar and the child settings card, and one sheet with a

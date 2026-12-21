@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MASTER_LEVELS, generateMasterLevels, MASTER_DEFAULT_SEED } from '../src/levels/master-levels.js';

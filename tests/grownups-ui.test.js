@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Static guards for the Grown-ups corner, kind lose screen, hold-to-restart and camera toggle.
 // (The DOM itself is verified in a real browser; see docs/research/parental-controls.md.)
 import test from 'node:test';

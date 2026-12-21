@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Polish (pl) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: "zwierzaki" for crew/troops, "Wł./Wył." toggle labels, "Chytry" for Tricky,

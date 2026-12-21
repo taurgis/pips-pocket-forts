@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Verify an immutable label-proof dist without rebuilding it.
 // Usage: node tools/label-proof.verify.mjs /tmp/pip-label-leader-final-v3 > docs/reference/label-leader-build.json
 import { createHash } from 'node:crypto';

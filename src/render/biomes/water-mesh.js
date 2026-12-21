@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pip's Pocket Forts — creek, spring pond, waterfall, mist and rainbow meshes.
 //
 // Turns the pure river plan (river.js) into cheap, toon-shaded water:

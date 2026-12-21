@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Geometric guards from the December 2026 visual audit (docs/research/visual-audit-2026-12.md).
 // Every campaign level is loaded into a real BoardScene (node, stubbed 2D canvas) and the
 // island dressing is checked against the procedural coast and the play corridor:

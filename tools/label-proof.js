@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // LabelBatch browser proof — measures the REAL BoardScene + FortBatch in a real
 // browser (no mocks): draw calls per quality tier, actual rendered digit pixels
 // (readRenderTargetPixels), and screen-space occlusion of labels vs flags,

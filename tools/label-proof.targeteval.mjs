@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Target-size evaluation on one immutable dist: forces LabelBatch.targetDigitPx
 // to candidate values (e.g. 28 for small screens, 48 = 200% large-number mode)
 // and measures whether the STRICT placement route stays honest (no hidden

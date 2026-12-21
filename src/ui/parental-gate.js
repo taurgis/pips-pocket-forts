@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Parental gate: a small, randomised arithmetic question in words.
  *

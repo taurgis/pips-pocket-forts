@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pip's "animalese" voice: short procedural syllable blips instead of
  * speech. Licence-free (pure oscillators), offline, deterministic per string.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pip's Pocket Forts — biome feature systems (landmarks + dressing).
 // Implements the dominant landmark, route dressing and prop vocabulary of the seven
 // worlds in docs/research/island-design-directions.md. Imports shared helpers from

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Data-driven toy-island campaign — 120 graphs with normalized (0..1) coordinates.
 // Owners: player (turquoise), neutral (sage), enemy (coral), enemy2 (berry), enemy3 (sunny).
 // aiCadence is the base AI decision interval; the adaptive director changes decision quality,

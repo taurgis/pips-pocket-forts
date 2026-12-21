@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Fundamental full-scale clearance / layout / road-routing study (READ ONLY).
  *

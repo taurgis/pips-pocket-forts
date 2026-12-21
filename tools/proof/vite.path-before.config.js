@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Proof-only Vite config for the "before" arm of the path A/B (tools/path-ab-build.mjs).
 // It is the root vite.config.js plus one resolveId redirect that swaps
 // src/render/board/PathBatch.js for the verbatim pre-fix fixture in

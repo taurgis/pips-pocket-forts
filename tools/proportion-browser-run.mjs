@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /**
  * Drive the real Chromium proportion probe through named gait blends and save
  * JSON + PNG + a compact manifest. Rejects invalid visibility/scale/phase/blend

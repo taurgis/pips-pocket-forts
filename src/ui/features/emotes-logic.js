@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pure logic for fort emotes: a tiny rate limiter that decides which
  * icon bubbles may be on screen. Max 2 at once, each lives 1.5 s, a short gap

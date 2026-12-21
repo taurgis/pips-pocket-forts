@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Lightweight internationalization (i18n) helper.
  *

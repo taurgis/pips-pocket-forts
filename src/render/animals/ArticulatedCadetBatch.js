@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import * as THREE from 'three';
 import { ownerInfo } from '../palette.js';
 import { ANIMAL_VARIANTS } from './animal-variants.js';

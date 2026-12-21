@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pure logic for the "Incoming!" telegraph: which player forts are being
  * approached, and a rate-limited bubble lifecycle. No DOM, no game mutation.

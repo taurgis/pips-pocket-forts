@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Guards for the animated "How to play" (R16) and the left-handed layout (R18).
 // The DOM itself is checked in a real browser (docs/screenshots/wave2/howto-layout/).
 import test from 'node:test';

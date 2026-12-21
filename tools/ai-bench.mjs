@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Per-chapter oracle benchmark: win rate, mean duration and mean towers lost per bot profile.
 // Run: node tools/ai-bench.mjs [--seeds 3] [--skill 30] [--ai-mode auto] [--levels 1-200] [--json]
 // Uses the same live-parity recipe as tools/verify-levels.mjs (dt=1/60, seed=id*1009+battles*97).

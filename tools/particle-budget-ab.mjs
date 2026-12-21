@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /* Measure the live ParticleBudget integration in an immutable production dist. */
 import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

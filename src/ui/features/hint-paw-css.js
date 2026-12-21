@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /** Styles for the hint paw (kept as a JS string so Node tests can import the feature graph). */
 export const HINT_PAW_CSS = `
 .pip-paw { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: calc(170px + env(safe-area-inset-bottom)); width: 56px; height: 56px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); box-shadow: 0 4px 0 var(--ink); font-size: 28px; line-height: 1; cursor: pointer; pointer-events: auto; opacity: 0; transform: translateY(12px) scale(.9); visibility: hidden; transition: opacity .5s ease, transform .5s ease, visibility 0s linear .5s; -webkit-tap-highlight-color: transparent; }

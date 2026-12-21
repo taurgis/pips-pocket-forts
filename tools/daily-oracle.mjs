@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Bot oracle for the island of the day (docs/research/daily-island.md).
 //
 // Run: node tools/daily-oracle.mjs [--from 2026-01-01] [--days 1826] [--write]

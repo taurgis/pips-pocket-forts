@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 // Real production PWA smoke test. Requires the agent-browser CLI and Chrome.
 //   node tests/helpers/pwa-offline-smoke.mjs           # build + preview + offline reload
 //   node tests/helpers/pwa-offline-smoke.mjs --no-build # reuse the current dist/

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file "Pip's challenge" (R12): an optional, icon-first mastery goal per level.
  *

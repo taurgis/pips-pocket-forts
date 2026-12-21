@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Graph-clarity pass for campaign levels (see docs/research/level-clarity.md).
 //
 // Kids (~7+) hold about three visible choices in working memory, and edge

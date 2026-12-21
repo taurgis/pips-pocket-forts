@@ -45,6 +45,9 @@ jobs:
       - name: Run compatibility lint
         run: npm run lint:compat
 
+      - name: Run SPDX license lint
+        run: npm run lint:spdx
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

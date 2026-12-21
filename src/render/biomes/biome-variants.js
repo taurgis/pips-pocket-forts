@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pip's Pocket Forts — island biome & weather variants.
 // Standalone, data-driven and deterministic: this module imports nothing (not even three.js),
 // so it runs unchanged in the browser, in Node tests, and in tooling.

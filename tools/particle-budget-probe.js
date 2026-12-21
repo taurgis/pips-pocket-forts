@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Browser-side probe injected by tools/particle-budget-ab.mjs; not app code. */
 (() => {
   const board = window.__PIP__?.getBoard();

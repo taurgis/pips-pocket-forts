@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Pip's challenge medals: layered procedural SVG (docs/research/medals.md).
  *

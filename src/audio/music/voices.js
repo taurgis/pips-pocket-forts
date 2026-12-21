@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Warm procedural instruments (additive / FM / filtered noise). Each voice
 // builds a tiny node graph that is scheduled at an absolute time, stops itself
 // and is garbage-collected by the browser: no sample files, bounded node count

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Headless verification of the game rules and the campaign — the strict oracle.
 //
 // Run: node tools/verify-levels.mjs   (exit 0 = all checks pass, 1 = any failure, 2 = bad options)

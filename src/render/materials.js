@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Shared "soft toy" look: cel/toon shading and ink outlines.
  *

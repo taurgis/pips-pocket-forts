@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Chunked, resumable-output driver for the immutable browser proof.
 // Prerequisite: serve one verified production dist and open its proof page in
 // an agent-browser session owned by this task. Example:

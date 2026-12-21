@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /** Styles for fort emotes (JS string so Node tests can import the feature graph). */
 export const EMOTES_CSS = `
 .pip-emote { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -58px 0 0 14px; pointer-events: none; will-change: transform; visibility: hidden; transition: visibility 0s linear .3s; }

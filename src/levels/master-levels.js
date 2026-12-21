@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Master strategic campaign generator — levels 121..200 (Chapters 7..10).
  *

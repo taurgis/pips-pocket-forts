@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Spanish (es) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Neutral international Spanish (Spain + Latin America), "tú" throughout, no "vosotros"/"vos".

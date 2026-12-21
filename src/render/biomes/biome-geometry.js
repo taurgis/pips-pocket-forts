@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pip's Pocket Forts — biome world geometry: shared helpers + replacement terrain.
 // Implements the terrain languages of the seven landmark-driven worlds in
 // docs/research/island-design-directions.md (Rootstack Reach, Dune Step Mesa,

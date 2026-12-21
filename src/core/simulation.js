@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pure, DOM-free simulation engine for Pip's Pocket Forts.
  *

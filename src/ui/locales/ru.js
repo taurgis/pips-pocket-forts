@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Russian (ru) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: «форт» as the core noun, «зверята»/«отряд» for the crew, «Лапа Пипа» (hint),

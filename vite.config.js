@@ -1,5 +1,27 @@
+// SPDX-License-Identifier: MIT
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function copyRootLicensePlugin() {
+  let rootDir = process.cwd();
+  return {
+    name: 'copy-root-license',
+    apply: 'build',
+    configResolved(config) {
+      rootDir = config.root;
+    },
+    generateBundle() {
+      const source = readFileSync(resolve(rootDir, 'LICENSE'));
+      this.emitFile({
+        type: 'asset',
+        fileName: 'LICENSE',
+        source,
+      });
+    },
+  };
+}
 
 export default defineConfig({
   base: './',
@@ -8,6 +30,7 @@ export default defineConfig({
     sourcemap: true,
   },
   plugins: [
+    copyRootLicensePlugin(),
     VitePWA({
       // 'prompt': a new version waits and is applied by src/platform/pwa.js only while the
       // app is hidden, so a child is never reloaded in the middle of a level.

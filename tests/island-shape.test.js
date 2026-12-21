@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Procedural islands: every one of the 200 levels gets its own seeded coast that encloses all
 // forts/roads, keeps the play corridor dead flat, scatters props clear of roads/forts, and meshes
 // within the per-tier triangle budget. Pure geometry + the real shell mesh (no WebGL needed).

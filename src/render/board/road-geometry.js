@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // RoadCurve data model: the single source of truth for road geometry
 // (presentation only, no three.js). road-curves.js builds whole networks.
 //

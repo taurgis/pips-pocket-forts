@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Playful road-curve solver (presentation only, deterministic, no three.js).
 //
 // Picks, for every link, the analytic (arc, sWave) pair that gives the biggest

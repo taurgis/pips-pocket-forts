@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Browser-input tests for GameInput: real-time mouse orbit, browser-gesture
 // hardening (preventDefault / listener behavior) and preservation of fort
 // drag, tap-tap, two-finger and raycast input. Drives the real GameInput

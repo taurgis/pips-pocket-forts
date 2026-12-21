@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Test/tool helper: the full English message tree (core locale + every
  * feature's `registerFeatureMessages` copy) and small key/placeholder utilities

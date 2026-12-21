@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmoteLimiter } from '../src/ui/features/emotes-logic.js';

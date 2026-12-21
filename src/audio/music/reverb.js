@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // CPU-friendly generated reverb: a ~1 s stereo impulse response built in code
 // (decaying, progressively darker noise + a few early reflections). Rendered
 // once per AudioContext into a ConvolverNode; no impulse files are shipped.

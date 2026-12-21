@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /*
  * Repeatable, dependency-free A/B runner for an immutable Vite dist snapshot.
  * Requires the agent-browser CLI and uses a fresh, isolated browser session.

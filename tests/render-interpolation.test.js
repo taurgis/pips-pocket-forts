@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // DOM-vrije tests voor src/render/render-interpolation.js (fase 1).
 //
 // De harness below is een trouwe replica van de LIVE frame-loop:

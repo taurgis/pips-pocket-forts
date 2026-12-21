@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 // Colour-vision-deficiency audit of the owner palette (roadmap R9).
 //
 // Simulation: Machado, Oliveira & Fernandes (2009), "A Physiologically-based

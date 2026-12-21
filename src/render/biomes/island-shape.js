@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pip's Pocket Forts — procedural island shape (pure, no Three.js, no DOM).
 //
 // Every level gets its own island, seeded from the level id: a smooth organic

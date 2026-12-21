@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pure music theory + composer + adaptive tests (no Web Audio needed).
 import test from 'node:test';
 import assert from 'node:assert/strict';

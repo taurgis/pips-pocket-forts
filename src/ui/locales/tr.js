@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Turkish (tr) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: "kale" for fort, "ekip/hayvanlar" for crew, "Pip’in patisi" (hint), "Düşünme molası" (think time), playful level names 1–40, "Kenar" for Flank, "Kalas" for Plank.

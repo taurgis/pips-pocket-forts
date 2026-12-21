@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /** Styles for the "Incoming!" bubbles (JS string so Node tests can import the feature graph). */
 export const INCOMING_CSS = `
 .pip-incoming { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -74px 0 0 -17px; display: flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-radius: 50%; background: var(--yellow); color: var(--ink); box-shadow: 0 3px 0 var(--ink); font: 900 20px/1 var(--display); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s ease, visibility 0s linear .35s; will-change: transform; }

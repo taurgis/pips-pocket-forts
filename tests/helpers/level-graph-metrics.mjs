@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pure graph-readability metrics for a level ({ towers, links, linkKinds, balloonIds }).
 // Shared by tests/level-clarity.test.js and tools/level-clarity-report.mjs.
 // Rules and sources: docs/research/level-clarity.md.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Theme catalogue for the procedural score. Pure, frozen data.
 //
 // Every theme fixes a key, harmony + melody scales, tempo (all 88–116 BPM),

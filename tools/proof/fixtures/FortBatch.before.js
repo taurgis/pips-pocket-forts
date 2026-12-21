@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // A/B PROOF FIXTURE — do not edit by hand.
 // Verbatim pre-fix src/render/board/FortBatch.js recovered from the immutable
 // /tmp/pip-path-ab/dist-after source map, except for this provenance header

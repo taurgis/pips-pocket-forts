@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Compat lint — browser floor: Safari/iOS 15, Chrome/Edge 111, Firefox 114.
 // 2026-12-21: floor verlaagd van Safari 16.4 naar 15 (gebruikersvraag: iPads/
 // iPhones op iOS 15.x). build.target ['es2021','safari15'] verlaagt de static

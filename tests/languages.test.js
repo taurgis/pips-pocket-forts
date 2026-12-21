@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // All UI languages (docs/research/languages.md): parity of every key incl. the
 // feature messages, placeholders, plural forms, unique level names, browser
 // detection, RTL switching, gate number words and the shared picker.

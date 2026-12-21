@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Targeted camera-fit tests for BoardScene's portrait framing rework.
 // Pins: (1) portrait game fit uses the dedicated pose and fills more of the
 // viewport than the legacy fit, (2) desktop/landscape/menu framing is

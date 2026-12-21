@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Ghost-hand tutorial (R1): a friendly paw drags from the child's fort
  * to the suggested target so pre-readers can *see* what to do.

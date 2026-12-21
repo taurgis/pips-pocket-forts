@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, step, toggleStream, emit, linkKey } from '../src/core/simulation.js';

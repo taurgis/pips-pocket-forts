@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /** Raw static proof server with Cache-Control: no-store and no transforms. */
 import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';

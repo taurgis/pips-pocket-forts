@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Application entry point for Pip's Pocket Forts.
  *

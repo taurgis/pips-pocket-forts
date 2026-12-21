@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /**
  * Locale checker for translators.
  *   node tools/i18n-check.mjs --dump          print the full English tree (core + features) as JSON

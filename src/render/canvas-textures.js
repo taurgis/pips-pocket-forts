@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { ownerInfo } from './palette.js';
 

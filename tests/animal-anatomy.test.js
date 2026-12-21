@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RIG_SPECS, SPECIES_IDS, CADET_SCALE, VARIANT_TO_SPECIES } from '../src/render/animals/animal-rig-data.js';

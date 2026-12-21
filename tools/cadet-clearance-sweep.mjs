@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * CANONICAL cadet-clearance sweep — single reproducible implementation shared by
  * tests/cadet-clearance-sweep.test.js (assertions) and this CLI (metrics file).

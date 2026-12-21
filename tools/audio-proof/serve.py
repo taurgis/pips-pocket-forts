@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Serve an immutable production-dist snapshot + proof assets for the audio proof,
 and accept PUT uploads of proof artifacts (WAV/WebM) from the browser page.
 

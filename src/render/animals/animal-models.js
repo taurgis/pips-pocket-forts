@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import * as THREE from 'three';
 import { INK } from './animal-variants.js';
 import { blob, limb, tube, spike, ring, surfaceZ, ramp, detailFor } from './animal-geo.js';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Scheduler timing math, voice caps, reverb IR, SFX plans, gains and the node-safe manager API.
 import test from 'node:test';
 import assert from 'node:assert/strict';

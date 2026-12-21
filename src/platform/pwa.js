@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Progressive Web App registration and cross-platform install helper.
  *

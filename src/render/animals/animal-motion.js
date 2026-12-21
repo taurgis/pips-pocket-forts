@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Species-specific procedural gait engine for the articulated animal cadets
  * (Pip's Pocket Forts). PURE JavaScript — no three.js import — so every rule

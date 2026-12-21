@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Road network builder: solve the curves, bake the RoadCurves, grade-separate
 // crossings. The data model lives in road-geometry.js and is re-exported here
 // so callers have one import for everything road related.

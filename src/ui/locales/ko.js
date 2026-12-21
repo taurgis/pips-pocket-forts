@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Korean (ko) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: 요새 for "fort", 친구들 for "crew", AI levels 순하게/까다롭게, 어른 코너, Pip의 발 (hint button), level-name adjectives (산들, 보송보송, 꾀많은), 옆쪽 (Flank) in levels 157–160.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Render the app icon SVGs in docs/reference to PNGs with local ImageMagick.
 
 Sources: app-icon.svg (rounded, any-purpose), app-icon-maskable.svg (full-bleed,

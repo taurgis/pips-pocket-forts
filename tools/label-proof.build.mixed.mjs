@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * DISPOSABLE mixed-campaign proof build. Identical to tools/label-proof.build.mjs
  * except a vite resolve.alias swaps src/levels/index.js for a /tmp shim that overrides

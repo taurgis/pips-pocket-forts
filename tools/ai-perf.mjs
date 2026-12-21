@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Measures the cost of one AI think on the biggest campaign islands.
 // Run: node tools/ai-perf.mjs   (prints ms per think; iPad Air 2 is roughly 8-12x slower than a recent Mac)
 import { LEVELS } from '../src/levels/index.js';

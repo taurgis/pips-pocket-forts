@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Tunnel hills (presentation only, build-time, no GPU objects).
 //
 // Secret-tunnel links are two small burrows (earth rim + dark hole) with a

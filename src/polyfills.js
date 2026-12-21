@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Tiny polyfills for the Safari/iOS 15.0 floor.
  *

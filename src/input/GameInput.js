@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { Raycaster, Vector2, Vector3 } from 'three';
 import { toggleStream, towerById } from '../core/simulation.js';
 

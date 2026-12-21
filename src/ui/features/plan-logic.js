@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pure logic for "think time" (plan mode): a small queue of stream
  * toggles the child draws while time is frozen. Nothing touches the game until

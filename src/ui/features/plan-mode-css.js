@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /** Styles for think time / plan mode (JS string so Node tests can import the feature graph). */
 export const PLAN_CSS = `
 .pip-think { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: calc(170px + env(safe-area-inset-bottom)); width: 56px; height: 56px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }

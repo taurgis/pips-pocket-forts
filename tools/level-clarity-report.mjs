@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Per-chapter readability metrics for the campaign (rules: docs/research/level-clarity.md).
 // Usage: node tools/level-clarity-report.mjs [--root <dir containing src/>] [--json]
 import { resolve } from 'node:path';

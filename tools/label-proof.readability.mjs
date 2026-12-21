@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Readability before/after driver for the immutable label proof (P0: troop-number
 // readability, acceptance baseline docs/research/readable-numbers.md).
 // Prerequisite: one verified production dist served statically and an

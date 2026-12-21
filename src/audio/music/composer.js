@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pure generative composer: (theme, seed, bar index) -> note events.
 //
 // Structure: 8-bar phrases, 4 chords per phrase (played twice), a motif that is

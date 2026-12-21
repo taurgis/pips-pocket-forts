@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /**
  * Reproducible geometry/proportion + scale=1 clearance baseline for all species.
  * Proof tooling only. Writes exact source hashes, connected-primitive bounds,

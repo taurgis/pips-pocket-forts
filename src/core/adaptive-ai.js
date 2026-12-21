@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Utility-based, stream-legal adaptive opponent and AI director.
  *

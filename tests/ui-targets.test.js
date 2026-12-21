@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // UI target-size guards (audit H5/R7, child-ux.md §1): interactive targets must
 // meet the tiered 44/64/88px guidelines. Parses src/styles.css directly so a
 // regression below the WCAG 2.5.5 44px floor — in ANY media query, including

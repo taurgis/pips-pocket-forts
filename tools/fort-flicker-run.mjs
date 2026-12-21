@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /*
  * Reproducible FortBatch immutable-production A/B matrix.
  * Build first: node tools/fort-flicker-build.mjs --out /tmp/pip-fort-flicker

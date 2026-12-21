@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file DOM screen, HUD, island-map, modal, and toast controller.
  *

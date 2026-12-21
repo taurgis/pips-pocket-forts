@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Deterministic C4 import/reference graph. Run from the repository root:
 //   node tests/helpers/c4-import-graph.mjs . /tmp/c4-graph-after
 // Static and literal dynamic imports are followed from src/main.js, every

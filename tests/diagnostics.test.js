@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Focused tests for the production diagnostics lockdown (audit finding M5):
 // default production exposes only frozen read-only snapshot diagnostics on
 // window.__PIP__; the full mutable proof API requires the explicit

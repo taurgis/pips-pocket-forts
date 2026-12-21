@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { Group } from 'three';
 
 /** Small Unity-inspired lifecycle: entities own an Object3D and update components. */

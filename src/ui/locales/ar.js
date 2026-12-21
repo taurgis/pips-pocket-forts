@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Arabic (ar) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Modern Standard Arabic, shown right-to-left. Western digits are kept.

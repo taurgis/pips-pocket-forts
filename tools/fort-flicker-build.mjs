@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /*
  * Build the immutable production arms for the FortBatch flicker proof:
  *   <out>/dist-after   current src/render/board/FortBatch.js (root vite config)

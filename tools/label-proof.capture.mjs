@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Real before/after PNG + numeric evidence from one immutable production build.
 // The browser and static server are task-owned prerequisites; this script never
 // rebuilds. Only the proof HUD is hidden for capture, never game label objects.

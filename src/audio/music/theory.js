@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pure music theory + seeded randomness for the procedural score.
 // No Web Audio and no unseeded randomness: every function is deterministic in its inputs,
 // so `node --test` can verify scales, chords, motifs and seed behaviour.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Data-driven extra campaign — levels 41..120 (chapters 3..6, 20 levels each).
 //
 // The generator is deterministic and data-only at runtime. It uses a seeded

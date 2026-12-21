@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * Browser-side probe for tools/postfx-ab.mjs. Injected with agent-browser eval;
  * this file is intentionally not imported by the application or the dist build.

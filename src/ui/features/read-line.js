@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Per-line read-aloud buttons (R13): a small speaker on the tutorial
  * caption of the ghost hand. (Coach text and the result line get theirs in

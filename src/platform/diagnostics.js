@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Production diagnostics lockdown for `window.__PIP__` (audit finding M5,
 // docs/research/topnotch-visual-technical-audit.md §2.11).
 //

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pure island layout (no three.js): maps level tower coordinates to world x/z
 // and picks the island dimensions. Shared by BoardScene and the road tests.
 

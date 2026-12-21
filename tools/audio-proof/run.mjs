@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 // Real browser audio proof for Pip's Pocket Forts, following the repo's
 // browser-proof pattern (tests/helpers/pwa-offline-smoke.mjs):
 //   1. npm run build (unless --no-build)

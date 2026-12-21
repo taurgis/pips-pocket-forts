@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file AI personalities: weight sets that make levels feel different.
  *

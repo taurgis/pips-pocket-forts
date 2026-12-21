@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Proof-only Vite config for the before arm of the FortBatch flicker A/B.
 // It is the root vite.config.js plus one resolveId redirect that swaps
 // src/render/board/FortBatch.js for the immutable pre-fix fixture. The root config and

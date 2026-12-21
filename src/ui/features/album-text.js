@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Pip's album — copy for NL / FR / DE / EN (kids' tone, very short).
  * Each feat text is a plain "how to get it" sentence that also reads fine once earned.

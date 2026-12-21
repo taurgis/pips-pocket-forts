@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Pip's Pocket Forts — classic compatibility bootstrap (ES5 syntax only).
  *
  * Loaded in index.html as a CLASSIC script, immediately before the deferred

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Bot oracle for "Pip's challenge" goals (R12): every assigned goal must be
 // achievable (win + goal met in the SAME battle) by at least one bot profile.
 //

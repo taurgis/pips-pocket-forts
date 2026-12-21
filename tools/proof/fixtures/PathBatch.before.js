@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // A/B PROOF FIXTURE — do not edit by hand.
 // Verbatim copy of src/render/board/PathBatch.js as it existed when the user reported
 // flickering/dashed road and overlay lines (tube overlays at y 0.34, cone

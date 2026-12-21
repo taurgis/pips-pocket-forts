@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Simplified Chinese (zh-Hans) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: 城堡 for "fort", 小队 for "crew", Pip的爪印 for "Pip's paw", 思考时间, 回放/再玩一次, sticker feat wording (snipe, justEnough, stopBig), level-name puns.

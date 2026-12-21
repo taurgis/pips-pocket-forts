@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pip's Pocket Forts — procedural waterways (pure, no Three.js, no DOM).
 //
 // One seeded creek per island (on levels where it fits): it starts at a small

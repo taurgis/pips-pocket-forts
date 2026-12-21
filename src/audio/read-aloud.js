@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Per-line read-aloud through the device's own `speechSynthesis` voices.
  *

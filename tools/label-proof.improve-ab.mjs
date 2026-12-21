@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Node-level A/B for LabelBatch's strict leader-length improvement pass
 // (_improvePlacements: relocation + equal-size swaps, zero-conflict only).
 //

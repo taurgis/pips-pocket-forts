@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file Japanese (ja) UI strings for Pip's Pocket Forts. Lazy-loaded by src/ui/i18n.js.
  * Native review wanted: ピップ (katakana for Pip), とりで (fort), なかま (crew), ききゅう (balloon),

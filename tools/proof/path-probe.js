@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // In-page pixel probe for the path A/B proof (tools/path-ab-proof.mjs injects
 // this file via `agent-browser eval --stdin` into a real Chromium running an
 // immutable production dist). Measures the REAL rendered framebuffer with

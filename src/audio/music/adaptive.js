@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Adaptive (vertical) layering: pure functions that turn battle state into
 // layer weights. Intensity 0..1 adds energy (rhythm section, bells, fills);
 // tension 0..1 adds a gentle, never-scary "we need to hurry" layer when the

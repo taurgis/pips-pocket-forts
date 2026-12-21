@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file R4 — "Incoming!" telegraph. A soft "!" bubble hovers over a player fort
  * while enemy troops are heading for it (open enemy stream or a big wave).

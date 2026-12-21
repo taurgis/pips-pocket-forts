@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /*
  * Reproducible immutable-production A/B proof for road/overlay rendering.
  * Measures the user-reported flickering/dashed lines on REAL Chromium (GPU)

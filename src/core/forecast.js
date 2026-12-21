@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file "Will it capture?" forecast: a pure, DOM-free prediction of what would
  * happen if the player opened a stream from one of their forts to a target.
