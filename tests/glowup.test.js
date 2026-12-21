@@ -149,12 +149,35 @@ test('BoardScene capture triggers shockwave ring without affecting ParticleBudge
   board.dispose();
 });
 
-test('PWA module supports standalone check and iOS Safari guide fallback', () => {
+test('PWA module supports standalone check and iOS Safari guide fallback', async () => {
+  const { isStandaloneMode, isIOSSafari, initPWA } = await import('../src/platform/pwa-core.js');
+  assert.equal(isStandaloneMode({ navigator: { standalone: true } }), true);
+  assert.equal(isIOSSafari({ navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' } }), true);
+
+  let iosGuideOpened = 0;
+  let installTrigger = null;
+  initPWA(
+    {
+      onInstall: (trigger) => { installTrigger = trigger; },
+      onIOSInstall: () => { iosGuideOpened += 1; },
+    },
+    {
+      registerSW: () => async () => {},
+      win: {
+        navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)' },
+        addEventListener() {},
+      },
+      doc: { visibilityState: 'visible', addEventListener() {} },
+    },
+  );
+  assert.equal(typeof installTrigger, 'function');
+  installTrigger();
+  assert.equal(iosGuideOpened, 1);
+
   const pwaSource = readFileSync(new URL('../src/platform/pwa.js', import.meta.url), 'utf8');
-  assert.match(pwaSource, /export function isStandaloneMode/);
-  assert.match(pwaSource, /export function isIOSSafari/);
-  assert.match(pwaSource, /onIOSInstall/);
-  assert.match(pwaSource, /onInstalled/);
+  assert.match(pwaSource, /isStandaloneMode/);
+  assert.match(pwaSource, /isIOSSafari/);
+  assert.match(pwaSource, /export function initPWA/);
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /#install-button\s*\{\s*display:\s*none\s*!important;/);
 });
