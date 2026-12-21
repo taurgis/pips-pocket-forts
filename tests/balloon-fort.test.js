@@ -28,6 +28,7 @@ test('setQuality toggles castShadow on medium/high, keeps receiveShadow false, a
     assert.equal(hull.visible, false, 'low: hull hidden');
     assert.equal(hull.castShadow, false, 'low: hull never casts shadow');
   }
+  assert.equal(batch.shadow.visible, false, 'low: contact shadow hidden to preserve draw-call budget');
   assert.equal(batch.shadow.castShadow, false);
   assert.equal(batch.shadow.receiveShadow, false);
 
@@ -41,6 +42,7 @@ test('setQuality toggles castShadow on medium/high, keeps receiveShadow false, a
     assert.equal(hull.visible, true, 'medium: hull visible');
     assert.equal(hull.castShadow, false, 'medium: hull never casts shadow');
   }
+  assert.equal(batch.shadow.visible, true, 'medium: contact shadow visible');
 
   // High tier: shadows on, outlines on, receiveShadow stays false
   batch.setQuality(QUALITY_PRESETS.high);
@@ -52,6 +54,7 @@ test('setQuality toggles castShadow on medium/high, keeps receiveShadow false, a
     assert.equal(hull.visible, true, 'high: hull visible');
     assert.equal(hull.castShadow, false, 'high: hull never casts shadow');
   }
+  assert.equal(batch.shadow.visible, true, 'high: contact shadow visible');
 
   // High tier with shadows explicitly disabled
   batch.setQuality({ ...QUALITY_PRESETS.high, shadows: false });

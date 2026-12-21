@@ -227,3 +227,71 @@ test('every waterfall faces the default camera and the creek runs over the lip, 
   });
   assert.ok(rivers > 40, `rivers planned: ${rivers}`);
 });
+
+function bruteIslandInset(island, x, z) {
+  const { outline } = island;
+  const n = outline.length;
+  let best = Infinity;
+  for (let i = 0; i < n; i++) {
+    const a = outline[i];
+    const b = outline[(i + 1) % n];
+    const sx = b.x - a.x;
+    const sz = b.z - a.z;
+    const len2 = sx * sx + sz * sz;
+    const t = len2 > 1e-12 ? Math.max(0, Math.min(1, ((x - a.x) * sx + (z - a.z) * sz) / len2)) : 0;
+    const d = Math.hypot(x - (a.x + sx * t), z - (a.z + sz * t));
+    if (d < best) best = d;
+  }
+  return island.contains(x, z) ? best : -best;
+}
+
+test('planRiver with optimized island.inset and step skipping matches brute-force inset and exact coast exit', () => {
+  const checkIds = [25, 131, 140, 150, 200];
+  let riversChecked = 0;
+  for (const id of checkIds) {
+    const level = LEVELS.find((l) => l.id === id);
+    const lay = computeBoardLayout(level, 1280, 800);
+    const positions = new Map(lay.coords.map((c) => [c.id, { x: (c.nx - 0.5) * lay.worldWidth, y: 0.2, z: (c.ny - 0.5) * lay.worldDepth }]));
+    const links = level.links.map(([a, b]) => ({ a, b }));
+    const roads = buildRoadNetwork(links, positions, {
+      worldWidth: lay.worldWidth, worldDepth: lay.worldDepth, seed: level.id, linkKinds: level.linkKinds,
+    });
+    const biome = biomeForLevel(level);
+    const forts = [...positions].map(([fid, p]) => ({ id: String(fid), x: p.x, z: p.z }));
+    const island = generateIsland({
+      levelId: level.id,
+      forts,
+      roads: [...roads.values()].map((r) => Array.from({ length: r.n + 1 }, (_, i) => ({ x: r.px[i], z: r.pz[i] }))),
+      worldWidth: lay.worldWidth,
+      worldDepth: lay.worldDepth,
+      style: styleFor(biome),
+      tier: 'high',
+    });
+    const river = planRiver({ level, biomeId: biome.id, island, roads, forts });
+    const bruteIsland = { ...island, inset: (x, z) => bruteIslandInset(island, x, z) };
+    const refRiver = planRiver({ level, biomeId: biome.id, island: bruteIsland, roads, forts });
+    if (!refRiver) {
+      assert.equal(river, null, `level ${id}: both null`);
+      continue;
+    }
+    riversChecked++;
+    assert.ok(river, `level ${id}: river planned`);
+    assert.equal(river.count, refRiver.count, `level ${id}: identical sample count`);
+    assert.deepEqual(Array.from(river.xs), Array.from(refRiver.xs), `level ${id}: identical xs`);
+    assert.deepEqual(Array.from(river.zs), Array.from(refRiver.zs), `level ${id}: identical zs`);
+    assert.deepEqual(river.crossings, refRiver.crossings, `level ${id}: identical crossings`);
+    assert.deepEqual(river.pond, refRiver.pond, `level ${id}: identical pond`);
+    assert.ok(Math.abs(river.mouth.x - refRiver.mouth.x) <= 1e-12);
+    assert.ok(Math.abs(river.mouth.z - refRiver.mouth.z) <= 1e-12);
+    assert.ok(Math.abs(river.mouth.nx - refRiver.mouth.nx) <= 1e-11);
+    assert.ok(Math.abs(river.mouth.nz - refRiver.mouth.nz) <= 1e-11);
+    // Verify Lipschitz step skipping never missed an earlier coast exit (< 0.06).
+    assert.ok(bruteIslandInset(island, river.xs[0], river.zs[0]) >= 1.2, `level ${id}: start margin >= 1.2`);
+    for (let i = 0; i < river.count - 1; i++) {
+      assert.ok(bruteIslandInset(island, river.xs[i], river.zs[i]) >= 0.06, `level ${id}: sample ${i} stayed inland`);
+    }
+    assert.ok(bruteIslandInset(island, river.xs[river.count - 1], river.zs[river.count - 1]) < 0.06, `level ${id}: last sample exited coast`);
+  }
+  assert.ok(riversChecked >= 3, `checked ${riversChecked} rivers including forced levels`);
+});
+

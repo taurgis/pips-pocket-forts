@@ -3,12 +3,17 @@
  * Native review wanted: 요새 for "fort", 친구들 for "crew", AI levels 순하게/까다롭게, 어른 코너, Pip의 발 (hint button), level-name adjectives (산들, 보송보송, 꾀많은), 옆쪽 (Flank) in levels 157–160.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 작은 요새, 큰 생각' },
+  app: { title: 'Pip’s Pocket Forts — 작은 요새, 큰 생각', withPip: '핍과 함께' },
+  board: {
+    region: '3D 게임 보드',
+    canvas: '게임 보드. 요새 사이를 드래그하거나 방향키와 Enter 키를 사용하세요. WASD로 카메라 이동, Q와 E로 회전, 플러스와 마이너스로 확대/축소, R로 시점을 초기화합니다.',
+  },
   menu: {
     eyebrow: '작은 전략 모험', line1: '작은 요새.', line2: '똑똑한 작전.',
     description: 'Pip을 도와 섬들을 차지해요. 길을 그리고 작은 친구들이 행진하는 걸 지켜봐요!',
     play: '시작해요', how: '놀이 방법', map: '섬 지도', offline: '오프라인에서도 돼요',
     adaptive: '공정한 맞춤 AI', install: '설치', language: '언어', read: '읽어 주세요',
+    demoPause: '배경 전투 일시정지', demoResume: '배경 전투 재생',
     pip: '안녕하세요, 저는 Pip이에요! 멋진 작전을 세워 볼까요?',
     continue: '{number}번 섬 계속하기', newGame: '{number}번 섬 시작하기',
   },
@@ -70,11 +75,13 @@ export default {
     title: '섬을 골라요', subtitle: '섬마다 새로운 퍼즐이에요.', back: '뒤로',
     locked: '먼저 {number}번 섬을 끝내요', completed: '완료', current: '다음 차례',
     stars: '별 {count}개', chapterRange: '{first}–{last}번 섬', chapterTab: '{number}장: {name}',
-    difficulty: '난이도 {level}/{max}',
+    difficulty: '난이도 {level}/{max}', jumpToCurrent: '다음 차례 #{number}', chapterLocked: '잠김',
   },
   hud: {
     island: '{number}번 섬', pause: '일시 정지', soundOn: '소리 켜짐', soundOff: '소리 꺼짐',
     settings: '설정', restart: '다시 시작 (꾹 누르기)', fortsLeft: '남은 적 요새: {count}개', ownership: '요새 주인',
+    ownershipSummary: '요새 주인: 핍 {player}, 적 {enemy}, 중립 {neutral}',
+    teamPlayer: '핍', teamEnemy: '적', controls: '게임 상태 및 힌트',
   },
   camera: {
     toggle: '카메라 버튼', label: '카메라', rotateLeft: '왼쪽으로 돌리기', rotateRight: '오른쪽으로 돌리기',
@@ -90,7 +97,7 @@ export default {
     idleHint: '팁: 파란 요새에서 옆 요새로 끌어서 시작해요!',
   },
   update: { available: 'Pocket Forts 새 버전이 준비됐어요!', reload: '업데이트' },
-  toast: {
+  toast: { notYours: '아직 네 것이 아니야! 파랗게 될 때까지 기다려.',
     holdRestart: '다시 시작하려면 버튼을 꾹 눌러요',
     easierOn: '쉽게 해 봐요! Pip이 컴퓨터를 조금 느리게 했어요.',
     captured: '요새를 차지했어요!', combo: '연속 차지! ×{count}', superCombo: '슈퍼 연속! ×{count}!',
@@ -103,6 +110,8 @@ export default {
     installed: 'Pocket Forts가 홈 화면에 생겼어요!',
     balloon: '풍선 요새! 모든 길 위로 날아가요!',
     tunnel: '비밀 터널이 열렸어요! 엄청 빨라요!',
+    saveSessionOnly: "이 브라우저에서는 진행 상황을 저장할 수 없습니다. 이번 세션 동안만 유지됩니다.",
+    saveRecovered: "저장된 진행 상황을 백업에서 복구했습니다.",
   },
   pause: {
     title: '잠깐 쉬어요', subtitle: '섬이 기다려 줄 거예요.', resume: '계속하기',
@@ -159,7 +168,8 @@ export default {
     every: '섬 {count}개마다',
     breakHelp: '기지개를 켜고 물을 마시도록 다정하게 알려 줍니다.',
     today: '오늘 논 시간: {count}분',
-    game: '게임', readAloud: '읽어 주기 목소리', readAloudHelp: '“읽어 주세요” 버튼을 보이거나 숨깁니다.',
+    game: '게임',
+    installApp: '이 기기의 앱', readAloud: '읽어 주기 목소리', readAloudHelp: '“읽어 주세요” 버튼을 보이거나 숨깁니다.',
     saves: '저장', exportTitle: '진행 상황 백업',
     exportHelp: '이 텍스트를 복사해서 안전한 곳에 보관하세요. 나중에 아래에 붙여 넣으면 복원됩니다.',
     copy: '복사', copied: '복사했습니다!',
@@ -173,6 +183,9 @@ export default {
     supportHelp: 'Pocket Forts가 마음에 드시나요? 커피 한 잔이 새 섬을 만드는 힘이 됩니다. 새 탭에서 웹사이트가 열립니다.',
     supportButton: '커피 한 잔 사 주기',
     back: '뒤로', done: '완료',
+    storageSessionOnly: "지금은 이 브라우저에 진행 상황을 저장할 수 없습니다. 탭을 닫기 전에 아래 백업 텍스트를 복사해 두세요.",
+    copyManual: "자동으로 복사하지 못했습니다. 텍스트가 선택되어 있으니 직접 복사해 주세요.",
+    importStorageFailed: "올바른 백업이지만 지금은 이 브라우저에 저장할 수 없습니다.",
   },
   gate: {
     title: '어른용', askMath: '계속하려면 문제를 푸세요', askType: '이 숫자를 입력하세요',
@@ -195,13 +208,14 @@ export default {
     p2: '광고, 계정, 인앱 구매가 없습니다.',
     p3: '오프라인에서도 작동합니다. 진행 상황은 이 기기에만 저장됩니다.',
     licences: '오픈 소스 라이선스',
-    licencesText: 'Pocket Forts는 자유 소프트웨어로 만들었습니다: Three.js와 Vite(MIT), 그리고 Bricolage Grotesque와 Manrope 글꼴(SIL Open Font Licence).',
+    licencesText: 'Pocket Forts는 자유 소프트웨어로 만들었습니다: Three.js, Vite, Workbox(MIT), 그리고 Bricolage Grotesque와 Manrope 글꼴(SIL Open Font Licence).',
     showFull: '라이선스 전문 보기', loading: '불러오는 중…', failed: '지금은 전문을 불러올 수 없습니다.',
   },
   soundInvite: { text: 'Pip 목소리를 듣고 싶어요? 스피커를 눌러요!' },
   language: { title: '언어를 골라요', button: '언어: {name}', current: '선택됨' },
   quality: { high: '높음', medium: '균형', low: '배터리 절약' },
   installGuide: {
+    kicker: '홈 화면 앱',
     title: '홈 화면에 추가', subtitle: 'Pocket Forts를 진짜 앱처럼, 오프라인에서도 즐기세요.',
     step1Title: '공유 누르기', step1Text: 'Safari에서 공유 버튼을 누르세요.',
     step2Title: '홈 화면에 추가', step2Text: '아래로 내려서 “홈 화면에 추가”를 고르세요.',
@@ -210,6 +224,17 @@ export default {
   unsupported: {
     title: '이 브라우저는 업데이트가 필요해요',
     text: 'Pocket Forts를 하려면 WebGL 2가 필요합니다. 더 새로운 브라우저를 쓰거나 하드웨어 가속을 켜 주세요.',
+  },
+  recovery: {
+    title: "섬을 복구하는 중…",
+    text: "잠시만요! 진행 상황은 안전하게 보관되어 있어요.",
+    stalled: "예상보다 시간이 오래 걸리고 있어요. 페이지를 새로고침해서 계속하세요.",
+    reload: "새로고침",
+  },
+  bootError: {
+    title: "게임을 시작할 수 없어요",
+    text: "Pocket Forts를 불러오는 중 문제가 발생했어요. 페이지를 새로고침해 다시 시도해 주세요.",
+    reload: "새로고침",
   },
   loading: '섬을 만들고 있어요…',
   common: { close: '닫기', back: '뒤로', on: '켬', off: '끔' },

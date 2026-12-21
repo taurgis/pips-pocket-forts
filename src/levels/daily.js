@@ -4,7 +4,9 @@
  * One island per LOCAL calendar date, generated with the campaign generator
  * (`buildExtraLevel`: geometry validator, multi-enemy routes, clarity pass), so
  * every clarity rule (degree <= 3, no crossing roads, <= 3 direct first moves)
- * holds exactly as in chapters 3..6. No clock, storage, DOM or engine is read
+ * holds exactly as in chapters 3..6. Unlike the campaign's enemy-backbone
+ * layout, the daily island uses the generator's `neutralsFirst` variant: the
+ * neutral forts sit between you and the computer, so you never start next to it. No clock, storage, DOM or engine is read
  * here: callers pass the date and the player's progress.
  *
  * Same for everyone on a date: the biome, topology family, mirror/rotation and
@@ -19,7 +21,7 @@
  * (day, band) where fewer than two profiles win. `dailyIsland` re-rolls the
  * layout with that salt — no clock or randomness at runtime.
  */
-import { buildExtraLevel } from './generated-levels.js';
+import { buildExtraLevel } from './extra-generator.js';
 import { DAILY_SALTS } from './daily-salts.js';
 
 /** Same order as render/biomes `BIOME_IDS` (checked by tests; `levels/` may not import render/). */
@@ -43,11 +45,11 @@ export const DAILY_HISTORY_DAYS = 7;
 export const BANDS = Object.freeze([
   null,
   { chapter: 3, single: true, player: 10, enemy: -3, cadence: 10, styles: ['balanced', 'expansion'] },
-  { chapter: 3, single: true, player: 6, enemy: -2, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },
-  { chapter: 3, single: false, player: 2, enemy: 0, cadence: 9, styles: ['balanced', 'expansion', 'defense'] },
-  { chapter: 4, single: false, player: 2, enemy: 0, cadence: 8, styles: ['balanced', 'expansion', 'defense'] },
-  { chapter: 5, single: false, player: 2, enemy: 0, cadence: 8, styles: ['balanced', 'expansion', 'defense'] },
-  { chapter: 6, single: false, player: 2, enemy: 0, cadence: 7, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 3, single: true, player: 8, enemy: -2, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 3, single: false, player: 6, enemy: -2, cadence: 9, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 4, single: false, player: 10, enemy: -3, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 5, single: false, player: 10, enemy: -3, cadence: 10, styles: ['balanced', 'expansion', 'defense'] },
+  { chapter: 5, single: false, player: 10, enemy: -3, cadence: 9, styles: ['balanced', 'expansion', 'defense'] },
 ]);
 export const BAND_MAX = BANDS.length - 1;
 
@@ -126,7 +128,7 @@ export function generateDaily(dayIndex, band, salt = saltFor(dayIndex, band)) {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     family = FAMILIES[(start + attempt) % FAMILIES.length];
     level = buildExtraLevel(mix(base, 4 + attempt * 17), {
-      id, chapter: tune.chapter, variant, family, aiStyle, singleEnemy: tune.single,
+      id, chapter: tune.chapter, variant, family, aiStyle, singleEnemy: tune.single, neutralsFirst: true,
     });
     if (maxDegree(level) <= MAX_DEGREE) break;
   }

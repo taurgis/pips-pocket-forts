@@ -345,6 +345,47 @@ export function fullScaleInset(bands, circles, dirX, dirZ, margin = CLEARANCE_MA
   return inset;
 }
 
+// Reusable scratch buffer for circle-to-point distances during clearanceScaleAt
+// downward scale scans (grown on demand; untouched on the s = 1 fast path).
+let circleDistances = new Float64Array(64);
+
+function clearsAtFullScale(px, pz, bands, fortCircles, fortX, fortZ, count, margin) {
+  for (let f = 0; f < count; f++) {
+    const circles = fortCircles[f];
+    const fx = fortX[f];
+    const fz = fortZ[f];
+    for (let c = 0; c < circles.length; c++) {
+      const circle = circles[c];
+      const dx = px - (fx + circle.ox);
+      const dz = pz - (fz + circle.oz);
+      const dist = Math.sqrt(dx * dx + dz * dz);
+      for (let b = 0; b < bands.length; b++) {
+        const band = bands[b];
+        if (!bandOverlapsCircle(band, circle, 1)) continue;
+        if (dist < circle.r + band.r + margin) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function clearsAtScale(s, bands, fortCircles, count, margin, distances) {
+  let idx = 0;
+  for (let f = 0; f < count; f++) {
+    const circles = fortCircles[f];
+    for (let c = 0; c < circles.length; c++) {
+      const circle = circles[c];
+      const dist = distances[idx++];
+      for (let b = 0; b < bands.length; b++) {
+        const band = bands[b];
+        if (!bandOverlapsCircle(band, circle, s)) continue;
+        if (dist < circle.r + s * band.r + margin) return false;
+      }
+    }
+  }
+  return true;
+}
+
 /**
  * Largest scale s in [0, 1] at which the cadet clears every circle at world
  * position (px, pz). `fortCircles` is an array of per-fort circle lists;
@@ -355,26 +396,34 @@ export function fullScaleInset(bands, circles, dirX, dirZ, margin = CLEARANCE_MA
  * grid, conservative by up to one step. Returns 1 when fully clear.
  */
 export function clearanceScaleAt(px, pz, bands, fortCircles, fortX, fortZ, count = fortCircles.length, margin = CLEARANCE_MARGIN) {
-  const ok = (s) => {
-    for (let f = 0; f < count; f++) {
-      const circles = fortCircles[f];
-      const fx = fortX[f];
-      const fz = fortZ[f];
-      for (const circle of circles) {
-        const dx = px - (fx + circle.ox);
-        const dz = pz - (fz + circle.oz);
-        const dist = Math.sqrt(dx * dx + dz * dz);
-        for (const band of bands) {
-          if (!bandOverlapsCircle(band, circle, s)) continue;
-          if (dist < circle.r + s * band.r + margin) return false;
-        }
-      }
+  // Fast path: clear at full scale with zero buffer writes.
+  if (clearsAtFullScale(px, pz, bands, fortCircles, fortX, fortZ, count, margin)) return 1;
+
+  // Distances are invariant to scale: compute sqrt once per circle into the
+  // reusable scratch buffer before scanning downward.
+  let totalCircles = 0;
+  for (let f = 0; f < count; f++) totalCircles += fortCircles[f].length;
+  if (totalCircles > circleDistances.length) {
+    let cap = circleDistances.length || 64;
+    while (cap < totalCircles) cap *= 2;
+    circleDistances = new Float64Array(cap);
+  }
+  let idx = 0;
+  for (let f = 0; f < count; f++) {
+    const circles = fortCircles[f];
+    const fx = fortX[f];
+    const fz = fortZ[f];
+    for (let c = 0; c < circles.length; c++) {
+      const circle = circles[c];
+      const dx = px - (fx + circle.ox);
+      const dz = pz - (fz + circle.oz);
+      circleDistances[idx++] = Math.sqrt(dx * dx + dz * dz);
     }
-    return true;
-  };
+  }
+
   const SCAN_STEP = 0.02;
-  for (let s = 1; s > 0; s -= SCAN_STEP) {
-    if (ok(s)) return s;
+  for (let s = 1 - SCAN_STEP; s > 0; s -= SCAN_STEP) {
+    if (clearsAtScale(s, bands, fortCircles, count, margin, circleDistances)) return s;
   }
   return 0;
 }
@@ -533,16 +582,6 @@ export function linkCurveParams(
 export function evalLinkCurve(arc, sWave, t) {
   const s1 = Math.sin(Math.PI * t);
   return arc * s1 + sWave * Math.sin(2 * Math.PI * t) * s1;
-}
-
-/** Derivative d(offset)/dt for tangent heading along the winding road. */
-export function evalLinkCurveDerivative(arc, sWave, t) {
-  const piT = Math.PI * t;
-  const s1 = Math.sin(piT);
-  const c1 = Math.cos(piT);
-  const s2 = Math.sin(2 * piT);
-  const c2 = Math.cos(2 * piT);
-  return arc * Math.PI * c1 + sWave * Math.PI * (2 * c2 * s1 + s2 * c1);
 }
 
 /**

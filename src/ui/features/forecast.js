@@ -30,7 +30,7 @@ const KEYS = ['no', 'almost', 'yes'];
 const RECOMPUTE_EVERY = 0.2;
 
 export function createFeature(ctx) {
-  import('./forecast.css'); // dynamic: keeps this module importable from Node tests
+  import('./forecast.css').catch(() => {}); // dynamic: keeps this module importable from Node tests
   const root = document.createElement('div');
   root.className = 'forecast-layer';
   root.hidden = true;
@@ -83,14 +83,23 @@ export function createFeature(ctx) {
       if (!forecastStream(game, selectedId, id, result)) continue;
       const chip = chipFor(id);
       chip.want = true;
-      if (chip.state !== result.verdict) {
+      const shownNeed = result.verdict === VERDICT_YES ? 0 : Math.min(99, result.need);
+      const stateChanged = chip.state !== result.verdict;
+      const labelChanged = chip.label !== shownNeed;
+      if (stateChanged) {
         chip.state = result.verdict;
         chip.icon.innerHTML = SVG[KEYS[result.verdict]];
         chip.el.dataset.state = KEYS[result.verdict];
-        chip.el.setAttribute('aria-label', ctx.t(`features.forecast.${KEYS[result.verdict]}`));
       }
-      const shownNeed = result.verdict === VERDICT_YES ? 0 : Math.min(99, result.need);
-      if (chip.label !== shownNeed) { chip.label = shownNeed; chip.num.textContent = shownNeed > 0 ? String(shownNeed) : ''; }
+      if (labelChanged) {
+        chip.label = shownNeed;
+        chip.num.textContent = shownNeed > 0 ? String(shownNeed) : '';
+      }
+      if (stateChanged || labelChanged) {
+        const verdictText = ctx.t(`features.forecast.${KEYS[result.verdict]}`);
+        const ariaLabel = shownNeed > 0 ? `${verdictText}, ${ctx.t('features.forecast.need', { n: shownNeed })}` : verdictText;
+        chip.el.setAttribute('aria-label', ariaLabel);
+      }
     }
     for (const chip of chips.values()) {
       if (!chip.want) { chip.el.style.display = 'none'; chip.shown = false; }
@@ -121,6 +130,10 @@ export function createFeature(ctx) {
       } else if (name === 'stream' || name === 'levelEnd' || name === 'menu' || name === 'pause' || name === 'levelStart') {
         // A stream opening/closing ends selection in GameInput; stay safe and hide.
         if (name !== 'stream' || payload.owner === 'player') { selectedId = null; hideAll(); }
+      } else if (name === 'locale') {
+        for (const chip of chips.values()) {
+          if (chip.state >= 0) chip.el.setAttribute('aria-label', ctx.t(`features.forecast.${KEYS[chip.state]}`));
+        }
       }
     },
     update(dt) {

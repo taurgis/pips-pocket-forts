@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ANIMAL_VARIANTS, CADET_SCALE as VARIANT_CADET_SCALE, INK, CREAM } from './animal-variants.js';
+import { ANIMAL_VARIANTS, INK, CREAM } from './animal-variants.js';
 import { buildSpeciesModel } from './animal-models.js';
 import { RIG_SPECS, CADET_SCALE, VARIANT_TO_SPECIES } from './animal-rig-data.js';
 
@@ -124,13 +124,6 @@ export function speciesForVariant(variantId) {
   const species = VARIANT_TO_SPECIES[variantId];
   if (!species) throw new Error(`animal-rig: unknown variant id "${variantId}"`);
   return species;
-}
-
-/** Sanity guard: rig-data CADET_SCALE must match animal-variants.js. */
-export function assertScaleConsistency() {
-  if (CADET_SCALE !== VARIANT_CADET_SCALE) {
-    throw new Error(`animal-rig: CADET_SCALE mismatch (rig-data ${CADET_SCALE} vs animal-variants ${VARIANT_CADET_SCALE})`);
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -271,9 +264,8 @@ export function createArticulatedMaterials(partTexture) {
 }
 
 /**
- * Optional depth-material patch for future shadow casting (cadets do not cast
- * shadows today — CadetBatch never sets castShadow). Use as customDepthMaterial
- * if shadows are ever enabled, otherwise shadow poses will not match.
+ * Depth-material patch for shadow casting on articulated cadets.
+ * Use as customDepthMaterial so shadow poses match articulated vertex poses.
  *
  * @param {{ texture: THREE.DataTexture }} partTexture - GPU part-transform texture wrapper.
  * @returns {THREE.MeshDepthMaterial} Patched depth material matching articulated vertex poses.
@@ -292,6 +284,3 @@ export function createInstanceRowAttribute(maxCadets) {
   for (let i = 0; i < maxCadets; i++) arr[i] = i;
   return new THREE.InstancedBufferAttribute(arr, 1);
 }
-
-/** CREAM re-exported for builders/tests that need the shared palette ink. */
-export { INK, CREAM };
