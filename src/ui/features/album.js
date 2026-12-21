@@ -106,7 +106,8 @@ export function createFeature(ctx) {
     overlay.remove();
     overlay = null;
     document.removeEventListener('keydown', onKey, true);
-    opener?.focus?.();
+    ctx.modals?.closeOverlay('album');
+    if (opener?.isConnected && !opener.closest?.('.is-hidden')) opener.focus?.();
     opener = null;
   }
 
@@ -126,6 +127,7 @@ export function createFeature(ctx) {
   function openAlbum(startId = '') {
     if (overlay) return;
     opener = document.activeElement;
+    ctx.modals?.openOverlay('album', closeAlbum);
     selected = startId || '';
     const have = owned();
     const newest = startId || [...have].pop() || '';
@@ -251,7 +253,7 @@ export function createFeature(ctx) {
     row.addEventListener('click', (event) => {
       const button = event.target.closest?.('.pa-result');
       if (!button) return;
-      document.querySelector('#modal [data-modal-close]')?.click();
+      ctx.modals?.closeModal(false);
       openAlbum(button.dataset.id);
     });
     const strip = card.querySelector('.result-rewards');

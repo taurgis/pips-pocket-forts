@@ -60,7 +60,8 @@ export function createFeature(ctx) {
     overlay.remove();
     overlay = null;
     document.removeEventListener('keydown', onKey, true);
-    opener?.focus?.();
+    ctx.modals?.closeOverlay('daily');
+    if (opener?.isConnected && !opener.closest?.('.is-hidden')) opener.focus?.();
     opener = null;
   }
 
@@ -79,6 +80,7 @@ export function createFeature(ctx) {
   function openSheet() {
     if (overlay) return;
     opener = document.activeElement;
+    ctx.modals?.openOverlay('daily', closeSheet);
     const locale = getLocale();
     const entries = calendarEntries(new Date(), ctx.store.unlocked, played);
     overlay = document.createElement('div');
@@ -182,7 +184,7 @@ export function createFeature(ctx) {
       const picture = map.querySelector('svg');
       map.textContent = text('again');
       if (picture) map.prepend(picture); // keep the map picture for pre-readers
-      map.onclick = () => { document.querySelector('#modal [data-modal-close]')?.click(); openSheet(); };
+      map.onclick = () => { ctx.modals?.closeModal(false); openSheet(); };
     }
     if (!won) return;
     card.querySelector('.pd-stamp')?.remove();

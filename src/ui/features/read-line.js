@@ -15,7 +15,7 @@ const CSS = `
 .line-read-btn[hidden] { display: none; }
 `;
 
-const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 4V6l-4 4zm10-1c1 1 1 5 0 6m2-8c2 2 2 8 0 10"/></svg>';
+const READ_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-read"/></svg>';
 
 export function createFeature(ctx) {
   const style = document.createElement('style');
@@ -31,7 +31,7 @@ export function createFeature(ctx) {
     button = document.createElement('button');
     button.type = 'button';
     button.className = 'line-read-btn';
-    button.innerHTML = SPEAKER;
+    button.innerHTML = READ_ICON;
     button.setAttribute('aria-label', ctx.t('menu.read'));
     button.addEventListener('click', () => ctx.read?.(caption.querySelector('span')?.textContent || ''));
     caption.appendChild(button);

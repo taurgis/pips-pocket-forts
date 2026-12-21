@@ -490,7 +490,7 @@ const callbacks = {
   },
   onEscape: (type) => {
     if (type === 'result') openMap('result');
-    else ui.closeModal();
+    else ui.handleEscape();
   },
   onToggleSound: () => {
     store.muted = !store.muted;
@@ -749,6 +749,11 @@ async function boot() {
     levels: LEVELS,
     plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
     startCustomLevel: (level) => startLevel(currentLevelIndex, level),
+    modals: {
+      closeModal: (restoreFocus = false) => ui.clearModals(restoreFocus),
+      openOverlay: (id, close) => ui.openOverlay(id, close),
+      closeOverlay: (id) => ui.closeOverlay(id),
+    },
   });
   for (const button of document.querySelectorAll('[data-camera]')) {
     button.addEventListener('click', () => input.cameraAction(button.dataset.camera));
