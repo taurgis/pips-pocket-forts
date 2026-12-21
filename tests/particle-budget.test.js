@@ -192,3 +192,49 @@ test('idle updates do not upload instance buffers and dispose releases the insta
   context.weather.material.dispose();
   context.root.clear();
 });
+
+test('Effects defaults to 180 for legacy callers and grows lazily on tier upgrades without reallocating on downgrade', () => {
+  const root = new THREE.Group();
+  const legacy = new Effects(root);
+  assert.equal(legacy.maxParticles, 180);
+  assert.equal(legacy.mesh.instanceMatrix.count, 180);
+  legacy.dispose();
+
+  const lowBudget = new ParticleBudget(QUALITY_PRESETS.low);
+  lowBudget.setWeather(0);
+  const effects = new Effects(root, QUALITY_PRESETS.low.particles, { budget: lowBudget });
+  assert.equal(effects.maxParticles, QUALITY_PRESETS.low.particles);
+  assert.equal(effects.pool.length, QUALITY_PRESETS.low.particles);
+  assert.equal(effects.mesh.instanceMatrix.count, QUALITY_PRESETS.low.particles);
+
+  effects.confetti({ x: 0, y: 0, z: 0 }, 10);
+  effects.update(0.016);
+  assert.equal(effects.mesh.count, 10);
+  const lowMesh = effects.mesh;
+  let lowDisposed = 0;
+  lowMesh.addEventListener('dispose', () => { lowDisposed += 1; });
+
+  const medBudget = new ParticleBudget(QUALITY_PRESETS.medium);
+  medBudget.setWeather(0);
+  effects.setQuality(QUALITY_PRESETS.medium, medBudget);
+  assert.equal(lowDisposed, 1, 'old low mesh disposed on growth');
+  assert.notEqual(effects.mesh, lowMesh);
+  assert.equal(effects.maxParticles, QUALITY_PRESETS.medium.particles);
+  assert.equal(effects.pool.length, QUALITY_PRESETS.medium.particles);
+  assert.equal(effects.mesh.instanceMatrix.count, QUALITY_PRESETS.medium.particles);
+  assert.equal(effects.mesh.count, 10, 'active particles survive growth');
+
+  const highBudget = new ParticleBudget(QUALITY_PRESETS.high);
+  highBudget.setWeather(0);
+  effects.setQuality(QUALITY_PRESETS.high, highBudget);
+  assert.equal(effects.maxParticles, QUALITY_PRESETS.high.particles);
+  assert.equal(effects.mesh.instanceMatrix.count, QUALITY_PRESETS.high.particles);
+  const highMesh = effects.mesh;
+
+  effects.setQuality(QUALITY_PRESETS.low, lowBudget);
+  assert.equal(effects.mesh, highMesh, 'downgrade keeps allocated buffer');
+  assert.equal(effects.maxParticles, QUALITY_PRESETS.high.particles);
+  assert.equal(effects.limit, QUALITY_PRESETS.low.particles);
+  effects.dispose();
+  root.clear();
+});
