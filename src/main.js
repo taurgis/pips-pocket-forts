@@ -25,6 +25,7 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
+import { focusScreen } from './ui/focus-manager.js';
 import { loadStore, saveStore, resetProgress } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
@@ -84,6 +85,7 @@ let idleHintShown = false;
 let resultDelay = -1;
 let resultData = null;
 let mapOrigin = 'menu';
+let mapOpener = null;
 let battleStats = { captures: 0, towersLost: 0 };
 let captureStreak = 0;
 // Grown-ups corner bookkeeping (session only): kind lose screen + play-time tick.
@@ -141,7 +143,7 @@ function applyMotion() {
   audio.setCalm(calm);
 }
 
-function showMenu() {
+function showMenu(focusTarget = null) {
   features.emit('menu');
   state = 'menu';
   paused = false;
@@ -165,7 +167,7 @@ function showMenu() {
     board.setMode('menu');
     board.setReducedMotion(calmMotion());
   }
-  ui.showMenu();
+  ui.showMenu(focusTarget);
   audio.setMood('menu');
   audio.setPaused(false);
 }
@@ -381,6 +383,11 @@ function openSettings() {
 
 function openMap(origin = 'menu') {
   mapOrigin = origin;
+  const menuEl = document.getElementById('menu');
+  const active = document.activeElement;
+  mapOpener = origin === 'menu'
+    ? (active && menuEl?.contains(active) ? active : document.getElementById('open-map'))
+    : null;
   state = 'map';
   paused = true;
   input.enabled = false;
@@ -400,7 +407,13 @@ function closeMap() {
     input.enabled = game.phase === 'playing';
     audio.setMood('battle');
     audio.setPaused(false);
-  } else showMenu();
+    focusScreen(canvas, { preventScroll: true });
+  } else {
+    const returnFocus = (mapOrigin === 'menu' && mapOpener?.isConnected)
+      ? mapOpener
+      : document.getElementById('open-map');
+    showMenu(returnFocus);
+  }
 }
 
 /** Read one line aloud with the device voice (per-line read-aloud); no line = the how-to text. */
@@ -476,7 +489,7 @@ const callbacks = {
   onSettings: openSettings,
   onMap: openMap,
   onMapBack: closeMap,
-  onMenu: showMenu,
+  onMenu: () => showMenu(),
   onModalClosed: () => {
     stopGuide();
     paused = false;

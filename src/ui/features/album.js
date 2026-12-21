@@ -95,10 +95,20 @@ export function createFeature(ctx) {
       const tail = owns
         ? (count > 1 ? `<span class="pa-times" aria-hidden="true">★${count}</span>` : '')
         : `<span class="pa-hint" aria-hidden="true">${HINT_ICONS[id]}</span>`;
-      return `<button type="button" class="pa-slot${owns ? ' is-owned' : ''}${id === selected ? ' is-selected' : ''}" data-id="${id}" aria-label="${label}">${stickerSvg(id, { locked: !owns })}${tail}</button>`;
+      return `<button type="button" class="pa-slot${owns ? ' is-owned' : ''}${id === selected ? ' is-selected' : ''}" data-id="${id}" aria-pressed="${id === selected}" aria-label="${label}">${stickerSvg(id, { locked: !owns })}${tail}</button>`;
     }).join('');
     overlay.querySelector('.pa-empty').hidden = have.size > 0;
     renderDetail(have);
+  }
+
+  function selectSlot(id) {
+    selected = id;
+    for (const slot of overlay.querySelectorAll('.pa-slot')) {
+      const active = slot.dataset.id === selected;
+      slot.classList.toggle('is-selected', active);
+      slot.setAttribute('aria-pressed', String(active));
+    }
+    renderDetail(owned());
   }
 
   function closeAlbum() {
@@ -156,7 +166,7 @@ export function createFeature(ctx) {
       if (target.hasAttribute('data-pa-close')) closeAlbum();
       else if (target.classList.contains('pa-prev')) goto(page - 1);
       else if (target.classList.contains('pa-next')) goto(page + 1);
-      else if (target.dataset.id) { selected = target.dataset.id; renderPage(); }
+      else if (target.dataset.id) { selectSlot(target.dataset.id); }
     });
     document.body.appendChild(overlay);
     document.addEventListener('keydown', onKey, true);

@@ -65,7 +65,13 @@ test('grown-ups corner: five sections as sidebar/tab nav, danger zone separated,
   const corner = ui.slice(start, end);
   for (const id of ['time', 'game', 'saves', 'access', 'about']) assert.match(corner, new RegExp(`\\['${id}', '`));
   assert.match(corner, /data-corner-tab/);
-  assert.match(corner, /aria-current="page"/);
+  assert.match(corner, /role="tablist"/);
+  assert.match(corner, /role="tab"/);
+  assert.match(corner, /role="tabpanel"/);
+  assert.match(corner, /aria-selected="/);
+  assert.match(corner, /aria-controls="pane-/);
+  assert.match(corner, /aria-labelledby="corner-tab-/);
+  assert.match(corner, /bindTablist\(/);
   assert.match(corner.slice(corner.indexOf('class="danger-zone"')), /id="reset-go"/);
   assert.ok(corner.indexOf('id="export-text"') < corner.indexOf('class="danger-zone"'), 'danger zone comes last in the saves pane');
   assert.match(css, /@media \(min-width: 900px\) \{\s*\.corner-shell \{ grid-template-columns: 220px 1fr;/);
