@@ -43,6 +43,7 @@ const INTENT_LINGER = 1.2;
 const EMPTY = Object.freeze([]);
 const MAX_SIEGE_STEPS = 24;
 const OVERFLOW_TROOPS = 70;
+const NEUTRAL_HORIZON_BONUS = 12;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -239,9 +240,16 @@ function underFire(context, tower) {
 }
 
 /** Troops a source can spend on one more line: garrison minus a personality/exposure reserve. */
-function spareTroops(context, source, owner, persona, exceptTarget) {
+function spareTroops(context, source, owner, persona, exceptTarget, targetOwner) {
   const troops = finiteOr(source.troops, 0);
-  const reserve = Math.min(troops * 0.6, persona.reserve + persona.guard * pressureAt(context, source.id) * 0.4);
+  const pressure = pressureAt(context, source.id);
+  // A stream drains its fort to zero, so against a (passive) neutral fort a safe
+  // source may commit almost everything. Without this the opening AI, which
+  // starts with 4-6 troops against equally fast-growing neutrals, never found a
+  // winnable siege and sat idle for whole early levels (owner report).
+  const reserve = targetOwner === NEUTRAL && pressure <= 0
+    ? Math.min(troops * 0.3, 1)
+    : Math.min(troops * 0.6, persona.reserve + persona.guard * pressure * 0.4);
   return Math.max(0, troops - reserve) / (1 + attackLines(context, source, owner, exceptTarget));
 }
 
@@ -412,7 +420,7 @@ function candidateSources(context, ai, owner, target, persona, lineLimit, reserv
     if (reserved.has(source.id) || underFire(context, source)) return;
     if (hasOwnedStream(context, source.id, target.id, owner)) return;
     if (ownLines(context, source, owner) >= lineLimit) return;
-    const spare = spareTroops(context, source, owner, persona, target.id);
+    const spare = spareTroops(context, source, owner, persona, target.id, target.owner);
     if (spare < 1) return;
     sources.push({
       source,
@@ -438,7 +446,10 @@ function siege(context, owner, target, sources, count, persona, prediction) {
   // A near-capped garrison wastes production, so it is willing to plan a longer siege.
   let richest = 0;
   for (let i = 0; i < count; i++) richest = Math.max(richest, finiteOr(sources[i].source.troops, 0));
-  const horizon = Math.max(persona.horizon + (richest >= OVERFLOW_TROOPS ? 10 : 0), firstArrival + 2);
+  // Taking a growing neutral with ~1 troop/s streams takes longer than a raid:
+  // give expansion a longer look-ahead, or early islands see no winnable move.
+  const neutralBonus = target.owner === NEUTRAL ? NEUTRAL_HORIZON_BONUS : 0;
+  const horizon = Math.max(persona.horizon + neutralBonus + (richest >= OVERFLOW_TROOPS ? 10 : 0), firstArrival + 2);
   const current = finiteOr(target.troops, 0);
   const start = Math.ceil(firstArrival) + 1;
   for (let step = 0; step < MAX_SIEGE_STEPS; step++) {
@@ -494,11 +505,16 @@ function planUtility(context, ai, target, picks, result, persona, diff, chokepoi
   const exposure = persona.guard * 0.25 * Math.max(0, pressureAt(context, target.id) - leftover);
   const noise = diff.noise > 0 ? (random(ai) * 2 - 1) * diff.noise * 16 : 0;
   const coordination = picks.length > 1 ? 2 : 0;
+  const neutralTarget = target.owner === NEUTRAL;
+  const costScale = neutralTarget ? 0.6 : 1;
+  const timeScale = neutralTarget ? 0.3 : 0.6;
   // Use it or lose it: forts near the 99 cap stop producing, so spending them is nearly free.
   let overflow = 0;
   for (const entry of picks) overflow += Math.max(0, finiteOr(entry.source.troops, 0) - OVERFLOW_TROOPS) * 0.9;
   return {
-    score: overflow + value + snipe - persona.cost * result.cost - result.time * 0.6 - risk - exposure + noise + coordination,
+    // Expansion is an investment (the fort produces for you afterwards), so a slow
+    // neutral siege is penalised less than a slow raid on an opponent.
+    score: overflow + value + snipe - persona.cost * result.cost * costScale - result.time * timeScale - risk - exposure + noise + coordination,
     overflow,
   };
 }

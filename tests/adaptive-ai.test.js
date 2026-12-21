@@ -210,7 +210,7 @@ test('higher skill coordinates multiple sources and has less scoring noise', () 
     tower('p', PLAYER, 5),
     tower('a', 'enemy', 12),
     tower('b', 'enemy', 12),
-    tower('n', 'neutral', 12),
+    tower('n', 'neutral', 26),
   ], [['a', 'n'], ['b', 'n']]));
   const relaxedGame = makeGame();
   const tacticianGame = makeGame();
