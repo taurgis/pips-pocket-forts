@@ -38,6 +38,7 @@ Every statement is marked as either:
 |------|--------|
 | [ios15-pwa-saves-tooling.md](research/ios15-pwa-saves-tooling.md) | iOS 15-floor, GitHub Pages, offline-PWA en updatebanner, veilige saves, oxlint/fallow/pre-commit |
 | [soft-toy-look-and-animals.md](research/soft-toy-look-and-animals.md) | Zacht-speelgoedstijl (toon, inktlijnen) en procedurele dieren v2 |
+| [parental-controls.md](research/parental-controls.md) | Ouderhoek: ouderlijke poort (rekensom in woorden), speeltijdlimiet, pauzeherinnering, vriendelijk stoppen, privacy, steunlink achter de poort, kind-vriendelijk verliesscherm |
 | [procedural-islands.md](research/procedural-islands.md) | Procedurele eilandvorm per level |
 | [water-bridges-tunnels.md](research/water-bridges-tunnels.md) | Rivieren, waterval/regenboog, echte bruggen, tunnelheuvels, ballonfort-ontwerp |
 | [roads-and-crossings.md](research/roads-and-crossings.md) | Wegcurves, kruisingen met brug/tunnel, wegmesh |

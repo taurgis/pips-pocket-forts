@@ -55,6 +55,7 @@
       <symbol id="icon-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></symbol>
       <symbol id="icon-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M8 11h6"/></symbol>
       <symbol id="icon-view-reset" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></symbol>
+      <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
       <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
       <symbol id="fort-mark" viewBox="0 0 64 64">
         <ellipse cx="32" cy="51" rx="26" ry="8" fill="#83cfa0" stroke="#173f45" stroke-width="3"/>
@@ -145,6 +146,7 @@
     </div>
 
     <div id="camera-controls" role="group" data-i18n-aria="camera.label" aria-label="Camera">
+      <button type="button" id="camera-toggle" class="hud-button camera-toggle" aria-expanded="false" aria-controls="camera-controls" data-i18n-aria="camera.toggle" aria-label="Cameraknoppen"><svg class="icon"><use href="#icon-eye"/></svg></button>
       <button type="button" class="hud-button camera-button" data-camera="rotate-left" data-i18n-aria="camera.rotateLeft" aria-label="Draai beeld linksom"><svg class="icon"><use href="#icon-rotate-left"/></svg></button>
       <button type="button" class="hud-button camera-button" data-camera="rotate-right" data-i18n-aria="camera.rotateRight" aria-label="Draai beeld rechtsom"><svg class="icon"><use href="#icon-rotate-right"/></svg></button>
       <button type="button" class="hud-button camera-button" data-camera="zoom-in" data-i18n-aria="camera.zoomIn" aria-label="Zoom in"><svg class="icon"><use href="#icon-zoom-in"/></svg></button>

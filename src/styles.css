@@ -449,3 +449,58 @@ body[data-screen='game'] .scene-fade { display: none; }
    to pointer events. Hidden outside a level. */
 .feature-layer { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
 body:not([data-screen='game']) .feature-layer { display: none; }
+
+/* Grown-ups corner, parental gate, kind lose/rest screens, sound invitation (one rule per line: tests parse this file) */
+.grownups-entry { width: 100%; justify-content: flex-start; gap: 14px; text-align: left; }
+.grownups-entry span { display: flex; flex-direction: column; font-size: 14px; }
+.grownups-entry small { color: var(--ink-soft); font-size: 11px; font-weight: 650; line-height: 1.35; }
+.corner-section { margin-top: 18px; }
+.corner-section h3 { margin: 0 0 2px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); font-family: var(--display); font-size: 18px; font-weight: 850; }
+.secondary-button.compact { min-height: 48px; margin-top: 10px; padding: 8px 16px; font-size: 13px; }
+.secondary-button.danger { color: #a02828; }
+.save-text { display: block; width: 100%; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.4; resize: vertical; overflow-wrap: anywhere; }
+.support-link { text-decoration: none; font-size: 12px; opacity: .92; }
+.about-list { margin: 8px 0 0; padding-left: 20px; font-size: 13px; font-weight: 700; line-height: 1.7; }
+.licence-text { max-height: 220px; margin: 10px 0 0; padding: 10px; overflow: auto; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 10px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gate-question { margin: 6px 0 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 16px; background: #fff0ad; text-align: center; }
+.gate-question small { display: block; color: var(--ink-soft); font-size: 11px; font-weight: 800; }
+.gate-question strong { display: block; margin-top: 4px; font-family: var(--display); font-size: 26px; font-weight: 850; line-height: 1.15; overflow-wrap: anywhere; }
+.gate-display { width: min(220px, 100%); min-height: 56px; margin: 0 auto 12px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font-family: var(--display); font-size: 34px; font-weight: 850; letter-spacing: 4px; }
+.gate-pad { width: min(280px, 100%); margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gate-key { min-height: 56px; display: inline-flex; align-items: center; justify-content: center; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); font-family: var(--display); font-size: 24px; font-weight: 850; }
+.gate-key:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.gate-key:disabled { opacity: .4; }
+.gate-key--ok { color: #fff; background: var(--teal-dark); }
+.modal-card > .gate-message { min-height: 22px; margin: 10px 0 0; color: var(--ink-soft); font-size: 13px; font-weight: 750; }
+.lose-tip { margin: 4px 0 12px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; border: 2px solid var(--ink); border-radius: 15px; background: #fff0ad; text-align: left; }
+.lose-tip-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 13px; background: var(--yellow); }
+.lose-tip > div { display: flex; flex-direction: column; font-size: 13px; font-weight: 750; line-height: 1.4; }
+.lose-tip strong { font-family: var(--display); font-size: 15px; }
+.rest-note { margin-top: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; border: 2px solid var(--ink); border-radius: 15px; background: #e3f9fc; font-size: 13px; font-weight: 800; line-height: 1.4; }
+.rest-note .pip-avatar { width: 46px; height: 46px; }
+.easier-button { text-align: left; }
+.easier-button span { display: flex; flex-direction: column; }
+.easier-button small { color: var(--ink-soft); font-size: 11px; font-weight: 650; }
+.pip-avatar.pip-oops { animation: pip-oops 3.2s ease-in-out infinite; }
+.pip-avatar.pip-tired { filter: saturate(.7) drop-shadow(0 7px 0 rgba(23,63,69,.13)); animation-duration: 7s; }
+@keyframes pip-oops { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(-3deg) translateY(-3px); } }
+#restart-button { position: relative; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#restart-button .icon { position: relative; }
+#restart-button.holding::before { content: ''; position: absolute; inset: 0; background: rgba(255,111,97,.6); transform-origin: bottom; animation: hold-fill .8s linear forwards; }
+@keyframes hold-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.sound-invite { position: fixed; z-index: 8; min-height: 48px; max-width: min(250px, calc(100vw - 16px)); padding: 12px 14px; display: flex; align-items: center; gap: 10px; border: 2.5px solid var(--ink); border-radius: 18px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); color: var(--ink); font-size: 13px; font-weight: 800; line-height: 1.35; text-align: left; animation: invite-pop .4s cubic-bezier(.2,.9,.3,1.3); }
+.sound-invite::before { content: ''; position: absolute; top: -9px; left: var(--tail, 30px); width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg); border-top: 2.5px solid var(--ink); border-left: 2.5px solid var(--ink); background: var(--paper); }
+.sound-invite .icon { color: var(--teal-dark); }
+.invite-wiggle { animation: invite-wiggle 1.8s ease-in-out infinite; }
+@keyframes invite-pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes invite-wiggle { 0%, 55%, 100% { transform: rotate(0); } 65% { transform: rotate(-14deg); } 75% { transform: rotate(12deg); } 85% { transform: rotate(-8deg); } }
+.camera-toggle { display: none; }
+@media (max-width: 700px) {
+  .camera-toggle { display: inline-flex; width: 48px; height: 48px; }
+  #camera-controls:not(.open) .camera-button { display: none; }
+  #camera-controls:not(.open) { padding: 4px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .camera-toggle { display: inline-flex; width: 44px; height: 44px; }
+  #camera-controls:not(.open) .camera-button { display: none; }
+}
