@@ -278,3 +278,52 @@ test('AI is deterministic with the same seed, game, difficulty, and dt sequence'
     assert.equal(aiA.decisions, aiB.decisions);
   }
 });
+
+test('AI timer tracks normalized cycle progress in [0, 1) and avoids 0.0s snap-fire when cadence shrinks', () => {
+  // Chapter 4 has no chapter ramp (cadenceMul = 1). aiCadence = 10 -> baseCadence = 4.5s.
+  // In even mode cadence = 4.5s; in anti-rush cadence = 4.5 * 0.72 = 3.24s.
+  const game = createGame({
+    id: 501,
+    chapter: 4,
+    name: 'Timer Transition',
+    aiCadence: 10,
+    towers: [
+      tower('p1', PLAYER, 20),
+      tower('e1', 'enemy', 20),
+      tower('n1', 'neutral', 4),
+    ],
+    links: [['p1', 'e1'], ['e1', 'n1']],
+  });
+  const ai = createAdaptiveAI({ seed: 42 });
+  const difficulty = { cadenceScale: 1, noise: 0, coordination: 0.5, prediction: 0.5 };
+  const dt = 1 / 60;
+
+  // Advance to 80% of the initial 4.5s cycle (3.6s > 3.24s anti-rush cadence).
+  for (let i = 0; i < 216; i++) {
+    stepAdaptiveAI(game, ai, dt, difficulty);
+    assert.ok(ai.timer >= 0 && ai.timer < 1, `timer must remain in [0, 1), got ${ai.timer}`);
+  }
+  assert.equal(ai.decisions, 0);
+  assert.ok(Math.abs(ai.timer - 0.8) < 1e-6, `expected ~0.8 progress, got ${ai.timer}`);
+
+  // Player opens a rush stream directly at the enemy fort -> director enters anti-rush (cadence shrinks to 3.24s).
+  // With raw-second timers this would snap-fire at 0.0s delay; normalized progress preserves the remaining 20% (~0.648s).
+  toggleStream(game, 'p1', 'e1', PLAYER);
+  stepAdaptiveAI(game, ai, dt, difficulty);
+  assert.equal(ai.decisions, 0, 'must not snap-fire on the transition frame');
+  assert.ok(ai.timer > 0.8 && ai.timer < 0.81, `expected fractional progress advance, got ${ai.timer}`);
+
+  let framesUntilDecision = 1;
+  while (ai.decisions === 0 && framesUntilDecision < 100) {
+    stepAdaptiveAI(game, ai, dt, difficulty);
+    framesUntilDecision++;
+  }
+  assert.equal(ai.decisions, 1);
+  // 20% of 3.24s = 0.648s = ~39 frames at 60 Hz.
+  assert.ok(framesUntilDecision >= 35 && framesUntilDecision <= 42, `expected ~39 frames, got ${framesUntilDecision}`);
+  assert.ok(ai.timer >= 0 && ai.timer < 1, `timer stays in [0, 1) after decision, got ${ai.timer}`);
+
+  // Large dt spike also leaves ai.timer strictly inside [0, 1).
+  stepAdaptiveAI(game, ai, 60, difficulty);
+  assert.ok(ai.timer >= 0 && ai.timer < 1, `timer stays in [0, 1) after large dt, got ${ai.timer}`);
+});

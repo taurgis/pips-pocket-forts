@@ -14,15 +14,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
+import * as acorn from 'acorn';
 
-const require = createRequire(import.meta.url);
 const rootUrl = new URL('..', import.meta.url);
 const root = fileURLToPath(rootUrl);
 const read = (p) => readFileSync(new URL(p, rootUrl), 'utf8');
-
-let acorn = null;
-try { acorn = require('acorn'); } catch { acorn = null; }
 
 const BOOTSTRAP = read('public/unsupported.js');
 
@@ -97,8 +93,7 @@ function runBootstrap({ webgl2 = true, modern = true, language = 'nl-NL', langua
 
 // --- tests --------------------------------------------------------------------
 
-test('bootstrap is strikt ES5-parseerbaar (acorn ecmaVersion 5)', (t) => {
-  if (!acorn) { t.skip('acorn niet beschikbaar'); return; }
+test('bootstrap is strikt ES5-parseerbaar (acorn ecmaVersion 5)', () => {
   assert.doesNotThrow(() => acorn.parse(BOOTSTRAP, { ecmaVersion: 5, sourceType: 'script' }));
 });
 
@@ -194,7 +189,7 @@ test('index.html: uitvoeringsvolgorde-invariant — bootstrap zonder async/defer
 
 test('src/main.js bevat de boot-guard op __PIP_UNSUPPORTED__', () => {
   const main = read('src/main.js');
-  assert.match(main, /if \(!window\.__PIP_UNSUPPORTED__\) boot\(\);/, 'guard aan de boot()-aanroep ontbreekt');
+  assert.match(main, /if \(!window\.__PIP_UNSUPPORTED__\) boot\(\)(?:\.catch\([^)]+\))?;/, 'guard aan de boot()-aanroep ontbreekt');
 });
 
 test('src/styles.css bevat fallback-stijlen gescoped op unsupported/noscript', () => {
