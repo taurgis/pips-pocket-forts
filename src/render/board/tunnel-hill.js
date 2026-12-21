@@ -1,6 +1,11 @@
 // Tunnel hills (presentation only, build-time, no GPU objects).
 //
-// A secret tunnel reads as "a hill with a tunnel through it": an irregular,
+// Secret-tunnel links are two small burrows (earth rim + dark hole) with a
+// dotted molehill trail between them: animals hop in one hole and pop out of
+// the other. Roads that dip under a crossing road keep the short stone-arched
+// mounds below. (Historic note: secret tunnels used to be one long hill.)
+//
+// A dip tunnel reads as "a hill with a tunnel through it": an irregular,
 // rounded hill (2-3 humps, wider than the road, grassy crown, boulders at the
 // foot, bushes and one tree on top) with a big stone-arched, near-black mouth at
 // each end that faces along the road. Everything is emitted into the SAME road
@@ -14,7 +19,7 @@ import { sampleRoad } from './road-geometry.js';
 import { hiddenSpans } from './road-grade.js';
 
 /** Extra aStyle codes (road-mesh STYLE re-exports them). */
-export const HILL_STYLE = Object.freeze({ MOUND: 8, ROCK: 9, LEAF: 10, TRUNK: 11, MOUTH: 12, KEY: 13 });
+export const HILL_STYLE = Object.freeze({ MOUND: 8, ROCK: 9, LEAF: 10, TRUNK: 11, MOUTH: 12, KEY: 13, DIRT: 14 });
 const BLOCK = 4;
 const LANTERN = 6;
 
@@ -487,8 +492,11 @@ export function emitTunnelHills(sink, road, spans, ctx) {
     const len = span.s1 - span.s0;
     const seed = ctx.seedBase + Math.round(span.s0 * 100);
     if (span.kind === 'link') {
-      const r = emitTunnelHill(sink, road, span.s0 + GATE_FACE, span.s1 - GATE_FACE, { portalStart: true, portalEnd: true }, { ...ctx, seed });
-      if (r) out.push({ span, ...r });
+      // Secret tunnel: a small burrow at each end, a dotted molehill trail in between.
+      emitBurrow(sink, road, span.s0, seed, ctx.detail);
+      emitBurrow(sink, road, span.s1, seed + 7, ctx.detail);
+      emitMoleTrail(sink, road, span.s0 + BURROW.foot + 0.15, span.s1 - BURROW.foot - 0.15, seed);
+      out.push({ span, burrows: 2 });
     } else {
       // The road above crosses mid-span: only short mounds against each gate, tapering toward the crossing.
       const l = Math.max(0.3, Math.min(0.8, (len - 0.95) / 2));
@@ -498,6 +506,103 @@ export function emitTunnelHills(sink, road, spans, ctx) {
     }
   }
   return out;
+}
+
+// --- secret-tunnel burrows ------------------------------------------------------------
+
+/**
+ * Burrow profile (radii from the hole centre, heights in world y): a dark hole
+ * that sinks below the road, a raised earth rim and a foot buried in the grass.
+ */
+export const BURROW = Object.freeze({ hole: 0.3, rim: 0.4, foot: 0.78, rimY: 0.47, floorY: 0.06, stretch: 1.18 });
+const BURROW_RINGS = [
+  // [radius, y, style, depth]  (depth feeds the mouth shader: 0 lip -> 1 deep)
+  [0.0, BURROW.floorY, HILL_STYLE.MOUTH, 1],
+  [0.6, BURROW.floorY + 0.05, HILL_STYLE.MOUTH, 0.9],
+  [1.0, 0.36, HILL_STYLE.MOUTH, 0.0],
+  [1.0, 0.36, HILL_STYLE.DIRT, 0.0],
+  [1.18, BURROW.rimY, HILL_STYLE.DIRT, 0.0],
+  [1.42, 0.44, HILL_STYLE.DIRT, 0.0],
+  [1.85, 0.3, HILL_STYLE.DIRT, 0.0],
+  [2.58, 0.1, HILL_STYLE.DIRT, 0.0],
+];
+
+/** One burrow at arc length `s` of `road`, slightly stretched along the road. */
+function emitBurrow(sink, road, s, seed, detail) {
+  sampleRoad(road, s, false, SCRATCH);
+  const cx = SCRATCH.x;
+  const cz = SCRATCH.z;
+  const tx = SCRATCH.tx;
+  const tz = SCRATCH.tz;
+  const cols = detail && detail.cols >= 15 ? 20 : 16;
+  const unit = BURROW.hole;
+  const rings = [];
+  for (let r = 0; r < BURROW_RINGS.length; r++) {
+    const [rad, y, style, depth] = BURROW_RINGS[r];
+    const ring = [];
+    for (let c = 0; c < cols; c++) {
+      const a = (c / cols) * Math.PI * 2;
+      const wob = rad > 1.05 ? 1 + (noise1(seed + r, c * 0.9) - 0.5) * 0.16 : 1;
+      const along = Math.cos(a) * rad * unit * BURROW.stretch * wob;
+      const side = Math.sin(a) * rad * unit * wob;
+      const x = cx + tx * along + tz * side;
+      const z = cz + tz * along - tx * side;
+      const yy = y + (rad > 1.05 && rad < 2.5 ? (noise1(seed + 31, c * 1.3) - 0.5) * 0.05 : 0);
+      ring.push({ x, y: yy, z, style, depth, a });
+    }
+    rings.push(ring);
+  }
+  const vid = (p, nx, ny, nz) => sink.v(p.x, p.y, p.z, nx, ny, nz, p.style, p.x, p.z, p.style === HILL_STYLE.MOUTH ? p.depth : rnd(seed, Math.round(p.a * 10)));
+  for (let r = 0; r < rings.length - 1; r++) {
+    const A = rings[r];
+    const B = rings[r + 1];
+    if (A[0].style !== B[0].style) continue; // the lip seam (mouth -> dirt) is a hard edge
+    const ids = [];
+    for (let c = 0; c < cols; c++) {
+      for (const p of [A[c], B[c]]) {
+        // Normal from the radial slope: inward walls face the hole, outer slopes face out.
+        const dr = (B[c].x - A[c].x) * (B[c].x - A[c].x) + (B[c].z - A[c].z) * (B[c].z - A[c].z);
+        const run = Math.sqrt(dr) || 1e-6;
+        const rise = B[c].y - A[c].y;
+        const ox = (B[c].x - A[c].x) / run;
+        const oz = (B[c].z - A[c].z) / run;
+        const n = norm([-ox * rise, run, -oz * rise]);
+        ids.push(vid(p, n[0], n[1], n[2]));
+      }
+    }
+    for (let c = 0; c < cols; c++) {
+      const c2 = (c + 1) % cols;
+      // Wound counter-clockwise seen from above (front faces up / toward the camera).
+      sink.tri(ids[c * 2], ids[c2 * 2 + 1], ids[c2 * 2]);
+      sink.tri(ids[c * 2], ids[c * 2 + 1], ids[c2 * 2 + 1]);
+    }
+  }
+  // A few pebbles and a grass tuft on the rim.
+  const pebbles = detail ? Math.min(4, 1 + Math.floor(detail.boulders / 2)) : 2;
+  for (let k = 0; k < pebbles; k++) {
+    const a = (k / pebbles) * Math.PI * 2 + rnd(seed, 50 + k) * 1.2 + 0.6;
+    const rad = unit * (1.6 + rnd(seed, 60 + k) * 0.5);
+    const along = Math.cos(a) * rad * BURROW.stretch;
+    const side = Math.sin(a) * rad;
+    const size = 0.045 + rnd(seed, 70 + k) * 0.035;
+    blob(sink, cx + tx * along + tz * side, 0.4, cz + tz * along - tx * side, size, size * 0.7, size, seed + 80 + k, HILL_STYLE.ROCK, false);
+  }
+  const ta = rnd(seed, 90) * Math.PI * 2;
+  const tr = unit * 1.95;
+  blob(sink, cx + tx * Math.cos(ta) * tr * BURROW.stretch + tz * Math.sin(ta) * tr, 0.34, cz + tz * Math.cos(ta) * tr * BURROW.stretch - tx * Math.sin(ta) * tr,
+    0.09, 0.07, 0.09, seed + 91, HILL_STYLE.LEAF, true);
+}
+
+/** Small earth bumps every ~0.55 along the hidden span: "someone is digging here". */
+function emitMoleTrail(sink, road, a, b, seed) {
+  if (b - a < 0.3) return;
+  const n = Math.max(1, Math.round((b - a) / 0.55));
+  for (let k = 0; k <= n; k++) {
+    const s = a + ((b - a) * k) / n;
+    sampleRoad(road, s, false, SCRATCH);
+    const big = k % 2 === 0 ? 1 : 0.75;
+    blob(sink, SCRATCH.x, 0.13, SCRATCH.z, 0.13 * big, 0.065 * big, 0.11 * big, seed + 200 + k, HILL_STYLE.DIRT, true);
+  }
 }
 
 // --- portal sites (island scatter clearance) ----------------------------------------
@@ -512,6 +617,18 @@ export function tunnelSites(roads) {
   const list = roads instanceof Map ? [...roads.values()] : roads;
   for (const road of list || []) {
     for (const span of hiddenSpans(road)) {
+      if (span.kind === 'link') {
+        // Burrows: keep props off the two holes and off the molehill trail.
+        for (const s of [span.s0, span.s1]) {
+          sampleRoad(road, s, false, SCRATCH);
+          hills.push({ x: SCRATCH.x, z: SCRATCH.z, r: BURROW.foot + 0.35 });
+        }
+        for (let s = span.s0; s <= span.s1; s += 0.5) {
+          sampleRoad(road, s, false, SCRATCH);
+          hills.push({ x: SCRATCH.x, z: SCRATCH.z, r: 0.4 });
+        }
+        continue;
+      }
       const ends = [[span.s0 + GATE_FACE, 1], [span.s1 - GATE_FACE, -1]];
       for (const [s, dir] of ends) {
         sampleRoad(road, s, false, SCRATCH);

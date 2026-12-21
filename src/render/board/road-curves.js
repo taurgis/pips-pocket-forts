@@ -49,7 +49,7 @@ function bakeNetwork(links, positions, dims, curveSeed) {
     if (!a || !b) continue;
     const road = buildRoadCurve(lo, hi, a.x, a.z, b.x, b.z, curve.arc, curve.sWave);
     if (dims.linkKinds && dims.linkKinds[key] === 'tunnel' && road.length > 4) {
-      const tuck = Math.min(0.2 * road.length, 1.15 / Math.max(1e-6, road.chord) * road.length);
+      const tuck = Math.min(0.25 * road.length, 1.8 / Math.max(1e-6, road.chord) * road.length);
       road.underground = { s0: tuck, s1: road.length - tuck };
     }
     roads.set(key, road);

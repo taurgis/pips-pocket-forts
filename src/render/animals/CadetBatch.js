@@ -35,7 +35,7 @@ import {
   roadMatches,
   sampleRoad,
 } from '../board/road-curves.js';
-import { UNDERGROUND_Y, undergroundScale } from '../board/road-grade.js';
+import { UNDERGROUND_Y, undergroundHop, undergroundScale } from '../board/road-grade.js';
 import { collectRenderGroups, resolveRenderProgress } from '../render-interpolation.js';
 
 const GROUND_Y = CADET_GROUND_Y; // foot height above the positions-map plane (0.14)
@@ -460,6 +460,7 @@ export class CadetBatch {
       let fwdX = ux;
       let fwdZ = uz;
       let scale = 1;
+      let hop = 0;
       let curveRatio = 1;
 
       if (isAir) {
@@ -495,6 +496,7 @@ export class CadetBatch {
           // length of the hill, reappear at the far portal (same distance-based walk).
           const canonical = info.reversed ? road.length - dist * curveRatio : dist * curveRatio;
           scale *= undergroundScale(road, canonical);
+          hop = undergroundHop(road, canonical);
         }
       }
       if (scale <= MIN_VISIBLE_SCALE) continue; // sub-pixel: skip the instance
@@ -514,8 +516,8 @@ export class CadetBatch {
       pose.owner = group.owner;
       pose.x = px;
       pose.z = pz;
-      pose.groundY = py;
-      pose.y = py;
+      pose.groundY = py + hop;
+      pose.y = py + hop;
       pose.heading = heading;
       pose.forwardX = fwdX;
       pose.forwardZ = fwdZ;

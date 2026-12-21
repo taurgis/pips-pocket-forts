@@ -84,6 +84,23 @@ export function undergroundScale(road, s) {
   return 0.12 + 0.88 * k * k * (3 - 2 * k);
 }
 
+/** Length of the little hop into (and out of) a secret-tunnel burrow. */
+export const BURROW_HOP = 0.6;
+
+/**
+ * Extra height of an animal near a burrow: a small hop up over the earth rim,
+ * then a dive down into the hole (mirrored when it pops out the far end).
+ * 0 on roads without a secret tunnel, between the burrows and far from them.
+ */
+export function undergroundHop(road, s) {
+  const u = road.underground;
+  if (!u || (s > u.s0 && s < u.s1)) return 0;
+  const d = s <= u.s0 ? u.s0 - s : s - u.s1;
+  if (d >= BURROW_HOP) return 0;
+  const t = 1 - d / BURROW_HOP; // 0 at the hop start -> 1 at the hole
+  return 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.25)) - 0.28 * t * t * t;
+}
+
 function sharedFort(a, b) {
   if (a.lo === b.lo) return { x: a.ax, z: a.az };
   if (a.lo === b.hi) return { x: a.ax, z: a.az };

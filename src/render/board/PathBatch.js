@@ -195,7 +195,12 @@ export class PathBatch {
             float tone = vRoad.z;
             float lit = clamp(0.5 + 0.6 * vNormalO.y + 0.2 * vNormalO.x - 0.12 * vNormalO.z, 0.42, 1.25);
             float band = lit < 0.8 ? 0.62 : lit < 1.05 ? 0.86 : 1.1;
-            if (vStyle > 12.5) {
+            if (vStyle > 13.5) {
+              // Burrow earth and molehills: warm dug soil with crumbly tone.
+              vec3 dirt = mix(vec3(0.50, 0.34, 0.21), vec3(0.62, 0.45, 0.29), tone) * (0.92 + 0.16 * hash21(floor(vRoad.xy * 11.0)));
+              col = dirt * (0.72 + 0.38 * band);
+              col = mix(col, vec3(0.95, 0.97, 1.0) * band, uSnow * smoothstep(0.7, 0.95, vNormalO.y) * 0.6);
+            } else if (vStyle > 12.5) {
               col = vec3(0.74, 0.72, 0.66) * (0.94 + 0.1 * hash21(floor(vRoad.xy * 9.0))) * (0.8 + 0.3 * band);
             } else if (vStyle > 11.5) {
               // Near-black mouth: a hint of blue at the lip, pure black deep inside.

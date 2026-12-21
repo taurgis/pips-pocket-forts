@@ -11,7 +11,10 @@
 
 import { sampleRoad, hashString } from './road-geometry.js';
 import { UNDERGROUND_Y, hiddenSpans } from './road-grade.js';
-import { HILL_STYLE, emitTunnelHills, hillDetail } from './tunnel-hill.js';
+import { BURROW, HILL_STYLE, emitTunnelHills, hillDetail } from './tunnel-hill.js';
+
+/** Roads and stream ribbons stop at the burrow lip instead of running into the hole. */
+const BURROW_EDGE = BURROW.hole * BURROW.stretch;
 import {
   ROAD_THIRD_ZONE,
   OVERLAY_THIRD_ZONE,
@@ -115,7 +118,7 @@ export function visibleIntervals(road, forts, tuckWanted, zone, scratch) {
     const s = k === steps ? hi : lo + k * SCAN_STEP;
     sampleRoad(road, s, false, scratch);
     let visible = scratch.y > UNDERGROUND_Y;
-    if (visible && road.underground && s > road.underground.s0 && s < road.underground.s1) visible = false;
+    if (visible && road.underground && s > road.underground.s0 - BURROW_EDGE && s < road.underground.s1 + BURROW_EDGE) visible = false;
     if (visible) {
       for (let f = 0; f < forts.length; f++) {
         const fort = forts[f];
