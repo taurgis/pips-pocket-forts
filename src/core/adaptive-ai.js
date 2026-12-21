@@ -23,7 +23,7 @@
  */
 import {
   toggleStream, towerById, canReach, hasStream, isEnemy, emit, streamRate, regrowthPerSecond,
-  MAX_TROOPS, PLAYER, NEUTRAL, ENEMY_OWNERS,
+  MAX_TROOPS, summarizeForces, PLAYER, NEUTRAL, ENEMY_OWNERS,
 } from './simulation.js';
 import {
   buildContext, refreshContextStreams, neighborsOf, pressureAt, project, hostileIncoming,
@@ -152,17 +152,15 @@ export function chapterRamp(chapter) {
  */
 export function computeDirectorState(game, ai) {
   if (!game || typeof game.level?.chapter !== 'number') return NEUTRAL_DIRECTOR;
-  let playerTowers = 0;
-  let enemyTowers = 0;
-  for (const t of game.towers) {
-    if (t.owner === PLAYER) playerTowers++;
-    else if (isEnemy(t.owner)) enemyTowers++;
-  }
-  const playerRushed = ai && ai.decisions === 0 && game.streams.some((s) => s.owner === PLAYER);
-  if (playerRushed && playerTowers >= 1) return DIRECTOR_MODES['anti-rush'];
-  if (playerTowers === 1 && enemyTowers >= 2) return DIRECTOR_MODES.comeback;
-  if (playerTowers < enemyTowers) return DIRECTOR_MODES.relief;
-  if (playerTowers > enemyTowers + 1) return DIRECTOR_MODES.pushback;
+  const { playerTowers, enemyTowers, playerTroops, enemyTroops } = summarizeForces(game);
+  // Any player stream before the AI's first decision counts as a rush (also an
+  // early grab of a neutral fort): the AI must answer at once, never idle.
+  const playerRushed = Boolean(ai && ai.decisions === 0 && playerTowers >= 1
+    && game.streams?.some((stream) => stream.owner === PLAYER));
+  if (playerRushed) return DIRECTOR_MODES['anti-rush'];
+  if (playerTowers === 1 && enemyTowers >= 2 && playerTroops < enemyTroops) return DIRECTOR_MODES.comeback;
+  if (playerTowers < enemyTowers && playerTroops < enemyTroops) return DIRECTOR_MODES.relief;
+  if (playerTowers > enemyTowers + 1 && playerTroops > enemyTroops) return DIRECTOR_MODES.pushback;
   return DIRECTOR_MODES.even;
 }
 
@@ -746,7 +744,7 @@ export function stepAdaptiveAI(game, ai, dt, difficulty) {
   const cadence = clamp(baseCadence * scale * director.cadenceMul * ramp.cadenceMul, 0.25, 30);
 
   const step = Math.min(elapsed, MAX_DT);
-  ai.timer = Math.max(0, finiteOr(ai.timer, 0)) + step;
+  ai.timer = Math.max(0, finiteOr(ai.timer, 0)) + step / cadence;
   ai.clock = Math.max(0, finiteOr(ai.clock, 0)) + step;
   if (!ai.pending) ai.pending = [];
   if (!ai.personas) ai.personas = {};
@@ -758,21 +756,21 @@ export function stepAdaptiveAI(game, ai, dt, difficulty) {
     actions = [];
     launchPending(game, ai, actions);
   }
-  if (ai.timer < cadence) return actions;
+  if (ai.timer < 1) return actions;
 
   ai.rngState = finiteOr(ai.rngState, makeSeed(ai.seed)) >>> 0;
   ai.decisions = Math.max(0, Math.floor(finiteOr(ai.decisions, 0)));
   const settings = cleanDifficulty(difficulty);
   if (actions === EMPTY) actions = [];
   let decisions = 0;
-  while (ai.timer >= cadence && decisions < MAX_DECISIONS_PER_CALL) {
-    ai.timer -= cadence;
+  while (ai.timer >= 1 && decisions < MAX_DECISIONS_PER_CALL) {
+    ai.timer -= 1;
     ai.decisions = (ai.decisions + 1) % 1000000000;
     const made = actionsForDecision(game, ai, settings, director, ramp);
     for (const action of made) actions.push(action);
     decisions++;
   }
-  if (ai.timer >= cadence) ai.timer %= cadence; // Avoid a spiral after a very large dt.
-  ai.timer = clamp(ai.timer, 0, cadence);
+  if (ai.timer >= 1) ai.timer %= 1; // Avoid a spiral after a very large dt.
+  if (ai.timer < 0 || ai.timer >= 1) ai.timer = 0;
   return actions;
 }

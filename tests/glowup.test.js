@@ -668,17 +668,29 @@ test('adaptive AI Director wakes up against rushes, eases when player is cornere
       { id: 'n1', x: 0.5, y: 0, owner: 'neutral', troops: 4 },
       { id: 'e1', x: 1, y: 0, owner: ENEMY, troops: 10 },
     ],
-    links: [['p1', 'n1'], ['n1', 'e1']],
+    links: [['p1', 'n1'], ['p1', 'e1'], ['n1', 'e1']],
   });
   const ai = createAdaptiveAI({ seed: 7 });
+  // Before any player move the director is even.
+  assert.equal(computeDirectorState(gRush, ai).mode, 'even');
+  // Any first player stream (also an early neutral grab) wakes the computer up:
+  // it must answer at once rather than idle while the child expands.
   toggleStream(gRush, 'p1', 'n1', PLAYER);
+  assert.equal(computeDirectorState(gRush, ai).mode, 'anti-rush');
+
+  // Opening a stream directly at an enemy fort keeps anti-rush.
+  toggleStream(gRush, 'p1', 'e1', PLAYER);
   const rushDir = computeDirectorState(gRush, ai);
   assert.equal(rushDir.mode, 'anti-rush');
   assert.equal(rushDir.cadenceMul, 0.72);
 
-  // Cornered player gets comeback breathing room
+  // One strong player fort (20 troops) vs two weak enemy forts (14 troops) stays even.
   gRush.towers[1].owner = ENEMY;
   ai.decisions = 1;
+  assert.equal(computeDirectorState(gRush, ai).mode, 'even');
+
+  // Cornered player trailing in both forts and troops gets comeback breathing room.
+  gRush.towers[0].troops = 5;
   const cbDir = computeDirectorState(gRush, ai);
   assert.equal(cbDir.mode, 'comeback');
   assert.equal(cbDir.cadenceMul, 1.45);

@@ -3,17 +3,19 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {
   createGame, step, on, toggleStream, towerById, hasStream, regrowthPerSecond, enemyRegrowthForChapter,
-  REGROWTH_INTERVAL, MAX_TROOPS, PLAYER, ENEMY, NEUTRAL,
+  isPlayerUnderdog, summarizeForces, REGROWTH_INTERVAL, MAX_TROOPS, PLAYER, ENEMY, NEUTRAL,
 } from '../src/core/simulation.js';
 import {
   createAdaptiveAI, stepAdaptiveAI, computeDirectorState, chapterRamp, chokepointScores, INTENT_DELAY,
 } from '../src/core/adaptive-ai.js';
 import { buildContext, refreshContextStreams, project, arrivalSeconds } from '../src/core/ai-forecast.js';
+import { forecastStream } from '../src/core/forecast.js';
 import { PERSONALITIES, personalityFor, hash01 } from '../src/core/ai-personality.js';
 import {
   createPlayerModel, updatePlayerModel, getDifficulty, streakAdjustment, MAX_EASE, MAX_RAMP,
 } from '../src/core/player-model.js';
 import { LEVELS } from '../src/levels/index.js';
+import { generateDaily } from '../src/levels/daily.js';
 
 const tower = (id, owner, troops, extra = {}) => ({ id, x: 0, y: 0, owner, troops, ...extra });
 const level = (towers, links, extra = {}) => ({ id: 't', name: 'T', aiCadence: 2, towers, links, ...extra });
@@ -367,6 +369,81 @@ test('DDA director never changes troop counts, only tempo/noise/coordination', (
     ['cadenceMul', 'coordAdd', 'mode', 'noiseAdd']);
 });
 
+test('troop-weighted balance: asymmetric campaign levels and Band 6 dailies with troop parity/lead start even', () => {
+  // Levels 14, 18, 31, and 38 start with 1 strong player fort vs multiple weak enemy forts.
+  for (const id of [14, 18, 31, 38]) {
+    const lv = LEVELS.find((l) => l.id === id);
+    const game = createGame(lv);
+    const ai = createAdaptiveAI({ seed: id });
+    const summary = summarizeForces(game, { playerTowers: 0, enemyTowers: 0, playerTroops: 0, enemyTroops: 0 });
+    assert.ok(summary.playerTroops >= summary.enemyTroops, `level ${id} has player troop lead`);
+    assert.equal(isPlayerUnderdog(game), false, `level ${id} must not trigger Heroic Comeback at t=0`);
+    assert.equal(computeDirectorState(game, ai).mode, 'even', `level ${id} must start in even director mode`);
+  }
+
+  // Band 6 Daily Islands with player troop parity or lead start in even and never trigger underdog.
+  const daily = generateDaily(20000, 6);
+  for (const extra of [0, 5]) {
+    const game = createGame(daily);
+    const summary = summarizeForces(game, { playerTowers: 0, enemyTowers: 0, playerTroops: 0, enemyTroops: 0 });
+    const deficit = Math.max(0, summary.enemyTroops - summary.playerTroops);
+    const playerFort = game.towers.find((t) => t.owner === PLAYER);
+    playerFort.troops += deficit + extra;
+    assert.equal(isPlayerUnderdog(game), false, `Band 6 daily (+${extra} parity) must not be underdog`);
+    assert.equal(computeDirectorState(game, createAdaptiveAI({ seed: 1 })).mode, 'even');
+  }
+});
+
+test('troop-weighted balance: marching groups count toward force summary, pushback needs troop lead, and anti-rush answers any first player stream', () => {
+  const mk = (towers, links = []) => createGame({ id: 99, chapter: 5, aiCadence: 5, towers, links });
+
+  // Marching player troops prevent false comeback/underdog even when garrison is low.
+  const marching = mk([tower('p1', PLAYER, 3), tower('e1', ENEMY, 6), tower('e2', ENEMY, 6)], [['p1', 'e1']]);
+  marching.groups.push({ from: 'p1', to: 'e1', owner: PLAYER, count: 10, progress: 0.4, kind: 'road' });
+  const sum = summarizeForces(marching, { playerTowers: 0, enemyTowers: 0, playerTroops: 0, enemyTroops: 0 });
+  assert.deepEqual(sum, { playerTowers: 1, enemyTowers: 2, playerTroops: 13, enemyTroops: 12 });
+  assert.equal(isPlayerUnderdog(marching), false);
+  assert.equal(computeDirectorState(marching, { decisions: 1 }).mode, 'even');
+
+  // Pushback requires both fort lead (> enemyTowers + 1) and troop advantage.
+  const thinLead = mk([
+    tower('p1', PLAYER, 2), tower('p2', PLAYER, 2), tower('p3', PLAYER, 2),
+    tower('e1', ENEMY, 20),
+  ]);
+  assert.equal(computeDirectorState(thinLead, { decisions: 2 }).mode, 'even');
+  thinLead.towers[0].troops = 20;
+  assert.equal(computeDirectorState(thinLead, { decisions: 2 }).mode, 'pushback');
+
+  // Anti-rush fires for ANY player stream before the AI's first decision (an
+  // early neutral grab too), so the computer never idles while the child moves.
+  const rush = mk([
+    tower('p1', PLAYER, 15), tower('p2', PLAYER, 10),
+    tower('n1', NEUTRAL, 4), tower('e2', 'enemy2', 10),
+  ], [['p1', 'p2'], ['p1', 'n1'], ['p1', 'e2']]);
+  const ai = createAdaptiveAI({ seed: 1 });
+  assert.equal(computeDirectorState(rush, ai).mode, 'even', 'no player stream: no anti-rush');
+  toggleStream(rush, 'p1', 'n1', PLAYER);
+  assert.equal(computeDirectorState(rush, ai).mode, 'anti-rush', 'an early neutral grab triggers anti-rush');
+  toggleStream(rush, 'p1', 'e2', PLAYER);
+  assert.equal(computeDirectorState(rush, ai).mode, 'anti-rush', 'enemy2 target triggers anti-rush');
+  ai.decisions = 1;
+  assert.notEqual(computeDirectorState(rush, ai).mode, 'anti-rush', 'anti-rush only applies before first AI decision');
+
+  // forecastStream stays aligned with isPlayerUnderdog (no false comeback boost on strong single fort).
+  const asymmetric = mk([
+    tower('p1', PLAYER, 25), tower('e1', ENEMY, 10), tower('e2', ENEMY, 10),
+  ], [['p1', 'e1']]);
+  const symmetric = mk([
+    tower('p1', PLAYER, 25), tower('e1', ENEMY, 10),
+  ], [['p1', 'e1']]);
+  const outAsym = { verdict: 0, time: 0, need: 0 };
+  const outSym = { verdict: 0, time: 0, need: 0 };
+  assert.equal(isPlayerUnderdog(asymmetric), false);
+  forecastStream(asymmetric, 'p1', 'e1', outAsym);
+  forecastStream(symmetric, 'p1', 'e1', outSym);
+  assert.deepEqual(outAsym, outSym, 'forecastStream does not apply comeback boost when player leads in troops');
+});
+
 // ---------------------------------------------------------------------------
 // Fairness invariant: the computer never gets extra troops.
 // ---------------------------------------------------------------------------
@@ -508,12 +585,13 @@ test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 isl
 test('parity: cached topology and reused per-faction context match baseline multi-enemy battle traces', () => {
   // Baseline SHA-256 digests recorded WITHOUT topology/chokepoint caching and
   // per-faction context reuse (actions, streams, aiIntent events, rngState), on
-  // the AI after the loop/cap/defence fixes (PR #17). Re-record them the same
+  // the AI after the loop/cap/defence fixes (PR #17); 170/200 re-recorded after
+  // PR #57 (troop-weighted director) and the any-stream anti-rush. Re-record the same
   // way (uncached code) whenever AI behaviour changes on purpose.
   const expected = {
-    170: { hash: '13b0e3bf6fdcf0b9dc7e502a33535d78da5d45fb8a79944555ae4c3d041d6a01', rngState: 1710873184, decisions: 25 },
+    170: { hash: '7fb0ae5a2ed471a4a03a434ebe136b43a169f187e1098164188646dbb77d56ef', rngState: 2282443386, decisions: 29 },
     190: { hash: '33134ca89f08655286946d5e665c4ad96ba325c78035a3a34a281a01f2925194', rngState: 2357037142, decisions: 35 },
-    200: { hash: '5d2461104881cc0bc539fde3b282255c7c43b1c391620d519dbce789ef0fd356', rngState: 1552997983, decisions: 29 },
+    200: { hash: 'eb3cc7bbc67a8db77341e1a8edb2708c592a70d5f4e7a2ae9ee7271fa317feb0', rngState: 99326642, decisions: 33 },
   };
   for (const [idStr, baseline] of Object.entries(expected)) {
     const levelId = Number(idStr);

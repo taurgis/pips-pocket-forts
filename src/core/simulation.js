@@ -200,22 +200,65 @@ export function enemyRegrowthForChapter(chapter) {
   return ENEMY_REGROWTH_BY_CHAPTER[Math.min(lastIndex, chapter)];
 }
 
+const forceSummaryScratch = {
+  playerTowers: 0,
+  enemyTowers: 0,
+  playerTroops: 0,
+  enemyTroops: 0,
+};
+
+/**
+ * Summarize player and enemy fort counts and total troops (garrisons plus
+ * marching groups) into `out` (defaults to a reusable module-level object so
+ * per-frame callers allocate nothing).
+ *
+ * @param {GameState} game - Current simulation state.
+ * @param {{ playerTowers: number, enemyTowers: number, playerTroops: number, enemyTroops: number }} [out] - Optional output object.
+ * @returns {{ playerTowers: number, enemyTowers: number, playerTroops: number, enemyTroops: number }}
+ */
+export function summarizeForces(game, out = forceSummaryScratch) {
+  let playerTowers = 0;
+  let enemyTowers = 0;
+  let playerTroops = 0;
+  let enemyTroops = 0;
+  if (game?.towers) {
+    for (const tower of game.towers) {
+      const troops = tower.troops > 0 ? tower.troops : 0;
+      if (tower.owner === PLAYER) {
+        playerTowers++;
+        playerTroops += troops;
+      } else if (isEnemy(tower.owner)) {
+        enemyTowers++;
+        enemyTroops += troops;
+      }
+    }
+  }
+  if (game?.groups) {
+    for (const group of game.groups) {
+      const count = group.count > 0 ? group.count : 0;
+      if (group.owner === PLAYER) playerTroops += count;
+      else if (isEnemy(group.owner)) enemyTroops += count;
+    }
+  }
+  out.playerTowers = playerTowers;
+  out.enemyTowers = enemyTowers;
+  out.playerTroops = playerTroops;
+  out.enemyTroops = enemyTroops;
+  return out;
+}
+
 /**
  * Return true on campaign levels when the player is heavily outnumbered
- * and qualifies for the Heroic Comeback regrowth rally.
+ * in both forts and total troops and qualifies for the Heroic Comeback regrowth rally.
  *
  * @param {GameState} game - Current simulation state.
  * @returns {boolean}
  */
 export function isPlayerUnderdog(game) {
   if (!game?.rules?.tiers) return false;
-  let playerTowers = 0;
-  let enemyTowers = 0;
-  for (const tower of game.towers) {
-    if (tower.owner === PLAYER) playerTowers++;
-    else if (isEnemy(tower.owner)) enemyTowers++;
-  }
-  return playerTowers > 0 && (enemyTowers >= playerTowers * 2 || (playerTowers === 1 && enemyTowers >= 2));
+  const { playerTowers, enemyTowers, playerTroops, enemyTroops } = summarizeForces(game);
+  const fortDeficit = playerTowers > 0 && (enemyTowers >= playerTowers * 2 || (playerTowers === 1 && enemyTowers >= 2));
+  return fortDeficit && playerTroops < enemyTroops;
 }
 
 /**
