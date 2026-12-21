@@ -39,7 +39,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2,mp3,txt}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}'],
         // iOS launch images are only fetched by Safari at install time.
         globIgnores: ['**/node_modules/**/*', '**/splash/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,

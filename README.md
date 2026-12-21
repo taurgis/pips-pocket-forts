@@ -100,7 +100,7 @@ See [CLI parity and flags](docs/reference/cli-parity-flags.md) and `npm run orac
 - `src/render/biomes/biome-variants.js`, `biome-geometry.js`, `animal-variants.js`, `animal-rig.js`, `animal-motion.js` — Biomes, landmarks, animal rigs, and doorway/gait animation.
 - `src/engine/` — WebGL engine, procedural textures, quality manager, post-processing, and Web Audio synthesizer.
 - `src/levels/index.js` + `src/levels/generated-levels.js` + `src/levels/master-levels.js` — The 200 campaign levels (10 chapters, including Bridges, Tunnels, and Balloon Treehouses).
-- `src/locales/` — NL / FR / DE / EN translations; `src/ui/i18n.js`, `src/audio/speech.js`, `src/ui/ui.js`, `src/platform/pwa.js`.
+- `src/locales/` — NL / FR / DE / EN translations; `src/ui/i18n.js`, `src/audio/read-aloud.js`, `src/audio/pip-voice.js`, `src/ui/ui.js`, `src/platform/pwa.js`.
 - `tests/` — Unit, geometry, animation, biome, compatibility, and level-oracle regression tests.
 - `tools/` — Level CLI, verification oracle, clearance/animation/label/audio proofs, and asset generators.
 - `docs/DEVELOPER-GUIDE.md` — Onboarding guide and cookbook for junior developers.

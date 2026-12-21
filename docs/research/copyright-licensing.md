@@ -12,7 +12,7 @@ own code and tools (`tools/make_icons.py`, procedural canvas textures, procedura
 | 1 | Minified bundle stripped the three.js MIT notice; no Workbox/font licence texts shipped | **Done:** `public/THIRD_PARTY_NOTICES.txt` (three.js + Workbox MIT, Bricolage Grotesque + Manrope OFL-1.1), linked from grown-up settings and README |
 | 2 | No LICENSE file | **Done:** code under MIT (`LICENSE`, `package.json`). The name "Pip's Pocket Forts" is not licensed; forks must rename (README) |
 | 3 | Fonts (OFL-1.1) need licence text alongside | **Done** (same notices file) |
-| 4 | Guide audio `public/audio/guide-*.mp3` is macOS `say` TTS output (`tools/generate_audio.py`) | **Open:** Apple restricts some TTS uses. Low risk for a free game; re-render with a permissively licensed TTS (e.g. Piper) or a human voice before any paid/ad release |
+| 4 | Guide audio `public/audio/guide-*.mp3` is macOS `say` TTS output (`tools/generate_audio.py`) | **Done (Dec 2026):** mp3s and `generate_audio.py` removed; read-aloud now uses live `speechSynthesis` and Pip's voice is procedural, see [pip-voice-read-aloud.md](pip-voice-read-aloud.md) |
 | 5 | Name: an Android app "Pocket Forts Defense TD" exists (https://play.google.com/store/apps/details?id=pocketforts.td); "Pip's Pocket Forts" appears unused; no trademark records found | **Open:** always use the full name; run a USPTO/EUIPO/BOIP search before any store listing |
 | 6 | Code comments named other games | **Done:** reworded |
 | 7–13 | README badges, generated icons, no third-party images/base64, deps MIT/OFL only, no copied code, research docs quote briefly | OK |
