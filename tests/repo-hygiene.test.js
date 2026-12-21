@@ -60,6 +60,7 @@ test('PWA public images have one precache source instead of overlapping asset in
   assert.doesNotMatch(vite, /^\s*includeAssets\s*:/m);
   assert.match(vite, /includeManifestIcons\s*:\s*false/);
   assert.match(vite, /globPatterns\s*:\s*\[[^\]]*png,[^\]]*svg/);
+  assert.match(vite, /globIgnores\s*:\s*\[[^\]]*'\*\*\/icons\/\*\*'[^\]]*\]/);
 });
 
 test('Workbox smoke parsing rejects raw URL+revision duplicates before deduplication', () => {
