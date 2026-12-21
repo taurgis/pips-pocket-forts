@@ -166,3 +166,21 @@ test('an invalid chosen language falls back to following the browser', () => {
   assert.equal(s.locale, null);
   assert.equal(s.localeChosen, false);
 });
+
+test('sound is off by default and only a player-chosen setting is remembered', () => {
+  installStorage();
+  assert.equal(loadStore().muted, true, 'fresh player starts muted');
+
+  const ls = installStorage();
+  ls.setItem(MAIN, JSON.stringify({ unlocked: 2, muted: false }));
+  assert.equal(loadStore().muted, true, 'old default muted:false without soundChosen is ignored');
+
+  installStorage();
+  const s = loadStore();
+  s.muted = false;
+  s.soundChosen = true;
+  saveStore(s);
+  const again = loadStore();
+  assert.equal(again.muted, false, 'player turned sound on: remembered');
+  assert.equal(again.soundChosen, true);
+});

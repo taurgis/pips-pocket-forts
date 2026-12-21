@@ -426,6 +426,7 @@ const callbacks = {
   },
   onToggleSound: () => {
     store.muted = !store.muted;
+    store.soundChosen = true;
     if (store.muted) stopGuide();
     if (!store.muted) audio.ensure();
     audio.setMuted(store.muted);

@@ -19,6 +19,7 @@ const ENVELOPE_VERSION = 2;
  * @property {number[]} beaten - Level IDs that the player has won at least once.
  * @property {Record<string, number>} stars - Earned star ratings (1..3) keyed by level ID.
  * @property {boolean} muted - Whether sound effects and music are muted.
+ * @property {boolean} soundChosen - True once the player toggled sound themselves.
  * @property {'nl'|'fr'|'de'|'en'|null} locale - Language the player picked, or `null` to follow the browser language.
  * @property {boolean} localeChosen - True once the player picked a language in the menu.
  * @property {'auto'|'relaxed'|'tactician'} aiMode - Chosen opponent difficulty mode.
@@ -32,7 +33,10 @@ const DEFAULTS = {
   unlocked: 1,
   beaten: [],
   stars: {},
-  muted: false,
+  // Sound starts OFF: a game that suddenly plays music can startle a child or
+  // a classroom. Once the player turns it on, that choice is remembered.
+  muted: true,
+  soundChosen: false,
   locale: null,
   localeChosen: false,
   aiMode: 'auto',
@@ -127,7 +131,11 @@ function sanitize(input) {
     unlocked,
     beaten,
     stars,
-    muted: Boolean(saved.muted),
+    // Older saves always stored muted:false (the old default) without
+    // `soundChosen`, so only a player's own choice is honoured.
+    ...(saved.soundChosen === true
+      ? { muted: Boolean(saved.muted), soundChosen: true }
+      : { muted: true, soundChosen: false }),
     // Only a language the player picked themselves is remembered. Older saves
     // always stored 'nl' (the old default), so without `localeChosen` we follow
     // the browser language instead.
