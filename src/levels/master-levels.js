@@ -41,9 +41,13 @@ function pickSpecialLinks(level, count) {
 }
 
 /**
- * Choose a scenic fort for a Balloon Treehouse sky-drop launchpad.
- * Prefers the secondary player fort `q` (when present) or the first neutral fort
- * so capturing it unlocks a dramatic shortcut over tough road networks.
+ * Choose ONE fort as the Balloon Treehouse launchpad. When the second start `q`
+ * is a player fort AND the island is small enough that a sky-drop to every fort
+ * stays readable (<= 8 forts, (n-1) + direct road moves <= 9; see
+ * docs/research/level-clarity.md rule 5) it launches from the start, so the
+ * mechanic is visible at once. On larger islands the launchpad is the neutral
+ * fort nearest the player's start: capturing it is then a clear goal instead of
+ * handing the child a sky-drop to every fort from the first second.
  */
 /**
  * Pick the balloon treehouse: always a NEUTRAL fort, never a starting fort, so

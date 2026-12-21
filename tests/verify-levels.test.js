@@ -44,24 +44,25 @@ test('a passing level exits 0 at live parity with a full-matrix grid', () => {
 
 test('gate violations fail honestly with measured detail (kid-guard anchor)', () => {
   // Post-balance-final no campaign level is unwinnable, so failure reporting is
-  // anchored on a measured gate violation: extending --gate-levels to level 18
-  // makes kid-guard apply there, and kid wins but loses 5 towers (measured
-  // post-balance-final: kid won t=120.5 lost=5 seed=18162). Stalemate-
+  // anchored on a measured gate violation: extending --gate-levels to level 20
+  // makes kid-guard apply there, and kid wins but loses 1 tower (measured
+  // after the level-clarity pass: kid won lost=1 seed=20180; level 18 used to be the anchor but
+  // its simplified roads now cost no towers). Stalemate-
   // classification-in-reports coverage lives in the CLI passive-tape test and
   // the runner's synthetic micro-level tests.
-  const proc = verify(['--gate-levels', '18'], { LEVEL: '18' });
+  const proc = verify(['--gate-levels', '20'], { LEVEL: '20' });
   assert.equal(proc.status, 1);
-  assert.match(proc.stdout, /18 WWWWWW {2}seed=18162 {2}winners=6\/6 {2}FAIL kid-guard\(kid won t=[\d.]+ lost=3 seed=18162\)/);
+  assert.match(proc.stdout, /20 WWWWWW {2}seed=20180 {2}winners=6\/6 {2}FAIL kid-guard\(kid won t=[\d.]+ lost=1 seed=20180\)/);
   assert.match(proc.stdout, /FAIL: 1\/1 level\(s\) failing/);
-  assert.match(proc.stdout, /kid-guard: L18/);
+  assert.match(proc.stdout, /kid-guard: L20/);
 });
 
 test('gates report violations honestly and pass when satisfied', () => {
-  // kid-guard negative (measured): level 18 under extended gate-levels — kid wins
-  // but loses 3 towers, so the zero-loss guard fails loudly.
-  const kid = verify(['--gate-levels', '18'], { LEVEL: '18' });
+  // kid-guard negative (measured): level 20 under extended gate-levels — kid wins
+  // but loses 1 tower, so the zero-loss guard fails loudly.
+  const kid = verify(['--gate-levels', '20'], { LEVEL: '20' });
   assert.equal(kid.status, 1);
-  assert.match(kid.stdout, /kid-guard\(kid won t=[\d.]+ lost=3/);
+  assert.match(kid.stdout, /kid-guard\(kid won t=[\d.]+ lost=1/);
 
   // casual-guard positive (measured): level 1 under default gate levels passes
   // every gate — kid wins with zero losses and casual wins (grid WWWWWW).
@@ -93,24 +94,24 @@ test('--json emits a machine-readable report with config, criteria and cells', (
 });
 
 test('--json reports failures with exit 1 and failing criteria', () => {
-  // Measured anchor: level 18 under extended gate-levels fails kid-guard
-  // (kid wins but loses 3 towers); casual-guard passes (win-only gate).
-  const proc = verify(['--gate-levels', '18', '--json'], { LEVEL: '18' });
+  // Measured anchor: level 20 under extended gate-levels fails kid-guard
+  // (kid wins but loses 1 tower); casual-guard passes (win-only gate).
+  const proc = verify(['--gate-levels', '20', '--json'], { LEVEL: '20' });
   assert.equal(proc.status, 1);
   const body = JSON.parse(proc.stdout);
   assert.equal(body.summary.passed, false);
-  assert.deepEqual(body.summary.failingLevels, [18]);
-  assert.deepEqual(body.summary.failedCriteria['kid-guard'], [18]);
+  assert.deepEqual(body.summary.failingLevels, [20]);
+  assert.deepEqual(body.summary.failedCriteria['kid-guard'], [20]);
   const kidGuard = body.levels[0].criteria.find((c) => c.id === 'kid-guard');
   assert.equal(kidGuard.pass, false);
-  assert.match(kidGuard.detail, /kid won t=[\d.]+ lost=3 seed=18162/);
+  assert.match(kidGuard.detail, /kid won t=[\d.]+ lost=1 seed=20180/);
   // Measured cell evidence behind the violation.
   const kidCell = body.levels[0].cells.find((cell) => cell.profile === 'kid');
   assert.equal(kidCell.won, true);
-  assert.equal(kidCell.lostTowers, 3);
+  assert.equal(kidCell.lostTowers, 1);
   const casualGuard = body.levels[0].criteria.find((c) => c.id === 'casual-guard');
   assert.equal(casualGuard.pass, true);
-  assert.match(casualGuard.detail, /casual won t=[\d.]+ lost=5/);
+  assert.match(casualGuard.detail, /casual won t=[\d.]+ lost=2/);
 });
 
 test('T9: verify JSON and human output carry parity and proxy labels', () => {

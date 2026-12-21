@@ -202,10 +202,18 @@ test('multi-enemy layouts have second routes and the single-enemy robustness cla
     if (enemies.length > 1) {
       assert.equal(players.length, 2, `level ${level.id}: multi-enemy layout needs two starts`);
       assert.ok(level.towers.some((tower) => tower.id === 'q'), `level ${level.id}: missing route start`);
-      for (const enemy of enemies) {
-        assert.ok(level.links.some(([a, b]) => (a === 'q' && b === enemy.id) || (a === enemy.id && b === 'q')),
-          `level ${level.id}: missing q-${enemy.id} route`);
+      // Level-clarity pass: q keeps at least one direct front and a road path to every
+      // enemy, but no longer a spoke to each (fan-outs crossed and overloaded choices).
+      const direct = enemies.filter((enemy) => level.links.some(([a, b]) => (a === 'q' && b === enemy.id) || (a === enemy.id && b === 'q')));
+      assert.ok(direct.length >= 1, `level ${level.id}: q needs a direct enemy front`);
+      const reach = new Set(['q']);
+      for (let grow = true; grow;) {
+        grow = false;
+        for (const [a, b] of level.links) {
+          if (reach.has(a) !== reach.has(b)) { reach.add(a); reach.add(b); grow = true; }
+        }
       }
+      for (const enemy of enemies) assert.ok(reach.has(enemy.id), `level ${level.id}: no road path q-${enemy.id}`);
     } else if (level.chapter <= 4) {
       assert.equal(players.length, 1, `level ${level.id}: early single-enemy layout must retain one start`);
     }
