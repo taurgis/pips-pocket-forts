@@ -182,16 +182,63 @@ body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto;
 .modal-actions { display: grid; gap: 12px; margin-top: 22px; }
 .modal-actions .primary-button, .modal-actions .secondary-button { width: 100%; }
 .modal-actions .button-arrow { margin-left: auto; }
+.how-card-sheet .modal-actions { grid-template-columns: 1fr 1fr; gap: 10px; }
 .how-steps { display: grid; gap: 12px; margin-top: 20px; }
 .how-step { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 13px; padding: 12px; border: 2px solid var(--ink); border-radius: 17px; background: var(--paper); }
-.how-step.has-visual { grid-template-columns: 44px 1fr 64px; }
-.how-step-visual { width: 56px; height: 40px; display: block; justify-self: center; flex: none; padding: 2px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: inset 0 2px 0 rgba(25,184,208,.12); box-sizing: content-box; }
 .step-number { width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 14px; background: var(--yellow); font-family: var(--display); font-size: 24px; font-weight: 850; }
-.how-step:nth-child(2) .step-number { background: #b8f3ef; }
-.how-step:nth-child(3) .step-number { background: #ffd0bd; }
+.how-step:nth-child(2) .step-number, .how-card:nth-child(2) .step-number { background: #b8f3ef; }
+.how-step:nth-child(3) .step-number, .how-card:nth-child(3) .step-number { background: #ffd0bd; }
 .how-step h3 { margin: 0; font-family: var(--display); font-size: 18px; font-weight: 850; }
 .how-step p { margin: 3px 0 0; color: var(--ink-soft); font-size: 12px; font-weight: 650; line-height: 1.4; }
 .how-note { margin-top: 14px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 14px; background: #fff0ad; font-size: 12px; font-weight: 800; line-height: 1.45; text-align: center; }
+/* How to play: three looping pictures (R16). Base look = calm still frame; keyframes add the motion. */
+.how-list { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+.how-card { margin: 0; padding: 10px 12px; display: grid; grid-template-columns: 200px 1fr; align-items: center; gap: 14px; border: 2px solid var(--ink); border-radius: 17px; background: var(--paper); }
+.how-caption { display: flex; align-items: center; gap: 12px; min-width: 0; font-family: var(--display); font-size: 17px; font-weight: 800; line-height: 1.25; }
+.how-card .step-number { flex: none; }
+.how-frame { border: 2px solid var(--ink); border-radius: 14px; background: linear-gradient(#e8f8f4, #d6f1ea); overflow: hidden; }
+.how-anim { width: 100%; height: auto; display: block; }
+.how-num { fill: var(--ink); font: 900 13px var(--display); }
+.how-badge text { fill: var(--ink); font: 900 15px var(--display); }
+.how-roof--blue { fill: #19b8d0; }
+.how-roof--grey { fill: #c9d3cf; }
+.how-roof--beat { fill: #19b8d0; }
+.how-num--old, .how-spark { opacity: 0; }
+.how-dot { fill: var(--teal-dark); }
+.how-walk { opacity: 0; transform-box: fill-box; }
+.how-arrow { display: none; }
+.how-paw, .how-spark, .how-balloon-fly { transform-box: fill-box; transform-origin: center; }
+.how-paw { animation: how-paw 4.4s ease-in-out infinite; }
+.how-dot { animation: how-dot 4.4s ease-out infinite both; }
+.how-walk { animation: how-march 4.4s linear infinite both; }
+.how-walk--fight { animation-name: how-fight; }
+.how-walk--bridge { animation-name: how-bridge; animation-duration: 5.4s; }
+.how-walk--tunnel { animation-name: how-tunnel; animation-duration: 5.4s; animation-delay: 1.8s; }
+.how-badge { animation: how-pop 4.4s ease-in-out infinite; }
+.how-roof--beat { animation: how-recolor 4.4s linear infinite; }
+.how-num--old { animation: how-old 4.4s linear infinite; }
+.how-num--new { animation: how-new 4.4s linear infinite; }
+.how-spark { animation: how-spark 4.4s ease-out infinite; }
+.how-balloon-fly { animation: how-fly 5.4s ease-in-out infinite 3.6s both; }
+@keyframes how-paw { 0% { opacity: 0; transform: translate(0, 0) scale(1.2); } 8% { opacity: 1; transform: translate(0, 0) scale(1); } 16% { opacity: 1; transform: translate(0, 0) scale(.88); } 46% { opacity: 1; transform: translate(62px, 0) scale(.88); } 54% { opacity: 1; transform: translate(62px, 0) scale(1.15); } 60%, 100% { opacity: 0; transform: translate(62px, 0) scale(1.15); } }
+@keyframes how-dot { 0% { opacity: 0; } 3%, 86% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes how-march { 0%, 48% { opacity: 0; transform: translateX(0); } 52% { opacity: 1; } 80% { opacity: 1; transform: translateX(62px); } 86%, 100% { opacity: 0; transform: translateX(62px); } }
+@keyframes how-fight { 0%, 20% { opacity: 0; transform: translateX(0); } 24% { opacity: 1; } 48% { opacity: 1; transform: translateX(62px); } 52%, 100% { opacity: 0; transform: translateX(62px); } }
+@keyframes how-bridge { 0%, 31%, 100% { opacity: 0; transform: translate(54px, 0); } 2% { opacity: 1; transform: translate(0, 0); } 8% { transform: translate(13px, -11px); } 15% { transform: translate(27px, -15px); } 22% { transform: translate(40px, -11px); } 28% { opacity: 1; transform: translate(54px, 0); } }
+@keyframes how-tunnel { 0%, 100% { opacity: 0; transform: translateX(0); } 2% { opacity: 1; } 8% { opacity: 1; transform: translateX(17px); } 11% { opacity: 0; transform: translateX(22px); } 19% { opacity: 0; transform: translateX(37px); } 22% { opacity: 1; transform: translateX(42px); } 28% { opacity: 1; transform: translateX(58px); } 31% { opacity: 0; transform: translateX(58px); } }
+@keyframes how-fly { 0%, 38%, 100% { opacity: 0; transform: translate(-29px, 32px); } 2% { opacity: 1; } 10% { transform: translate(-18px, 4px); } 20% { transform: translate(0, -6px); } 30% { opacity: 1; transform: translate(18px, 4px); } 36% { opacity: 1; transform: translate(29px, 32px); } }
+@keyframes how-pop { 0%, 14% { opacity: 0; transform: translateY(6px); } 24%, 58% { opacity: 1; transform: translateY(0); } 70%, 100% { opacity: 0; transform: translateY(-4px); } }
+@keyframes how-recolor { 0%, 52% { fill: #ff6f61; } 60%, 92% { fill: #19b8d0; } 100% { fill: #ff6f61; } }
+@keyframes how-old { 0%, 52% { opacity: 1; } 56%, 94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes how-new { 0%, 52% { opacity: 0; } 58%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes how-spark { 0%, 56% { opacity: 0; transform: scale(.4); } 64% { opacity: 1; transform: scale(1.25); } 76% { opacity: 1; transform: scale(1); } 86%, 100% { opacity: 0; transform: scale(1); } }
+/* Calm motion: still frames with arrows instead of movement. */
+body.calm-motion .how-anim *, body.calm-motion .how-anim *::before { animation: none !important; }
+body.calm-motion .how-arrow { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .how-anim * { animation: none !important; }
+  .how-arrow { display: block; }
+}
 .settings-list { margin-top: 18px; }
 .setting-row { padding: 15px 0; border-bottom: 1px solid rgba(23,63,69,.16); }
 .setting-row:last-child { border-bottom: 0; }
@@ -317,8 +364,10 @@ body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto;
   .modal-card { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 23px 18px; border-radius: 23px; }
   .modal-card h2 { font-size: 30px; }
   .modal-hero { width: 74px; height: 74px; }
-  .how-step.has-visual { grid-template-columns: 44px 1fr 56px; gap: 10px; }
-  .how-step-visual { width: 48px; height: 34px; }
+  .how-card { grid-template-columns: 1fr; justify-items: center; gap: 8px; padding: 10px; }
+  .how-frame { width: min(100%, 250px); }
+  .how-caption { width: 100%; font-size: 16px; }
+  .how-card-sheet .modal-actions .primary-button, .how-card-sheet .modal-actions .secondary-button { padding-inline: 10px; }
 }
 
 @media (max-height: 760px) and (min-width: 701px) {
@@ -399,7 +448,7 @@ body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto;
   .modal-actions { margin-top: 12px; gap: 8px; }
   .modal-actions .primary-button, .modal-actions .secondary-button { min-height: 48px; padding: 8px 14px; }
   .new-best { font-size: 9px; }
-  .how-steps { gap: 8px; margin-top: 12px; }
+  .how-steps, .how-list { gap: 8px; margin-top: 12px; }
   .how-step { padding: 8px 10px; }
   .how-note { margin-top: 9px; padding: 8px 10px; }
   .setting-row { padding: 10px 0; }
@@ -489,7 +538,7 @@ body:not([data-screen='game']) .feature-layer { display: none; }
 #restart-button.holding::before { content: ''; position: absolute; inset: 0; background: rgba(255,111,97,.6); transform-origin: bottom; animation: hold-fill .8s linear forwards; }
 @keyframes hold-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .sound-invite { position: fixed; z-index: 8; min-height: 48px; max-width: min(250px, calc(100vw - 16px)); padding: 12px 14px; display: flex; align-items: center; gap: 10px; border: 2.5px solid var(--ink); border-radius: 18px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); color: var(--ink); font-size: 13px; font-weight: 800; line-height: 1.35; text-align: left; animation: invite-pop .4s cubic-bezier(.2,.9,.3,1.3); }
-.sound-invite::before { content: ''; position: absolute; top: -9px; left: var(--tail, 30px); width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg); border-top: 2.5px solid var(--ink); border-left: 2.5px solid var(--ink); background: var(--paper); }
+.sound-invite::before { content: ''; position: absolute; z-index: 1; top: -11px; left: var(--tail, 30px); width: 16px; height: 16px; margin-left: -8px; transform: rotate(45deg); border-top: 2.5px solid var(--ink); border-left: 2.5px solid var(--ink); background: var(--paper); }
 .sound-invite .icon { color: var(--teal-dark); }
 .invite-wiggle { animation: invite-wiggle 1.8s ease-in-out infinite; }
 @keyframes invite-pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -504,3 +553,26 @@ body:not([data-screen='game']) .feature-layer { display: none; }
   .camera-toggle { display: inline-flex; width: 44px; height: 44px; }
   #camera-controls:not(.open) .camera-button { display: none; }
 }
+
+/* One-hand reach (R18): on phones the dialogs sit at the bottom (thumb zone); How-to keeps its button in view. */
+@media (max-width: 700px) {
+  .modal { align-items: end; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .modal-card.how-card-sheet .modal-actions { position: sticky; bottom: -23px; margin: 14px -18px -23px; padding: 12px 18px 23px; background: linear-gradient(rgba(255,247,229,0), var(--cream) 22%); }
+}
+
+@media (max-width: 700px) and (min-height: 760px) and (orientation: portrait) {
+  .menu-copy { bottom: 0; display: flex; flex-direction: column; pointer-events: none; }
+  .menu-actions { margin-top: auto; margin-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 142px); pointer-events: auto; }
+}
+
+/* Left-handed layout (R18): body.layout-left mirrors the in-game buttons. Feature CSS may use the same class. */
+body.layout-left .game-hud .hud-group:first-child { grid-column: 3; grid-row: 1; flex-direction: row-reverse; justify-content: flex-start; }
+body.layout-left .game-hud .mission-pill { grid-column: 2; grid-row: 1; }
+body.layout-left .game-hud .hud-group:last-child { grid-column: 1; grid-row: 1; flex-direction: row-reverse; justify-content: flex-end; }
+body.layout-left #camera-controls { right: auto; left: max(14px, env(safe-area-inset-left)); }
+body.layout-left .forts-left { margin: 0 auto 10px 4px; }
+body.layout-left .pip-paw { right: auto; left: max(14px, env(safe-area-inset-left)); }
+@media (max-height: 520px) and (orientation: landscape) {
+  body.layout-left .forts-left { right: auto; left: 12px; }
+}
+body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }

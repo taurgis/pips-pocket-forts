@@ -64,12 +64,16 @@ export const de = {
   toast: { holdRestart: 'Halte die Taste gedrückt, um neu zu starten', easierOn: 'Leichterer Versuch! Pip hat den Computer etwas gebremst.', captured: 'Fort erobert!', combo: 'Doppel-Eroberung! ×{count}', superCombo: 'Super-Serie! ×{count}!', tierUp: 'Fort verstärkt! Schnellere Tiere!', comeback: 'Los geht’s! Deine Forts sammeln neuen Mut!', lost: 'Ein blaues Fort braucht Hilfe!', stopped: 'Marsch gestoppt', invalid: 'Diese Forts sind nicht verbunden', speech: 'Auf diesem Gerät gibt es keine Vorlese-Stimme für diese Sprache.', offlineReady: 'Bereit zum Offline-Spielen!', installed: 'Pocket Forts ist auf deinem Startbildschirm!', balloon: 'Ballonhütte! Fliege über alle Wege!', tunnel: 'Geheimtunnel offen! Extra schnell!' },
   pause: { title: 'Kleine Pause', subtitle: 'Deine Insel wartet auf dich.', resume: 'Weiterspielen', restart: 'Von vorn', map: 'Inselkarte', menu: 'Hauptmenü' },
   settings: {
+    leftHand: 'Linkshänder-Layout', leftHandHelp: 'Legt die Knöpfe auf die andere Seite des Bildschirms.',
     title: 'Einstellungen', grownups: 'Elternbereich', grownupsHelp: 'Für Eltern: Spielzeit, Schwierigkeit, Sicherung.', language: 'Sprache', ai: 'Computer-Gegner', auto: 'Automatisch', relaxed: 'Sanft', tactician: 'Knifflig',
     aiHelp: 'Automatisch passt sich zwischen den Runden an. Der Computer bekommt nie extra Truppen.', quality: 'Grafik', high: 'Hoch', balanced: 'Ausgewogen', battery: 'Energiesparen',
     performance: 'Jetzt: {quality} · {fps} fps', motion: 'Ruhige Bewegung', motionHelp: 'Schaltet Kamerafahrt und Konfetti aus.', sound: 'Ton & Musik', close: 'Fertig', credits: 'Open-Source-Lizenzen',
   },
   how: {
-    title: 'Drei kleine Schritte', step1Title: 'Wähle Blau', step1Text: 'Beginne auf einem deiner blauen Forts.', step2Title: 'Zeichne einen Weg', step2Text: 'Ziehe zu einem Nachbarn oder tippe beide Forts an.',
+    title: 'Drei kleine Schritte', anim1: 'Zieh von einem blauen Fort zu einem anderen Fort.', anim2: 'Die größere Zahl gewinnt. Das Fort wird blau!', anim3: 'Brücken, Tunnel und Ballons sind Abkürzungen!',
+    alt1: 'Animation: Ein Finger zieht von einem blauen Fort zu einem grauen Fort. Ein gepunkteter Weg erscheint und kleine Tiere marschieren darauf.',
+    alt2: 'Animation: Ein blaues Fort mit 9 trifft ein rotes Fort mit 4. Neun ist größer, also wird das Fort blau.',
+    alt3: 'Animation: Eine Brücke, ein Tunnel und ein Ballon bringen jeweils ein kleines Tier schnell hinüber.', step1Title: 'Wähle Blau', step1Text: 'Beginne auf einem deiner blauen Forts.', step2Title: 'Zeichne einen Weg', step2Text: 'Ziehe zu einem Nachbarn oder tippe beide Forts an.',
     step3Title: 'Schau und gewinne', step3Text: 'Dein Team marschiert. Erobere alle gegnerischen Forts!', stop: 'Zeichne denselben Weg noch einmal, um den Marsch zu stoppen.', gotIt: 'Verstanden!',
   },
   result: {

@@ -14,6 +14,7 @@ import {
   makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft, GATE_MAX_DIGITS,
 } from './parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
+import { howAnimation } from './how-anim.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
 const RESTART_HOLD_MS = 800;
@@ -22,16 +23,6 @@ const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const icon = (name, className = '') => `<svg class="icon ${className}" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
 const pip = (className = '') => `<svg class="pip-avatar ${className}" aria-hidden="true"><use href="#pip-fox"/></svg>`;
 const stars = (count, className = '') => `<div class="result-stars ${className}" aria-label="${t('result.stars')}: ${count}">${[1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('')}</div>`;
-const howIllustration = (step) => {
-  if (step === 1) {
-    return `<svg class="how-step-visual" viewBox="0 0 56 40" width="56" height="40" aria-hidden="true"><circle cx="28" cy="22" r="16" fill="#19b8d0" opacity=".2"/><circle cx="28" cy="22" r="11" fill="#19b8d0" opacity=".32"/><ellipse cx="28" cy="34" rx="14" ry="4" fill="#83cfa0" stroke="#173f45" stroke-width="1.8"/><rect x="20" y="19" width="16" height="14" rx="2" fill="#fff3d6" stroke="#173f45" stroke-width="1.8"/><path d="m17 20 11-9 11 9z" fill="#19b8d0" stroke="#173f45" stroke-width="1.8" stroke-linejoin="round"/><path d="M25.5 33v-6a2.5 2.5 0 0 1 5 0v6" fill="#173f45"/><path d="m42 5 1.4 3.4 3.6.3-2.7 2.4.8 3.5-3.1-1.9-3.1 1.9.8-3.5L37 8.7l3.6-.3z" fill="#f6c94c" stroke="#173f45" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
-  }
-  if (step === 2) {
-    return `<svg class="how-step-visual" viewBox="0 0 56 40" width="56" height="40" aria-hidden="true"><ellipse cx="12" cy="33" rx="9" ry="3" fill="#83cfa0" stroke="#173f45" stroke-width="1.5"/><rect x="6" y="21" width="12" height="11" rx="1.5" fill="#fff3d6" stroke="#173f45" stroke-width="1.5"/><path d="m4 22 8-7 8 7z" fill="#19b8d0" stroke="#173f45" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="44" cy="33" rx="9" ry="3" fill="#dce4df" stroke="#173f45" stroke-width="1.5"/><rect x="38" y="21" width="12" height="11" rx="1.5" fill="#fff3d6" stroke="#173f45" stroke-width="1.5"/><path d="m36 22 8-7 8 7z" fill="#a7b8b4" stroke="#173f45" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 14Q28 3 39 13" fill="none" stroke="#173f45" stroke-width="4.5" stroke-linecap="round"/><path d="M16 14Q28 3 39 13" fill="none" stroke="#f6c94c" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/><path d="m36 8 5.5 6.2-8-.7z" fill="#19b8d0" stroke="#173f45" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
-  }
-  return `<svg class="how-step-visual" viewBox="0 0 56 40" width="56" height="40" aria-hidden="true"><ellipse cx="28" cy="35" rx="15" ry="4" fill="#83cfa0" stroke="#173f45" stroke-width="1.8"/><rect x="20" y="22" width="16" height="12" rx="2" fill="#fff3d6" stroke="#173f45" stroke-width="1.8"/><path d="m17 23 11-8 11 8z" fill="#19b8d0" stroke="#173f45" stroke-width="1.8" stroke-linejoin="round"/><path d="M28 15v-4m0 .5 6 2-6 2" fill="#f6c94c" stroke="#173f45" stroke-width="1.3" stroke-linejoin="round"/><path d="m14 9 1.2 2.7 3 .2-2.3 2 .7 2.9-2.6-1.5-2.6 1.5.7-2.9-2.3-2 3-.2z" fill="#f6c94c" stroke="#173f45" stroke-width="1.1" stroke-linejoin="round"/><path d="m28 2 1.4 3.2 3.5.3-2.6 2.3.8 3.4-3.1-1.8-3.1 1.8.8-3.4-2.6-2.3 3.5-.3z" fill="#f6c94c" stroke="#173f45" stroke-width="1.1" stroke-linejoin="round"/><path d="m42 9 1.2 2.7 3 .2-2.3 2 .7 2.9-2.6-1.5-2.6 1.5.7-2.9-2.3-2 3-.2z" fill="#f6c94c" stroke="#173f45" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
-};
-
 export class UI {
   constructor(store, callbacks) {
     this.store = store;
@@ -145,6 +136,7 @@ export class UI {
     applyTranslations(document);
     document.querySelectorAll('[data-locale]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.locale === getLocale())));
     this.setSound(this.store.muted);
+    document.body.classList.toggle('layout-left', Boolean(this.store.leftHanded));
     for (const id of ['menu-read', 'coach-read']) document.getElementById(id)?.classList.toggle('is-hidden', !this.store.readAloud);
     if (this.store.soundChosen) this.hideSoundInvite();
     document.querySelectorAll('[data-camera], .hud-button, .icon-button:not(.labeled)').forEach((button) => {
@@ -418,19 +410,37 @@ export class UI {
     bubble.innerHTML = `${icon('sound')}<span>${t('soundInvite.text')}</span>`;
     bubble.onclick = () => this.callbacks.onToggleSound();
     this.elements.menu.append(bubble);
-    const width = bubble.offsetWidth;
-    const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width + 8));
-    bubble.style.left = `${left}px`;
-    bubble.style.top = `${rect.bottom + 12}px`;
-    bubble.style.setProperty('--tail', `${Math.max(14, Math.min(width - 14, rect.left + rect.width / 2 - left))}px`);
-    anchor.classList.add('invite-wiggle');
     this.inviteEl = bubble;
+    this.placeSoundInvite();
+    // The top bar re-flows when the install / album buttons appear, so keep the tail on the speaker.
+    if (typeof ResizeObserver === 'function') {
+      this.inviteObserver = new ResizeObserver(() => this.placeSoundInvite());
+      this.inviteObserver.observe(document.querySelector('.topbar-actions') || anchor);
+    }
+    window.addEventListener('resize', this.onInviteResize = () => this.placeSoundInvite());
+    anchor.classList.add('invite-wiggle');
     this.inviteTimer = setTimeout(() => this.hideSoundInvite(), 15000);
     this.callbacks.onSetting('soundInvited', true);
   }
 
+  /** Put the invitation under the speaker button with its tail pointing at it. */
+  placeSoundInvite() {
+    const bubble = this.inviteEl;
+    const rect = document.getElementById('menu-sound')?.getBoundingClientRect();
+    if (!bubble || !rect || !rect.width) return;
+    const width = bubble.offsetWidth;
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width + 8));
+    bubble.style.left = `${left}px`;
+    bubble.style.top = `${rect.bottom + 16}px`;
+    bubble.style.setProperty('--tail', `${Math.max(18, Math.min(width - 18, rect.left + rect.width / 2 - left))}px`);
+  }
+
   hideSoundInvite() {
     clearTimeout(this.inviteTimer);
+    this.inviteObserver?.disconnect();
+    this.inviteObserver = null;
+    if (this.onInviteResize) window.removeEventListener('resize', this.onInviteResize);
+    this.onInviteResize = null;
     this.inviteEl?.remove();
     this.inviteEl = null;
     document.getElementById('menu-sound')?.classList.remove('invite-wiggle');
@@ -440,6 +450,7 @@ export class UI {
     this.installHandler = handler || null;
     const button = this.elements['install-button'];
     button.classList.toggle('is-hidden', !handler);
+    this.placeSoundInvite();
     button.onclick = this.installHandler;
     if (this.modalType === 'settings' || this.modalType === 'grownups') this.renderModal(false);
   }
@@ -547,9 +558,10 @@ export class UI {
       this.modalType = 'gate';
       this.modalData = { next: 'grownups', back: null, challenge: makeChallenge() };
     }
+    card.classList.toggle('how-card-sheet', this.modalType === 'how');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
-      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><div class="how-steps">${[1, 2, 3].map((step) => `<div class="how-step has-visual"><span class="step-number">${step}</span><div><h3>${t(`how.step${step}Title`)}</h3><p>${t(`how.step${step}Text`)}</p></div>${howIllustration(step)}</div>`).join('')}</div><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('how.title')}</h2><ol class="how-list">${[1, 2, 3].map((step) => `<li class="how-card"><div class="how-frame">${howAnimation(step, t(`how.alt${step}`))}</div><div class="how-caption"><span class="step-number" aria-hidden="true">${step}</span><span>${t(`how.anim${step}`)}</span></div></li>`).join('')}</ol><div class="how-note">${t('how.stop')}</div><div class="modal-actions"><button id="how-read" class="secondary-button" type="button">${icon('book')}${t('menu.read')}</button><button id="how-done" class="primary-button" type="button">${t('how.gotIt')}${icon('arrow', 'button-arrow')}</button></div>`;
       card.querySelector('#how-done').onclick = () => this.closeModal();
       card.querySelector('#how-read').onclick = () => this.callbacks.onRead();
       if (!this.store.readAloud) card.querySelector('#how-read').classList.add('is-hidden');
@@ -599,11 +611,13 @@ export class UI {
       <div class="setting-row"><span class="setting-label">${t('settings.language')}</span><div class="segmented">${localeButtons}</div></div>
       <div class="setting-row"><span class="setting-label">${t('settings.sound')}</span><button id="sound-switch" class="switch" type="button" role="switch" aria-checked="${!this.store.muted}" aria-label="${t('settings.sound')}"></button></div>
       <div class="setting-row"><span class="setting-label">${t('settings.motion')}</span><button id="motion-switch" class="switch" type="button" role="switch" aria-checked="${this.store.reducedMotion}" aria-label="${t('settings.motion')}"></button><p class="setting-help">${t('settings.motionHelp')}</p></div>
+      <div class="setting-row"><span class="setting-label">${t('settings.leftHand')}</span><button id="left-switch" class="switch" type="button" role="switch" aria-checked="${this.store.leftHanded}" aria-label="${t('settings.leftHand')}"></button><p class="setting-help">${t('settings.leftHandHelp')}</p></div>
       <div class="setting-row"><button id="open-grownups" class="secondary-button grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button></div>
       </div><div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelectorAll('[data-setting-locale]').forEach((button) => { button.onclick = () => this.callbacks.onLocale(button.dataset.settingLocale); });
     card.querySelector('#motion-switch').onclick = () => this.callbacks.onReducedMotion(!this.store.reducedMotion);
     card.querySelector('#sound-switch').onclick = () => this.callbacks.onToggleSound();
+    card.querySelector('#left-switch').onclick = () => this.callbacks.onSetting('leftHanded', !this.store.leftHanded);
     card.querySelector('#open-grownups').onclick = () => this.openGate('grownups', { type: 'settings', data: {} });
     card.querySelector('#settings-done').onclick = () => this.closeModal();
   }

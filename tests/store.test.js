@@ -222,6 +222,30 @@ test('old saves without the new fields load with defaults', () => {
   assert.deepEqual(s.parental, { limitMin: 0, breakEvery: 0 });
 });
 
+test('left-handed layout: defaults off, old saves migrate, only literal true is kept, round trips', () => {
+  installStorage();
+  globalThis.localStorage.setItem(MAIN, JSON.stringify({ unlocked: 2 }));
+  assert.equal(loadStore().leftHanded, false, 'old save without the field');
+  for (const junk of ['yes', 1, null, {}, []]) {
+    globalThis.localStorage.setItem(MAIN, JSON.stringify({ leftHanded: junk }));
+    assert.equal(loadStore().leftHanded, false, `garbage ${JSON.stringify(junk)}`);
+  }
+  const s = loadStore();
+  s.leftHanded = true;
+  assert.ok(saveStore(s));
+  assert.equal(loadStore().leftHanded, true);
+});
+
+test('resetProgress keeps the left-handed layout choice', async () => {
+  installStorage();
+  const { resetProgress } = await import('../src/platform/store.js');
+  const s = loadStore();
+  s.leftHanded = true; s.unlocked = 4;
+  resetProgress(s);
+  assert.equal(s.leftHanded, true);
+  assert.equal(s.unlocked, 1);
+});
+
 test('resetProgress wipes islands but keeps grown-ups settings', async () => {
   installStorage();
   const { resetProgress } = await import('../src/platform/store.js');
