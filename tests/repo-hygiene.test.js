@@ -9,11 +9,11 @@ import {
 } from './helpers/pwa-offline-smoke.mjs';
 
 const EXPECTED_OWNERS = {
-  player: { label: 'Pip’s crew', color: '#19b8d0', dark: '#087f95', light: '#b8f3ef', symbol: '●' },
-  enemy: { label: 'Coral crew', color: '#ff6f61', dark: '#c94545', light: '#ffd0bd', symbol: '▲' },
-  enemy2: { label: 'Berry crew', color: '#9b7ede', dark: '#6550a5', light: '#e2d5ff', symbol: '■' },
-  enemy3: { label: 'Sunny crew', color: '#f6c94c', dark: '#b57a22', light: '#fff0ad', symbol: '★' },
-  neutral: { label: 'Sleepy fort', color: '#82968f', dark: '#52676f', light: '#e5ede7', symbol: '◆' },
+  player: { label: 'Pip’s crew', color: '#19b8d0', dark: '#087f95', light: '#b3f3f9', symbol: '●' },
+  enemy: { label: 'Coral crew', color: '#fd6d5c', dark: '#c94545', light: '#d9ac99', symbol: '▲' },
+  enemy2: { label: 'Berry crew', color: '#8766e0', dark: '#6550a5', light: '#bcaffb', symbol: '■' },
+  enemy3: { label: 'Sunny crew', color: '#ffd031', dark: '#b57a22', light: '#fcec96', symbol: '★' },
+  neutral: { label: 'Sleepy fort', color: '#829792', dark: '#52676f', light: '#f5ffe8', symbol: '◆' },
 };
 
 const LEGACY_FILES = [

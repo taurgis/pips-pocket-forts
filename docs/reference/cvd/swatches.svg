@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="490" height="332" font-family="sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="#fffaf0"/>
+<text x="157" y="20" text-anchor="middle" fill="#173f45">player</text>
+<text x="231" y="20" text-anchor="middle" fill="#173f45">enemy</text>
+<text x="305" y="20" text-anchor="middle" fill="#173f45">enemy2</text>
+<text x="379" y="20" text-anchor="middle" fill="#173f45">enemy3</text>
+<text x="453" y="20" text-anchor="middle" fill="#173f45">neutral</text>
+<text x="8" y="73" fill="#173f45">normal</text>
+<rect x="126" y="42" width="62" height="62" rx="14" fill="#19b8d0" stroke="#173f45" stroke-width="2"/>
+<text x="157" y="79" text-anchor="middle" font-size="22" fill="#173f45">●</text>
+<rect x="200" y="42" width="62" height="62" rx="14" fill="#fd6d5c" stroke="#173f45" stroke-width="2"/>
+<text x="231" y="79" text-anchor="middle" font-size="22" fill="#173f45">▲</text>
+<rect x="274" y="42" width="62" height="62" rx="14" fill="#8766e0" stroke="#173f45" stroke-width="2"/>
+<text x="305" y="79" text-anchor="middle" font-size="22" fill="#fffaf0">■</text>
+<rect x="348" y="42" width="62" height="62" rx="14" fill="#ffd031" stroke="#173f45" stroke-width="2"/>
+<text x="379" y="79" text-anchor="middle" font-size="22" fill="#173f45">★</text>
+<rect x="422" y="42" width="62" height="62" rx="14" fill="#829792" stroke="#173f45" stroke-width="2"/>
+<text x="453" y="79" text-anchor="middle" font-size="22" fill="#173f45">◆</text>
+<text x="8" y="147" fill="#173f45">protanopia</text>
+<rect x="126" y="116" width="62" height="62" rx="14" fill="#a5b1d1" stroke="#393d45" stroke-width="2"/>
+<text x="157" y="153" text-anchor="middle" font-size="22" fill="#393d45">●</text>
+<rect x="200" y="116" width="62" height="62" rx="14" fill="#92875a" stroke="#393d45" stroke-width="2"/>
+<text x="231" y="153" text-anchor="middle" font-size="22" fill="#393d45">▲</text>
+<rect x="274" y="116" width="62" height="62" rx="14" fill="#2b7de4" stroke="#393d45" stroke-width="2"/>
+<text x="305" y="153" text-anchor="middle" font-size="22" fill="#fdfaef">■</text>
+<rect x="348" y="116" width="62" height="62" rx="14" fill="#e8cd00" stroke="#393d45" stroke-width="2"/>
+<text x="379" y="153" text-anchor="middle" font-size="22" fill="#393d45">★</text>
+<rect x="422" y="116" width="62" height="62" rx="14" fill="#959492" stroke="#393d45" stroke-width="2"/>
+<text x="453" y="153" text-anchor="middle" font-size="22" fill="#393d45">◆</text>
+<text x="8" y="221" fill="#173f45">deuteranopia</text>
+<rect x="126" y="190" width="62" height="62" rx="14" fill="#8ea1d0" stroke="#323745" stroke-width="2"/>
+<text x="157" y="227" text-anchor="middle" font-size="22" fill="#323745">●</text>
+<rect x="200" y="190" width="62" height="62" rx="14" fill="#b6a658" stroke="#323745" stroke-width="2"/>
+<text x="231" y="227" text-anchor="middle" font-size="22" fill="#323745">▲</text>
+<rect x="274" y="190" width="62" height="62" rx="14" fill="#3379dd" stroke="#323745" stroke-width="2"/>
+<text x="305" y="227" text-anchor="middle" font-size="22" fill="#fefbf0">■</text>
+<rect x="348" y="190" width="62" height="62" rx="14" fill="#f4db3c" stroke="#323745" stroke-width="2"/>
+<text x="379" y="227" text-anchor="middle" font-size="22" fill="#323745">★</text>
+<rect x="422" y="190" width="62" height="62" rx="14" fill="#919192" stroke="#323745" stroke-width="2"/>
+<text x="453" y="227" text-anchor="middle" font-size="22" fill="#323745">◆</text>
+<text x="8" y="295" fill="#173f45">tritanopia</text>
+<rect x="126" y="264" width="62" height="62" rx="14" fill="#00c2bf" stroke="#004241" stroke-width="2"/>
+<text x="157" y="301" text-anchor="middle" font-size="22" fill="#004241">●</text>
+<rect x="200" y="264" width="62" height="62" rx="14" fill="#ff506a" stroke="#004241" stroke-width="2"/>
+<text x="231" y="301" text-anchor="middle" font-size="22" fill="#004241">▲</text>
+<rect x="274" y="264" width="62" height="62" rx="14" fill="#708099" stroke="#004241" stroke-width="2"/>
+<text x="305" y="301" text-anchor="middle" font-size="22" fill="#fff8f7">■</text>
+<rect x="348" y="264" width="62" height="62" rx="14" fill="#ffbeb3" stroke="#004241" stroke-width="2"/>
+<text x="379" y="301" text-anchor="middle" font-size="22" fill="#004241">★</text>
+<rect x="422" y="264" width="62" height="62" rx="14" fill="#7d9895" stroke="#004241" stroke-width="2"/>
+<text x="453" y="301" text-anchor="middle" font-size="22" fill="#004241">◆</text>
+</svg>

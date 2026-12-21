@@ -935,8 +935,8 @@ function measureReadability(labels) {
     mesh.layers.disable(1);
   }
   const ownerColors = {
-    player: [25, 184, 208], enemy: [255, 111, 97], enemy2: [155, 126, 222],
-    enemy3: [246, 201, 76], neutral: [130, 150, 143],
+    player: [25, 184, 208], enemy: [253, 109, 92], enemy2: [135, 102, 224],
+    enemy3: [255, 208, 49], neutral: [130, 151, 146],
   };
   const perLabel = [];
   for (const label of labels) {
