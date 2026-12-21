@@ -45,6 +45,9 @@ jobs:
       - name: Run compatibility lint
         run: npm run lint:compat
 
+      - name: Run license compliance check
+        run: npm run lint:licenses
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

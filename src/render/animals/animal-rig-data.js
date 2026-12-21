@@ -14,12 +14,11 @@
  *     uploads per-part { pivot, euler, scale } to a data texture; the vertex
  *     shader rotates each part around its (flattened) pivot.
  *
- * Guarded by tests/animal-rig.test.js: CADET_SCALE must equal
- * animal-variants.js CADET_SCALE and GROUND_Y must equal CadetBatch.js.
+ * Single owner of CADET_SCALE (imported by animal-variants.js, animal-rig.js,
+ * and animal-motion.js); CADET_GROUND_Y is owned by cadet-spatial.js.
  */
 
-export const CADET_SCALE = 1.5; // must match src/render/animals/animal-variants.js
-export const GROUND_Y = 0.14;   // must match src/render/animals/CadetBatch.js
+export const CADET_SCALE = 1.5;
 
 /** Build the thigh+shin part entries for one leg (2-bone IK chain). */
 function legParts(id, parent, hip, L1, L2) {
@@ -120,21 +119,3 @@ export const VARIANT_TO_SPECIES = Object.freeze({
   'rabbit-burrow': 'rabbit',
   'owl-nest': 'owl',
 });
-
-/** Part index lookup per species: name -> index in RIG_SPECS[species].parts. */
-export function partIndexMap(species) {
-  const spec = RIG_SPECS[species];
-  if (!spec) throw new Error(`animal-rig-data: unknown species "${species}"`);
-  const map = new Map();
-  spec.parts.forEach((p, i) => map.set(p.name, i));
-  return map;
-}
-
-/** World-space (post-CADET_SCALE) rest pivot for a part, into out[0..2]. */
-export function restPivotWorld(species, partIndex, out) {
-  const p = RIG_SPECS[species].parts[partIndex].pivot;
-  out[0] = p[0] * CADET_SCALE;
-  out[1] = p[1] * CADET_SCALE;
-  out[2] = p[2] * CADET_SCALE;
-  return out;
-}

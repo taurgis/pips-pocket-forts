@@ -3,12 +3,17 @@
  * Native review wanted: "Tapak Pip" (Pip's paw hint), "barisan" for a march, "Pojok Orang Tua", "Cerdik" (Tricky AI), "Gerakan tenang" (Calm motion), "progres" vs "kemajuan", playful level names 1–120.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — Benteng mungil, ide besar' },
+  app: { title: 'Pip’s Pocket Forts — Benteng mungil, ide besar', withPip: 'bersama Pip' },
+  board: {
+    region: 'Papan permainan 3D',
+    canvas: 'Papan permainan. Seret antar benteng atau gunakan tombol panah dan Enter. WASD menggeser kamera, Q dan E memutar, plus dan minus memperbesar, R mengatur ulang tampilan.',
+  },
   menu: {
     eyebrow: 'PETUALANGAN STRATEGI MUNGIL', line1: 'Benteng kecil.', line2: 'Langkah cerdas.',
     description: 'Bantu Pip merebut pulau-pulau. Gambar jalan, lalu lihat pasukan kecilmu berbaris!',
     play: 'Ayo main', how: 'Cara bermain', map: 'Peta pulau', offline: 'Bisa main offline',
     adaptive: 'Lawan komputer yang adil', install: 'Pasang', language: 'Bahasa', read: 'Bacakan',
+    demoPause: 'Jeda pertempuran latar', demoResume: 'Lanjutkan pertempuran latar',
     pip: 'Halo, aku Pip! Siap membuat rencana hebat?', continue: 'Lanjut pulau {number}', newGame: 'Mulai pulau {number}',
   },
   levels: {
@@ -66,12 +71,15 @@ export default {
     locked: 'Selesaikan dulu pulau {number}', completed: 'Selesai', current: 'Berikutnya',
     stars: '{count} bintang',
     chapterRange: 'Pulau {first}–{last}', chapterTab: 'Bab {number}: {name}', difficulty: 'Kesulitan {level} dari {max}',
+    jumpToCurrent: 'Berikutnya #{number}', chapterLocked: 'Terkunci',
   },
   hud: {
     island: 'PULAU {number}', pause: 'Jeda', soundOn: 'Suara nyala', soundOff: 'Suara mati', settings: 'Pengaturan',
     restart: 'Ulangi (tahan)',
     fortsLeft: 'Tinggal {count} benteng musuh',
     ownership: 'Pemilik benteng',
+    ownershipSummary: 'Pemilik benteng: Pip {player}, musuh {enemy}, netral {neutral}',
+    teamPlayer: 'Pip', teamEnemy: 'Musuh', controls: 'Status permainan dan petunjuk',
   },
   camera: {
     toggle: 'Tombol kamera', label: 'Kamera', rotateLeft: 'Putar ke kiri', rotateRight: 'Putar ke kanan',
@@ -103,6 +111,8 @@ export default {
     installed: 'Pocket Forts ada di layar utamamu!',
     balloon: 'Benteng balon! Terbang di atas semua jalan!',
     tunnel: 'Terowongan rahasia terbuka! Super cepat!',
+    saveSessionOnly: "Progres tidak bisa disimpan di browser ini dan hanya bertahan untuk sesi ini.",
+    saveRecovered: "Progres tersimpanmu berhasil dipulihkan dari cadangan.",
   },
   pause: {
     title: 'Istirahat sebentar', subtitle: 'Pulaumu akan menunggumu.', resume: 'Lanjut main',
@@ -164,7 +174,8 @@ export default {
     every: 'setiap {count} pulau',
     breakHelp: 'Pengingat ramah untuk meregangkan badan dan minum air.',
     today: 'Dimainkan hari ini: {count} mnt',
-    game: 'Permainan', readAloud: 'Suara pembaca', readAloudHelp: 'Menampilkan atau menyembunyikan tombol “Bacakan”.',
+    game: 'Permainan',
+    installApp: 'Aplikasi di perangkat ini', readAloud: 'Suara pembaca', readAloudHelp: 'Menampilkan atau menyembunyikan tombol “Bacakan”.',
     saves: 'Simpanan', exportTitle: 'Cadangkan progres',
     exportHelp: 'Salin teks ini dan simpan di tempat aman. Nanti tempel di bawah untuk memulihkan.',
     copy: 'Salin', copied: 'Tersalin!', importTitle: 'Pulihkan progres', importHelp: 'Tempel cadangan di sini.',
@@ -175,6 +186,9 @@ export default {
     about: 'Tentang, lisensi & privasi', support: 'Dukung pembuatnya',
     supportHelp: 'Suka Pocket Forts? Secangkir kopi membantu pulau-pulau baru terus hadir. Membuka situs web di tab baru.',
     supportButton: 'Belikan saya kopi', back: 'Kembali', done: 'Selesai',
+    storageSessionOnly: "Browser ini tidak bisa menyimpan progres saat ini. Salin teks cadangan di bawah sebelum menutup tab ini.",
+    copyManual: "Tidak bisa menyalin otomatis. Teks sudah dipilih agar kamu bisa menyalinnya sendiri.",
+    importStorageFailed: "Cadangan valid, tetapi browser ini tidak bisa menyimpannya saat ini.",
   },
   gate: {
     title: 'Untuk orang tua', askMath: 'Jawab ini untuk lanjut', askType: 'Ketik angka ini',
@@ -195,13 +209,14 @@ export default {
     p2: 'Tanpa iklan, tanpa akun, tanpa pembelian dalam aplikasi.',
     p3: 'Bisa dimainkan offline. Progres tetap tersimpan di perangkat ini.',
     licences: 'Lisensi sumber terbuka',
-    licencesText: 'Pocket Forts dibuat dengan perangkat lunak bebas: Three.js dan Vite (MIT), serta font Bricolage Grotesque dan Manrope (SIL Open Font Licence).',
+    licencesText: 'Pocket Forts dibuat dengan perangkat lunak bebas: Three.js, Vite, dan Workbox (MIT), serta font Bricolage Grotesque dan Manrope (SIL Open Font Licence).',
     showFull: 'Tampilkan teks lisensi lengkap', loading: 'Memuat…', failed: 'Teks lengkap tidak bisa dimuat sekarang.',
   },
   soundInvite: { text: 'Mau dengar Pip? Ketuk speakernya!' },
   language: { title: 'Pilih bahasamu', button: 'Bahasa: {name}', current: 'Dipilih' },
   quality: { high: 'Tinggi', medium: 'Seimbang', low: 'Hemat baterai' },
   installGuide: {
+    kicker: 'Aplikasi layar beranda',
     title: 'Tambah ke Layar Utama', subtitle: 'Mainkan Pocket Forts seperti aplikasi sungguhan, bahkan offline.',
     step1Title: 'Ketuk Bagikan', step1Text: 'Tekan tombol Bagikan di Safari.',
     step2Title: 'Tambah ke Layar Utama', step2Text: 'Gulir ke bawah dan pilih “Tambah ke Layar Utama”.',
@@ -210,6 +225,17 @@ export default {
   unsupported: {
     title: 'Browser ini perlu diperbarui',
     text: 'Pocket Forts membutuhkan WebGL 2. Coba browser yang lebih baru atau nyalakan akselerasi perangkat keras.',
+  },
+  recovery: {
+    title: "Memulihkan pulaumu…",
+    text: "Sebentar ya! Kemajuanmu aman.",
+    stalled: "Ini memakan waktu lebih lama dari biasanya. Muat ulang halaman untuk melanjutkan.",
+    reload: "Muat ulang",
+  },
+  bootError: {
+    title: "Tidak bisa memulai permainan",
+    text: "Terjadi kesalahan saat memuat Pocket Forts. Muat ulang halaman untuk mencoba lagi.",
+    reload: "Muat ulang",
   },
   loading: 'Membangun pulaumu…',
   common: { close: 'Tutup', back: 'Kembali', on: 'Nyala', off: 'Mati' },
