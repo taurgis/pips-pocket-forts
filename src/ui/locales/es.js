@@ -88,6 +88,8 @@ export default {
     chapterRange: 'Islas {first}–{last}',
     chapterTab: 'Capítulo {number}: {name}',
     difficulty: 'Dificultad {level} de {max}',
+    jumpToCurrent: 'La siguiente #{number}',
+    chapterLocked: 'Bloqueado',
   },
   hud: {
     island: 'ISLA {number}',

@@ -66,6 +66,7 @@ export default {
     locked: 'Selesaikan dulu pulau {number}', completed: 'Selesai', current: 'Berikutnya',
     stars: '{count} bintang',
     chapterRange: 'Pulau {first}–{last}', chapterTab: 'Bab {number}: {name}', difficulty: 'Kesulitan {level} dari {max}',
+    jumpToCurrent: 'Berikutnya #{number}', chapterLocked: 'Terkunci',
   },
   hud: {
     island: 'PULAU {number}', pause: 'Jeda', soundOn: 'Suara nyala', soundOff: 'Suara mati', settings: 'Pengaturan',

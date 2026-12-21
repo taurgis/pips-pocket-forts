@@ -76,6 +76,7 @@ export default {
     locked: 'Najpierw ukończ wyspę {number}', completed: 'Ukończona', current: 'Następna',
     stars: { one: '{count} gwiazdka', few: '{count} gwiazdki', many: '{count} gwiazdek', other: '{count} gwiazdki' },
     chapterRange: 'Wyspy {first}–{last}', chapterTab: 'Rozdział {number}: {name}', difficulty: 'Trudność {level} z {max}',
+    jumpToCurrent: 'Następna #{number}', chapterLocked: 'Zablokowany',
   },
   hud: {
     island: 'WYSPA {number}', pause: 'Pauza', soundOn: 'Dźwięk włączony', soundOff: 'Dźwięk wyłączony',

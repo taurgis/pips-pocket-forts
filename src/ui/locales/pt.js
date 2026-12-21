@@ -78,6 +78,7 @@ export default {
     locked: 'Termine a ilha {number} primeiro', completed: 'Concluída', current: 'A seguir',
     stars: { one: '{count} estrela', many: '{count} estrelas', other: '{count} estrelas' },
     chapterRange: 'Ilhas {first}–{last}', chapterTab: 'Capítulo {number}: {name}', difficulty: 'Dificuldade {level} de {max}',
+    jumpToCurrent: 'A seguir #{number}', chapterLocked: 'Bloqueado',
   },
   hud: {
     island: 'ILHA {number}', pause: 'Pausar', soundOn: 'Som ligado', soundOff: 'Som desligado', settings: 'Configurações',

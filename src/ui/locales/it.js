@@ -76,6 +76,7 @@ export default {
     locked: 'Prima finisci l’isola {number}', completed: 'Finita', current: 'Prossima',
     stars: { one: '{count} stella', many: '{count} stelle', other: '{count} stelle' },
     chapterRange: 'Isole {first}–{last}', chapterTab: 'Capitolo {number}: {name}', difficulty: 'Difficoltà {level} su {max}',
+    jumpToCurrent: 'Prossima #{number}', chapterLocked: 'Bloccato',
   },
   hud: {
     island: 'ISOLA {number}', pause: 'Pausa', soundOn: 'Audio sì', soundOff: 'Audio no', settings: 'Impostazioni',
