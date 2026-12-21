@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import {
   createGame, step, on, toggleStream, towerById, hasStream, regrowthPerSecond, enemyRegrowthForChapter,
   REGROWTH_INTERVAL, MAX_TROOPS, PLAYER, ENEMY, NEUTRAL,
 } from '../src/core/simulation.js';
-import { createAdaptiveAI, stepAdaptiveAI, computeDirectorState, chapterRamp, INTENT_DELAY } from '../src/core/adaptive-ai.js';
-import { buildContext, project, arrivalSeconds } from '../src/core/ai-forecast.js';
+import {
+  createAdaptiveAI, stepAdaptiveAI, computeDirectorState, chapterRamp, chokepointScores, INTENT_DELAY,
+} from '../src/core/adaptive-ai.js';
+import { buildContext, refreshContextStreams, project, arrivalSeconds } from '../src/core/ai-forecast.js';
 import { PERSONALITIES, personalityFor, hash01 } from '../src/core/ai-personality.js';
 import {
   createPlayerModel, updatePlayerModel, getDifficulty, streakAdjustment, MAX_EASE, MAX_RAMP,
@@ -436,4 +439,147 @@ test('early campaign AI is never idle: it expands within 20 s on chapter 1-2 isl
       assert.ok(first !== null, `level ${level.id} (${mode}): AI opened no stream in 20 s`);
     }
   }
+});
+
+// ---------------------------------------------------------------------------
+// Caching parity & mutation guards.
+// ---------------------------------------------------------------------------
+test('parity: cached topology and reused per-faction context match baseline multi-enemy battle traces', () => {
+  // Baseline SHA-256 digests recorded before topology/chokepoint caching and
+  // per-faction context reuse (actions, streams, aiIntent events, rngState).
+  const expected = {
+    170: { hash: '13b0e3bf6fdcf0b9dc7e502a33535d78da5d45fb8a79944555ae4c3d041d6a01', rngState: 1710873184, decisions: 25 },
+    190: { hash: 'c0c9e81a594b07b55b71d58059af4b311c2ba22705721c53155beaa61cff3003', rngState: 1705113635, decisions: 35 },
+    200: { hash: '178c56baed252a2bd2137ec47811a48aca7b0746a8a8e23640ee3bdb2fdd51ff', rngState: 1000153953, decisions: 28 },
+  };
+  for (const [idStr, baseline] of Object.entries(expected)) {
+    const levelId = Number(idStr);
+    const lv = LEVELS.find((l) => l.id === levelId);
+    const game = createGame(lv);
+    const ai = createAdaptiveAI({ seed: levelId * 1009 });
+    const difficulty = getDifficulty({ skill: 85 }, 'auto');
+    const intents = [];
+    const actionsLog = [];
+    on(game, 'aiIntent', (p) => intents.push([
+      +game.time.toFixed(3), p.phase, p.owner, p.target, p.sources.join(','), p.strength, p.delay,
+    ]));
+    for (let i = 0; i < 60 * 60 && game.phase === 'playing'; i++) {
+      if (i > 0 && i % 300 === 0) {
+        for (const t of game.towers) if (t.owner === PLAYER) {
+          const l = game.links.find((x) => x.a === t.id || x.b === t.id);
+          if (l) toggleStream(game, t.id, l.a === t.id ? l.b : l.a, PLAYER);
+        }
+      }
+      step(game, 1 / 60);
+      const acts = stepAdaptiveAI(game, ai, 1 / 60, difficulty);
+      if (acts.length) {
+        actionsLog.push([i, acts.map((a) => `${a.owner}:${a.from}>${a.to}:${a.action}`).join(',')]);
+      }
+    }
+    const streams = game.streams.map((s) => `${s.owner}:${s.from}>${s.to}`).sort().join(',');
+    const payload = JSON.stringify({
+      levelId, time: +game.time.toFixed(3), phase: game.phase,
+      rngState: ai.rngState, decisions: ai.decisions, streams, intents, actionsLog,
+    });
+    const digest = crypto.createHash('sha256').update(payload).digest('hex');
+    assert.equal(ai.decisions, baseline.decisions, `level ${levelId} decision count`);
+    assert.equal(ai.rngState, baseline.rngState, `level ${levelId} rngState`);
+    assert.equal(digest, baseline.hash, `level ${levelId} trace parity mismatch`);
+  }
+
+  // Also verify multi-enemy battle with coordinated aiIntent events stays identical across runs.
+  const runIntentBattle = () => {
+    const game = createGame(level([
+      tower('p', PLAYER, 14),
+      tower('e1a', ENEMY, 18), tower('e1b', ENEMY, 18),
+      tower('e2a', 'enemy2', 16), tower('e2b', 'enemy2', 16),
+      tower('n1', NEUTRAL, 4),
+    ], [['e1a', 'p'], ['e1b', 'p'], ['e2a', 'p'], ['e2b', 'n1'], ['n1', 'p']]));
+    const ai = createAdaptiveAI({ seed: 42 });
+    const intents = [];
+    const actionsLog = [];
+    on(game, 'aiIntent', (p) => intents.push(`${p.phase}:${p.owner}:${p.target}:${p.sources.join(',')}`));
+    for (let i = 0; i < 60 * 12 && game.phase === 'playing'; i++) {
+      step(game, 1 / 60);
+      const acts = stepAdaptiveAI(game, ai, 1 / 60, SMART);
+      if (acts.length) actionsLog.push(`${i}:${acts.map((a) => `${a.owner}:${a.from}>${a.to}:${a.action}`).join(',')}`);
+    }
+    return {
+      intents,
+      actionsLog,
+      streams: game.streams.map((s) => `${s.owner}:${s.from}>${s.to}`).sort(),
+      rngState: ai.rngState,
+    };
+  };
+  const first = runIntentBattle();
+  const second = runIntentBattle();
+  assert.ok(first.intents.some((e) => e.startsWith('gathering:')), 'exercises aiIntent gathering');
+  assert.ok(first.intents.some((e) => e.startsWith('launch:')), 'exercises aiIntent launch');
+  assert.deepEqual(first, second);
+});
+
+test('cache guards: buildContext, refreshContextStreams, and chokepointScores handle new games and mutated boards', () => {
+  // Chain a - b - c: b is a cut vertex (score 25), a and c are leaves (score 0).
+  const gameA = createGame(level([
+    tower('a', ENEMY, 20), tower('b', NEUTRAL, 5), tower('c', PLAYER, 15),
+  ], [['a', 'b'], ['b', 'c']]));
+  const gameB = createGame(level([
+    tower('a', ENEMY, 20), tower('b', NEUTRAL, 5), tower('c', PLAYER, 15),
+  ], [['a', 'b'], ['b', 'c'], ['a', 'c']]));
+
+  const ctxA1 = buildContext(gameA, ENEMY);
+  const ctxA2 = buildContext(gameA, ENEMY);
+  const ctxB = buildContext(gameB, ENEMY);
+  assert.equal(ctxA1.towers, ctxA2.towers, 'same game reuses cached towers map');
+  assert.equal(ctxA1.adjacency, ctxA2.adjacency, 'same game reuses cached adjacency map');
+  assert.notEqual(ctxA1.adjacency, ctxB.adjacency, 'distinct game instances do not share topology');
+  assert.deepEqual(ctxA1.adjacency.get('a'), ['b']);
+  assert.deepEqual(ctxB.adjacency.get('a'), ['b', 'c']);
+
+  const scoresA1 = chokepointScores(ctxA1);
+  const scoresA2 = chokepointScores(ctxA2);
+  const scoresB = chokepointScores(ctxB);
+  assert.equal(scoresA1, scoresA2, 'same game reuses cached chokepoint scores');
+  assert.notEqual(scoresA1, scoresB, 'distinct game instances do not share chokepoint scores');
+  assert.equal(scoresA1.get('b'), 25, 'b splits the chain graph');
+  assert.equal(scoresB.get('b'), 0, 'triangle has no cut vertex');
+
+  // Mutate gameA.links in place: closing the triangle must invalidate both caches.
+  gameA.links.push({ a: 'a', b: 'c', kind: 'road' });
+  const ctxA3 = buildContext(gameA, ENEMY);
+  assert.notEqual(ctxA3.adjacency, ctxA1.adjacency, 'mutating game.links invalidates topology cache');
+  assert.deepEqual(ctxA3.adjacency.get('a'), ['b', 'c']);
+  const scoresA3 = chokepointScores(ctxA3);
+  assert.notEqual(scoresA3, scoresA1, 'mutating game.links invalidates chokepoint cache');
+  assert.equal(scoresA3.get('b'), 0, 'recomputed chokepoint score reflects added link');
+
+  // Mutate gameA.towers in place: adding a fort must invalidate both caches.
+  gameA.towers.push(tower('d', NEUTRAL, 5));
+  const ctxA4 = buildContext(gameA, ENEMY);
+  assert.notEqual(ctxA4.towers, ctxA3.towers, 'mutating game.towers invalidates topology cache');
+  assert.ok(ctxA4.towers.has('d'));
+  const scoresA4 = chokepointScores(ctxA4);
+  assert.notEqual(scoresA4, scoresA3, 'mutating game.towers invalidates chokepoint cache');
+  assert.equal(scoresA4.get('d'), 0);
+
+  // refreshContextStreams updates outStreams/inStreams in place without touching incoming/pressure.
+  const outArr = ctxA4.outStreams.get('a');
+  const inArr = ctxA4.inStreams.get('b');
+  const incomingBefore = ctxA4.incoming;
+  const pressureBefore = ctxA4.pressure;
+  assert.equal(outArr.length, 0);
+  assert.equal(inArr.length, 0);
+  toggleStream(gameA, 'a', 'b', ENEMY);
+  refreshContextStreams(ctxA4);
+  assert.equal(ctxA4.outStreams.get('a'), outArr, 'reuses outStreams array in place');
+  assert.equal(ctxA4.inStreams.get('b'), inArr, 'reuses inStreams array in place');
+  assert.equal(outArr.length, 1);
+  assert.equal(inArr.length, 1);
+  assert.equal(outArr[0].to, 'b');
+  assert.equal(ctxA4.incoming, incomingBefore, 'incoming map left untouched');
+  assert.equal(ctxA4.pressure, pressureBefore, 'pressure map left untouched');
+  toggleStream(gameA, 'a', 'b', ENEMY);
+  refreshContextStreams(ctxA4);
+  assert.equal(outArr.length, 0);
+  assert.equal(inArr.length, 0);
 });
