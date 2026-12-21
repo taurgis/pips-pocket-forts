@@ -4,7 +4,7 @@ import {
   findMechanicIntros, tutorialKind, pickSuggestion, createGhostMachine,
 } from '../src/ui/features/ghost-hand-logic.js';
 import { LEVELS } from '../src/levels/index.js';
-import { createGame } from '../src/core/simulation.js';
+import { createGame, linkKind } from '../src/core/simulation.js';
 
 test('mechanic intros come from level data and are the first of their kind', () => {
   const intros = findMechanicIntros(LEVELS);
@@ -17,7 +17,7 @@ test('mechanic intros come from level data and are the first of their kind', () 
   assert.equal(earlier.length, 0);
 });
 
-test('suggestion is a legal, read-only first move on levels 1-3 and every intro', () => {
+test('suggestion is a legal, read-only, mechanic-accurate first move on levels 1-3 and every intro', () => {
   const intros = findMechanicIntros(LEVELS);
   const ids = new Set([1, 2, 3, intros.bridge, intros.tunnel, intros.balloon]);
   for (const level of LEVELS.filter((l) => ids.has(l.id))) {
@@ -34,11 +34,18 @@ test('suggestion is a legal, read-only first move on levels 1-3 and every intro'
     assert.notEqual(to.owner, 'player');
     const adjacent = game.links.some((l) => (l.a === move.from && l.b === move.to) || (l.b === move.from && l.a === move.to));
     assert.ok(adjacent || from.special === 'balloon', `level ${level.id} move is reachable`);
+    if (kind === 'bridge' || kind === 'tunnel') {
+      assert.equal(linkKind(game, move.from, move.to), kind, `level ${level.id} intro demonstrates ${kind}`);
+    } else if (kind === 'balloon') {
+      assert.equal(from.special, 'balloon', `level ${level.id} intro launches from player balloon fort`);
+      assert.equal(adjacent, false, `level ${level.id} intro sky-drops to a non-linked fort`);
+      assert.equal(linkKind(game, move.from, move.to), 'air', `level ${level.id} intro uses air route`);
+    }
   }
 });
 
-test('bridge/tunnel intros prefer a link of that kind when one is available', () => {
-  const game = {
+test('bridge/tunnel intros prefer a link of that kind when one is available (neutral and enemy fallback)', () => {
+  const neutralGame = {
     towers: [
       { id: 'p', owner: 'player', troops: 30 },
       { id: 'a', owner: 'neutral', troops: 4 },
@@ -47,8 +54,27 @@ test('bridge/tunnel intros prefer a link of that kind when one is available', ()
     links: [{ a: 'p', b: 'a', kind: 'road' }, { a: 'p', b: 'b', kind: 'bridge' }],
     streams: [],
   };
-  assert.deepEqual(pickSuggestion(game, 'basic'), { from: 'p', to: 'a' });
-  assert.deepEqual(pickSuggestion(game, 'bridge'), { from: 'p', to: 'b' });
+  assert.deepEqual(pickSuggestion(neutralGame, 'basic'), { from: 'p', to: 'a' });
+  assert.deepEqual(pickSuggestion(neutralGame, 'bridge'), { from: 'p', to: 'b' });
+
+  const enemyGame = {
+    towers: [
+      { id: 'p', owner: 'player', troops: 24 },
+      { id: 'q', owner: 'player', troops: 12 },
+      { id: 'e1', owner: 'enemy', troops: 10 },
+      { id: 'e2', owner: 'enemy2', troops: 14 },
+    ],
+    links: [
+      { a: 'p', b: 'e1', kind: 'road' },
+      { a: 'q', b: 'e1', kind: 'tunnel' },
+      { a: 'p', b: 'e2', kind: 'bridge' },
+    ],
+    streams: [],
+  };
+  assert.deepEqual(pickSuggestion(enemyGame, 'basic'), { from: 'p', to: 'e1' });
+  assert.deepEqual(pickSuggestion(enemyGame, 'tunnel'), { from: 'q', to: 'e1' });
+  assert.deepEqual(pickSuggestion(enemyGame, 'bridge'), { from: 'p', to: 'e2' });
+
   assert.equal(pickSuggestion(null), null);
   assert.equal(pickSuggestion({ towers: [{ id: 'x', owner: 'neutral', troops: 1 }], links: [] }), null);
 });

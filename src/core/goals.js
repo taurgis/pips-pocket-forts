@@ -27,7 +27,7 @@ export const USE_KINDS = Object.freeze(['bridge', 'tunnel', 'air']);
  * @type {Record<number, number>}
  */
 export const GOAL_SALT = Object.freeze({
-  122: 1, 124: 1, 138: 1, 165: 2, 167: 1, 169: 1, 173: 1, 178: 2, 179: 2, 186: 4, 192: 1, 197: 2,
+  167: 1, 182: 1, 186: 2, 195: 2, 197: 2,
 });
 
 function mix(id, salt) {

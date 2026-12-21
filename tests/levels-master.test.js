@@ -37,12 +37,39 @@ test('chapters 7-10 feature bridges, tunnels, balloon treehouses, and combined g
   }
 });
 
-test('balloon treehouses are never a starting fort: always neutral, one per level, reachable', () => {
+test('chapters 7, 8, and 10 include at least one player-adjacent bridge or tunnel on every level', () => {
+  for (const level of MASTER_LEVELS.filter((l) => l.chapter === 7 || l.chapter === 8 || l.chapter === 10)) {
+    const owners = new Map(level.towers.map((t) => [t.id, t.owner]));
+    const touchesPlayer = Object.entries(level.linkKinds).some(([key, kind]) => {
+      if (kind !== 'bridge' && kind !== 'tunnel') return false;
+      const [a, b] = key.split('|');
+      return (owners.get(a) === PLAYER) !== (owners.get(b) === PLAYER);
+    });
+    assert.ok(touchesPlayer, `L${level.id} has no bridge/tunnel connecting a player fort to a non-player fort`);
+  }
+});
+
+test('balloon treehouses follow R5-compliant placement: one per level, neutral or R5 player fort q', () => {
   for (const level of MASTER_LEVELS.filter((l) => l.balloonIds.length)) {
     assert.equal(level.balloonIds.length, 1, `L${level.id} has more than one balloon fort`);
     const tower = level.towers.find((t) => t.id === level.balloonIds[0]);
     assert.ok(tower, `L${level.id} balloon id not a tower`);
-    assert.equal(tower.owner, 'neutral', `L${level.id} balloon fort ${tower.id} starts as ${tower.owner}; it must be won first`);
+    assert.ok(
+      tower.owner === 'neutral' || tower.owner === PLAYER,
+      `L${level.id} balloon fort ${tower.id} starts as ${tower.owner}; must be neutral or player`,
+    );
+    if (tower.owner === PLAYER) {
+      const byId = new Map(level.towers.map((t) => [t.id, t]));
+      const direct = level.links.filter(([a, b]) => (byId.get(a).owner === PLAYER) !== (byId.get(b).owner === PLAYER)).length;
+      const n = level.towers.length;
+      assert.ok(n <= 8, `L${level.id} player balloon exceeds 8 forts (${n})`);
+      assert.ok((n - 1) + direct <= 9, `L${level.id} player balloon exceeds R5 first moves (${(n - 1) + direct})`);
+      const hasOneHopNeutral = level.links.some(([a, b]) => (
+        (byId.get(a).owner === PLAYER && byId.get(b).owner === 'neutral')
+        || (byId.get(b).owner === PLAYER && byId.get(a).owner === 'neutral')
+      ));
+      assert.equal(hasOneHopNeutral, false, `L${level.id} should prefer a 1-hop neutral fort over a player balloon`);
+    }
   }
 });
 

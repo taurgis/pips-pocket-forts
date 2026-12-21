@@ -29,44 +29,40 @@ export const MASTER_COUNT = 80;
 
 /**
  * Pick 1–2 undirected link keys deterministically for bridge or tunnel styling.
- * Prefers links touching neutral/enemy forts in the center of the board so players
- * immediately see and benefit from the shortcut.
+ * Prioritizes links connecting a player fort to a non-player fort so every
+ * bridge/tunnel island exposes the mechanic immediately, breaking ties
+ * deterministically by center proximity and length.
  */
 function pickSpecialLinks(level, count) {
   const byId = new Map(level.towers.map((tower) => [tower.id, tower]));
   const scored = level.links.map(([a, b], index) => {
     const towerA = byId.get(a);
     const towerB = byId.get(b);
+    const playerFront = (towerA.owner === 'player') !== (towerB.owner === 'player');
     const midX = (towerA.x + towerB.x) / 2;
     const midY = (towerA.y + towerB.y) / 2;
     const centerScore = -Math.hypot(midX - 0.5, midY - 0.5);
     const lengthScore = Math.hypot(towerA.x - towerB.x, towerA.y - towerB.y);
-    return { key: linkKey(a, b), score: centerScore + lengthScore * 0.6 - index * 0.001 };
+    return { key: linkKey(a, b), playerFront, score: centerScore + lengthScore * 0.6 - index * 0.001 };
   });
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort((a, b) => (Number(b.playerFront) - Number(a.playerFront)) || (b.score - a.score));
   return scored.slice(0, Math.min(count, scored.length)).map((entry) => entry.key);
 }
 
 /**
- * Choose ONE fort as the Balloon Treehouse launchpad. When the second start `q`
- * is a player fort AND the island is small enough that a sky-drop to every fort
- * stays readable (<= 8 forts, (n-1) + direct road moves <= 9; see
- * docs/research/level-clarity.md rule 5) it launches from the start, so the
- * mechanic is visible at once. On larger islands the launchpad is the neutral
- * fort nearest the player's start: capturing it is then a clear goal instead of
- * handing the child a sky-drop to every fort from the first second.
- */
-/**
- * Pick the balloon treehouse: always a NEUTRAL fort, never a starting fort, so
- * the sky-drop is an extra option the player has to win first (a tactical
- * choice, not a free head start). Prefers the neutral fort fewest road hops
- * from the player's forts (reachable in the early game), then the lower
- * garrison, then id for determinism. Returns [] when there is no neutral fort.
+ * Choose ONE fort as the Balloon Treehouse launchpad:
+ * 1. A 1-hop neutral fort (directly linked to a player fort) when one exists.
+ * 2. Otherwise, secondary player fort `q` on small islands that satisfy clarity
+ *    rule R5 (`<= 8` forts and `(n - 1) + direct moves <= 9`; see
+ *    docs/research/level-clarity.md), so the sky-drop is immediately usable.
+ * 3. Otherwise, the reachable neutral fort fewest road hops from the player,
+ *    breaking ties by lowest garrison then id.
  *
  * @param {{towers: Array<{id: string, owner: string, troops?: number}>, links: Array<[string, string]>}} level
  * @returns {string[]} zero or one tower id
  */
 function pickBalloonFort(level) {
+  const byId = new Map(level.towers.map((tower) => [tower.id, tower]));
   const hops = new Map();
   const queue = [];
   for (const tower of level.towers) {
@@ -84,6 +80,14 @@ function pickBalloonFort(level) {
     .sort((x, y) => (hops.get(x.id) - hops.get(y.id))
       || ((x.troops || 0) - (y.troops || 0))
       || (x.id < y.id ? -1 : 1));
+  if (neutrals.length && hops.get(neutrals[0].id) === 1) return [neutrals[0].id];
+
+  const direct = level.links.filter(([a, b]) => (byId.get(a).owner === 'player') !== (byId.get(b).owner === 'player')).length;
+  const n = level.towers.length;
+  if (n <= 8 && (n - 1) + direct <= 9) {
+    const pad = level.towers.find((tower) => tower.id === 'q' && tower.owner === 'player');
+    if (pad) return [pad.id];
+  }
   return neutrals.length ? [neutrals[0].id] : [];
 }
 

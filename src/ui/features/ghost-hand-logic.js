@@ -89,14 +89,15 @@ export function pickSuggestion(game, kind = 'basic') {
     }
   }
 
+  const preferKind = kind === 'bridge' || kind === 'tunnel' ? kind : null;
   let best = null;
   for (const minTroops of [KID_MIN_TROOPS, 0]) {
     for (const target of game.towers) {
       if (target.owner !== NEUTRAL) continue;
-      const source = strongestLinked(game, target.id, minTroops);
+      const source = strongestLinked(game, target.id, minTroops, preferKind);
       if (!source) continue;
       let key = target.troops <= 12 ? target.troops : 500 + target.troops;
-      if ((kind === 'bridge' || kind === 'tunnel') && linkedTo(game, source.id, target.id)?.kind === kind) key -= 1000;
+      if (preferKind && linkedTo(game, source.id, target.id)?.kind === preferKind) key -= 1000;
       if (!best || key < best.key) best = { key, from: source.id, to: target.id };
     }
     if (best) break;
@@ -107,19 +108,28 @@ export function pickSuggestion(game, kind = 'basic') {
   // normally never get here, but a hand must not point at nothing).
   for (const target of game.towers) {
     if (target.owner === PLAYER || target.owner === NEUTRAL) continue;
-    const source = strongestLinked(game, target.id, 0);
-    if (source && (!best || target.troops < best.key)) best = { key: target.troops, from: source.id, to: target.id };
+    const source = strongestLinked(game, target.id, 0, preferKind);
+    if (!source) continue;
+    let key = target.troops;
+    if (preferKind && linkedTo(game, source.id, target.id)?.kind === preferKind) key -= 1000;
+    if (!best || key < best.key) best = { key, from: source.id, to: target.id };
   }
   return best ? { from: best.from, to: best.to } : null;
 }
 
-function strongestLinked(game, targetId, minTroops) {
+function strongestLinked(game, targetId, minTroops, preferKind = null) {
   let best = null;
+  let bestMatch = false;
   for (const link of game.links) {
     const otherId = link.a === targetId ? link.b : link.b === targetId ? link.a : null;
     if (otherId === null) continue;
     const other = towerById(game, otherId);
-    if (other && other.owner === PLAYER && other.troops >= minTroops && (!best || other.troops > best.troops)) best = other;
+    if (!other || other.owner !== PLAYER || other.troops < minTroops) continue;
+    const match = Boolean(preferKind && link.kind === preferKind);
+    if (!best || (match && !bestMatch) || (match === bestMatch && other.troops > best.troops)) {
+      best = other;
+      bestMatch = match;
+    }
   }
   return best;
 }
