@@ -21,7 +21,7 @@ import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
 import { loadStore, saveStore } from './platform/store.js';
-import { setLocale, t } from './ui/i18n.js';
+import { setLocale, detectBrowserLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
 import { SpeechGuide } from './audio/speech.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
@@ -36,7 +36,8 @@ import {
 const DT = 1 / 60;
 const canvas = document.getElementById('game-canvas');
 const store = loadStore();
-setLocale(store.locale);
+// The player's own choice wins; otherwise follow the device language.
+setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
 const speech = new SpeechGuide();
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -416,6 +417,7 @@ const callbacks = {
   onLocale: (locale) => {
     stopGuide();
     store.locale = setLocale(locale);
+    store.localeChosen = true;
     save();
     ui.refresh();
     document.querySelector('meta[name="description"]').setAttribute('content', t('menu.description'));

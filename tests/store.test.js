@@ -92,7 +92,9 @@ test('old plain-object v2 saves still load', () => {
   ls.setItem(MAIN, JSON.stringify({ unlocked: 5, beaten: [1, 2, 3, 4], stars: { 1: 3 }, locale: 'en', muted: true }));
   const s = loadStore();
   assert.equal(s.unlocked, 5);
-  assert.equal(s.locale, 'en');
+  // Old saves never marked the language as chosen: follow the browser instead.
+  assert.equal(s.locale, null);
+  assert.equal(s.localeChosen, false);
   assert.equal(s.muted, true);
   assert.deepEqual(getLastLoadInfo(), { source: 'main', recovered: false });
 });
@@ -121,7 +123,7 @@ test('garbage fields are sanitised', () => {
   assert.deepEqual(s.stars, { 1: 3, 5: 1 });
   assert.equal(s.muted, true);
   assert.equal(s.reducedMotion, false);
-  assert.equal(s.locale, 'nl');
+  assert.equal(s.locale, null);
   assert.equal(s.aiMode, 'auto');
   assert.equal(s.qualityMode, 'auto');
   assert.equal(typeof s.playerModel, 'object');
@@ -143,4 +145,24 @@ test('export and import round trip, bad text is rejected', () => {
   assert.equal(importSave('not json'), false);
   assert.equal(importSave(text), true);
   assert.deepEqual(loadStore().beaten, [1, 2]);
+});
+
+test('a language the player picked is remembered across saves', () => {
+  installStorage();
+  const s = loadStore();
+  assert.equal(s.locale, null, 'fresh install follows the browser language');
+  s.locale = 'fr';
+  s.localeChosen = true;
+  saveStore(s);
+  const again = loadStore();
+  assert.equal(again.locale, 'fr');
+  assert.equal(again.localeChosen, true);
+});
+
+test('an invalid chosen language falls back to following the browser', () => {
+  const ls = installStorage();
+  ls.setItem(MAIN, JSON.stringify({ locale: 'xx', localeChosen: true }));
+  const s = loadStore();
+  assert.equal(s.locale, null);
+  assert.equal(s.localeChosen, false);
 });

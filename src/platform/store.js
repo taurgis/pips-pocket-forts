@@ -19,7 +19,8 @@ const ENVELOPE_VERSION = 2;
  * @property {number[]} beaten - Level IDs that the player has won at least once.
  * @property {Record<string, number>} stars - Earned star ratings (1..3) keyed by level ID.
  * @property {boolean} muted - Whether sound effects and music are muted.
- * @property {'nl'|'fr'|'de'|'en'} locale - Active UI language code.
+ * @property {'nl'|'fr'|'de'|'en'|null} locale - Language the player picked, or `null` to follow the browser language.
+ * @property {boolean} localeChosen - True once the player picked a language in the menu.
  * @property {'auto'|'relaxed'|'tactician'} aiMode - Chosen opponent difficulty mode.
  * @property {'auto'|'high'|'balanced'|'battery'} qualityMode - Graphics quality preset mode.
  * @property {boolean} reducedMotion - Whether animations and camera shakes are softened.
@@ -32,7 +33,8 @@ const DEFAULTS = {
   beaten: [],
   stars: {},
   muted: false,
-  locale: 'nl',
+  locale: null,
+  localeChosen: false,
   aiMode: 'auto',
   qualityMode: 'auto',
   reducedMotion: false,
@@ -126,13 +128,28 @@ function sanitize(input) {
     beaten,
     stars,
     muted: Boolean(saved.muted),
-    locale: pick(saved.locale, ['nl', 'fr', 'de', 'en'], DEFAULTS.locale),
+    // Only a language the player picked themselves is remembered. Older saves
+    // always stored 'nl' (the old default), so without `localeChosen` we follow
+    // the browser language instead.
+    ...pickLocale(saved),
     aiMode: pick(saved.aiMode, ['auto', 'relaxed', 'tactician'], DEFAULTS.aiMode),
     qualityMode: pick(saved.qualityMode, ['auto', 'high', 'balanced', 'battery'], DEFAULTS.qualityMode),
     reducedMotion: Boolean(saved.reducedMotion),
     coachSeen: Boolean(saved.coachSeen),
     playerModel,
   };
+}
+
+/**
+ * Keep the saved language only when the player explicitly chose it.
+ *
+ * @param {Record<string, unknown>} saved - Raw (untrusted) save object.
+ * @returns {{ locale: SaveStore['locale'], localeChosen: boolean }}
+ */
+function pickLocale(saved) {
+  const valid = ['nl', 'fr', 'de', 'en'].includes(saved.locale);
+  if (saved.localeChosen === true && valid) return { locale: saved.locale, localeChosen: true };
+  return { locale: null, localeChosen: false };
 }
 
 /**

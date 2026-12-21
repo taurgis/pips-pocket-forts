@@ -7,7 +7,7 @@ import { en } from '../src/ui/locales/en.js';
 import { LEVELS, CHAPTER_COUNT, FAMILIES, DIFFICULTY_MAX } from '../src/levels/index.js';
 
 globalThis.document = { documentElement: { lang: '' }, title: '' };
-const { setLocale, getLocale, t, levelName } = await import('../src/ui/i18n.js');
+const { setLocale, getLocale, t, levelName, detectBrowserLocale } = await import('../src/ui/i18n.js');
 
 const DICTIONARIES = { nl, fr, de, en };
 const LOCALE_IDS = ['nl', 'fr', 'de', 'en'];
@@ -88,4 +88,12 @@ test('chapter, family and difficulty labels exist and interpolate in every local
     assert.match(difficulty, /7/);
     assert.match(difficulty, new RegExp(String(DIFFICULTY_MAX)));
   }
+});
+
+test('browser language detection picks the first supported language', () => {
+  assert.equal(detectBrowserLocale({ languages: ['fr-BE', 'nl-BE'] }), 'fr');
+  assert.equal(detectBrowserLocale({ languages: ['es-ES', 'de-DE'] }), 'de');
+  assert.equal(detectBrowserLocale({ languages: [], language: 'en-GB' }), 'en');
+  assert.equal(detectBrowserLocale({ languages: ['ja-JP'] }), 'nl', 'unsupported falls back to Dutch');
+  assert.equal(detectBrowserLocale({}), 'nl');
 });

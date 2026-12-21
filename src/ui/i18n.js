@@ -36,6 +36,23 @@ export function setLocale(next) {
 }
 
 /**
+ * Pick the best supported language from the browser/device settings
+ * (`navigator.languages`, e.g. `['fr-BE', 'nl']` → `'fr'`). Falls back to
+ * Dutch when none of the preferred languages is supported.
+ *
+ * @param {{ languages?: readonly string[], language?: string }} [nav] - Navigator (stub in tests).
+ * @returns {'nl'|'fr'|'de'|'en'}
+ */
+export function detectBrowserLocale(nav = typeof navigator !== 'undefined' ? navigator : {}) {
+  const preferred = nav.languages && nav.languages.length ? nav.languages : [nav.language];
+  for (const tag of preferred) {
+    const code = String(tag || '').toLowerCase().slice(0, 2);
+    if (dictionaries[code]) return code;
+  }
+  return 'nl';
+}
+
+/**
  * Get the currently active locale code.
  *
  * @returns {'nl'|'fr'|'de'|'en'}
