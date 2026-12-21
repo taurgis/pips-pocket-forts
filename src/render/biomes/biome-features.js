@@ -15,8 +15,8 @@
 
 import * as THREE from 'three';
 import {
-  transformed, translated, paint, mergeColored, vertexMaterial, basicMaterial,
-  coloredMesh, arcPoint, rimPoint, tierCount, roundedRectShape, extrudedSlab,
+  transformed, paint, mergeColored, vertexMaterial, basicMaterial,
+  coloredMesh, arcPoint, rimPointFor, tierCount, roundedRectShape, extrudedSlab,
 } from './biome-geometry.js';
 
 // --- Forest — Rootstack Reach -------------------------------------------------
@@ -94,7 +94,7 @@ function buildRootBridges(ctx) {
 }
 
 function buildLogs(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random } = ctx;
   const group = new THREE.Group();
   group.name = 'Fallen logs';
   const logGeometry = mergeColored([
@@ -105,7 +105,7 @@ function buildLogs(ctx) {
   const logs = new THREE.InstancedMesh(logGeometry, vertexMaterial(), 8);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 8; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, 0.3 + random() * 0.6);
+    const p = rimPointFor(ctx, 0.3 + random() * 0.6);
     const s = 0.7 + random() * 0.6;
     dummy.position.set(p.x, 0.13, p.z);
     dummy.rotation.set(0, random() * Math.PI * 2, 0);
@@ -119,7 +119,7 @@ function buildLogs(ctx) {
 }
 
 function buildFerns(ctx) {
-  const { random, worldWidth, worldDepth, preset } = ctx;
+  const { random, preset } = ctx;
   const group = new THREE.Group();
   group.name = 'Ferns and understory';
   const parts = [];
@@ -135,7 +135,7 @@ function buildFerns(ctx) {
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   for (let i = 0; i < 20; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, 0.15 + random() * 0.7);
+    const p = rimPointFor(ctx, 0.15 + random() * 0.7);
     const s = 0.6 + random() * 0.7;
     dummy.position.set(p.x, 0.13, p.z);
     dummy.rotation.set(0, random() * Math.PI * 2, 0);
@@ -366,7 +366,7 @@ function buildLighthouse(ctx) {
 
 /** Three round tidal pools cut into the rim: opaque matte discs with cream rims. */
 function buildTidePools(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random } = ctx;
   const group = new THREE.Group();
   group.name = 'Tide pools';
   const poolGeometry = mergeColored([
@@ -376,7 +376,7 @@ function buildTidePools(ctx) {
   const pools = new THREE.InstancedMesh(poolGeometry, vertexMaterial(), 3);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 3; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, 0.35 + random() * 0.4);
+    const p = rimPointFor(ctx, 0.35 + random() * 0.4);
     dummy.position.set(p.x, 0.15, p.z);
     dummy.rotation.set(0, random() * Math.PI, 0);
     dummy.scale.set(1 + random() * 0.4, 1, 0.8 + random() * 0.3);
@@ -392,33 +392,50 @@ function buildWaveRibbons(ctx) {
   const { worldWidth, worldDepth } = ctx;
   const group = new THREE.Group();
   group.name = 'Wave ribbons';
-  const mesh = new THREE.InstancedMesh(
-    new THREE.TorusGeometry(1, 0.09, 6, 28, Math.PI * 0.85),
-    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true }),
-    2,
-  );
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-  const radius = Math.max(worldWidth, worldDepth) * 0.5 + 1.6;
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true });
   const seeds = [
-    { r: radius, y: -0.35, tint: '#fffbf1', phase: 0 },
-    { r: radius + 0.7, y: -0.55, tint: '#8fd8e8', phase: 1.7 },
+    { grow: 0.45, y: -0.35, tint: '#fffbf1', phase: 0 },
+    { grow: 1.15, y: -0.55, tint: '#8fd8e8', phase: 1.7 },
   ];
-  seeds.forEach((seed, i) => { mesh.setColorAt(i, color.set(seed.tint)); });
-  group.add(mesh);
+  const island = ctx.island;
+  let meshes;
+  if (island) {
+    // Two open ribbons hugging the generated coast along its front half (z ≥ centre),
+    // so they follow the actual shoreline instead of an ellipse around the bounds.
+    meshes = seeds.map((seed) => {
+      const pts = island.fitPoints(seed.grow, 1)
+        .filter((p) => p.z >= island.center.z + 0.15 * (island.bounds.maxZ - island.bounds.minZ) * 0.5)
+        .sort((p, q) => Math.atan2(p.z - island.center.z, p.x - island.center.x) - Math.atan2(q.z - island.center.z, q.x - island.center.x))
+        .map((p) => new THREE.Vector3(p.x, 0, p.z));
+      const curve = new THREE.CatmullRomCurve3(pts.length > 2 ? pts : [new THREE.Vector3(), new THREE.Vector3(1, 0, 0), new THREE.Vector3(2, 0, 0)]);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, pts.length * 2), 0.09, 6, false), material.clone());
+      mesh.material.color.set(seed.tint);
+      group.add(mesh);
+      return mesh;
+    });
+  } else {
+    const ribbon = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.09, 6, 28, Math.PI * 0.85), material, 2);
+    const color = new THREE.Color();
+    seeds.forEach((seed, i) => { ribbon.setColorAt(i, color.set(seed.tint)); });
+    group.add(ribbon);
+    meshes = [ribbon];
+  }
+  const dummy = new THREE.Object3D();
   const update = (elapsed, reducedMotion) => {
     const t = reducedMotion ? 0 : elapsed;
     seeds.forEach((seed, i) => {
-      // Whole-ribbon deterministic translation (allocation-free equivalent of the
-      // doc's vertex translation; no water shader).
-      const drift = Math.sin(t * 0.5 + seed.phase) * 0.25;
-      dummy.position.set(drift, seed.y + Math.sin(t * 0.7 + seed.phase) * 0.06, 0);
+      // Whole-ribbon deterministic translation (no water shader).
+      const x = Math.sin(t * 0.5 + seed.phase) * 0.2;
+      const y = seed.y + Math.sin(t * 0.7 + seed.phase) * 0.06;
+      if (island) { meshes[i].position.set(x, y, 0); return; }
+      const radius = Math.max(worldWidth, worldDepth) * 0.5 + 1.6 + i * 0.7;
+      dummy.position.set(x, y, 0);
       dummy.rotation.set(Math.PI / 2, 0, Math.PI * 0.08);
-      dummy.scale.set(seed.r, seed.r, 1);
+      dummy.scale.set(radius, radius, 1);
       dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
+      meshes[0].setMatrixAt(i, dummy.matrix);
     });
-    mesh.instanceMatrix.needsUpdate = true;
+    if (!island) meshes[0].instanceMatrix.needsUpdate = true;
   };
   update(0, true);
   return { group, minTier: 'low', update };
@@ -450,7 +467,7 @@ function buildDock(ctx) {
 
 /** Echo Geode: three large blunt crystal clusters on the rim (1 instanced call). */
 function buildCrystalClusters(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random } = ctx;
   const group = new THREE.Group();
   group.name = 'Crystal clusters';
   const clusterGeometry = mergeColored([
@@ -465,7 +482,7 @@ function buildCrystalClusters(ctx) {
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   const tints = ['#d7c5ff', '#8fd8ff', '#c8b8f0'];
-  const spots = [rimPoint(random, worldWidth, worldDepth, 0.9), { x: -worldWidth / 2 - 0.8, z: -worldDepth * 0.2 }, { x: worldWidth / 2 + 0.8, z: -worldDepth * 0.25 }];
+  const spots = [rimPointFor(ctx, 0.9), rimPointFor(ctx, 0.3), rimPointFor(ctx, 0.3)];
   spots.forEach((p, i) => {
     const s = 1.0 + i * 0.25;
     dummy.position.set(p.x, 0.13, p.z);
@@ -510,8 +527,9 @@ function buildTunnels(ctx) {
   group.name = 'Geode tunnels';
   const parts = [];
   for (const side of [-1, 1]) {
-    const x = side * (worldWidth / 2 + 0.55);
-    const z = worldDepth * 0.1;
+    const spot = ctx.island ? ctx.island.anchor(side < 0 ? 'left' : 'right', 0.5) : null;
+    const x = spot ? spot.x : side * (worldWidth / 2 + 0.55);
+    const z = spot ? spot.z : worldDepth * 0.1;
     parts.push([new THREE.TorusGeometry(0.55, 0.14, 6, 14, Math.PI).rotateY(Math.PI / 2).translate(x, 0.55, z), '#fff0c7']);
     parts.push([new THREE.BoxGeometry(0.5, 0.7, 0.9).translate(x, 0.45, z), '#1c2b4a']);
   }
@@ -521,7 +539,7 @@ function buildTunnels(ctx) {
 
 /** Three glowing cap-and-stem mushrooms (shared emissive cap pulse). */
 function buildGlowMushrooms(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random } = ctx;
   const group = new THREE.Group();
   group.name = 'Glow mushrooms';
   const stems = new THREE.InstancedMesh(
@@ -535,7 +553,7 @@ function buildGlowMushrooms(ctx) {
   const color = new THREE.Color();
   const tints = ['#d7c5ff', '#8fd8ff', '#fff3a6'];
   for (let i = 0; i < 3; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, 0.3 + random() * 0.5);
+    const p = rimPointFor(ctx, 0.3 + random() * 0.5);
     dummy.position.set(p.x, 0.22, p.z);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
@@ -569,7 +587,12 @@ function buildBasaltColumns(ctx) {
   const color = new THREE.Color();
   for (let i = 0; i < 10; i++) {
     const h = 0.5 + random() * 1.1;
-    dummy.position.set(-worldWidth / 2 - 0.5 + (random() - 0.5) * 0.8, 0.13 + h / 2, (random() - 0.5) * worldDepth * 0.7);
+    const spot = ctx.island ? rimPointFor(ctx, 0.3 + random() * 0.6) : null;
+    dummy.position.set(
+      spot ? spot.x : -worldWidth / 2 - 0.5 + (random() - 0.5) * 0.8,
+      0.13 + h / 2,
+      spot ? spot.z : (random() - 0.5) * worldDepth * 0.7,
+    );
     dummy.rotation.set(0, random() * Math.PI, 0);
     dummy.scale.set(1, h, 1);
     dummy.updateMatrix();
@@ -579,9 +602,11 @@ function buildBasaltColumns(ctx) {
   columns.castShadow = true;
   columns.receiveShadow = true;
   group.add(columns);
+  const padA = ctx.island ? rimPointFor(ctx, 0.5) : { x: worldWidth * 0.32, z: worldDepth * 0.28 };
+  const padB = ctx.island ? rimPointFor(ctx, 0.5) : { x: worldWidth * 0.42, z: worldDepth * 0.05 };
   const terraces = coloredMesh([
-    [new THREE.CylinderGeometry(0.9, 1.0, 0.22, 8).translate(worldWidth * 0.32, 0.2, worldDepth * 0.28), '#4a3038'],
-    [new THREE.CylinderGeometry(0.7, 0.8, 0.18, 8).translate(worldWidth * 0.42, 0.16, worldDepth * 0.05), '#3a2a2e'],
+    [new THREE.CylinderGeometry(0.9, 1.0, 0.22, 8).translate(padA.x, 0.2, padA.z), '#4a3038'],
+    [new THREE.CylinderGeometry(0.7, 0.8, 0.18, 8).translate(padB.x, 0.16, padB.z), '#3a2a2e'],
   ], { flatShading: true });
   terraces.receiveShadow = true;
   group.add(terraces);
@@ -594,6 +619,8 @@ function buildLavaChannel(ctx) {
   const group = new THREE.Group();
   group.name = 'Lava channel';
   const z = worldDepth / 2 + 0.75;
+  const lift = ctx.island ? 0.12 : 0; // island decks sit at PLAY_Y; keep the channel on top of it
+  group.position.y = lift;
   const lavaMaterial = basicMaterial('#f6c94c', { transparent: true, opacity: 0.95 });
   const lava = new THREE.Mesh(new THREE.BoxGeometry(worldWidth * 0.8, 0.08, 0.42), lavaMaterial);
   lava.position.set(0, 0.02, z);
@@ -659,7 +686,7 @@ function buildConstellation(ctx) {
 }
 
 function buildFireflies(ctx) {
-  const { random, worldWidth, worldDepth, preset } = ctx;
+  const { random, preset } = ctx;
   const group = new THREE.Group();
   group.name = 'Fireflies';
   const count = 16;
@@ -672,7 +699,7 @@ function buildFireflies(ctx) {
   const color = new THREE.Color();
   const seeds = [];
   for (let i = 0; i < count; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, -0.5 + random() * 1.6);
+    const p = rimPointFor(ctx, -0.5 + random() * 1.6);
     seeds.push({ x: p.x, y: 0.4 + random() * 1.2, z: p.z, phase: random() * Math.PI * 2, freq: 0.5 + random() * 0.8 });
     mesh.setColorAt(i, color.set(i % 2 === 0 ? '#fff3a6' : '#d8f3a6'));
   }
@@ -704,7 +731,7 @@ function buildFireflies(ctx) {
 // --- Shared dressing (sunrise / rain / winter / candy) ------------------------------
 
 function buildRipples(ctx) {
-  const { random, worldWidth, worldDepth, preset } = ctx;
+  const { random, preset } = ctx;
   const group = new THREE.Group();
   group.name = 'Rain ripples';
   const count = 14;
@@ -718,7 +745,7 @@ function buildRipples(ctx) {
   const dummy = new THREE.Object3D();
   const seeds = [];
   for (let i = 0; i < count; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, -1.2 + random() * 2.2);
+    const p = rimPointFor(ctx, -1.2 + random() * 2.2);
     seeds.push({ x: p.x, z: p.z, phase: random() * Math.PI * 2 });
   }
   group.add(mesh);
@@ -743,7 +770,7 @@ function buildRipples(ctx) {
 }
 
 function buildIcicles(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random } = ctx;
   const group = new THREE.Group();
   group.name = 'Icicles';
   const geometry = new THREE.ConeGeometry(0.07, 1, 5);
@@ -752,7 +779,7 @@ function buildIcicles(ctx) {
   const mesh = new THREE.InstancedMesh(geometry, basicMaterial('#dfeefc', { transparent: true, opacity: 0.85 }), 16);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 16; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, -0.2 - random() * 0.9);
+    const p = rimPointFor(ctx, -0.2 - random() * 0.9);
     dummy.position.set(p.x, -1.25, p.z);
     dummy.rotation.set(0, random() * Math.PI, 0);
     dummy.scale.set(0.7 + random() * 0.8, 0.3 + random() * 0.9, 0.7 + random() * 0.8);
@@ -764,10 +791,9 @@ function buildIcicles(ctx) {
 }
 
 function buildFrozenPond(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
   const group = new THREE.Group();
   group.name = 'Frozen pond';
-  const p = rimPoint(random, worldWidth, worldDepth, 0.4);
+  const p = rimPointFor(ctx, 0.4);
   const pond = new THREE.Mesh(
     new THREE.CircleGeometry(0.9, 20).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: '#b8dcf0', roughness: 0.6, metalness: 0, transparent: true, opacity: 0.92 }),
@@ -785,7 +811,7 @@ function buildFrozenPond(ctx) {
 }
 
 function buildSnowman(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random } = ctx;
   const group = new THREE.Group();
   group.name = 'Snowman';
   const geometry = mergeColored([
@@ -799,7 +825,7 @@ function buildSnowman(ctx) {
     paint(transformed(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 10), 0, 1.28, 0), '#173f45'),
   ]);
   const mesh = new THREE.Mesh(geometry, vertexMaterial({ flatShading: true }));
-  const p = rimPoint(random, worldWidth, worldDepth, 0.5);
+  const p = rimPointFor(ctx, 0.5);
   mesh.position.set(p.x, 0.13, p.z);
   mesh.rotation.y = random() * Math.PI * 2;
   mesh.castShadow = true;
@@ -880,7 +906,7 @@ function swirlTexture() {
 }
 
 function buildLollipops(ctx) {
-  const { random, worldWidth, worldDepth, preset } = ctx;
+  const { random, preset } = ctx;
   const group = new THREE.Group();
   group.name = 'Swirl lollipops';
   const count = 8;
@@ -897,7 +923,7 @@ function buildLollipops(ctx) {
   const dummy = new THREE.Object3D();
   const seeds = [];
   for (let i = 0; i < count; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, 0.3 + random() * 0.7);
+    const p = rimPointFor(ctx, 0.3 + random() * 0.7);
     seeds.push({ x: p.x, z: p.z, tilt: -0.5 - random() * 0.4, spin: random() * Math.PI * 2, s: 0.8 + random() * 0.5 });
   }
   group.add(discs, sticks);
@@ -930,7 +956,7 @@ function buildLollipops(ctx) {
 }
 
 function buildCandyRocks(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random } = ctx;
   const group = new THREE.Group();
   group.name = 'Wrapped candy rocks';
   const geometry = mergeColored([
@@ -943,7 +969,7 @@ function buildCandyRocks(ctx) {
   const color = new THREE.Color();
   const tints = ['#ffd9ec', '#d7c5ff', '#b8f3ef', '#fff3a6', '#ff8f80'];
   for (let i = 0; i < 10; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, 0.2 + random() * 0.7);
+    const p = rimPointFor(ctx, 0.2 + random() * 0.7);
     const s = 0.7 + random() * 0.7;
     dummy.position.set(p.x, 0.3 * s, p.z);
     dummy.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.6);
@@ -986,7 +1012,7 @@ function buildFrosting(ctx) {
 }
 
 function buildCropRows(ctx) {
-  const { random, worldWidth, worldDepth } = ctx;
+  const { random } = ctx;
   const group = new THREE.Group();
   group.name = 'Crop rows';
   const rows = new THREE.InstancedMesh(
@@ -1002,7 +1028,7 @@ function buildCropRows(ctx) {
   const dummy = new THREE.Object3D();
   let sprout = 0;
   for (let i = 0; i < 8; i++) {
-    const p = rimPoint(random, worldWidth, worldDepth, 0.4 + random() * 0.5);
+    const p = rimPointFor(ctx, 0.4 + random() * 0.5);
     const length = 1.2 + random() * 1.6;
     const angle = random() * Math.PI;
     dummy.position.set(p.x, 0.15, p.z);
@@ -1103,6 +1129,34 @@ function buildMist(ctx) {
   return { group, minTier: 'medium', update };
 }
 
+
+// --- island anchoring ------------------------------------------------------------
+// Landmark builders bake coordinates around the legacy rectangular footprint. With a
+// procedural island (ctx.island) each landmark group is moved onto the matching coast
+// anchor instead: orig = where the builder put it, dir/inside = which coast and how far
+// inland it should sit (negative = beyond the coast), len = strip length to shrink to fit.
+const FEATURE_ANCHORS = {
+  rootstack: (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.4, inside: 0.7 }),
+  'root-bridges': (c) => ({ dir: 'front', x: 0, z: c.worldDepth / 2 + 0.55, inside: 0.6, len: c.worldWidth * 0.7 }),
+  'mesa-landmark': (c) => ({ dir: 'back', x: 0.6, z: -c.worldDepth / 2 - 2.2, inside: -1.1 }),
+  mirage: (c) => ({ dir: 'back', x: 0.6, z: -c.worldDepth / 2 - 2.2, inside: -1.1 }),
+  'circuit-stack': (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.6, inside: 1.3 }),
+  'hologram-card': (c) => ({ dir: 'right', x: c.worldWidth * 0.22, z: -c.worldDepth * 0.18, inside: 1.1 }),
+  lighthouse: (c) => ({ dir: 'left', x: -c.worldWidth / 2 - 0.7, z: c.worldDepth * 0.15, inside: 0.5 }),
+  dock: (c) => ({ dir: 'front', x: 0, z: c.worldDepth / 2 + 0.9, inside: 0.9 }),
+  'echo-arch': (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.3, inside: 1.0 }),
+  constellation: (c) => ({ dir: 'back', x: 0, z: -c.worldDepth / 2 - 0.8, inside: 0.5 }),
+  'lava-channel': (c) => ({ dir: 'front', x: 0, z: c.worldDepth / 2 + 0.75, inside: 2.0, len: c.worldWidth * 0.86 }),
+};
+
+function anchorToIsland(group, spec, island) {
+  const a = island.anchor(spec.dir, spec.inside);
+  if (!a) return;
+  const sx = spec.len ? Math.min(1, Math.max(0.3, (a.span * 0.45 - 1.2) / spec.len)) : 1;
+  group.scale.x = sx;
+  group.position.set(a.x - spec.x * sx, group.position.y, a.z - spec.z);
+}
+
 // --- registry ------------------------------------------------------------------
 
 const FEATURE_BUILDERS = {
@@ -1160,6 +1214,8 @@ export function createFeatureSystem(id, ctx) {
   const builder = FEATURE_BUILDERS[id];
   if (!builder) return null;
   const system = builder(ctx);
+  const anchorSpec = ctx.island && FEATURE_ANCHORS[id];
+  if (anchorSpec) anchorToIsland(system.group, anchorSpec(ctx), ctx.island);
   return {
     id,
     group: system.group,
