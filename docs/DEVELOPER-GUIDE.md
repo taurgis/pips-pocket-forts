@@ -33,6 +33,7 @@ flowchart LR
 
 ### 2. Instanced Rendering (`*Batch.js`)
 To keep performance smooth on phones and tablets, the game avoids creating hundreds of separate draw calls:
+- `road-curves.js` — the single source of truth for road geometry: one `RoadCurve` (analytic offset + arc-length LUT) per link, built in `BoardScene.rebuildRoads()` and shared by `PathBatch` (mesh) and `CadetBatch` (animals walk it by distance, in 2–3 stable lanes).
 - `PathBatch.js` — draws every winding cobblestone road, lit owner-color overlay with scrolling directional chevrons, and direction arrowheads in **3 instanced draw calls**.
 - `FortBatch.js` — renders the 5 animal habitat types (treehouse, cottage, fox den, rabbit burrow, owl nest) and owner flags.
 - `ArticulatedCadetBatch.js` — renders animated 3D animals using a GPU `DataTexture` for limb transforms and doorway enter/exit scaling.

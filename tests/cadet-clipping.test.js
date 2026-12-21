@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { CadetBatch } from '../src/render/animals/CadetBatch.js';
+import { buildRoadCurve, sampleRoad, distanceToRoad } from '../src/render/board/road-curves.js';
 import { PathBatch } from '../src/render/board/PathBatch.js';
 import {
   FORT_BASE_RADIUS,
@@ -291,6 +292,8 @@ test('long link: cadets march full-scale on the trimmed segment, midpoint preser
   const batch = new CadetBatch(new THREE.Group(), 8);
   batch.reducedMotion = true;
   const positions = makePositions([['A', 0, 0], ['B', 8, 0]]);
+  // Straight road: arc length == chord, so x equals the distance along the link.
+  batch.setRoadCurves(new Map([['A|B', buildRoadCurve('A', 'B', 0, 0, 8, 0, 0, 0)]]));
   const group = { from: 'A', to: 'B', owner: 'player', count: 1, progress: 0 };
   const variantIndex = variantIndexFor('A', 0);
   const variant = batch.variants[variantIndex];
@@ -489,11 +492,11 @@ test('pose records expose the full animation input surface without touching GPU 
   assert.ok(Number.isFinite(pose.x) && Number.isFinite(pose.z), 'root anchor finite');
   assert.ok(Math.abs(pose.y - pose.groundY) < 1e-12, 'root y == groundY (motion layer adds bob)');
   assert.ok(Math.abs(pose.groundY - (0.2 + CADET_GROUND_Y)) < 1e-12, 'ground/foot height exposed');
-  const curve = linkCurveParams('A', 'B', 0, 0, 8, 0, batch.fortX, batch.fortZ, batch.fortCount, 0, 1);
-  const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, pose.distance / 8) / 8;
-  const expectedHeading = Math.atan2(1, -dOff);
-  assert.ok(Math.abs(pose.heading - expectedHeading) < 1e-9, 'heading follows winding road tangent');
-  assert.ok(Math.abs(pose.forwardX - 1) < 1e-9 && Math.abs(pose.forwardZ) < 1e-9, 'forward vector exposed');
+  const road = batch.roadInfoFor(group, positions.get('A'), positions.get('B')).road;
+  const sampled = sampleRoad(road, pose.distance * (road.length / 8), false, { x: 0, z: 0, tx: 0, tz: 0 });
+  assert.ok(Math.abs(pose.heading - Math.atan2(sampled.tx, sampled.tz)) < 1e-9, 'heading follows the road curve tangent');
+  assert.ok(Math.abs(pose.forwardX - sampled.tx) < 1e-9 && Math.abs(pose.forwardZ - sampled.tz) < 1e-9, 'forward vector exposed');
+  assert.ok(distanceToRoad(road, pose.x, pose.z) < 1e-3, 'pose sits on the road centreline');
   assert.ok(pose.distance > 0 && pose.distance < 8, 'distance along the link exposed');
   assert.ok(Math.abs(pose.segmentDistance - (pose.distance - pose.insetA)) < 1e-9, 'segment distance consistent');
   assert.ok(pose.segmentLength > 0 && pose.segmentLength < 8, 'rendered segment length exposed');

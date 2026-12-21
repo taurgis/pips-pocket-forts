@@ -26,17 +26,22 @@ import {
   fullScaleInset,
   clearanceScaleAt,
   fortReach,
-  linkCurveParams,
-  lookupRoadCurve,
-  evalLinkCurve,
-  evalLinkCurveDerivative,
 } from './cadet-spatial.js';
+import {
+  LANE_PATTERN,
+  LANE_SPACING,
+  buildFallbackRoad,
+  roadKey,
+  roadMatches,
+  sampleRoad,
+} from '../board/road-curves.js';
 import { collectRenderGroups, resolveRenderProgress } from '../render-interpolation.js';
 
 const GROUND_Y = CADET_GROUND_Y; // foot height above the positions-map plane (0.14)
 const BOB_HEIGHT = CADET_BOB_MAX; // legacy bob amplitude (default writer only)
 const MARCH_ROCK = MAX_MARCH_ROCK; // legacy rock amplitude (default writer only)
 const MIN_VISIBLE_SCALE = 0.02; // below this a cadet is sub-pixel: skip the instance
+const LANE_TAPER = 0.5; // world units over which lane offset eases in/out at the forts
 const MAX_TRIM_FRACTION = 0.48; // per-side trim cap: the rendered segment never inverts
 
 // ---------------------------------------------------------------------------
@@ -178,6 +183,14 @@ export class CadetBatch {
     this.poseWriter = null; // optional custom writer(pose, variant, batch)
     this.motion = new WeakMap(); // group -> { progress, elapsed } for speed deltas
 
+    // Road following: one shared RoadCurve per link (see board/road-curves.js).
+    this.roadCurves = null; // Map(key -> RoadCurve) installed by BoardScene
+    this.roadVersion = 0; // bumped when the network changes (drops cached lookups)
+    this.groupRoad = new WeakMap(); // group -> { road, reversed, lane, version }
+    this.fallbackRoads = new Map(); // key -> RoadCurve for links missing in the network
+    this.laneCounters = new Map(); // directed link key -> next lane slot
+    this.roadSample = { x: 0, z: 0, tx: 0, tz: 1 }; // reused sampler output
+
     // Fort clearance state (rebuilt per sync from the positions map).
     this.fortX = new Float32Array(16);
     this.fortZ = new Float32Array(16);
@@ -239,6 +252,45 @@ export class CadetBatch {
   /** Install solved non-overlapping curves so marching animals match the exact roads. */
   setRoadCurves(roadCurves) {
     this.roadCurves = roadCurves || null;
+    this.roadVersion++;
+    this.fallbackRoads.clear();
+  }
+
+  /**
+   * Road + stable lane for one group (cached per group object; allocation only
+   * when a group is first seen or the road network changed). Falls back to a
+   * legacy-parameter curve (cached) when the network lacks the link or is stale.
+   */
+  roadInfoFor(group, a, b) {
+    let info = this.groupRoad.get(group);
+    if (info && info.version === this.roadVersion && roadMatches(info.road, a, b, info.reversed)) return info;
+    const key = roadKey(group.from, group.to);
+    const reversed = String(group.from) > String(group.to);
+    let road = this.roadCurves ? this.roadCurves.get(key) : null;
+    if (!road || !roadMatches(road, a, b, reversed)) {
+      road = this.fallbackRoads.get(key);
+      if (!road || !roadMatches(road, a, b, reversed)) {
+        const skipA = this.fortIndex.has(group.from) ? this.fortIndex.get(group.from) : -1;
+        const skipB = this.fortIndex.has(group.to) ? this.fortIndex.get(group.to) : -1;
+        road = buildFallbackRoad(group.from, group.to, a, b, {
+          x: this.fortX, z: this.fortZ, count: this.fortCount, skipA, skipB,
+        });
+        this.fallbackRoads.set(key, road);
+      }
+    }
+    if (!info) {
+      // Stable lane: dispatch order per directed link, centre lane first.
+      const dirKey = `${group.from}>${group.to}`;
+      const slot = this.laneCounters.get(dirKey) || 0;
+      this.laneCounters.set(dirKey, slot + 1);
+      info = { road, reversed, lane: LANE_PATTERN[slot % LANE_PATTERN.length], version: this.roadVersion };
+      this.groupRoad.set(group, info);
+    } else {
+      info.road = road;
+      info.reversed = reversed;
+      info.version = this.roadVersion;
+    }
+    return info;
   }
 
   /** Variant index for a tower id (no group override) — mirrors FortBatch. */
@@ -403,31 +455,32 @@ export class CadetBatch {
       let pz = a.z + uz * dist;
       let py = a.y + GROUND_Y;
       let heading = Math.atan2(ux, uz);
-      let scale = isAir ? 1 : this.clearanceAt(px, pz, variantIndex);
+      let fwdX = ux;
+      let fwdZ = uz;
+      let scale = 1;
+      let curveRatio = 1;
 
       if (isAir) {
         // Parabolic sky-drop arc soaring visibly over huts and trees.
         py += Math.sin(Math.max(0, Math.min(1, progress)) * Math.PI) * 3.1;
       } else {
-        // Follow the procedural winding cobblestone road whenever clearance stays safe.
-        const skipA = this.fortIndex.has(group.from) ? this.fortIndex.get(group.from) : -1;
-        const skipB = this.fortIndex.has(group.to) ? this.fortIndex.get(group.to) : -1;
-        const curve = lookupRoadCurve(this.roadCurves, group.from, group.to)
-          || linkCurveParams(group.from, group.to, a.x, a.z, b.x, b.z, this.fortX, this.fortZ, this.fortCount, skipA, skipB);
-        if (curve.arc !== 0 || curve.sWave !== 0) {
-          const t = dist / L;
-          const off = evalLinkCurve(curve.arc, curve.sWave, t);
-          const cx = px + uz * off;
-          const cz = pz - ux * off;
-          const cScale = this.clearanceAt(cx, cz, variantIndex);
-          if (cScale >= scale - 0.02) {
-            const dOff = evalLinkCurveDerivative(curve.arc, curve.sWave, t) / L;
-            px = cx;
-            pz = cz;
-            scale = cScale;
-            heading = Math.atan2(ux + uz * dOff, uz - ux * dOff);
-          }
-        }
+        // Walk the drawn road: sample the shared RoadCurve by distance (uniform
+        // speed, heading = curve tangent), then offset into the group's lane.
+        const info = this.roadInfoFor(group, a, b);
+        const road = info.road;
+        curveRatio = road.length / L;
+        const sample = this.roadSample;
+        sampleRoad(road, dist * curveRatio, info.reversed, sample);
+        fwdX = sample.tx;
+        fwdZ = sample.tz;
+        // Lanes fan out gently after the fort exit and merge back before entry.
+        const edge = Math.min(dist - trimA, segLen - (dist - trimA));
+        const taper = edge <= 0 ? 0 : edge >= LANE_TAPER ? 1 : edge / LANE_TAPER;
+        const lateral = info.lane * LANE_SPACING * taper * taper * (3 - 2 * taper);
+        px = sample.x + fwdZ * lateral;
+        pz = sample.z - fwdX * lateral;
+        heading = Math.atan2(fwdX, fwdZ);
+        scale = this.clearanceAt(px, pz, variantIndex);
         if (isTunnel) {
           // Tuck smoothly underground between the stone tunnel portals.
           if (progress > 0.16 && progress < 0.84) continue;
@@ -457,8 +510,8 @@ export class CadetBatch {
       pose.groundY = py;
       pose.y = py;
       pose.heading = heading;
-      pose.forwardX = ux;
-      pose.forwardZ = uz;
+      pose.forwardX = fwdX;
+      pose.forwardZ = fwdZ;
       pose.progress = progress;
       pose.distance = dist; // world units along the link from the source center
       pose.segmentDistance = dist - trimA; // world units along the rendered segment
