@@ -17,6 +17,7 @@ import {
 } from './parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
+import { focusScreen, bindTablist } from './focus-manager.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
 export const RESTART_HOLD_MS = 800;
@@ -41,6 +42,9 @@ export class UI {
     this.toastTimer = null;
     this.coachKey = 'coach.drag';
     this.activeChapter = null;
+    this.chapterTabsEl = null;
+    this.chapterPanelEl = null;
+    this.chapterTablist = null;
     this.activeLevel = null;
     this.fortsLeftCount = null;
     this.elements = {};
@@ -185,7 +189,8 @@ export class UI {
       if (event.key === 'Enter' && event.target === document.body) { event.preventDefault(); this.gatePress('ok'); return; }
     }
     if (event.key !== 'Tab') return;
-    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled), [href], textarea, [tabindex="0"]')];
+    const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled):not([tabindex="-1"]), [href], textarea, [tabindex="0"]')]
+      .filter((el) => !el.closest('[hidden], .is-hidden, .corner-pane:not(.active)'));
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -261,7 +266,7 @@ export class UI {
     }
   }
 
-  showMenu() {
+  showMenu(focusTarget = null) {
     this.hideModal(false);
     this.elements.menu.classList.remove('is-hidden');
     this.elements['level-select'].classList.add('is-hidden');
@@ -270,6 +275,8 @@ export class UI {
     document.body.dataset.screen = 'menu';
     this.updateMenu();
     this.maybeInviteSound();
+    const target = focusTarget || this.elements.menu.querySelector('h1') || document.getElementById('play-button');
+    focusScreen(target);
   }
 
   showGame(level) {
@@ -296,6 +303,7 @@ export class UI {
     const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
     this.activeChapter = chapterOf(currentIndex + 1);
     this.renderLevelGrid();
+    focusScreen(this.elements['level-select'].querySelector('h2') || document.getElementById('map-back'));
   }
 
   scrollBehavior() {
@@ -307,17 +315,43 @@ export class UI {
 
   renderLevelGrid({ focusCurrent = false } = {}) {
     const grid = this.elements['level-grid'];
-    grid.replaceChildren();
     grid.style.display = 'block';
     const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
     const currentLevel = getLevel(currentIndex + 1);
     const currentChapter = chapterOf(currentLevel.id);
     if (!this.activeChapter) this.activeChapter = currentChapter;
-    const chapter = this.activeChapter;
+
+    if (!this.chapterTabsEl || !grid.contains(this.chapterTabsEl) || !this.chapterPanelEl || !grid.contains(this.chapterPanelEl)) {
+      this.chapterTablist?.destroy();
+      grid.replaceChildren();
+      this.chapterTabsEl = this.renderChapterTabs();
+      this.chapterPanelEl = document.createElement('div');
+      this.chapterPanelEl.id = 'chapter-panel';
+      this.chapterPanelEl.setAttribute('role', 'tabpanel');
+      grid.append(this.chapterTabsEl, this.chapterPanelEl);
+      this.chapterTablist = bindTablist(this.chapterTabsEl, {
+        onSelect: (tab) => {
+          this.activeChapter = Number(tab.dataset.chapter);
+          this.renderChapterPanel();
+        },
+      });
+    }
+
+    this.syncChapterTabs();
+    this.chapterTablist.sync(this.activeChapter - 1);
+    this.renderChapterPanel({ focusCurrent });
+  }
+
+  renderChapterPanel({ focusCurrent = false } = {}) {
+    if (!this.chapterPanelEl) return;
+    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
+    const currentLevel = getLevel(currentIndex + 1);
+    const currentChapter = chapterOf(currentLevel.id);
+    const chapter = this.activeChapter || currentChapter;
     const levels = levelsOfChapter(chapter);
 
-    const tabs = this.renderChapterTabs();
-    grid.append(tabs);
+    this.chapterPanelEl.setAttribute('aria-labelledby', `chapter-tab-${chapter}`);
+    this.chapterPanelEl.replaceChildren();
 
     const header = document.createElement('div');
     header.className = 'chapter-header';
@@ -344,17 +378,16 @@ export class UI {
       });
       header.append(jump);
     }
-    grid.append(header);
 
     const chapterGrid = document.createElement('div');
     chapterGrid.className = 'level-grid';
     for (const level of levels) chapterGrid.append(this.renderLevelButton(level, currentIndex));
-    grid.append(chapterGrid);
 
+    this.chapterPanelEl.append(header, chapterGrid);
     this.elements['map-progress'].textContent = `${this.store.beaten.length} / ${LEVEL_COUNT}`;
 
     const behavior = this.scrollBehavior();
-    const activeTab = tabs.querySelector('.chapter-tab.active');
+    const activeTab = this.chapterTabsEl?.querySelector('.chapter-tab.active');
     if (activeTab && typeof activeTab.scrollIntoView === 'function') {
       activeTab.scrollIntoView({ behavior, inline: 'center', block: 'nearest' });
     }
@@ -375,7 +408,7 @@ export class UI {
   renderChapterTabs() {
     const tabs = document.createElement('div');
     tabs.className = 'chapter-tabs';
-    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', t('select.title'));
     for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
       const levels = levelsOfChapter(chapter);
@@ -386,8 +419,13 @@ export class UI {
       const biome = biomeForLevel(levels[0]);
       const button = document.createElement('button');
       button.type = 'button';
+      button.id = `chapter-tab-${chapter}`;
+      button.dataset.chapter = String(chapter);
       button.className = `chapter-tab${active ? ' active' : ''}${chapterLocked ? ' locked' : ''}`;
-      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', String(active));
+      button.setAttribute('aria-controls', 'chapter-panel');
+      button.setAttribute('tabindex', active ? '0' : '-1');
 
       const accent = document.createElement('span');
       accent.className = 'chapter-tab-biome';
@@ -414,14 +452,38 @@ export class UI {
       const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
       sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
       button.append(progress, sr);
-
-      button.addEventListener('click', () => {
-        this.activeChapter = chapter;
-        this.renderLevelGrid();
-      });
       tabs.append(button);
     }
     return tabs;
+  }
+
+  syncChapterTabs() {
+    if (!this.chapterTabsEl) return;
+    this.chapterTabsEl.setAttribute('aria-label', t('select.title'));
+    for (const button of this.chapterTabsEl.querySelectorAll('[role="tab"]')) {
+      const chapter = Number(button.dataset.chapter);
+      const levels = levelsOfChapter(chapter);
+      const done = levels.filter((level) => this.store.beaten.includes(level.id)).length;
+      const earnedStars = levels.reduce((sum, level) => sum + Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0)), 0);
+      const chapterLocked = levels.every((level) => level.id > this.store.unlocked);
+      button.classList.toggle('locked', chapterLocked);
+      const titleRow = button.querySelector('.chapter-tab-title');
+      if (titleRow) {
+        const lockEl = titleRow.querySelector('.chapter-tab-lock');
+        if (chapterLocked && !lockEl) titleRow.insertAdjacentHTML('afterbegin', icon('lock', 'chapter-tab-lock'));
+        else if (!chapterLocked && lockEl) lockEl.remove();
+        const label = titleRow.querySelector('span');
+        if (label) label.textContent = `${chapter}. ${t(`chapters.${chapter}`)}`;
+      }
+      const progress = button.querySelector('.chapter-tab-meta');
+      if (progress) progress.textContent = earnedStars > 0 ? `${done}/${levels.length} · ★${earnedStars}` : `${done}/${levels.length}`;
+      const sr = button.querySelector('.sr-only');
+      if (sr) {
+        const starText = earnedStars > 0 ? `, ${t('select.stars', { count: earnedStars })}` : '';
+        const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
+        sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
+      }
+    }
   }
 
   renderLevelButton(level, currentIndex) {
@@ -1098,15 +1160,15 @@ export class UI {
     const sections = [['time', 'clock', t('grownups.time')], ['game', 'spark', t('grownups.game')], ['saves', 'save', t('grownups.saves')], ['access', 'person', t('grownups.access')], ['about', 'info', t('grownups.secAbout')]];
     if (!sections.some(([id]) => id === this.cornerSection)) this.cornerSection = 'time';
     const cur = this.cornerSection;
-    const nav = sections.map(([id, ic, label]) => `<button type="button" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></button>`).join('');
-    const pane = (id, title, body) => `<section id="pane-${id}" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="gs-${id}"><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
+    const nav = sections.map(([id, ic, label]) => `<button type="button" id="corner-tab-${id}" role="tab" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" aria-selected="${cur === id}" aria-controls="pane-${id}" tabindex="${cur === id ? '0' : '-1'}">${icon(ic)}<span>${label}</span></button>`).join('');
+    const pane = (id, title, body) => `<section id="pane-${id}" role="tabpanel" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="corner-tab-${id}"${cur === id ? '' : ' hidden'}><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
     this.callbacks.onSave?.();
     const sessionOnly = (this.callbacks.getStorageHealth?.() ?? getStorageHealth()) === 'sessionOnly';
     const storageNoticeHtml = sessionOnly
       ? `<div id="storage-status-note" class="storage-notice" role="status">${icon('warn')}<span>${t('grownups.storageSessionOnly')}</span></div>`
       : '';
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.title')}</h2><p>${t('grownups.intro')}</p>
-      <div class="corner-shell"><nav class="corner-nav" aria-label="${t('grownups.sections')}">${nav}</nav><div class="corner-panes">
+      <div class="corner-shell"><div class="corner-nav" role="tablist" aria-label="${t('grownups.sections')}">${nav}</div><div class="corner-panes">
       ${pane('time', t('grownups.time'), `<div class="setting-row"><span class="setting-label">${t('grownups.limit')}</span>${seg('limit', LIMIT_CHOICES, p.limitMin, (v) => (v ? t('grownups.minutes', { count: v }) : t('grownups.off')), 'limit')}<p class="setting-help">${t('grownups.limitHelp', { extra: EXTRA_MINUTES })} ${t('grownups.today', { count: minutesToday(this.store) })}</p></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>`)}
       ${pane('game', t('grownups.game'), `<div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
@@ -1122,7 +1184,17 @@ export class UI {
       </div></div>
       <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelector('#export-text').value = exportSave(this.store);
-    card.querySelectorAll('[data-corner-tab]').forEach((button) => { button.onclick = () => { this.cornerSection = button.dataset.cornerTab; this.renderModal(false); }; });
+    bindTablist(card.querySelector('.corner-nav'), {
+      onSelect: (tab) => {
+        const next = tab.dataset.cornerTab;
+        this.cornerSection = next;
+        card.querySelectorAll('.corner-pane').forEach((paneEl) => {
+          const active = paneEl.id === `pane-${next}`;
+          paneEl.classList.toggle('active', active);
+          paneEl.hidden = !active;
+        });
+      },
+    });
     card.querySelectorAll('[data-limit]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('limitMin', Number(button.dataset.limit)); });
     card.querySelectorAll('[data-break]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('breakEvery', Number(button.dataset.break)); });
     card.querySelectorAll('[data-ai-mode]').forEach((button) => { button.onclick = () => this.callbacks.onAIMode(button.dataset.aiMode); });

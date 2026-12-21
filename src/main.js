@@ -25,6 +25,7 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
+import { focusScreen } from './ui/focus-manager.js';
 import {
   createMenuDemoState,
   setMenuDemoPaused as applyMenuDemoPaused,
@@ -102,6 +103,7 @@ let idleHintShown = false;
 let resultDelay = -1;
 let resultData = null;
 let mapOrigin = 'menu';
+let mapOpener = null;
 let unregisterMapBack = null;
 const backNav = createBackNavigation();
 let battleStats = { captures: 0, towersLost: 0 };
@@ -216,7 +218,7 @@ function applyMotion() {
   }
 }
 
-function showMenu() {
+function showMenu(focusTarget = null) {
   features.emit('menu');
   state = 'menu';
   paused = false;
@@ -244,7 +246,7 @@ function showMenu() {
     board.setReducedMotion(calmMotion());
   }
   ui.setDemoPaused(menuDemo.paused);
-  ui.showMenu();
+  ui.showMenu(focusTarget);
   audio.setMood('menu');
   audio.setPaused(false);
   if (menuDemo.paused) {
@@ -503,6 +505,11 @@ function openSettings() {
 
 function openMap(origin = 'menu') {
   mapOrigin = origin;
+  const menuEl = document.getElementById('menu');
+  const active = document.activeElement;
+  mapOpener = origin === 'menu'
+    ? (active && menuEl?.contains(active) ? active : document.getElementById('open-map'))
+    : null;
   state = 'map';
   paused = true;
   input.enabled = false;
@@ -529,8 +536,14 @@ function closeMap({ fromBack = false } = {}) {
     input.enabled = game.phase === 'playing';
     audio.setMood('battle');
     audio.setPaused(false);
+    focusScreen(canvas, { preventScroll: true });
     engine?.resume('map');
-  } else showMenu();
+  } else {
+    const returnFocus = (mapOrigin === 'menu' && mapOpener?.isConnected)
+      ? mapOpener
+      : document.getElementById('open-map');
+    showMenu(returnFocus);
+  }
 }
 
 /** Read one line aloud with the device voice (per-line read-aloud); no line = the how-to text. */
@@ -611,7 +624,7 @@ const callbacks = {
   onSettings: openSettings,
   onMap: openMap,
   onMapBack: closeMap,
-  onMenu: showMenu,
+  onMenu: () => showMenu(),
   onModalOpened: () => {
     engine?.suspend('modal');
   },

@@ -12,6 +12,8 @@ function createFakeElement(tag) {
     textContent: '',
     innerHTML: '',
     disabled: false,
+    isConnected: true,
+    parentElement: null,
     style: {},
     dataset: {},
     attributes: {},
@@ -19,16 +21,72 @@ function createFakeElement(tag) {
     listeners: {},
     scrolledWith: [],
     focused: false,
+    classList: {
+      toggle(name, force) {
+        const set = new Set(el.className.split(/\s+/).filter(Boolean));
+        const next = force === undefined ? !set.has(name) : Boolean(force);
+        if (next) set.add(name);
+        else set.delete(name);
+        el.className = [...set].join(' ');
+        return next;
+      },
+      contains(name) {
+        return el.className.split(/\s+/).includes(name);
+      },
+    },
     setAttribute(name, value) { this.attributes[name] = String(value); },
     getAttribute(name) { return this.attributes[name] ?? null; },
-    append(...nodes) { this.children.push(...nodes); },
-    replaceChildren(...nodes) { this.children = [...nodes]; },
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name); },
+    append(...nodes) {
+      for (const node of nodes) {
+        if (node && typeof node === 'object') node.parentElement = this;
+        this.children.push(node);
+      }
+    },
+    replaceChildren(...nodes) {
+      this.children = [];
+      this.append(...nodes);
+    },
+    remove() {
+      if (!this.parentElement) return;
+      this.parentElement.children = this.parentElement.children.filter((c) => c !== this);
+      this.parentElement = null;
+    },
     insertAdjacentHTML(_pos, html) { this.innerHTML += html; },
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
-    click() { for (const fn of this.listeners.click || []) fn(); },
+    removeEventListener(type, fn) {
+      if (!this.listeners[type]) return;
+      this.listeners[type] = this.listeners[type].filter((f) => f !== fn);
+    },
+    click() {
+      const event = { target: this };
+      let cur = this;
+      while (cur) {
+        for (const fn of cur.listeners.click || []) fn(event);
+        cur = cur.parentElement;
+      }
+    },
+    contains(node) {
+      let cur = node;
+      while (cur) {
+        if (cur === this) return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    },
+    closest(selector) {
+      let cur = this;
+      while (cur) {
+        if (cur.matches && cur.matches(selector)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    },
     scrollIntoView(opts) { this.scrolledWith.push(opts); },
     focus() { this.focused = true; },
     matches(selector) {
+      const attrMatch = selector.match(/^\[([^=\]]+)="([^"]*)"\]$/);
+      if (attrMatch) return this.getAttribute(attrMatch[1]) === attrMatch[2];
       const classes = this.className.split(/\s+/).filter(Boolean);
       const parts = selector.split('.').filter(Boolean);
       return parts.every((part) => classes.includes(part));
@@ -100,7 +158,8 @@ test('UI Island Map renders 10 themed chapter pills, muted selectable locked cha
     // 10 chapter pills with theme labels, progress, stars when > 0, biome accents, and locked state.
     const pills = gridEl.querySelectorAll('.chapter-tab');
     assert.equal(pills.length, CHAPTER_COUNT);
-    assert.equal(pills[0].getAttribute('aria-pressed'), 'true');
+    assert.equal(pills[0].getAttribute('role'), 'tab');
+    assert.equal(pills[0].getAttribute('aria-selected'), 'true');
     assert.ok(!pills[0].className.includes('locked'));
     assert.match(pills[0].querySelector('.chapter-tab-title').children[0].textContent, /1\. Sunny Steps/);
     assert.equal(pills[0].querySelector('.chapter-tab-meta').textContent, '1/20 · ★3');
