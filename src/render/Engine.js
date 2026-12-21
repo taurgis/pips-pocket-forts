@@ -19,12 +19,24 @@ installToonShading();
 export class Engine {
   /**
    * @param {HTMLCanvasElement} canvas - Target WebGL2 canvas element.
-   * @param {{ onFrame?: (dt: number, elapsed: number) => void, onResize?: (width: number, height: number, aspect: number) => void }} [callbacks]
+   * @param {{
+   *   onFrame?: (dt: number, elapsed: number) => void,
+   *   onResize?: (width: number, height: number, aspect: number) => void,
+   *   onContextLost?: (event: Event) => void,
+   *   onContextRestored?: (event: Event) => void,
+   * }} [callbacks]
    */
-  constructor(canvas, { onFrame = () => {}, onResize = () => {} } = {}) {
+  constructor(canvas, {
+    onFrame = () => {},
+    onResize = () => {},
+    onContextLost = () => {},
+    onContextRestored = () => {},
+  } = {}) {
     this.canvas = canvas;
     this.onFrame = onFrame;
     this.onResize = onResize;
+    this.onContextLost = onContextLost;
+    this.onContextRestored = onContextRestored;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
@@ -42,15 +54,49 @@ export class Engine {
     this.camera.position.set(10, 16, 18);
     this.camera.lookAt(0, 0, 0);
     this.running = false;
+    this.contextLost = false;
     this.elapsed = 0;
     this.last = 0;
     this.frame = this.frame.bind(this);
     this.resize = this.resize.bind(this);
+    this.handleContextLost = this.handleContextLost.bind(this);
+    this.handleContextRestored = this.handleContextRestored.bind(this);
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(canvas.parentElement);
     this.visibilityChange = () => { this.last = performance.now(); };
     document.addEventListener('visibilitychange', this.visibilityChange);
+    this.canvas.addEventListener('webglcontextlost', this.handleContextLost, false);
+    this.canvas.addEventListener('webglcontextrestored', this.handleContextRestored, false);
     this.resize();
+  }
+
+  handleContextLost(event) {
+    event.preventDefault();
+    if (this.contextLost) return;
+    this.contextLost = true;
+    this.stop();
+    this.onContextLost(event);
+  }
+
+  handleContextRestored(event) {
+    this.contextLost = false;
+    this.applyBackground();
+    if (this.postFX) {
+      const wasEnabled = Boolean(this.postFX.enabled);
+      const PostFXCtor = this.postFX.constructor;
+      this.postFX.dispose();
+      this.postFX = null;
+      if (wasEnabled) {
+        try {
+          this.postFX = new PostFXCtor(this);
+        } catch (error) {
+          console.warn('Post-processing restore failed; using direct renderer', error);
+          this.postFX = null;
+        }
+      }
+    }
+    this.resize();
+    this.onContextRestored(event);
   }
 
   setEnvironment(color) {
@@ -98,7 +144,7 @@ export class Engine {
   }
 
   start() {
-    if (this.running) return;
+    if (this.running || this.contextLost) return;
     this.running = true;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
@@ -110,7 +156,7 @@ export class Engine {
   }
 
   frame(now) {
-    if (!this.running) return;
+    if (!this.running || this.contextLost) return;
     const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.elapsed += dt;
@@ -121,6 +167,7 @@ export class Engine {
   }
 
   render(dt) {
+    if (this.contextLost) return;
     if (this.postFX?.enabled) this.postFX.render(dt);
     else this.renderer.render(this.scene, this.camera);
   }
@@ -139,6 +186,7 @@ export class Engine {
   }
 
   resize() {
+    if (this.contextLost) return;
     const parent = this.canvas.parentElement;
     const width = Math.max(1, parent.clientWidth);
     const height = Math.max(1, parent.clientHeight);
@@ -151,6 +199,8 @@ export class Engine {
     this.stop();
     this.resizeObserver.disconnect();
     document.removeEventListener('visibilitychange', this.visibilityChange);
+    this.canvas.removeEventListener('webglcontextlost', this.handleContextLost, false);
+    this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored, false);
     this.postFX?.dispose();
     this.postFX = null;
     this.skyTexture?.dispose();

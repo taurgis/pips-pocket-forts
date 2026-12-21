@@ -70,6 +70,7 @@ let dailyLevel = null;
 const activeLevel = () => dailyLevel || LEVELS[currentLevelIndex];
 let state = 'menu';
 let paused = false;
+let contextLostPaused = false;
 /** "Think time" (features/plan-mode.js): sim + AI frozen, board still interactive. */
 let planFrozen = false;
 let planIntercept = null;
@@ -671,98 +672,168 @@ function frame(dt, elapsed) {
   }
 }
 
+function handleContextLost() {
+  save();
+  stopGuide();
+  audio.setPaused(true);
+  contextLostPaused = !paused;
+  paused = true;
+  input?.reset();
+  if (input) input.enabled = false;
+  ui?.showContextRecovery();
+}
+
+function handleContextRestored() {
+  if (!engine) return;
+  if (!engine.postFX) {
+    postFXPromise = null;
+    if (quality?.tier === 'high') syncPostFX(quality.preset);
+  }
+  const activeSim = state === 'game' ? game : demo;
+  const activeInteraction = state === 'game' && input ? input.interaction : {};
+  const activeView = state === 'game' ? gameView : demoView;
+  board?.refreshAfterContextRestore(activeSim, activeInteraction, activeView, engine.elapsed);
+  ui?.hideContextRecovery(false);
+  engine.start();
+  if (contextLostPaused) {
+    contextLostPaused = false;
+    paused = false;
+    if (state === 'game' && game?.phase === 'playing') {
+      if (input) input.enabled = true;
+      audio.setMood('battle');
+      audio.setPaused(false);
+      canvas.focus({ preventScroll: true });
+    } else if (state === 'menu') {
+      audio.setMood('menu');
+      audio.setPaused(false);
+    }
+  }
+}
+
+function handleBootFailure(error) {
+  console.error('Application boot failed', error);
+  try { engine?.stop(); } catch { /* ignore */ }
+  if (ui) {
+    ui.showBootError();
+    return;
+  }
+  const loading = document.getElementById('loading');
+  if (loading) loading.classList.add('done', 'is-hidden');
+  const bootError = document.getElementById('boot-error');
+  if (bootError) {
+    bootError.classList.remove('is-hidden');
+    const reloadBtn = document.getElementById('boot-error-reload');
+    if (reloadBtn) {
+      reloadBtn.onclick = () => window.location.reload();
+      reloadBtn.focus?.({ preventScroll: true });
+    } else {
+      bootError.focus?.({ preventScroll: true });
+    }
+  }
+}
+
 async function boot() {
   applyMotion();
   // A lazy-loaded language (e.g. Arabic) must be in memory before the first render.
   if (!(await ensureLocale(getLocale()))) setLocale('en');
   ui = new UI(store, callbacks);
-  syncReadAloud();
-  reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
-  initPWA({
-    onInstall: (handler) => ui.setInstallHandler(handler),
-    onIOSInstall: () => ui.showInstallGuide(),
-    onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
-    onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
-    onUpdateReady: (apply) => ui.showUpdate(apply),
-  });
   try {
-    engine = new Engine(canvas, { onFrame: frame, onResize: (width, height) => board?.resize(width, height) });
+    syncReadAloud();
+    reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
+    initPWA({
+      onInstall: (handler) => ui.setInstallHandler(handler),
+      onIOSInstall: () => ui.showInstallGuide(),
+      onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
+      onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
+      onUpdateReady: (apply) => ui.showUpdate(apply),
+    });
+    try {
+      engine = new Engine(canvas, {
+        onFrame: frame,
+        onResize: (width, height) => board?.resize(width, height),
+        onContextLost: handleContextLost,
+        onContextRestored: handleContextRestored,
+      });
+    } catch (error) {
+      console.error('WebGL initialization failed', error);
+      ui.showUnsupported();
+      return;
+    }
+    const device = classifyDevice(navigator, window.screen);
+    quality = new QualityManager(engine.renderer, {
+      mode: store.qualityMode,
+      ceiling: device.ceiling,
+      initialTier: device.startTier || detectInitialTier({
+        hardwareConcurrency: navigator.hardwareConcurrency,
+        deviceMemory: navigator.deviceMemory,
+        mobile: window.matchMedia('(pointer: coarse)').matches,
+      }),
+      devicePixelRatio: window.devicePixelRatio,
+      onChange: (preset) => {
+        // Replace the owner before BoardScene/Effects sees the new tier. Effects
+        // intentionally rejects a mismatched shared budget instead of silently
+        // combining two different total particle limits.
+        particleBudget = new ParticleBudget(preset);
+        board?.setQuality(preset, particleBudget);
+        syncPostFX(preset);
+      },
+    });
+    board = new BoardScene(engine, quality.preset, particleBudget);
+    input = new GameInput({
+      canvas,
+      engine,
+      board,
+      getGame: () => game,
+      onAction: (result) => {
+        idleSeconds = 0;
+        idleHintShown = false;
+        audio.ensure();
+        if (result === 'opened') { audio.drag(); ui.setCoach('coach.streamOn', false); }
+        else { audio.click(); ui.showToast(t('toast.stopped')); ui.setCoach('coach.drag', false); }
+        store.coachSeen = true;
+        save();
+      },
+      onInvalid: () => { audio.click(); ui.showToast(t('toast.invalid'), 1800, 'lost'); ui.setCoach('coach.drag', false); },
+      onSelection: (selected) => {
+        idleSeconds = 0;
+        if (selected) ui.setCoach('coach.selected', false);
+        features.emit('select', { towerId: selected || null });
+      },
+      onPause: pauseGame,
+      interceptAttempt: (from, to) => (planIntercept ? planIntercept(from, to) : null),
+    });
+    features = createFeatureHub({
+      getGame: () => (state === 'game' ? game : null),
+      getLevel: () => (state === 'game' ? activeLevel() : null),
+      fortScreen: (towerId) => board.fortScreen(towerId),
+      layer: document.getElementById('feature-layer'),
+      store,
+      save,
+      t,
+      calmMotion,
+      audio,
+      read: readGuide,
+      levels: LEVELS,
+      plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
+      startCustomLevel: (level) => startLevel(currentLevelIndex, level),
+    });
+    for (const button of document.querySelectorAll('[data-camera]')) {
+      button.addEventListener('click', () => input.cameraAction(button.dataset.camera));
+    }
+    engine.resize();
+    window.addEventListener('pointerdown', () => audio.ensure(), { passive: true });
+    window.addEventListener('keydown', () => audio.ensure());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
+    motionQuery.addEventListener('change', applyMotion);
+    window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
+    try { await document.fonts.ready; } catch { /* System fallbacks remain usable. */ }
+    showMenu();
+    engine.start();
+    ui.finishLoading();
   } catch (error) {
-    console.error('WebGL initialization failed', error);
-    ui.showUnsupported();
+    handleBootFailure(error);
     return;
   }
-  const device = classifyDevice(navigator, window.screen);
-  quality = new QualityManager(engine.renderer, {
-    mode: store.qualityMode,
-    ceiling: device.ceiling,
-    initialTier: device.startTier || detectInitialTier({
-      hardwareConcurrency: navigator.hardwareConcurrency,
-      deviceMemory: navigator.deviceMemory,
-      mobile: window.matchMedia('(pointer: coarse)').matches,
-    }),
-    devicePixelRatio: window.devicePixelRatio,
-    onChange: (preset) => {
-      // Replace the owner before BoardScene/Effects sees the new tier. Effects
-      // intentionally rejects a mismatched shared budget instead of silently
-      // combining two different total particle limits.
-      particleBudget = new ParticleBudget(preset);
-      board?.setQuality(preset, particleBudget);
-      syncPostFX(preset);
-    },
-  });
-  board = new BoardScene(engine, quality.preset, particleBudget);
-  input = new GameInput({
-    canvas,
-    engine,
-    board,
-    getGame: () => game,
-    onAction: (result) => {
-      idleSeconds = 0;
-      idleHintShown = false;
-      audio.ensure();
-      if (result === 'opened') { audio.drag(); ui.setCoach('coach.streamOn', false); }
-      else { audio.click(); ui.showToast(t('toast.stopped')); ui.setCoach('coach.drag', false); }
-      store.coachSeen = true;
-      save();
-    },
-    onInvalid: () => { audio.click(); ui.showToast(t('toast.invalid'), 1800, 'lost'); ui.setCoach('coach.drag', false); },
-    onSelection: (selected) => {
-      idleSeconds = 0;
-      if (selected) ui.setCoach('coach.selected', false);
-      features.emit('select', { towerId: selected || null });
-    },
-    onPause: pauseGame,
-    interceptAttempt: (from, to) => (planIntercept ? planIntercept(from, to) : null),
-  });
-  features = createFeatureHub({
-    getGame: () => (state === 'game' ? game : null),
-    getLevel: () => (state === 'game' ? activeLevel() : null),
-    fortScreen: (towerId) => board.fortScreen(towerId),
-    layer: document.getElementById('feature-layer'),
-    store,
-    save,
-    t,
-    calmMotion,
-    audio,
-    read: readGuide,
-    levels: LEVELS,
-    plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
-    startCustomLevel: (level) => startLevel(currentLevelIndex, level),
-  });
-  for (const button of document.querySelectorAll('[data-camera]')) {
-    button.addEventListener('click', () => input.cameraAction(button.dataset.camera));
-  }
-  engine.resize();
-  window.addEventListener('pointerdown', () => audio.ensure(), { passive: true });
-  window.addEventListener('keydown', () => audio.ensure());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
-  motionQuery.addEventListener('change', applyMotion);
-  window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
-  try { await document.fonts.ready; } catch { /* System fallbacks remain usable. */ }
-  showMenu();
-  engine.start();
-  ui.finishLoading();
 
   // Production diagnostics lockdown (audit M5): by default window.__PIP__
   // exposes only a frozen, read-only snapshot API (getState/getRenderInfo/
@@ -812,4 +883,4 @@ async function boot() {
 // probes (ES2022 syntax, WebGL 2, pointer/observer APIs). The bootstrap already
 // showed the localized unsupported screen and hid #loading; never boot the 3D
 // app in that case. Supported browsers: flag is unset and boot() runs normally.
-if (!window.__PIP_UNSUPPORTED__) boot();
+if (!window.__PIP_UNSUPPORTED__) boot().catch(handleBootFailure);

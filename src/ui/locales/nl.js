@@ -173,5 +173,7 @@ export const nl = {
   quality: { high: 'Hoog', medium: 'Gebalanceerd', low: 'Batterijbesparing' },
   installGuide: { title: 'Zet op je beginscherm', subtitle: 'Speel Pocket Forts net als een echte app, ook offline.', step1Title: 'Tik op Delen', step1Text: 'Druk op de deelknop onder- of bovenin Safari.', step2Title: 'Zet op beginscherm', step2Text: 'Scroll even en kies ‘Zet op beginscherm’.', gotIt: 'Snap ik!' },
   unsupported: { title: 'Je browser heeft een update nodig', text: 'Pocket Forts heeft WebGL 2 nodig. Probeer een nieuwere browser of zet hardwareversnelling aan.' },
+  recovery: { title: 'Je eiland wordt hersteld…', text: 'Een klein momentje! Je voortgang is veilig bewaard.', stalled: 'Dit duurt langer dan verwacht. Laad de pagina opnieuw om verder te spelen.', reload: 'Opnieuw laden' },
+  bootError: { title: 'Het starten is niet gelukt', text: 'Er ging iets mis bij het laden van Pocket Forts. Laad de pagina opnieuw om het nog eens te proberen.', reload: 'Opnieuw laden' },
   loading: 'Je eiland wordt gebouwd…', common: { close: 'Sluiten', back: 'Terug', on: 'Aan', off: 'Uit' },
 };

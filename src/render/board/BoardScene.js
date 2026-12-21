@@ -2333,6 +2333,28 @@ export class BoardScene {
     this.applyCamera();
   }
 
+  refreshAfterContextRestore(sim = null, interaction = {}, view = null, elapsed = 0) {
+    const markTexture = (tex) => { if (tex?.isTexture) tex.needsUpdate = true; };
+    this.root.traverse((obj) => {
+      const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+      for (const mat of mats) {
+        for (const key of ['map', 'alphaMap', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'aoMap']) {
+          markTexture(mat[key]);
+        }
+        if (mat.uniforms) {
+          for (const uniform of Object.values(mat.uniforms)) markTexture(uniform?.value);
+        }
+      }
+    });
+    if (this.engine?.renderer?.shadowMap) this.engine.renderer.shadowMap.needsUpdate = true;
+    if (this.biome) {
+      this.engine.setEnvironment(this.biome.sky);
+      if (this.engine.scene.fog) this.engine.scene.fog.color.set(this.biome.fog);
+    }
+    this.applyCamera();
+    if (sim) this.update(0, elapsed, sim, interaction, view);
+  }
+
   dispose() {
     this.clearLevel();
     disposeObject(this.dragGroup);

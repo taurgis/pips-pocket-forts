@@ -211,6 +211,17 @@ export default {
     title: 'Browser ini perlu diperbarui',
     text: 'Pocket Forts membutuhkan WebGL 2. Coba browser yang lebih baru atau nyalakan akselerasi perangkat keras.',
   },
+  recovery: {
+    title: "Memulihkan pulaumu…",
+    text: "Sebentar ya! Kemajuanmu aman.",
+    stalled: "Ini memakan waktu lebih lama dari biasanya. Muat ulang halaman untuk melanjutkan.",
+    reload: "Muat ulang",
+  },
+  bootError: {
+    title: "Tidak bisa memulai permainan",
+    text: "Terjadi kesalahan saat memuat Pocket Forts. Muat ulang halaman untuk mencoba lagi.",
+    reload: "Muat ulang",
+  },
   loading: 'Membangun pulaumu…',
   common: { close: 'Tutup', back: 'Kembali', on: 'Nyala', off: 'Mati' },
   features: {

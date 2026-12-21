@@ -194,7 +194,7 @@ test('index.html: uitvoeringsvolgorde-invariant — bootstrap zonder async/defer
 
 test('src/main.js bevat de boot-guard op __PIP_UNSUPPORTED__', () => {
   const main = read('src/main.js');
-  assert.match(main, /if \(!window\.__PIP_UNSUPPORTED__\) boot\(\);/, 'guard aan de boot()-aanroep ontbreekt');
+  assert.match(main, /if \(!window\.__PIP_UNSUPPORTED__\) boot\(\)(?:\.catch\([^)]+\))?;/, 'guard aan de boot()-aanroep ontbreekt');
 });
 
 test('src/styles.css bevat fallback-stijlen gescoped op unsupported/noscript', () => {

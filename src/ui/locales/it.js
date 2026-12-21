@@ -223,6 +223,17 @@ export default {
     title: 'Questo browser ha bisogno di un aggiornamento',
     text: 'Pocket Forts ha bisogno di WebGL 2. Prova un browser più recente o attiva l’accelerazione hardware.',
   },
+  recovery: {
+    title: "Ripristino della tua isola…",
+    text: "Un attimo! I tuoi progressi sono al sicuro.",
+    stalled: "Ci sta mettendo più del previsto. Ricarica la pagina per tornare in gioco.",
+    reload: "Ricarica",
+  },
+  bootError: {
+    title: "Impossibile avviare il gioco",
+    text: "Qualcosa è andato storto durante il caricamento di Pocket Forts. Ricarica la pagina per riprovare.",
+    reload: "Ricarica",
+  },
   loading: 'Sto costruendo la tua isola…',
   common: { close: 'Chiudi', back: 'Indietro', on: 'Sì', off: 'No' },
   features: {
