@@ -5,7 +5,7 @@
 // - The SDK is not in the main bundle: it is fetched with a dynamic import
 //   only after opt-in, so players who never opt in never load it.
 // - Errors only: no tracing, logs, Session Replay or user feedback.
-// - No personal or device data: sendDefaultPii is false, no HttpContext
+// - No personal or device data: dataCollection is switched off, no HttpContext
 //   (user agent / page URL headers), no user, no breadcrumbs that could carry
 //   text, and every event is scrubbed again in beforeSend.
 // - Turning it off stops sending immediately (beforeSend drops everything)
@@ -67,7 +67,16 @@ export function sentryOptions() {
     dsn: DSN,
     release: RELEASE,
     environment: import.meta.env?.MODE || 'production',
-    sendDefaultPii: false,
+    // Sentry 11 ignores the old sendDefaultPii and collects everything that is
+    // not switched off here.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      stackFrameVariables: false,
+    },
     maxBreadcrumbs: 0,
     sendClientReports: false,
     integrations: (defaults) => defaults.filter((integration) => keep.has(integration.name)),
