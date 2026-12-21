@@ -59,6 +59,7 @@ export function createFeature(ctx) {
   let tracker = null;
   let overlay = null;
   let opener = null;
+  let unregisterBack = null;
   let page = 1;
   let selected = '';
   let menuButton = null;
@@ -101,11 +102,14 @@ export function createFeature(ctx) {
     renderDetail(have);
   }
 
-  function closeAlbum() {
+  function closeAlbum({ fromBack = false } = {}) {
     if (!overlay) return;
     overlay.remove();
     overlay = null;
     document.removeEventListener('keydown', onKey, true);
+    const unreg = unregisterBack;
+    unregisterBack = null;
+    if (!fromBack) unreg?.();
     opener?.focus?.();
     opener = null;
   }
@@ -160,6 +164,7 @@ export function createFeature(ctx) {
     });
     document.body.appendChild(overlay);
     document.addEventListener('keydown', onKey, true);
+    unregisterBack = ctx.registerOverlay?.('album', () => closeAlbum({ fromBack: true })) || null;
     renderPage();
     overlay.querySelector('.pa-close').focus();
   }

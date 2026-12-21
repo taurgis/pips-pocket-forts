@@ -19,6 +19,7 @@ import { howAnimation } from './how-anim.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
 const RESTART_HOLD_MS = 800;
+const GATED_MODALS = new Set(['grownups', 'about', 'reset']);
 const cap = (text) => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
 
 // `data-icon` lets CSS mirror direction-implying icons (arrow/back) in right-to-left languages.
@@ -28,9 +29,11 @@ const pip = (className = '') => `<svg class="pip-avatar ${className}" aria-hidde
 const FLAG_ICON = '<svg class="icon result-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>';
 const stars = (count, className = '') => `<div class="result-stars ${className}" aria-label="${t('result.stars')}: ${count}">${[1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('')}</div>`;
 export class UI {
-  constructor(store, callbacks) {
+  constructor(store, callbacks, backNav = null) {
     this.store = store;
     this.callbacks = callbacks;
+    this.backNav = backNav;
+    this.modalStack = [];
     this.modalType = null;
     this.modalData = null;
     this.lastFocus = null;
@@ -499,13 +502,85 @@ export class UI {
     vignette.classList.add('flash');
   }
 
+  clearModalStack() {
+    const entries = this.modalStack.splice(0);
+    for (let i = entries.length - 1; i >= 0; i--) {
+      entries[i].unregister?.();
+    }
+  }
+
+  pushModalBackEntry(type, data, { replace = false } = {}) {
+    const entry = { type, data, unregister: null };
+    const onBack = () => this.handleModalBack(entry);
+    if (replace && this.modalStack.length) {
+      this.modalStack[this.modalStack.length - 1] = entry;
+      entry.unregister = this.backNav?.replaceTop(`modal:${type}`, onBack) || null;
+    } else {
+      this.modalStack.push(entry);
+      entry.unregister = this.backNav?.push(`modal:${type}`, onBack) || null;
+    }
+  }
+
+  handleModalBack(entry) {
+    const index = this.modalStack.indexOf(entry);
+    if (index === -1) return;
+    this.modalStack.splice(index);
+    if (entry.type === 'result') {
+      this.callbacks.onEscape('result');
+      return;
+    }
+    const prev = this.modalStack.length ? this.modalStack[this.modalStack.length - 1] : null;
+    const explicitBack = entry.data?.back;
+    if (entry.type === 'grownups' && prev && !GATED_MODALS.has(prev.type)) {
+      this.gateOpen = false;
+    }
+    const target = explicitBack
+      ? { type: explicitBack.type, data: explicitBack.data || {} }
+      : (prev ? { type: prev.type, data: prev.data || {} } : null);
+    if (!target) {
+      this.closeModal();
+      return;
+    }
+    // Enforce the parental gate on every popstate transition so back/forward
+    // never re-opens grown-ups pages after gateOpen resets to false.
+    if (GATED_MODALS.has(target.type) && !this.gateOpen) {
+      this.closeModal();
+      return;
+    }
+    clearInterval(this.gateTimer);
+    this.modalType = target.type;
+    this.modalData = target.data;
+    this.renderModal();
+  }
+
+  stepBackModal(fallbackType, fallbackData = {}) {
+    if (this.modalStack.length > 1) {
+      const popped = this.modalStack.pop();
+      popped.unregister?.();
+      const top = this.modalStack[this.modalStack.length - 1];
+      if (fallbackType) {
+        top.type = fallbackType;
+        top.data = fallbackData;
+      }
+      clearInterval(this.gateTimer);
+      this.modalType = top.type;
+      this.modalData = top.data;
+      this.renderModal();
+      return;
+    }
+    if (fallbackType) this.goto(fallbackType, fallbackData, { replace: true });
+    else this.closeModal();
+  }
+
   openModal(type, data = {}) {
     clearTimeout(this.toastTimer);
     this.elements.toast.classList.remove('show');
     this.elements.toast.classList.add('is-hidden');
+    this.clearModalStack();
     this.lastFocus = document.activeElement;
     this.modalType = type;
     this.modalData = data;
+    this.pushModalBackEntry(type, data);
     this.elements.modal.classList.remove('is-hidden');
     this.renderModal();
   }
@@ -518,6 +593,7 @@ export class UI {
     this.gateInput = '';
     clearInterval(this.gateTimer);
     this.renderedType = null;
+    this.clearModalStack();
     if (restoreFocus && this.lastFocus?.isConnected) this.lastFocus.focus();
   }
 
@@ -566,7 +642,7 @@ export class UI {
     card.innerHTML = `${close}<span class="modal-kicker lang-kicker">${icon('globe', 'small')}${t('menu.language')}</span><h2 id="modal-title">${t('language.title')}</h2>
       ${languageGridHtml(getLocale(), { chosenLabel: t('language.current'), check: icon('check') })}
       ${back ? `<div class="modal-actions"><button id="language-back" class="secondary-button" type="button">${icon('back')}${t('common.back')}</button></div>` : ''}`;
-    const leave = () => (back ? this.goto(back.type, back.data) : this.closeModal());
+    const leave = () => (back ? this.stepBackModal(back.type, back.data) : this.closeModal());
     bindLanguageGrid(card, async (id) => {
       if (id !== getLocale()) await this.callbacks.onLocale(id);
       if (this.modalType === 'language') leave();
@@ -577,10 +653,11 @@ export class UI {
   showRest() { this.openModal('rest', { origin: 'start' }); }
 
   /** Switch the open modal to another page without closing it. */
-  goto(type, data = {}) {
+  goto(type, data = {}, { replace = false } = {}) {
     clearInterval(this.gateTimer);
     this.modalType = type;
     this.modalData = data;
+    this.pushModalBackEntry(type, data, { replace });
     this.renderModal();
   }
 
@@ -614,7 +691,7 @@ export class UI {
     } else if (this.modalType === 'pause') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('pause.title')}</h2><p>${t('pause.subtitle')}</p><div class="modal-actions"><button id="pause-resume" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="pause-settings" class="secondary-button" type="button">${icon('settings')}${t('hud.settings')}</button><button id="pause-restart" class="secondary-button" type="button">${icon('restart')}${t('pause.restart')}</button><button id="pause-map" class="secondary-button" type="button">${icon('map')}${t('pause.map')}</button><button id="pause-menu" class="secondary-button" type="button">${t('pause.menu')}</button></div>`;
       card.querySelector('#pause-resume').onclick = () => this.closeModal();
-      card.querySelector('#pause-settings').onclick = () => { this.modalType = 'settings'; this.renderModal(); };
+      card.querySelector('#pause-settings').onclick = () => this.goto('settings', { back: { type: 'pause', data: {} } });
       card.querySelector('#pause-restart').onclick = () => this.callbacks.onRestart();
       card.querySelector('#pause-map').onclick = () => this.callbacks.onMap('game');
       card.querySelector('#pause-menu').onclick = () => this.callbacks.onMenu();
@@ -705,7 +782,7 @@ export class UI {
       <div class="modal-actions"><button id="gate-cancel" class="secondary-button" type="button">${icon('back')}${t('gate.cancel')}</button></div>`;
     card.querySelectorAll('[data-gate]').forEach((button) => { button.onclick = () => this.gatePress(button.dataset.gate); });
     card.querySelector('#gate-cancel').onclick = () => {
-      if (data.back) this.goto(data.back.type, data.back.data);
+      if (data.back) this.stepBackModal(data.back.type, data.back.data);
       else this.closeModal();
     };
     this.updateGateDisplay();
@@ -755,10 +832,10 @@ export class UI {
       if (data.next === 'extend') {
         this.callbacks.onExtendTime();
         this.showToast(t('rest.added', { count: EXTRA_MINUTES }), 2600, 'success');
-        if (data.back?.type === 'result') this.goto('result', { ...data.back.data, rest: null });
+        if (data.back?.type === 'result') this.stepBackModal('result', { ...data.back.data, rest: null });
         else this.closeModal();
-      } else if (data.next === 'reset') this.goto('reset');
-      else { this.cornerSection = 'time'; this.goto('grownups'); }
+      } else if (data.next === 'reset') this.goto('reset', {}, { replace: true });
+      else { this.cornerSection = 'time'; this.goto('grownups', {}, { replace: true }); }
       return;
     }
     // Calm failure: a new question, no scolding, short cooldown after three misses.
@@ -840,7 +917,7 @@ export class UI {
       <section class="corner-section"><h3>${t('about.privacyTitle')}</h3><ul class="about-list"><li>${t('about.p1')}</li><li>${t('about.p2')}</li><li>${t('about.p3')}</li></ul></section>
       <section class="corner-section"><h3>${t('about.licences')}</h3><p class="setting-help">${t('about.licencesText')}</p><button id="licence-show" class="secondary-button compact" type="button">${t('about.showFull')}</button><pre id="licence-text" class="licence-text is-hidden" tabindex="0"></pre></section>
       <div class="modal-actions"><button id="about-done" class="primary-button" type="button">${icon('back')}${t('grownups.back')}</button></div>`;
-    const back = () => this.goto('grownups');
+    const back = () => this.stepBackModal('grownups');
     card.querySelector('#about-back').onclick = back;
     card.querySelector('#about-done').onclick = back;
     card.querySelector('#licence-show').onclick = async (event) => {
@@ -862,7 +939,7 @@ export class UI {
   renderReset(card) {
     card.innerHTML = `${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.resetAsk')}</h2><p>${t('grownups.resetText')}</p>
       <div class="modal-actions"><button id="reset-no" class="primary-button" type="button">${t('grownups.resetNo')}</button><button id="reset-yes" class="secondary-button danger" type="button">${t('grownups.resetYes')}</button></div>`;
-    card.querySelector('#reset-no').onclick = () => this.goto('grownups');
+    card.querySelector('#reset-no').onclick = () => this.stepBackModal('grownups');
     card.querySelector('#reset-yes').onclick = () => {
       this.callbacks.onResetProgress();
       this.closeModal();
