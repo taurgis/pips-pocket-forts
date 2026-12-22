@@ -147,6 +147,62 @@
     }
   }
 
+  // [title, text, button] for a game that could not be downloaded; the same
+  // words as bootError in src/ui/locales, which never loaded in that case.
+  var LOAD_ERRORS = {
+    nl: ['Het starten is niet gelukt', 'Er ging iets mis bij het laden van Pocket Forts. Laad de pagina opnieuw om het nog eens te proberen.', 'Opnieuw laden'],
+    fr: ['Impossible de démarrer le jeu', 'Un problème est survenu lors du chargement de Pocket Forts. Recharge la page pour réessayer.', 'Recharger'],
+    de: ['Spiel konnte nicht gestartet werden', 'Beim Laden von Pocket Forts ist etwas schiefgelaufen. Lade die Seite neu, um es noch einmal zu versuchen.', 'Neu laden'],
+    en: ['Couldn’t start the game', 'Something went wrong while loading Pocket Forts. Reload the page to try again.', 'Reload'],
+    es: ['No se pudo iniciar el juego', 'Algo salió mal al cargar Pocket Forts. Recarga la página para intentarlo de nuevo.', 'Recargar'],
+    it: ['Impossibile avviare il gioco', 'Qualcosa è andato storto durante il caricamento di Pocket Forts. Ricarica la pagina per riprovare.', 'Ricarica'],
+    pt: ['Não foi possível iniciar o jogo', 'Algo deu errado ao carregar Pocket Forts. Recarregue a página para tentar novamente.', 'Recarregar'],
+    pl: ['Nie udało się uruchomić gry', 'Coś poszło nie tak podczas ładowania Pocket Forts. Odśwież stronę, aby spróbować ponownie.', 'Odśwież'],
+    ru: ['Не удалось запустить игру', 'Что-то пошло не так при загрузке Pocket Forts. Перезагрузи страницу и попробуй снова.', 'Перезагрузить'],
+    tr: ['Oyun başlatılamadı', 'Pocket Forts yüklenirken bir sorun oluştu. Tekrar denemek için sayfayı yenile.', 'Yenile'],
+    id: ['Tidak bisa memulai permainan', 'Terjadi kesalahan saat memuat Pocket Forts. Muat ulang halaman untuk mencoba lagi.', 'Muat ulang'],
+    ar: ['تعذّر بدء اللعبة', 'حدث خطأ أثناء تحميل Pocket Forts. أعد تحميل الصفحة للمحاولة مجددًا.', 'إعادة التحميل'],
+    hi: ['गेम शुरू नहीं हो सका', 'Pocket Forts लोड करते समय कुछ गड़बड़ हो गई। फिर से कोशिश करने के लिए पेज को फिर से लोड करें।', 'फिर से लोड करें'],
+    'zh-Hans': ['无法启动游戏', '加载 Pocket Forts 时出错了。请重新加载页面再试一次。', '重新加载'],
+    ja: ['ゲームを開始できませんでした', 'Pocket Forts の読み込み中に問題が発生しました。ページを再読み込みしてもう一度お試しください。', '再読み込み'],
+    ko: ['게임을 시작할 수 없어요', 'Pocket Forts를 불러오는 중 문제가 발생했어요. 페이지를 새로고침해 다시 시도해 주세요.', '새로고침']
+  };
+
+  function showLoadError() {
+    try {
+      var lang = String((navigator.languages && navigator.languages[0]) || navigator.language || 'nl').toLowerCase().slice(0, 2);
+      if (lang === 'zh') lang = 'zh-Hans';
+      var words = LOAD_ERRORS[lang] || LOAD_ERRORS.nl;
+      var loading = document.getElementById('loading');
+      var screen = document.getElementById('boot-error');
+      var title = document.getElementById('boot-error-title');
+      var text = document.getElementById('boot-error-text');
+      var button = document.getElementById('boot-error-reload');
+      if (loading) loading.classList.add('is-hidden');
+      if (!screen || !title || !text || !button) return;
+      screen.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      screen.setAttribute('lang', lang);
+      title.textContent = words[0];
+      text.textContent = words[1];
+      button.getElementsByTagName('span')[0].textContent = words[2];
+      button.onclick = function () { window.location.reload(); };
+      screen.classList.remove('is-hidden');
+    } catch (e) {
+      if (window.console && typeof window.console.warn === 'function') {
+        window.console.warn('Pocket Forts: load error screen failed.', e);
+      }
+    }
+  }
+
+  // A module bundle that fails to download (weak connection, or files a new
+  // version removed) never runs, so it cannot report that itself.
+  if (window.addEventListener) {
+    window.addEventListener('error', function (event) {
+      var target = event && event.target;
+      if (target && target.tagName === 'SCRIPT' && target.type === 'module') showLoadError();
+    }, true);
+  }
+
   var failures = collectFailures();
   if (failures.length > 0) showUnsupported(failures);
 })();

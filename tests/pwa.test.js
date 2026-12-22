@@ -684,3 +684,24 @@ test('tapping Update always reloads: SKIP_WAITING to the waiting worker, control
   timers2[0]();
   assert.equal(reloads2, 1);
 });
+
+test('an automatic update never reloads once the child is looking again', () => {
+  const h = makeHarness({ visibilityState: 'hidden' });
+  const swListeners = {};
+  const nav = { onLine: true, serviceWorker: { addEventListener: (type, fn) => { swListeners[type] = fn; } } };
+  const timers = [];
+  const offers = [];
+  let reloads = 0;
+  initPWA(
+    { onUpdateReady: (apply) => offers.push(apply), canApplyUpdate: () => true },
+    { registerSW: h.registerSW, win: h.win, doc: h.doc, nav, setIntervalFn: () => {}, setTimeoutFn: (fn) => timers.push(fn), location: { reload: () => { reloads += 1; } } },
+  );
+  h.getSwOptions().onNeedRefresh(); // hidden: applies on its own
+  h.doc.visibilityState = 'visible'; // back before the new worker took over
+  swListeners.controllerchange();
+  timers[0]();
+  assert.equal(reloads, 0, 'no reload in plain sight');
+  assert.equal(offers.length, 1, 'the Update button appears instead');
+  offers[0]();
+  assert.equal(reloads, 1, 'a tap reloads at once: the new worker already has control');
+});

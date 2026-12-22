@@ -26,7 +26,7 @@
 //   --stalemate-idle 60 · --json (machine-readable report on stdout)
 // Env (kept for compatibility): LEVEL=<id> single-level filter · DEBUG=1 cell dumps (stderr).
 //
-// Rules under test (stream mechanic, like Tower War): drawing a line toggles a stream on that
+// Rules under test (stream mechanic): drawing a line toggles a stream on that
 // link; an active stream dispatches 1 troop per STREAM_INTERVAL until severed or until the
 // source tower changes owner; an empty source waits for regrowth.
 import {

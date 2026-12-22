@@ -46,6 +46,8 @@ body[data-screen='game'] .game-hud, body[data-screen='game'] .game-bottom, body[
 button:disabled { cursor: default; }
 :where(button, a, input, select, textarea, canvas, [tabindex]):focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); box-shadow: 0 0 0 7px var(--focus-halo) !important; }
 [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+/* Headings get focus only so screen readers announce the screen; nothing to operate, so no ring. */
+:is(h1, h2)[tabindex="-1"]:focus-visible { outline: none; box-shadow: none !important; }
 @media (forced-colors: active) {
   :where(button, a, input, select, textarea, canvas, [tabindex]):focus-visible { outline: 3px solid Highlight; outline-offset: var(--focus-offset); box-shadow: none !important; }
 }
@@ -176,7 +178,7 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 }
 .level-button:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 .level-button .level-index { font-family: var(--display); font-size: 26px; font-weight: 850; line-height: 1; }
-.level-button .level-name { width: 100%; overflow: hidden; font-size: 12px; font-weight: 800; line-height: 1.25; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.level-button .level-name { width: 100%; overflow: hidden; overflow-wrap: break-word; word-break: break-word; -webkit-hyphens: auto; hyphens: auto; font-size: 12px; font-weight: 800; line-height: 1.25; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .level-button .level-family { color: var(--ink-soft); font-size: 8px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .level-button.done { background: #e1f3e9; }
 .level-button.current { border-color: var(--teal-dark); background: #dff5f2; box-shadow: 0 5px 0 var(--teal-dark); }
@@ -978,6 +980,45 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
    the background-pause button; calm motion already slows the demo there. */
 @media (max-width: 359px) {
   #menu-demo-pause { display: none; }
+}
+
+/* Narrow phones: five menu buttons leave no room for the fort beside the name,
+   and they lay on top of it. Keep the name. */
+@media (max-width: 400px) {
+  .menu-topbar .brand-mark { display: none; }
+  .menu-topbar .brand span { letter-spacing: 1px; }
+}
+
+/* Start screen on a phone: a message below the top bar covers the headline. */
+@media (max-width: 700px), (max-height: 520px) {
+  body[data-screen='menu'] .hud-banner-stack { top: auto; bottom: max(14px, var(--safe-bottom)); }
+}
+
+/* Grown-up check: the whole sum and keypad on screen without scrolling. */
+.install-keep { margin: 12px 0 0; font-size: 13px; font-weight: 750; line-height: 1.45; }
+@media (max-height: 700px) {
+  .modal-card.gate-card .modal-hero { display: none; }
+  .modal-card.gate-card { padding-top: 16px; padding-bottom: 14px; }
+  .modal-card.gate-card h2 { padding: 0 46px; font-size: 26px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .modal-card.gate-card { padding-top: 12px; padding-bottom: 12px; }
+  .modal-card.gate-card h2 { margin: 2px 0 4px; font-size: 19px; }
+  .modal-card.gate-card > p:not(.gate-message) { display: none; }
+  .modal-card.gate-card .gate-question { margin: 4px 0 8px; padding: 6px 10px; }
+  .modal-card.gate-card .gate-question strong { font-size: 19px; }
+  .modal-card.gate-card .gate-display { min-height: 44px; margin-bottom: 8px; font-size: 28px; }
+  .modal-card.gate-card .gate-key { min-height: 44px; }
+  .modal-card.gate-card > .gate-message { min-height: 18px; margin-top: 4px; }
+  .modal-card.gate-card .modal-actions { margin-top: 4px; }
+  .modal-card.gate-card .secondary-button { min-height: 44px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .modal-card.gate-card { width: min(640px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(5, auto) 1fr auto; column-gap: 16px; align-content: start; }
+  .modal-card.gate-card > * { grid-column: 1; }
+  .modal-card.gate-card > .gate-pad { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 36px 0 0; }
+  .modal-card.gate-card h2 { margin: 0; font-size: 22px; }
+  .modal-card.gate-card > p { margin: 4px 0; font-size: 12px; }
 }
 
 /* Tablet landscape (e.g. 1024×768, 1180×820): Settings fits without a few

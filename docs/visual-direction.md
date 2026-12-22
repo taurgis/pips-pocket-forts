@@ -2,7 +2,7 @@
 
 **One-liner:** a premium storybook wind-up-toy tabletop come to life — chunky toy forts on floating rounded islands, tiny round cadets, and Pip the fox guiding every tap.
 
-**Pillars:** (1) tactile toy, never screen — everything looks wind-up-able and pressable; (2) storybook warmth — cream paper, soft shadows, deep navy ink lines; (3) readable by a 7-year-old at arm's length — huge numbers, huge targets, minimal words; (4) gentle conflict — toy skirmish, zero realism, zero gore.
+**Pillars:** (1) tactile toy, never screen — everything looks wind-up-able and pressable; (2) storybook warmth — cream paper, soft shadows, deep teal ink lines; (3) readable by a 7-year-old at arm's length — huge numbers, huge targets, minimal words; (4) gentle conflict — toy skirmish, zero realism, zero gore.
 
 Companion concept art: [`reference/diorama-direction.svg`](reference/diorama-direction.svg) (1440×900 scene + menu) and [`reference/mobile-loop.svg`](reference/mobile-loop.svg) (390×844 portrait loop).
 
@@ -10,20 +10,20 @@ Companion concept art: [`reference/diorama-direction.svg`](reference/diorama-dir
 
 ## 1. Palette
 
-Warm cream world, deep navy ink, turquoise/blue player, coral enemy, sunflower + lavender accents. No generic purple gradients, no glassmorphism, no SaaS greys.
+Warm cream world, deep teal ink, turquoise/blue player, coral enemy, sunflower + lavender accents. No generic purple gradients, no glassmorphism, no SaaS greys.
 
 | Role | Name | Hex | Usage |
 |------|------|-----|-------|
 | Background | Warm Cream | `#FFF4E3` | App background, sky, page fill |
 | Card / paper | Cream Light | `#FFFBF1` | HUD pills, panels, speech bubbles |
-| Ink | Deep Navy | `#1C2B4A` | All text, outlines, icon strokes |
+| Ink | Deep Teal | `#173f45` | All text, outlines, icon strokes |
 | Ink soft | Navy Mist | `#5A6B8C` | Secondary labels (still ≥ 4.5:1 on cream) |
 | Player primary | Turquoise | `#2EC4B6` | Player forts, cadets, flags, progress |
 | Player deep | Turquoise Deep | `#159A8C` | Player shading, tree canopies |
 | Player secondary | Toy Blue | `#3A86FF` | Player accents, water ribbons, info chips |
 | Enemy | Coral | `#FF6F61` | Enemy forts, cadets, flags |
 | Enemy deep | Coral Deep | `#E4574A` | Enemy shading |
-| Accent | Sunflower | `#FFC53D` | Coins, stars, primary buttons, rewards |
+| Accent | Sunflower | `#FFC53D` | Coins, stars, rewards (primary buttons are turquoise, `#19b8d0`, as in `src/styles.css`) |
 | Accent deep | Sunflower Deep | `#E8A020` | Coin shading, button base |
 | Accent | Lavender | `#B79CED` | Secondary accents, night props, magic |
 | Accent soft | Lavender Mist | `#E4DAF7` | Lavender fills, disabled states |
@@ -32,7 +32,7 @@ Warm cream world, deep navy ink, turquoise/blue player, coral enemy, sunflower +
 | Island top | Sand Cream | `#F8E9CB` | Island grass/top surface |
 | Shadow | Navy 12–18% | `#1C2B4A` at 12–18% alpha | All soft shadows (never pure black) |
 
-**Text-on-color rule (accessibility):** navy ink `#1C2B4A` on every bright fill (turquoise ≈ 6.5:1, coral ≈ 5:1, sunflower ≈ 8.9:1, lavender ≈ 6:1, cream ≈ 12:1). Cream text is only ever used on deep navy. Never white text on turquoise/coral/sunflower.
+**Text-on-color rule (accessibility):** ink `#173f45` on every bright fill (turquoise ≈ 6.5:1, coral ≈ 5:1, sunflower ≈ 8.9:1, lavender ≈ 6:1, cream ≈ 12:1). Cream text is only ever used on deep navy. Never white text on turquoise/coral/sunflower.
 
 **Colorblind safety:** player vs. enemy is never color-only — round helmets + star flags (player) vs. spiky helmets + stripe flags (enemy), plus turquoise-vs-coral hue separation that stays distinct under deuteranopia.
 

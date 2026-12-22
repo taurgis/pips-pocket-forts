@@ -519,3 +519,25 @@ test('visibility transitions, setPaused(false), onstatechange, and destroy enfor
   assert.equal(env.intervals.size, 0);
   assert.equal(env.timeouts.size, 0);
 }));
+
+test('a context iOS left "interrupted" wakes on the next tap, and sleeping effects do not pile up', () => withMockBrowserAudio((env) => {
+  const audio = new AudioManager(false, { seed: 7 });
+  audio.ensure();
+  const ctx = env.lastContext;
+  ctx.state = 'interrupted';
+  audio.ensure();
+  assert.equal(ctx.resumeCalls, 1);
+  ctx.state = 'interrupted';
+  audio.setPaused(false);
+  assert.equal(ctx.resumeCalls, 2);
+
+  let planned = 0;
+  audio._playPlan = () => { planned += 1; };
+  ctx.state = 'suspended'; // the clock stands still
+  audio.click(); audio.drag(); audio.click();
+  assert.equal(planned, 1, 'one effect waits for the wake-up');
+  ctx.state = 'running';
+  audio.click(); audio.drag();
+  assert.equal(planned, 3);
+  audio.destroy();
+}));

@@ -37,7 +37,8 @@ export function sfxPlan(name, theme, rng, opts = {}) {
     case 'send':
       return opts.kind === 'bridge' ? sfxPlan('bridge', theme, rng)
         : opts.kind === 'tunnel' ? sfxPlan('tunnel', theme, rng)
-          : opts.kind === 'air' ? [{ type: 'whoosh', at: 0, dur: 0.35, from: 500, to: 1800, peak: 0.025 }]
+          // A wide band (low q) carries more noise, so it is heard without a higher peak.
+          : opts.kind === 'air' ? [{ type: 'whoosh', at: 0, dur: 0.35, from: 500, to: 1800, peak: 0.13, q: 0.3 }]
             : [note('marimba', k(choose(rng, [0, 1, 2, 3])), 0, 0.06, 0.13, rng)];
     case 'capture': {
       const streak = Math.max(1, opts.streak || 1);
@@ -53,7 +54,8 @@ export function sfxPlan(name, theme, rng, opts = {}) {
       return plan;
     }
     case 'clash':
-      return [note('tick', 0, 0, 0.04, 0.35, rng)];
+      // The wood tick alone was lost under the music; a soft pop gives it a body.
+      return [note('tick', 0, 0, 0.04, 0.45, rng), { type: 'pop', at: 0, freq: 500 + rng() * 80, peak: 0.1 }];
     case 'tierUp': {
       const tier = opts.tier || 2;
       const plan = [note('bell', k(2), 0, 0.2, 0.3, rng), note('bell', k(4), 0.09, 0.3, 0.3, rng)];

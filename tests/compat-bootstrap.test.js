@@ -209,3 +209,39 @@ test('compat-lint slaagt op de bronbestanden (source-only modus)', () => {
   assert.match(result.stdout, /COMPAT LINT OK/);
   assert.match(result.stdout, /floor Safari\/iOS 15 /);
 });
+
+test('a module bundle that fails to download shows the load error instead of an endless spinner', () => {
+  const dom = makeDom({ webgl2: true, modern: true });
+  const screen = makeElement('section');
+  screen.classList.add('is-hidden');
+  screen.setAttribute = function (name, value) { this[name] = value; };
+  const title = makeElement('h1');
+  const text = makeElement('p');
+  const label = makeElement('span');
+  const button = makeElement('button');
+  button.appendChild(label);
+  Object.assign(dom.byId, { 'boot-error': screen, 'boot-error-title': title, 'boot-error-text': text, 'boot-error-reload': button });
+  const window = makeWindow({ modern: true });
+  let onError = null;
+  window.addEventListener = (type, fn, capture) => { if (type === 'error' && capture) onError = fn; };
+  new Function('window', 'document', 'navigator', 'console', BOOTSTRAP)(window, dom.document, { language: 'de-DE' }, { warn() {} });
+
+  onError({ target: { tagName: 'IMG' } });
+  onError({ target: window });
+  assert.ok(screen.classList.contains('is-hidden'), 'other errors are left alone');
+  onError({ target: { tagName: 'SCRIPT', type: 'module' } });
+  assert.ok(!screen.classList.contains('is-hidden'));
+  assert.ok(dom.loading.classList.contains('is-hidden'));
+  assert.equal(title.textContent, 'Spiel konnte nicht gestartet werden');
+  assert.equal(label.textContent, 'Neu laden');
+});
+
+test('the load error screen uses the same words as the locale files, in all languages', async () => {
+  const table = new Function(`return (${BOOTSTRAP.match(/var LOAD_ERRORS = (\{[\s\S]*?\n {2}\});/)[1]});`)();
+  const { LOCALE_IDS } = await import('../src/ui/locale-list.js');
+  assert.deepEqual(Object.keys(table).sort(), [...LOCALE_IDS].sort());
+  for (const id of LOCALE_IDS) {
+    const { bootError } = Object.values(await import(`../src/ui/locales/${id}.js`))[0];
+    assert.deepEqual(table[id], [bootError.title, bootError.text, bootError.reload], id);
+  }
+});

@@ -19,7 +19,7 @@ hiermee vervangen.
 
 ## Drivers
 
-- Tower-War-gevoel: een swipe opent een lijn op een link; een actieve stream stuurt
+- Kern van het genre: een swipe opent een lijn op een link; een actieve stream stuurt
   daarna 1 troep per `STREAM_INTERVAL` (1 s) totdat de lijn wordt doorbroken of de
   bronfort van eigenaar wisselt. Forten regenereren +1 per `REGROWTH_INTERVAL` (2 s,
   cap `MAX_TROOPS` = 99); aankomstgevechten zijn 1:1; win = geen vijandige kleur meer,
@@ -58,7 +58,7 @@ Productie is een immutable `dist/` die je naar een statische HTTPS-host uploadt.
 src/main.js                 boot, screen-state (menu | map | game), frame-loop, bedrading; enige compositieraad
 src/ui/ui.js                   DOM-chrome: menu, levelgrid met hoofdstuk-tabbladen, HUD, modals (pause/settings/result/how), toasts
 src/ui/i18n.js + src/locales/  t()-dictionary NL/FR/DE/EN (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
-src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen)
+src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore)
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop
 src/audio/read-aloud.js           LineReader: voorlezen per regel via speechSynthesis (apparaatstem, geen opnames)
 src/audio/pip-voice.js            Pip-stem: procedurele syllabe-piepjes op de SFX-bus (AudioManager.pipSay)
@@ -282,7 +282,10 @@ Dependency-regels:
 
 ## PWA en offline
 
-- `vite.config.js` → VitePWA: `registerType: 'autoUpdate'`, `devOptions.enabled: true`,
+- *Gewijzigd (2026-12-22):* het updatetype is `prompt`, niet meer `autoUpdate`. Een nieuwe versie
+  wordt alleen vanzelf toegepast als de app dan verborgen is en er geen gevecht of venster openstaat
+  (`src/platform/pwa-core.js`); anders verschijnt de knop Vernieuwen.
+- `vite.config.js` → VitePWA: `registerType: 'prompt'`, `devOptions.enabled: true`,
   manifest zoals boven, workbox `globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}']`,
   `maximumFileSizeToCacheInBytes: 6 MiB`, `navigateFallback: 'index.html'`,
   `cleanupOutdatedCaches`, `clientsClaim`, `skipWaiting`.
@@ -308,6 +311,8 @@ pijlers, elk in de code afdwingbaar:
    bootstrap-vóór-module is gegarandeerd door script-semantiek (parser-blocking classic vs.
    deferred module — Vite hijst de module-tag in builds naar `<head>`, dus tag-positie is
    niet de garantie).
+   Sinds 2026-12-22 vangt dezelfde bootstrap ook een modulebundel op die niet te downloaden is:
+   in plaats van een eeuwige lader verschijnt `#boot-error` met een herlaadknop, in 16 talen.
 3. **`tools/compat-lint.mjs`** (`npm run lint:compat`) handhaaft de floor in bron én
    bundle: ES5-parse van de bootstrap, post-floor JS-API's/syntax in heel `src/**`
    (incl. `engine/` en `locales/`), `sw.js`, `vite.config.js` en inline scripts/styles,

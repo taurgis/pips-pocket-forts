@@ -213,7 +213,7 @@
       "matches": [
         {
           "map": "assets/labelProof-D0bylKK7.js.map",
-          "source": "../../../Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/src/game/LabelBatch.js",
+          "source": "src/game/LabelBatch.js",
           "embeddedSha256": "db4c4508e3b54f0d530cf5be28d3f009981a13bdf092d6f2c2c1c85533ff3ee0",
           "byteIdentical": true
         }
@@ -226,7 +226,7 @@
       "matches": [
         {
           "map": "assets/labelProof-D0bylKK7.js.map",
-          "source": "../../../Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/src/game/FortBatch.js",
+          "source": "src/game/FortBatch.js",
           "embeddedSha256": "fa04569a6f81109554752d59d7b933704b47dff6d4524447386db664cd68a4fa",
           "byteIdentical": true
         }
@@ -239,7 +239,7 @@
       "matches": [
         {
           "map": "assets/labelProof-D0bylKK7.js.map",
-          "source": "../../../Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/src/game/BoardScene.js",
+          "source": "src/game/BoardScene.js",
           "embeddedSha256": "12ab4d13072ec158b95254192f72aeddc06a76adacd71baa2402ac6e05e67da3",
           "byteIdentical": true
         }
@@ -252,7 +252,7 @@
       "matches": [
         {
           "map": "assets/labelProof-D0bylKK7.js.map",
-          "source": "../../../Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/tools/label-proof.js",
+          "source": "tools/label-proof.js",
           "embeddedSha256": "78dff0c2f3ce1a14bc4200127910680c42ef36916240df5d11bff6f0c51516cb",
           "byteIdentical": true
         }

@@ -22,6 +22,8 @@ Doel: een "Grown-ups corner" met speeltijdlimiet, pauzeherinnering, moeilijkheid
 ## Ontwerpkeuzes
 
 1. **Poort [S P1, P8, Rec]** – willekeurige vraag in *woorden* (geen cijfers): "zeven keer acht", "zevenendertig plus achtenveertig" of "typ het getal tweeënveertig". Verdeling 40 % tafel (6–9), 45 % som (13–58), 15 % "typ het getal". Antwoord ≤ 3 cijfers. Cijfertoetsen ≥ 56 px, `aria-label` met het getal in woorden, fysiek toetsenbord werkt ook. Pure logica in `src/ui/parental-gate.js`, getalwoorden in `src/ui/number-words.js` (0–99 in 4 talen, standaard-Frans: *soixante-dix*, *quatre-vingts*).
+
+   > **Gewijzigd 2026-12-22.** "Typ het getal" is geschrapt: veel kinderen van 7 lezen getalwoorden tot 100, dus die vraag liet hen door. Nu 50 % tafel en 50 % som. Past het scherm niet (telefoon plat), dan staan vraag en toetsen naast elkaar.
 2. **Kalme mislukking [Rec]** – fout antwoord → nieuwe vraag + "Niet helemaal. Probeer opnieuw (nog 2)". Na 3 fouten 30 s wachttijd met aftelling (toetsen uit), daarna opnieuw. Geen alarm, geen geluid, geen beschuldiging.
 3. **Poort-bereik [Rec]** – taal, geluid en rustige beweging blijven buiten de poort (kind-vriendelijke toegankelijkheid). Alles wat tijd, moeilijkheid, opslag of links naar buiten raakt zit erachter. De poort-status leeft alleen zolang de modal open is en is nooit opgeslagen. "Opnieuw beginnen" vraagt een tweede poort én een tweede bevestiging.
 4. **Buiten de app [S P2]** – de enige link die de app verlaat ("Trakteer op een koffie", `rel="noopener noreferrer"`, nieuw tabblad) staat uitsluitend in de ouderhoek. Licenties en privacy worden in de app getoond (samenvatting + volledige tekst via `THIRD_PARTY_NOTICES.txt`, nu mee in de service-worker-cache, dus offline); geen `target=_blank` meer voor kinderen. Een test bewaakt dit (`tests/grownups-ui.test.js`).
@@ -30,6 +32,8 @@ Doel: een "Grown-ups corner" met speeltijdlimiet, pauzeherinnering, moeilijkheid
 6. **Vriendelijk stoppen [S P9, P10, Rec]** – nooit midden in een gevecht. Bij het bereiken: een rustige toast ("Maak dit eiland af, dan gaat Pip rusten"). Na het eiland: resultaatscherm met "Pip is moe. Tijd voor een pauze!" en alleen *Hoofdmenu* en *Volwassene: meer tijd* (poort). Een nieuw eiland starten toont hetzelfde "Pip is moe"-scherm. Geen streaks, geen schuldgevoel, geen verlies van voortgang.
 7. **Pauzeherinnering [S P6, P7]** – om de 3/5/10 eilanden (gewonnen of verloren) een zachte melding "rek je even uit en drink water" op het resultaatscherm; de gewone knoppen blijven beschikbaar (nudge, geen blokkade).
 8. **Back-up/herstel [Rec]** – tekst kopiëren/plakken via bestaande `exportSave`/`importSave` (checksum, ongeldige tekst verandert niets). Reset wist alleen voortgang (`resetProgress`), instellingen blijven.
+
+   > **Aangevuld 2026-12-22.** Een herstelde back-up zet crashrapporten nooit aan (wel uit); toestemming geldt per apparaat. De iOS-installatiehulp zegt nu dat voortgang niet meeverhuist: eerst de back-up kopiëren.
 9. **Nieuwe save-velden** (`src/platform/store.js`, gesaneerd + migratie voor oude saves + tests): `parental {limitMin, breakEvery}`, `playToday {day, seconds, bonus, islands, sinceBreak}`, `readAloud`, `soundInvited`.
 
 ## Kinderkant (R6, R7)

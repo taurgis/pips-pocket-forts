@@ -181,7 +181,7 @@ export default {
     resetYes: 'Evet, hepsini sil', resetNo: 'Hayır, kalsın', resetDone: 'İlerleme silindi.',
     about: 'Hakkında, lisanslar ve gizlilik', support: 'Yapımcıyı destekleyin',
     crashReports: 'Çökme raporları gönder',
-    crashReportsHelp: 'Varsayılan olarak kapalı. Oyun çökerse, anonim bir hata raporu (yalnızca koddaki yer: ad, IP, cihaz bilgisi veya oyun verisi yok) düzeltebilmemiz için Sentry\'ye gider.',
+    crashReportsHelp: 'Varsayılan olarak kapalı. Oyun bozulursa Sentry’ye neyin ters gittiğini, kodun neresinde olduğunu ve oyunun sürümünü gönderir. İsim ya da ilerleme asla gitmez. Sentry, her web sitesi gibi internet bağlantısını görür: IP adresi saklanmaz, ama yaklaşık konum (ülke ve şehir) saklanabilir.',
     supportHelp: 'Pocket Forts’u beğendiniz mi? Bir kahve, yeni adaların gelmesine yardım eder. Yeni sekmede bir web sitesi açar.',
     supportButton: 'Bana bir kahve ısmarla', back: 'Geri', done: 'Tamam',
     storageSessionOnly: "Bu tarayıcı şu anda ilerlemeyi kaydedemiyor. Bu sekmeyi kapatmadan önce aşağıdaki yedek metnini kopyalayın.",
@@ -189,8 +189,7 @@ export default {
     importStorageFailed: "Yedek geçerli, ancak bu tarayıcı şu anda kaydedemedi.",
   },
   gate: {
-    title: 'Büyükler için', askMath: 'Devam etmek için bunu çözün', askType: 'Bu sayıyı yazın',
-    wrong: 'Olmadı. Tekrar deneyin! (Kalan hak: {count})', locked: 'Biraz bekleyelim. {seconds} sn sonra tekrar deneyin.',
+    title: 'Büyükler için', askMath: 'Devam etmek için bunu çözün',    wrong: 'Olmadı. Tekrar deneyin! (Kalan hak: {count})', locked: 'Biraz bekleyelim. {seconds} sn sonra tekrar deneyin.',
     erase: 'Sil', ok: 'Tamam', cancel: 'Geri', answer: 'Cevabınız', hint: 'Bunu yalnızca büyükler bilir.',
     extend: 'Yetişkin kontrolü',
   },
@@ -202,7 +201,7 @@ export default {
   },
   about: {
     title: 'Pocket Forts hakkında', made: 'Meraklı çocuklar için özenle yapılmış küçük bir oyun.',
-    privacyTitle: 'Gizlilik', p1: 'Hiçbir veri toplanmaz, takip yok. Yalnızca bir yetişkin çökme raporlarını açarsa Sentry\'ye anonim bir hata raporu (yalnızca koddaki yer) gider.',
+    privacyTitle: 'Gizlilik', p1: 'Hiçbir veri toplanmaz, takip yok. Yalnızca bir yetişkin çökme raporlarını açarsa Sentry’ye ad ve ilerleme içermeyen bir hata raporu gider.',
     p2: 'Reklam yok, hesap yok, uygulama içi satın alma yok.',
     p3: 'İnternetsiz çalışır. İlerlemeniz bu cihazda kalır.',
     licences: 'Açık kaynak lisansları',
@@ -216,7 +215,7 @@ export default {
     kicker: 'Ana ekran uygulaması',
     title: 'Ana Ekrana Ekle', subtitle: 'Pocket Forts’u gerçek bir uygulama gibi oynayın, internetsiz bile.',
     step1Title: 'Paylaş’a dokunun', step1Text: 'Safari’deki Paylaş düğmesine basın.',
-    step2Title: 'Ana Ekrana Ekle', step2Text: 'Aşağı kaydırın ve “Ana Ekrana Ekle”yi seçin.', gotIt: 'Anladım!',
+    step2Title: 'Ana Ekrana Ekle', step2Text: 'Aşağı kaydırın ve “Ana Ekrana Ekle”yi seçin.', keepNote: 'Daha önce oynadınız mı? İlerleme kendiliğinden taşınmaz. Önce yedeği kopyalayın (Büyükler köşesi, Kayıtlar), sonra yeni uygulamaya yapıştırın. Uygulamayı bir kez internetle açın.', gotIt: 'Anladım!',
   },
   unsupported: {
     title: 'Bu tarayıcının kısa bir güncellemeye ihtiyacı var',

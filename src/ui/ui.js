@@ -634,9 +634,17 @@ export class UI {
     const rect = document.getElementById('menu-sound')?.getBoundingClientRect();
     if (!bubble || !rect || !rect.width) return;
     const width = bubble.offsetWidth;
-    const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width + 8));
+    const top = rect.bottom + 16;
+    let left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width + 8));
+    // A short screen puts the headline right under the top bar: move beside it
+    // when there is room and the tail can still reach the speaker.
+    const headline = this.elements.menu?.querySelector?.('h1')?.getBoundingClientRect?.();
+    if (headline && top + bubble.offsetHeight > headline.top && left < headline.right) {
+      const beside = headline.right + 8;
+      if (beside + width <= window.innerWidth - 8 && beside <= rect.left + rect.width / 2 - 18) left = beside;
+    }
     bubble.style.left = `${left}px`;
-    bubble.style.top = `${rect.bottom + 16}px`;
+    bubble.style.top = `${top}px`;
     bubble.style.setProperty('--tail', `${Math.max(18, Math.min(width - 18, rect.left + rect.width / 2 - left))}px`);
   }
 
@@ -978,6 +986,7 @@ export class UI {
     }
     card.classList.toggle('how-card-sheet', this.modalType === 'how');
     card.classList.toggle('corner-card', this.modalType === 'grownups');
+    card.classList.toggle('gate-card', this.modalType === 'gate');
     card.classList.toggle('result-card', this.modalType === 'result');
     card.classList.toggle('lang-card', this.modalType === 'language');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
@@ -1012,7 +1021,7 @@ export class UI {
     } else if (this.modalType === 'volume') {
       this.renderVolume(card, close);
     } else if (this.modalType === 'install-guide') {
-      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('installGuide.kicker')}</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('installGuide.kicker')}</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><p class="install-keep">${t('installGuide.keepNote')}</p><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
     }
     card.querySelectorAll('[data-modal-close]').forEach((button) => { button.onclick = () => this.closeModal(); });
@@ -1070,14 +1079,14 @@ export class UI {
   /** Parental gate: a randomised sum or times-table question in words, with a 44px+ keypad. */
   renderGate(card, close) {
     const data = this.modalData;
-    const { words, kind } = challengeWords(data.challenge, getLocale());
+    const { words } = challengeWords(data.challenge, getLocale());
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'erase', 0, 'ok'].map((key) => {
       if (key === 'erase') return `<button type="button" class="gate-key gate-key--erase" data-gate="erase" aria-label="${t('gate.erase')}">${icon('back')}</button>`;
       if (key === 'ok') return `<button type="button" class="gate-key gate-key--ok" data-gate="ok" aria-label="${t('gate.ok')}">${icon('check')}</button>`;
       return `<button type="button" class="gate-key" data-gate="${key}">${key}</button>`;
     }).join('');
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('gate.title')}</h2><p>${t('gate.hint')}</p>
-      <div class="gate-question"><small>${t(kind === 'type' ? 'gate.askType' : 'gate.askMath')}</small><strong>${words}${kind === 'type' ? '' : ' = ?'}</strong></div>
+      <div class="gate-question"><small>${t('gate.askMath')}</small><strong>${words} = ?</strong></div>
       <div id="gate-display" class="gate-display" role="status" aria-label="${t('gate.answer')}" aria-live="polite"></div>
       <div class="gate-pad" role="group" aria-label="${t('gate.answer')}">${keys}</div>
       <p id="gate-message" class="gate-message" role="alert"></p>

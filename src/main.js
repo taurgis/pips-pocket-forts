@@ -32,7 +32,7 @@ import {
   syncMenuDemoCalmMotion,
   shouldStepMenuDemo,
 } from './ui/menu-demo-state.js';
-import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth } from './platform/store.js';
+import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth, watchStore } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
@@ -909,6 +909,25 @@ function handleBootFailure(error) {
   }
 }
 
+/** Another tab or window saved: take that save over, or our next write would undo its progress. */
+async function adoptSave(next) {
+  const qualityChanged = next.qualityMode !== store.qualityMode;
+  Object.assign(store, next);
+  difficulty = getDifficulty(store.playerModel, store.aiMode);
+  audio.setVolumes(store.volumes);
+  audio.setMuted(store.muted);
+  setCrashReports(store.crashReports);
+  if (qualityChanged) quality?.setMode(store.qualityMode);
+  applyMotion();
+  const locale = store.locale || detectBrowserLocale();
+  if (locale !== getLocale() && await ensureLocale(locale)) {
+    setLocale(locale);
+    syncReadAloud();
+    features.emit('locale', { locale: store.locale });
+  }
+  ui.refresh();
+}
+
 async function boot() {
   applyMotion();
   // The active language must be in memory before the first UI render.
@@ -928,6 +947,7 @@ async function boot() {
       });
     },
   });
+  watchStore(() => store, adoptSave);
   ui.setDemoPaused(menuDemo.paused);
   syncReadAloud();
   reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
@@ -937,8 +957,9 @@ async function boot() {
     onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
     onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
     onUpdateReady: (apply) => ui.showUpdate(apply),
-    // Never auto-apply during a battle or its result (that would wipe it).
-    canApplyUpdate: () => state !== 'game' && resultDelay < 0 && !(state === 'map' && mapOrigin === 'game'),
+    // Never auto-apply during a battle or its result (that would wipe it), nor
+    // with a dialog open: a grown-up fetching a backup to paste switches apps.
+    canApplyUpdate: () => state !== 'game' && resultDelay < 0 && !(state === 'map' && mapOrigin === 'game') && !ui.modalType,
   });
   try {
     engine = new Engine(canvas, {
@@ -1041,9 +1062,14 @@ async function boot() {
     document.addEventListener(name, (event) => { if (state === 'game') event.preventDefault(); }, { passive: false });
   }
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); if (document.hidden && state === 'game') pauseGame(); });
+  // Hidden: save, and stop the reading voice on every screen (it would read on in another app).
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); stopGuide(); } if (document.hidden && state === 'game') pauseGame(); });
   motionQuery.addEventListener('change', applyMotion);
   window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
+  // Back from the back/forward cache: undo that pause unless this screen is paused itself.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) audio.setPaused(state === 'map' || (state === 'game' && paused));
+  });
   try { await document.fonts.ready; } catch { /* System fallbacks remain usable. */ }
   initLaunchRouting(window, {
     onPlay: () => callbacks.onPlay(),

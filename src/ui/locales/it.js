@@ -197,7 +197,7 @@ export default {
     resetYes: 'Sì, cancella tutto', resetNo: 'No, tienili', resetDone: 'Progressi cancellati.',
     about: 'Info, licenze e privacy', support: 'Sostieni l’autore',
     crashReports: 'Invia segnalazioni di crash',
-    crashReportsHelp: 'Disattivato di default. Se il gioco si blocca, una segnalazione anonima (solo il punto nel codice: niente nome, IP, dati del dispositivo o dati di gioco) va a Sentry per poterla correggere.',
+    crashReportsHelp: 'Disattivato di default. Se il gioco si rompe, invia a Sentry cosa è andato storto, in quale punto del codice e la versione del gioco. Mai nomi o progressi. Sentry vede però la connessione internet, come ogni sito: l’indirizzo IP non viene salvato, ma una posizione approssimativa (paese e città) può esserlo.',
     supportHelp: 'Ti piace Pocket Forts? Un caffè aiuta a creare nuove isole. Apre un sito web in una nuova scheda.',
     supportButton: 'Offrimi un caffè', back: 'Indietro', done: 'Fatto',
     storageSessionOnly: "Questo browser non riesce a salvare i progressi in questo momento. Copia il testo di backup qui sotto prima di chiudere questa scheda.",
@@ -205,8 +205,7 @@ export default {
     importStorageFailed: "Il backup è valido, ma questo browser non è riuscito a salvarlo in questo momento.",
   },
   gate: {
-    title: 'Per i grandi', askMath: 'Risolvi per continuare', askType: 'Scrivi questo numero',
-    wrong: 'Non proprio. Riprova! (ancora {count})', locked: 'Aspettiamo un momento. Riprova tra {seconds} s.',
+    title: 'Per i grandi', askMath: 'Risolvi per continuare',    wrong: 'Non proprio. Riprova! (ancora {count})', locked: 'Aspettiamo un momento. Riprova tra {seconds} s.',
     erase: 'Cancella', ok: 'OK', cancel: 'Indietro', answer: 'La tua risposta',
     hint: 'Questa la sanno solo i grandi.', extend: 'Controllo per adulti',
   },
@@ -219,7 +218,7 @@ export default {
   },
   about: {
     title: 'Informazioni su Pocket Forts', made: 'Un piccolo gioco, fatto con cura per bambini curiosi.',
-    privacyTitle: 'Privacy', p1: 'Nessun dato raccolto, nessun tracciamento. Solo se un adulto attiva le segnalazioni di crash, una segnalazione anonima (solo il punto nel codice) va a Sentry.',
+    privacyTitle: 'Privacy', p1: 'Nessun dato raccolto, nessun tracciamento. Solo se un adulto attiva le segnalazioni di crash, una segnalazione senza nomi né progressi va a Sentry.',
     p2: 'Niente pubblicità, niente account, niente acquisti in-app.',
     p3: 'Funziona offline. I progressi restano su questo dispositivo.',
     licences: 'Licenze open source',
@@ -235,7 +234,7 @@ export default {
     title: 'Aggiungi alla schermata Home', subtitle: 'Gioca a Pocket Forts come una vera app, anche offline.',
     step1Title: 'Tocca Condividi', step1Text: 'Premi il pulsante Condividi in Safari.',
     step2Title: 'Aggiungi alla schermata Home', step2Text: 'Scorri in basso e scegli «Aggiungi alla schermata Home».',
-    gotIt: 'Ho capito!',
+    keepNote: 'Avete già giocato? I progressi non passano da soli. Prima copiate il backup (Angolo dei grandi, Salvataggi), poi incollatelo nella nuova app. Aprite l’app una volta con internet.', gotIt: 'Ho capito!',
   },
   unsupported: {
     title: 'Questo browser ha bisogno di un aggiornamento',

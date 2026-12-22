@@ -413,6 +413,8 @@ export function exportSave(store) {
 export function importSaveDetailed(text) {
   const store = parseSave(text);
   if (!store) return { ok: false, status: 'invalid' };
+  // A backup never switches crash reports on: a grown-up chooses that on this device.
+  store.crashReports = store.crashReports && parseSave(readKey(STORAGE_NAME))?.crashReports === true;
   if (!saveStore(store)) return { ok: false, status: 'storage_failed' };
   return { ok: true, status: 'ok' };
 }
@@ -426,4 +428,20 @@ export function importSaveDetailed(text) {
  */
 export function importSave(text) {
   return importSaveDetailed(text).ok;
+}
+
+/**
+ * Call `onChange` with the save that another tab or window of the game just
+ * wrote. A write that changes nothing is skipped, so tabs cannot ping-pong.
+ *
+ * @param {() => SaveStore} getCurrent - The save this tab holds now.
+ * @param {(next: SaveStore) => void} onChange
+ * @param {Window|null} [target]
+ */
+export function watchStore(getCurrent, onChange, target = typeof window !== 'undefined' ? window : null) {
+  target?.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_NAME) return;
+    const next = parseSave(event.newValue);
+    if (next && JSON.stringify(next) !== JSON.stringify(sanitize(getCurrent()))) onChange(next);
+  });
 }

@@ -185,7 +185,7 @@ export default {
     resetYes: 'Sim, apagar tudo', resetNo: 'Não, manter', resetDone: 'Progresso apagado.',
     about: 'Sobre, licenças e privacidade', support: 'Apoie quem fez o jogo',
     crashReports: 'Enviar relatórios de falhas',
-    crashReportsHelp: 'Desligado por padrão. Se o jogo falhar, um relatório de erro anônimo (só o ponto no código: sem nome, IP, dados do aparelho ou do jogo) vai para a Sentry para podermos corrigir.',
+    crashReportsHelp: 'Desligado por padrão. Se o jogo quebrar, ele envia à Sentry o que deu errado, em que ponto do código e a versão do jogo. Nunca nomes nem progresso. A Sentry vê a conexão de internet, como qualquer site: o endereço IP não é guardado, mas uma localização aproximada (país e cidade) pode ser.',
     supportHelp: 'Gostando de Pocket Forts? Um café ajuda a criar novas ilhas. Abre um site em uma nova aba.',
     supportButton: 'Ofereça um café', back: 'Voltar', done: 'Pronto',
     storageSessionOnly: "Este navegador não consegue salvar o progresso agora. Copie o texto de backup abaixo antes de fechar esta aba.",
@@ -193,8 +193,7 @@ export default {
     importStorageFailed: "O backup é válido, mas este navegador não conseguiu salvá-lo agora.",
   },
   gate: {
-    title: 'Para adultos', askMath: 'Resolva para continuar', askType: 'Digite este número',
-    wrong: { one: 'Quase. Tente de novo! (resta {count})', many: 'Quase. Tente de novo! (restam {count})', other: 'Quase. Tente de novo! (restam {count})' },
+    title: 'Para adultos', askMath: 'Resolva para continuar',    wrong: { one: 'Quase. Tente de novo! (resta {count})', many: 'Quase. Tente de novo! (restam {count})', other: 'Quase. Tente de novo! (restam {count})' },
     locked: 'Vamos esperar um pouco. Tente de novo em {seconds} s.',
     erase: 'Apagar', ok: 'OK', cancel: 'Voltar', answer: 'Sua resposta', hint: 'Só os adultos sabem esta.', extend: 'Verificação de adulto',
   },
@@ -207,7 +206,7 @@ export default {
   },
   about: {
     title: 'Sobre Pocket Forts', made: 'Um jogo pequeno, feito com carinho para crianças curiosas.',
-    privacyTitle: 'Privacidade', p1: 'Nenhum dado é coletado e não há rastreamento. Só se um adulto ligar os relatórios de falhas, um relatório de erro anônimo (só o ponto no código) vai para a Sentry.',
+    privacyTitle: 'Privacidade', p1: 'Nenhum dado é coletado e não há rastreamento. Só se um adulto ligar os relatórios de falhas, um relatório de erro sem nomes nem progresso vai para a Sentry.',
     p2: 'Sem anúncios, sem contas, sem compras no app.', p3: 'Funciona sem internet. Seu progresso fica neste aparelho.',
     licences: 'Licenças de código aberto',
     licencesText: 'Pocket Forts é feito com software livre: Three.js, Vite e Workbox (MIT), e as fontes Bricolage Grotesque e Manrope (SIL Open Font Licence).',
@@ -221,7 +220,7 @@ export default {
     title: 'Adicionar à Tela de Início', subtitle: 'Jogue Pocket Forts como um app de verdade, até sem internet.',
     step1Title: 'Toque em Compartilhar', step1Text: 'Toque no botão Compartilhar no Safari.',
     step2Title: 'Adicionar à Tela de Início', step2Text: 'Role para baixo e escolha “Adicionar à Tela de Início”.',
-    gotIt: 'Entendi!',
+    keepNote: 'Já jogaram? O progresso não vai junto. Primeiro copie o backup (Cantinho dos adultos, Progresso salvo) e cole no novo app. Abra o app uma vez com internet.', gotIt: 'Entendi!',
   },
   unsupported: {
     title: 'Este navegador precisa de uma atualização',
