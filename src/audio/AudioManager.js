@@ -69,6 +69,9 @@ const STALL_MS = 1000;
 const STALL_RETRY_MS = 5000;
 /** How long a line of Pip is kept for a context that is still waking. */
 const LINE_WAIT_MS = 1000;
+/** Effects that tell what happened: Pip waits for them to end, at most this long. */
+const TELLING = new Set(['win', 'lose']);
+const TURN_WAIT_S = 1;
 const SFX_DIP = 0.62;               // music dips to ~62 % (-4 dB) under prominent SFX
 const SFX_VOICE_CAP = 10;
 const BATTLE_THEME_FALLBACK = 'meadow';
@@ -195,6 +198,7 @@ export class AudioManager {
     this._clockTime = null;
     this._clockMovedAt = 0;
     this._shakenAt = 0;
+    this._tellingUntil = 0;
     this._waitingLine = null;
     this._lastSfxAt = Object.create(null);
     this.sfxBudget = new VoiceBudget(SFX_VOICE_CAP, 2);
@@ -598,6 +602,7 @@ export class AudioManager {
     this._lastSfxAt[name] = now;
     const plan = sfxPlan(name, this._theme(), this._sfxRng, opts);
     this._playPlan(this.context, this._graph, plan, now + 0.005, this.sfxBudget);
+    if (TELLING.has(name)) this._tellingUntil = now + Math.max(...plan.map((step) => step.at + (step.dur || 0)));
     if (dip) this._dip(now, Math.min(dip, SFX_DIP + 0.1));
   }
 
@@ -631,10 +636,11 @@ export class AudioManager {
       return false;
     }
     const now = this.context.currentTime;
-    const plan = this._pipGate.request(text, mood, now, { muted: this.muted });
+    const at = Math.max(now, Math.min(this._tellingUntil, now + TURN_WAIT_S));
+    const plan = this._pipGate.request(text, mood, at, { muted: this.muted });
     if (!plan) return false;
-    playPipPlan(this.context, this._graph.sfx, plan, now + 0.02);
-    this._dip(now, 0.75, plan.duration);
+    playPipPlan(this.context, this._graph.sfx, plan, at + 0.02);
+    this._dip(at, 0.75, plan.duration);
     return true;
   }
 
