@@ -64,6 +64,11 @@ const SFX_ECHO_HZ = 2000;
 const BUILD_MS = Object.freeze({ menu: 5, battle: 2, celebrate: 5 });
 /** A silence longer than this starts a theme with a tune again at its first bar. */
 const RESTART_AFTER_MS = 2000;
+/** A running clock that has not moved for this long is stuck; after a try, wait before the next. */
+const STALL_MS = 1000;
+const STALL_RETRY_MS = 5000;
+/** How long a line of Pip is kept for a context that is still waking. */
+const LINE_WAIT_MS = 1000;
 const SFX_DIP = 0.62;               // music dips to ~62 % (-4 dB) under prominent SFX
 const SFX_VOICE_CAP = 10;
 const BATTLE_THEME_FALLBACK = 'meadow';
@@ -187,6 +192,10 @@ export class AudioManager {
     this._targetTension = 0;
     this._clashEnergy = 0;
     this._lastBattleAt = 0;
+    this._clockTime = null;
+    this._clockMovedAt = 0;
+    this._shakenAt = 0;
+    this._waitingLine = null;
     this._lastSfxAt = Object.create(null);
     this.sfxBudget = new VoiceBudget(SFX_VOICE_CAP, 2);
     this._pipGate = new PipVoiceGate();
@@ -353,6 +362,7 @@ export class AudioManager {
         if (this.context && this.context.state === 'running' && !this.muted && !this._isHidden()) {
           this._resync();
           this._startScheduler();
+          this._sayWaiting();
         }
       };
     }
@@ -498,20 +508,37 @@ export class AudioManager {
     }
   }
 
+  /** iOS can come back saying "running" while the clock stands still (WebKit 263627). */
+  _watchClock() {
+    const now = Date.now();
+    const ctx = this.context;
+    const audible = () => !this.muted && !this._isHidden();
+    if (ctx.state !== 'running' || !audible() || ctx.currentTime !== this._clockTime) {
+      this._clockTime = ctx.currentTime;
+      this._clockMovedAt = now;
+      return;
+    }
+    if (now - this._clockMovedAt < STALL_MS || now - this._shakenAt < STALL_RETRY_MS) return;
+    this._shakenAt = now;
+    ctx.suspend?.()?.then(() => { if (this.context === ctx && audible()) ctx.resume?.()?.catch?.(() => {}); })?.catch?.(() => {});
+  }
+
   scheduler() {
     if (!this.context || !this._graph || !this.engine) return;
+    this._watchClock();
     this._smoothLevels(SCHEDULER_INTERVAL_MS / 1000);
     const o = this._seqOptions;
     o.hidden = document.hidden;
     o.running = this.context.state === 'running';
-    o.muted = this.muted;
+    // Nothing is written while the music cannot be heard.
+    o.muted = this.muted || this.volumes.music === 0 || this.volumes.master === 0;
     // The audio clock stands still while suspended, so a silence is timed by the wall clock.
     const now = Date.now();
     if (this._playedAt !== null && now - this._playedAt > RESTART_AFTER_MS) this.engine.restart();
     if (advanceSequencer(this.sequencer, this.context.currentTime, o) !== 'skipped') {
       this._playedAt = now;
-      // Notes are built a little at a time, and not at all while the music is off.
-      if (this.volumes.music > 0 && this.volumes.master > 0) this.engine.build(BUILD_MS[this.mood]);
+      // Notes are built a little at a time.
+      this.engine.build(BUILD_MS[this.mood]);
     }
     this.nextNoteTime = this.sequencer.nextTime;
   }
@@ -598,13 +625,24 @@ export class AudioManager {
    * @returns {boolean} true when the line started
    */
   pipSay(text, mood = 'auto') {
-    if (!this.context || !this._graph || this.muted || this.context.state !== 'running') return false;
+    if (!this.context || !this._graph || this.muted) return false;
+    if (this.context.state !== 'running') {
+      this._waitingLine = { text, mood, at: Date.now() };
+      return false;
+    }
     const now = this.context.currentTime;
     const plan = this._pipGate.request(text, mood, now, { muted: this.muted });
     if (!plan) return false;
     playPipPlan(this.context, this._graph.sfx, plan, now + 0.02);
     this._dip(now, 0.75, plan.duration);
     return true;
+  }
+
+  /** The line that came too early, unless it has grown stale. */
+  _sayWaiting() {
+    const line = this._waitingLine;
+    this._waitingLine = null;
+    if (line && Date.now() - line.at < LINE_WAIT_MS) this.pipSay(line.text, line.mood);
   }
 
   // Routes an HTMLMediaElement (read-aloud guide) into the voice bus, so master
