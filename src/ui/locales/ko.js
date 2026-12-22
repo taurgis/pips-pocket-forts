@@ -203,6 +203,7 @@ export default {
     added: '{count}분을 더했어요. 재미있게 놀아요!',
   },
   about: {
+    privacyLink: '개인정보 페이지 전체 읽기',
     title: 'Pocket Forts 정보',
     made: '호기심 많은 아이들을 위해 정성껏 만든 작은 게임입니다.',
     privacyTitle: '개인정보',

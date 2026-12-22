@@ -134,6 +134,7 @@ export const en = {
     added: 'Added {count} minutes. Have fun!',
   },
   about: {
+    privacyLink: 'Read the full privacy page',
     title: 'About Pocket Forts',
     made: 'A small game, made with care for curious kids.',
     privacyTitle: 'Privacy',

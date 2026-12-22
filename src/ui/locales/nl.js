@@ -165,6 +165,7 @@ export const nl = {
     added: '{count} minuten erbij. Veel plezier!',
   },
   about: {
+    privacyLink: 'Lees de hele privacypagina',
     title: 'Over Pocket Forts',
     made: 'Een klein spel, met zorg gemaakt voor nieuwsgierige kinderen.',
     privacyTitle: 'Privacy',

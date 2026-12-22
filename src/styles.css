@@ -609,6 +609,7 @@ body:not([data-screen='game']) .feature-layer { display: none; }
 .secondary-button.danger { color: #a02828; }
 .save-text { display: block; width: 100%; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.4; resize: vertical; overflow-wrap: anywhere; }
 .support-link { text-decoration: none; font-size: 12px; opacity: .92; }
+.privacy-link { min-height: 44px; display: inline-flex; align-items: center; color: var(--teal-dark); font-size: 14px; font-weight: 850; text-decoration: underline; }
 .about-list { margin: 8px 0 0; padding-left: 20px; font-size: 13px; font-weight: 700; line-height: 1.7; }
 .licence-text { max-height: 220px; margin: 10px 0 0; padding: 10px; overflow: auto; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 10px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gate-question { margin: 6px 0 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 16px; background: #fff0ad; text-align: center; }

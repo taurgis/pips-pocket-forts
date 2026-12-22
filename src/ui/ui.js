@@ -30,6 +30,11 @@ const pip = (className = '') => `<svg class="pip-avatar ${className}" aria-hidde
 /** Small flag for the "forts taken" stat, so pre-readers see a picture next to the number. */
 const FLAG_ICON = '<svg class="icon result-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>';
 const stars = (count, className = '') => `<div class="result-stars ${className}" aria-label="${t('result.stars')}: ${count}">${[1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('')}</div>`;
+/** The full privacy page, in the language on screen. A hash, not a query: the offline cache must still match. */
+function privacyLink() {
+  return `<a class="privacy-link" href="./privacy.html#${getLocale()}" target="_blank" rel="noopener">${t('about.privacyLink')}</a>`;
+}
+
 export class UI {
   constructor(store, callbacks, backNav = null) {
     this.store = store;
@@ -1189,6 +1194,7 @@ export class UI {
       ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, t('settings.motionHelp'))}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
       ${pane('about', t('grownups.secAbout'), `<div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
         ${this.callbacks.crashReportsAvailable?.() ? sw('crash-switch', t('grownups.crashReports'), Boolean(this.store.crashReports), t('grownups.crashReportsHelp')) : ''}
+        <div class="setting-row">${privacyLink()}</div>
         <div class="setting-row support-row"><span class="setting-label">${t('grownups.support')}</span><p class="setting-help">${t('grownups.supportHelp')}</p><a class="secondary-button compact support-link" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">☕ ${t('grownups.supportButton')}</a></div>`)}
       </div></div>
       <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
@@ -1261,7 +1267,7 @@ export class UI {
   /** In-app "About & licences" page: short summary, privacy note, full text on demand. No exits for kids. */
   renderAbout(card) {
     card.innerHTML = `<button class="icon-button modal-close" type="button" id="about-back" aria-label="${t('grownups.back')}">${icon('back')}</button>${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('about.title')}</h2><p>${t('about.made')}</p>
-      <section class="corner-section"><h3>${t('about.privacyTitle')}</h3><ul class="about-list"><li>${t('about.p1')}</li><li>${t('about.p2')}</li><li>${t('about.p3')}</li></ul></section>
+      <section class="corner-section"><h3>${t('about.privacyTitle')}</h3><ul class="about-list"><li>${t('about.p1')}</li><li>${t('about.p2')}</li><li>${t('about.p3')}</li></ul>${privacyLink()}</section>
       <section class="corner-section"><h3>${t('about.licences')}</h3><p class="setting-help">${t('about.licencesText')}</p><button id="licence-show" class="secondary-button compact" type="button">${t('about.showFull')}</button><pre id="licence-text" class="licence-text is-hidden" tabindex="0"></pre></section>
       <div class="modal-actions"><button id="about-done" class="primary-button" type="button">${icon('back')}${t('grownups.back')}</button></div>`;
     const back = () => this.stepBackModal('grownups');

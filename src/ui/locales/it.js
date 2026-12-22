@@ -217,6 +217,7 @@ export default {
     added: { one: 'Aggiunto {count} minuto. Buon divertimento!', many: 'Aggiunti {count} minuti. Buon divertimento!', other: 'Aggiunti {count} minuti. Buon divertimento!' },
   },
   about: {
+    privacyLink: 'Leggi la pagina sulla privacy',
     title: 'Informazioni su Pocket Forts', made: 'Un piccolo gioco, fatto con cura per bambini curiosi.',
     privacyTitle: 'Privacy', p1: 'Nessun dato raccolto, nessun tracciamento. Solo se un adulto attiva le segnalazioni di crash, una segnalazione senza nomi né progressi va a Sentry.',
     p2: 'Niente pubblicità, niente account, niente acquisti in-app.',

@@ -206,6 +206,7 @@ export default {
     added: '{count} menit ditambahkan. Selamat bersenang-senang!',
   },
   about: {
+    privacyLink: 'Baca halaman privasi lengkap',
     title: 'Tentang Pocket Forts', made: 'Game kecil, dibuat dengan sepenuh hati untuk anak-anak yang penasaran.',
     privacyTitle: 'Privasi', p1: 'Tidak ada data yang dikumpulkan dan tidak ada pelacakan. Hanya jika orang dewasa menyalakan laporan crash, laporan galat tanpa nama dan kemajuan dikirim ke Sentry.',
     p2: 'Tanpa iklan, tanpa akun, tanpa pembelian dalam aplikasi.',

@@ -227,6 +227,7 @@ export default {
     },
   },
   about: {
+    privacyLink: 'Przeczytaj całą stronę o prywatności',
     title: 'O Pocket Forts', made: 'Mała gra, zrobiona z troską dla ciekawskich dzieci.',
     privacyTitle: 'Prywatność',
     p1: 'Nie zbieramy danych i nie śledzimy. Tylko gdy dorosły włączy raporty o awariach, raport błędu bez imion i postępów trafia do Sentry.',

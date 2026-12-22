@@ -165,6 +165,7 @@ export const fr = {
     added: '{count} minutes ajoutées. Amuse-toi bien !',
   },
   about: {
+    privacyLink: 'Lire la page de confidentialité complète',
     title: 'À propos de Pocket Forts',
     made: 'Un petit jeu, fait avec soin pour les enfants curieux.',
     privacyTitle: 'Vie privée',

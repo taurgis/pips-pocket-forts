@@ -301,6 +301,7 @@ export default {
     added: '加了{count}分钟。玩得开心！',
   },
   about: {
+    privacyLink: '阅读完整的隐私页面',
     title: '关于 Pocket Forts',
     made: '一款用心制作的小游戏，送给好奇的孩子们。',
     privacyTitle: '隐私',

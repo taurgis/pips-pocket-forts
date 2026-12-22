@@ -205,6 +205,7 @@ export default {
     added: { one: 'Mais {count} minuto. Divirta-se!', many: 'Mais {count} minutos. Divirta-se!', other: 'Mais {count} minutos. Divirta-se!' },
   },
   about: {
+    privacyLink: 'Ler a página de privacidade completa',
     title: 'Sobre Pocket Forts', made: 'Um jogo pequeno, feito com carinho para crianças curiosas.',
     privacyTitle: 'Privacidade', p1: 'Nenhum dado é coletado e não há rastreamento. Só se um adulto ligar os relatórios de falhas, um relatório de erro sem nomes nem progresso vai para a Sentry.',
     p2: 'Sem anúncios, sem contas, sem compras no app.', p3: 'Funciona sem internet. Seu progresso fica neste aparelho.',

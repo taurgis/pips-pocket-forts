@@ -115,6 +115,8 @@ The game ships in sixteen languages: Arabic, Chinese (Simplified), Dutch, Englis
 
 No analytics, ads, user accounts, or external runtime CDNs are used. Reading aloud only uses voices that are on the device. Everything is stored locally under `localStorage` key `pip-pocket-forts.v2`.
 
+The full [privacy page](https://taurgis.github.io/pips-pocket-forts/privacy.html) (source: [public/privacy.html](public/privacy.html)) says who is responsible and what leaves the device, in all sixteen languages.
+
 ### Crash reports (opt-in)
 
 To help fix bugs, a grown-up can turn on **Send crash reports** in the grown-ups corner (behind the grown-up check, section *About*). It is **off by default** and nothing changes for players who never turn it on.

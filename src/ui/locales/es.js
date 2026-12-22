@@ -307,6 +307,7 @@ export default {
     added: '¡{count} minutos más! ¡A divertirse!',
   },
   about: {
+    privacyLink: 'Leer la página de privacidad completa',
     title: 'Sobre Pocket Forts',
     made: 'Un juego pequeño, hecho con cariño para niños y niñas curiosos.',
     privacyTitle: 'Privacidad',

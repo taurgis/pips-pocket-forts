@@ -165,6 +165,7 @@ export const de = {
     added: '{count} Minuten dazu. Viel Spaß!',
   },
   about: {
+    privacyLink: 'Ganze Datenschutzseite lesen',
     title: 'Über Pocket Forts',
     made: 'Ein kleines Spiel, mit Sorgfalt für neugierige Kinder gemacht.',
     privacyTitle: 'Datenschutz',

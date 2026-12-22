@@ -200,6 +200,7 @@ export default {
     added: '{count} dakika eklendi. İyi eğlenceler!',
   },
   about: {
+    privacyLink: 'Gizlilik sayfasının tamamını oku',
     title: 'Pocket Forts hakkında', made: 'Meraklı çocuklar için özenle yapılmış küçük bir oyun.',
     privacyTitle: 'Gizlilik', p1: 'Hiçbir veri toplanmaz, takip yok. Yalnızca bir yetişkin çökme raporlarını açarsa Sentry’ye ad ve ilerleme içermeyen bir hata raporu gider.',
     p2: 'Reklam yok, hesap yok, uygulama içi satın alma yok.',
