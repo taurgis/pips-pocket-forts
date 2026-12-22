@@ -188,7 +188,7 @@ export default {
     breakHelp: 'Miłe przypomnienie, żeby się rozciągnąć i napić wody.',
     today: 'Dziś zagrano: {count} min',
     game: 'Gra',
-    installApp: 'Aplikacja na tym urządzeniu', readAloud: 'Głos czytający', readAloudHelp: 'Pokazuje lub ukrywa przyciski „Przeczytaj mi”.',
+    installApp: 'Aplikacja na tym urządzeniu', installMenu: 'Jeśli przeglądarka może zainstalować grę, znajdziesz to w jej menu.', readAloud: 'Głos czytający', readAloudHelp: 'Pokazuje lub ukrywa przyciski „Przeczytaj mi”.',
     saves: 'Zapisy', exportTitle: 'Kopia zapasowa postępów',
     exportHelp: 'Skopiuj ten tekst i zachowaj go w bezpiecznym miejscu. Później wklej go poniżej, aby przywrócić postępy.',
     copy: 'Kopiuj', copied: 'Skopiowano!', importTitle: 'Przywróć postępy', importHelp: 'Wklej tutaj kopię zapasową.',

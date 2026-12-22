@@ -186,7 +186,7 @@ export default {
     breakHelp: 'Un promemoria gentile per sgranchirsi e bere un po’ d’acqua.',
     today: 'Giocato oggi: {count} min',
     game: 'Il gioco',
-    installApp: 'App su questo dispositivo', readAloud: 'Voce di lettura', readAloudHelp: 'Mostra o nasconde i pulsanti «Leggimelo».',
+    installApp: 'App su questo dispositivo', installMenu: 'Se il browser può installare il gioco, trovi l’opzione nel suo menu.', readAloud: 'Voce di lettura', readAloudHelp: 'Mostra o nasconde i pulsanti «Leggimelo».',
     saves: 'Salvataggi', exportTitle: 'Fai un backup dei progressi',
     exportHelp: 'Copia questo testo e conservalo in un posto sicuro. Più avanti incollalo qui sotto per ripristinare.',
     copy: 'Copia', copied: 'Copiato!',

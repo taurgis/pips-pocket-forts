@@ -248,7 +248,7 @@ export default {
     breakHelp: '友好地提醒孩子伸伸懒腰、喝点水。',
     today: '今天已玩：{count}分钟',
     game: '游戏',
-    installApp: '此设备上的应用',
+    installApp: '此设备上的应用', installMenu: '如果浏览器能安装这个游戏，可以在浏览器菜单里找到。',
     readAloud: '朗读声音',
     readAloudHelp: '显示或隐藏“读给我听”按钮。',
     saves: '存档',

@@ -112,7 +112,7 @@ export const de = {
     breakHelp: 'Eine freundliche Erinnerung zum Strecken und Wassertrinken.',
     today: 'Heute gespielt: {count} Min.',
     game: 'Das Spiel',
-    installApp: 'App auf diesem Gerät',
+    installApp: 'App auf diesem Gerät', installMenu: 'Kann dein Browser das Spiel installieren, findest du das im Menü des Browsers.',
     readAloud: 'Vorlese-Stimme',
     readAloudHelp: 'Zeigt oder versteckt die „Vorlesen“-Tasten.',
     saves: 'Sicherung',

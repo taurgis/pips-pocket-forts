@@ -1193,6 +1193,17 @@ export class UI {
     else this.syncGateLock();
   }
 
+  /** "App on this device": the install button, or where to look without one, and whether it works offline. */
+  appRowHtml() {
+    const { installed, offline } = this.callbacks.getAppState?.() ?? {};
+    const lines = [
+      this.installHandler || installed ? '' : `<p class="setting-help">${t('grownups.installMenu')}</p>`,
+      offline ? `<p class="setting-help">${t('toast.offlineReady')}</p>` : '',
+    ].join('');
+    const button = this.installHandler ? `<button id="settings-install" class="secondary-button compact" type="button">${icon('install')}${t('menu.install')}</button>` : '';
+    return button || lines ? `<div class="setting-row"><span class="setting-label">${t('grownups.installApp')}</span>${button}${lines}</div>` : '';
+  }
+
   renderGrownups(card, close) {
     const p = this.store.parental || { limitMin: 0, breakEvery: 0 };
     const seg = (group, choices, current, label, action) => `<div class="segmented">${choices.map((value) => `<button type="button" data-fk="${group}-${value}" data-${action}="${value}" class="${current === value ? 'active' : ''}" aria-pressed="${current === value}">${label(value)}</button>`).join('')}</div>`;
@@ -1218,7 +1229,7 @@ export class UI {
         <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>`)}
       ${pane('game', t('grownups.game'), `<div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
         <div class="setting-row"><span class="setting-label">${t('settings.quality')}</span><div class="segmented">${qualityButtons}</div><span class="performance-badge">${t('settings.performance', { quality: t(`quality.${stats.tier}`), fps: stats.fps })}</span></div>
-        ${this.installHandler ? `<div class="setting-row"><span class="setting-label">${t('grownups.installApp')}</span><button id="settings-install" class="secondary-button compact" type="button">${icon('install')}${t('menu.install')}</button></div>` : ''}`)}
+        ${this.appRowHtml()}`)}
       ${pane('saves', t('grownups.saves'), `${storageNoticeHtml}<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><p id="export-message" class="setting-help" role="status"></p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.importTitle')}</span><textarea id="import-text" class="save-text" rows="3" aria-label="${t('grownups.importTitle')}" placeholder="${t('grownups.importHelp')}"></textarea><p id="import-message" class="setting-help" role="status"></p><button id="import-go" class="secondary-button compact" type="button">${t('grownups.importButton')}</button></div>
         <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}

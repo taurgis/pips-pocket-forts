@@ -175,7 +175,7 @@ export default {
     breakHelp: 'Um lembrete simpático para se alongar e beber água.',
     today: 'Jogado hoje: {count} min',
     game: 'O jogo',
-    installApp: 'App neste dispositivo', readAloud: 'Voz de leitura', readAloudHelp: 'Mostra ou esconde os botões “Ler para mim”.',
+    installApp: 'App neste dispositivo', installMenu: 'Se o seu navegador puder instalar o jogo, a opção fica no menu dele.', readAloud: 'Voz de leitura', readAloudHelp: 'Mostra ou esconde os botões “Ler para mim”.',
     saves: 'Progresso salvo', exportTitle: 'Fazer backup do progresso',
     exportHelp: 'Copie este texto e guarde-o em um lugar seguro. Mais tarde, cole-o abaixo para restaurar.',
     copy: 'Copiar', copied: 'Copiado!', importTitle: 'Restaurar progresso', importHelp: 'Cole um backup aqui.',

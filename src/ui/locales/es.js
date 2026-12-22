@@ -254,7 +254,7 @@ export default {
     breakHelp: 'Un recordatorio amable para estirarse y beber agua.',
     today: 'Jugado hoy: {count} min',
     game: 'El juego',
-    installApp: 'App en este dispositivo',
+    installApp: 'App en este dispositivo', installMenu: 'Si tu navegador puede instalar el juego, lo encontrarás en su menú.',
     readAloud: 'Voz de lectura',
     readAloudHelp: 'Muestra u oculta los botones “Léemelo”.',
     saves: 'Copias de seguridad',

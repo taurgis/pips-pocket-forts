@@ -81,7 +81,7 @@ export const en = {
     breakHelp: 'A friendly reminder to stretch and drink some water.',
     today: 'Played today: {count} min',
     game: 'The game',
-    installApp: 'App on this device',
+    installApp: 'App on this device', installMenu: 'If your browser can install the game, you find that in the browser’s menu.',
     readAloud: 'Read-aloud voice',
     readAloudHelp: 'Shows or hides the “Read to me” buttons.',
     saves: 'Saves',

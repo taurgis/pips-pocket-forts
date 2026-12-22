@@ -170,7 +170,7 @@ export default {
     breakHelp: '기지개를 켜고 물을 마시도록 다정하게 알려 줍니다.',
     today: '오늘 논 시간: {count}분',
     game: '게임',
-    installApp: '이 기기의 앱', readAloud: '읽어 주기 목소리', readAloudHelp: '“읽어 주세요” 버튼을 보이거나 숨깁니다.',
+    installApp: '이 기기의 앱', installMenu: '브라우저에서 설치할 수 있다면 브라우저 메뉴에 있어요.', readAloud: '읽어 주기 목소리', readAloudHelp: '“읽어 주세요” 버튼을 보이거나 숨깁니다.',
     saves: '저장', exportTitle: '진행 상황 백업',
     exportHelp: '이 텍스트를 복사해서 안전한 곳에 보관하세요. 나중에 아래에 붙여 넣으면 복원됩니다.',
     copy: '복사', copied: '복사했습니다!',
