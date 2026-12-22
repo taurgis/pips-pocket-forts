@@ -69,6 +69,17 @@ export function challengeWords(challenge, locale) {
   return { words: `${a} ${op} ${b}`, kind: challenge.kind };
 }
 
+/** The zero of each other row of digits a keyboard may type: Arabic, Persian, Hindi, full width. */
+const ZEROS = [0x0660, 0x06f0, 0x0966, 0xff10];
+
+/** @param {string} text @returns {string} The same text with those digits as 0 to 9. */
+export function toAsciiDigits(text) {
+  return String(text).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code - ZEROS.find((zero) => code >= zero && code <= zero + 9));
+  });
+}
+
 /**
  * Is the typed text the right answer?
  *

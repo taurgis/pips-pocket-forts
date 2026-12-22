@@ -75,9 +75,15 @@ export function restKind(store, now = new Date()) {
   return null;
 }
 
-/** A grown-up grants a little more time today. */
+/**
+ * A grown-up grants a little more time today. An island may have run well past
+ * the limit, so the extra minutes count from the time already played.
+ */
 export function grantExtraTime(store, now = new Date()) {
-  rollDay(store, now).bonus += EXTRA_MINUTES;
+  const today = rollDay(store, now);
+  const limit = store.parental?.limitMin || 0;
+  const over = limit ? Math.ceil(today.seconds / 60) - limit : 0;
+  today.bonus = Math.max(today.bonus, over) + EXTRA_MINUTES;
 }
 
 /** Whole minutes played today. */

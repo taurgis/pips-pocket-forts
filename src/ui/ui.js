@@ -13,7 +13,7 @@ import { biomeForLevel } from '../render/biomes/biome-variants.js';
 import { exportSave, importSaveDetailed, getStorageHealth } from '../platform/store.js';
 import { LIMIT_CHOICES, BREAK_CHOICES, EXTRA_MINUTES, minutesToday } from '../platform/play-limits.js';
 import {
-  makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft, GATE_MAX_DIGITS,
+  makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft, GATE_MAX_DIGITS, toAsciiDigits,
 } from './parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
@@ -200,9 +200,11 @@ export class UI {
       return;
     }
     if (this.modalType === 'gate' && !(event.target instanceof HTMLTextAreaElement)) {
-      if (/^\d$/.test(event.key)) { event.preventDefault(); this.gatePress(event.key); return; }
+      const digit = toAsciiDigits(event.key);
+      if (/^\d$/.test(digit)) { event.preventDefault(); this.gatePress(digit); return; }
       if (event.key === 'Backspace') { event.preventDefault(); this.gatePress('erase'); return; }
-      if (event.key === 'Enter' && event.target === document.body) { event.preventDefault(); this.gatePress('ok'); return; }
+      // Enter on a button or link presses that; anywhere else it sends the answer.
+      if (event.key === 'Enter' && !event.target.closest?.('button, a')) { event.preventDefault(); this.gatePress('ok'); return; }
     }
     if (event.key !== 'Tab') return;
     const focusable = [...this.elements['modal-card'].querySelectorAll('button:not(:disabled):not([tabindex="-1"]), [href], textarea, [tabindex="0"]')]
@@ -750,7 +752,7 @@ export class UI {
   /** Open the grown-ups corner (behind the gate) on the About section. */
   openCrashSettings() {
     this.gateInput = '';
-    this.openModal('gate', { next: 'grownups', back: null, section: 'about', challenge: makeChallenge() });
+    this.openModal('gate', { next: 'grownups', back: null, section: 'about', challenge: this.gateQuestion() });
   }
 
   flashCapture() {
@@ -986,7 +988,13 @@ export class UI {
   /** Ask the grown-up check; `next` is 'grownups' | 'reset' | 'extend'. */
   openGate(next, back = null) {
     this.gateInput = '';
-    this.goto('gate', { next, back, challenge: makeChallenge() });
+    this.goto('gate', { next, back, challenge: this.gateQuestion() });
+  }
+
+  /** The same sum until it is answered, so closing and opening again brings no easier one. */
+  gateQuestion() {
+    this.challenge ||= makeChallenge();
+    return this.challenge;
   }
 
   renderModal(restoreFocus = true) {
@@ -998,7 +1006,7 @@ export class UI {
     if (this.modalType !== 'gate') clearInterval(this.gateTimer);
     if (this.gateOpen === false && ['grownups', 'about', 'reset'].includes(this.modalType)) {
       this.modalType = 'gate';
-      this.modalData = { next: 'grownups', back: null, challenge: makeChallenge() };
+      this.modalData = { next: 'grownups', back: null, challenge: this.gateQuestion() };
     }
     card.classList.toggle('how-card-sheet', this.modalType === 'how');
     card.classList.toggle('corner-card', this.modalType === 'grownups');
@@ -1047,6 +1055,7 @@ export class UI {
       // Long pages (grown-ups corner) start at the top: focus the first control, not the last button.
       const target = this.modalType === 'grownups' ? card.querySelector('.modal-close')
         : this.modalType === 'language' ? card.querySelector('.lang-tile.is-current')
+          : this.modalType === 'gate' ? card.querySelector('.gate-question')
           : (card.querySelector('.primary-button') || card.querySelector('button'));
       target?.focus({ preventScroll: true });
     });
@@ -1103,12 +1112,18 @@ export class UI {
       return `<button type="button" class="gate-key" data-gate="${key}">${key}</button>`;
     }).join('');
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('gate.title')}</h2><p>${t('gate.hint')}</p>
-      <div class="gate-question"><small>${t('gate.askMath')}</small><strong>${words} = ?</strong></div>
+      <div id="gate-question" class="gate-question" tabindex="-1"><small>${t('gate.askMath')}</small><strong>${words} = ?</strong></div>
       <div id="gate-display" class="gate-display" role="status" aria-label="${t('gate.answer')}" aria-live="polite"></div>
       <div class="gate-pad" role="group" aria-label="${t('gate.answer')}">${keys}</div>
       <p id="gate-message" class="gate-message" role="alert"></p>
       <div class="modal-actions"><button id="gate-cancel" class="secondary-button" type="button">${icon('back')}${t('gate.cancel')}</button></div>`;
-    card.querySelectorAll('[data-gate]').forEach((button) => { button.onclick = () => this.gatePress(button.dataset.gate); });
+    card.querySelectorAll('[data-gate]').forEach((button) => {
+      button.onclick = (event) => {
+        this.gatePress(button.dataset.gate);
+        // After a tap or click, a keyboard's Enter sends the answer instead of pressing this key again.
+        if (event.detail > 0 && button.isConnected) card.querySelector('.gate-question')?.focus({ preventScroll: true });
+      };
+    });
     card.querySelector('#gate-cancel').onclick = () => {
       if (data.back) this.stepBackModal(data.back.type, data.back.data);
       else this.closeModal();
@@ -1157,6 +1172,7 @@ export class UI {
     if (ok) {
       this.gateOpen = true;
       this.gateInput = '';
+      this.challenge = null;
       if (data.next === 'extend') {
         this.callbacks.onExtendTime();
         this.showToast(t('rest.added', { count: EXTRA_MINUTES }), 2600, 'success');
@@ -1168,7 +1184,8 @@ export class UI {
     }
     // Calm failure: a new question, no scolding, short cooldown after three misses.
     this.gateInput = '';
-    this.modalData = { ...data, challenge: makeChallenge() };
+    this.challenge = null;
+    this.modalData = { ...data, challenge: this.gateQuestion() };
     const lockedNow = result.locked;
     this.renderModal(false);
     const message = this.elements['modal-card'].querySelector('#gate-message');
@@ -1182,7 +1199,9 @@ export class UI {
     const aiButtons = [['auto', 'settings.auto'], ['relaxed', 'settings.relaxed'], ['tactician', 'settings.tactician']].map(([mode, key]) => `<button type="button" data-fk="ai-${mode}" data-ai-mode="${mode}" class="${this.store.aiMode === mode ? 'active' : ''}" aria-pressed="${this.store.aiMode === mode}">${t(key)}</button>`).join('');
     const qualityButtons = [['auto', 'settings.auto'], ['high', 'settings.high'], ['balanced', 'settings.balanced'], ['battery', 'settings.battery']].map(([mode, key]) => `<button type="button" data-fk="q-${mode}" data-quality-mode="${mode}" class="${this.store.qualityMode === mode ? 'active' : ''}" aria-pressed="${this.store.qualityMode === mode}">${t(key)}</button>`).join('');
     const stats = this.callbacks.getQualityStats();
-    const sw = (id, label, on, help = '', fixed = false) => `<div class="setting-row setting-row--switch"><div class="setting-text"><span class="setting-label">${label}</span>${help ? `<p class="setting-help">${help}</p>` : ''}</div><button id="${id}" class="switch" type="button" role="switch" aria-checked="${on || fixed}" aria-label="${fixed ? `${label}: ${t('settings.device')}` : label}"${fixed ? ' disabled' : ''}></button></div>`;
+    const sw = (id, label, on, help = '', fixed = false) => `<div class="setting-row setting-row--switch"><div class="setting-text"><span class="setting-label">${label}</span>${help ? `<p id="${id}-help" class="setting-help">${help}</p>` : ''}</div><button id="${id}" class="switch" type="button" role="switch" aria-checked="${on || fixed}" aria-label="${fixed ? `${label}: ${t('settings.device')}` : label}"${help ? ` aria-describedby="${id}-help"` : ''}${fixed ? ' disabled' : ''}></button></div>`;
+    const noVoice = !this.readAvailable;
+    const readHelp = noVoice ? `${t('grownups.readAloudHelp')} ${t('settings.noVoice')}` : t('grownups.readAloudHelp');
     const sections = [['time', 'clock', t('grownups.time')], ['game', 'spark', t('grownups.game')], ['saves', 'save', t('grownups.saves')], ['access', 'person', t('grownups.access')], ['about', 'info', t('grownups.secAbout')]];
     if (!sections.some(([id]) => id === this.cornerSection)) this.cornerSection = 'time';
     const cur = this.cornerSection;
@@ -1203,7 +1222,7 @@ export class UI {
       ${pane('saves', t('grownups.saves'), `${storageNoticeHtml}<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><p id="export-message" class="setting-help" role="status"></p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.importTitle')}</span><textarea id="import-text" class="save-text" rows="3" aria-label="${t('grownups.importTitle')}" placeholder="${t('grownups.importHelp')}"></textarea><p id="import-message" class="setting-help" role="status"></p><button id="import-go" class="secondary-button compact" type="button">${t('grownups.importButton')}</button></div>
         <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}
-      ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, deviceAsksCalm() ? `${t('settings.motionHelp')} ${t('settings.device')}.` : t('settings.motionHelp'), deviceAsksCalm())}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
+      ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud && !noVoice, readHelp)}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, deviceAsksCalm() ? `${t('settings.motionHelp')} ${t('settings.device')}.` : t('settings.motionHelp'), deviceAsksCalm())}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
       ${pane('about', t('grownups.secAbout'), `<div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
         ${this.callbacks.crashReportsAvailable?.() ? sw('crash-switch', t('grownups.crashReports'), Boolean(this.store.crashReports), t('grownups.crashReportsHelp')) : ''}
         <div class="setting-row">${privacyLink()}</div>
@@ -1211,6 +1230,7 @@ export class UI {
       </div></div>
       <div class="modal-actions"><button id="grownups-done" class="primary-button" type="button">${t('grownups.done')}${icon('check', 'button-arrow')}</button></div>`;
     card.querySelector('#export-text').value = exportSave(this.store);
+    if (noVoice) card.querySelector('#read-switch').disabled = true;
     bindTablist(card.querySelector('.corner-nav'), {
       onSelect: (tab) => {
         const next = tab.dataset.cornerTab;

@@ -27,6 +27,13 @@ test('older iPhones/iPads get Balanced in Auto (never High), newer ones keep the
   assert.equal(classifyDevice({ userAgent: 'Mozilla/5.0 (Windows NT 10.0)' }).ceiling, 'high');
 });
 
+test('an old iPad web app that names no version still gets Balanced', () => {
+  const app = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)', platform: 'MacIntel', maxTouchPoints: 5 };
+  assert.equal(classifyDevice(app, {}, false).ceiling, 'medium');
+  assert.equal(classifyDevice(app, {}, true).ceiling, 'high');
+  assert.equal(classifyDevice({ ...app, maxTouchPoints: 0 }, {}, false).ceiling, 'high', 'an older browser on a real Mac');
+});
+
 function renderer() {
   let ratio = 1;
   return { setPixelRatio: (r) => { ratio = r; }, getPixelRatio: () => ratio, shadowMap: { enabled: true } };

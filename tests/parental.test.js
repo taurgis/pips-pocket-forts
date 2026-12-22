@@ -4,6 +4,7 @@ import { numberWords } from '../src/ui/number-words.js';
 import {
   makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft,
   GATE_COOLDOWN_MS, GATE_MAX_DIGITS,
+  toAsciiDigits,
 } from '../src/ui/parental-gate.js';
 import { pickLoseTip } from '../src/ui/lose-tip.js';
 import {
@@ -48,6 +49,12 @@ test('challenges are randomised, solvable, within keypad length and shown withou
   assert.equal(isCorrect({ answer: 56 }, '5e1'), false);
 });
 
+test('a keyboard with its own digits can answer the sum', () => {
+  assert.equal(toAsciiDigits('٤٩'), '49');
+  assert.equal(toAsciiDigits('۴९７'), '497');
+  assert.equal(toAsciiDigits('a'), 'a');
+});
+
 test('three wrong answers lock the gate for a calm cooldown', () => {
   let state = createGateState();
   let r = registerAttempt(state, false, 1000);
@@ -87,6 +94,16 @@ test('play time is per local day, capped per tick and never cuts mid-battle', ()
   // A frozen tab cannot book a huge dt.
   addPlayTime(store, 9999, day2);
   assert.equal(store.playToday.seconds, 5);
+});
+
+test('extra time is a full 15 minutes, also after a long island ran past the limit', () => {
+  const store = { parental: { limitMin: 15, breakEvery: 0 } };
+  const now = new Date(2026, 11, 21, 10, 0, 0);
+  rollDay(store, now).seconds = 33 * 60 + 20;
+  grantExtraTime(store, now);
+  assert.equal(limitReached(store, now), false);
+  store.playToday.seconds += 15 * 60 - 1;
+  assert.equal(limitReached(store, now), false);
 });
 
 test('break reminder fires every N islands and then resets', () => {
