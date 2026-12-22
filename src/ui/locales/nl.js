@@ -66,7 +66,7 @@ export const nl = {
     idleHint: 'Tip: sleep van een blauw fortje naar een buur om te beginnen!',
   },
   crash: { prompt: 'Oeps, er ging iets mis in het spel. Een volwassene kan crashrapporten aanzetten zodat we het kunnen oplossen.', open: 'Volwassenen', dismiss: 'Nee, bedankt' },
-  update: { available: 'Er is een nieuwe versie van Pocket Forts!', reload: 'Vernieuwen' },
+  update: { available: 'Er is een nieuwe versie van Pocket Forts!', reload: 'Bijwerken' },
   toast: { notYours: 'Nog niet van jou! Wacht tot hij blauw wordt.', holdRestart: 'Houd de knop ingedrukt om opnieuw te beginnen', easierOn: 'Makkelijker proberen! Pip maakte de computer wat trager.', captured: 'Fortje veroverd!', combo: 'Dubbele verovering! ×{count}', superCombo: 'Super-reeks! ×{count}!', tierUp: 'Fort versterkt! Sneller nieuwe dieren!', comeback: 'Kom op! Je fortjes verzamelen extra moed!', lost: 'Blauw fortje heeft hulp nodig!', stopped: 'Mars gestopt', invalid: 'Die fortjes zijn niet verbonden', speech: 'Dit apparaat heeft geen voorleesstem voor deze taal.', offlineReady: 'Klaar om offline te spelen!', installed: 'Pocket Forts staat op je beginscherm!', balloon: 'Ballonhut! Vlieg over alle paden heen!', tunnel: 'Geheime tunnel ontdekt! Extra snel!', saveSessionOnly: 'Voortgang kan in deze browser niet worden bewaard en blijft alleen voor dit bezoek.', saveRecovered: 'Je voortgang is hersteld vanuit een back-up.' },
   pause: { title: 'Even een pauze', subtitle: 'Je eiland wacht op je.', resume: 'Verder spelen', restart: 'Opnieuw beginnen', map: 'Eilandenkaart', menu: 'Hoofdmenu' },
   settings: {
@@ -74,7 +74,7 @@ export const nl = {
     leftHand: 'Linkshandige indeling', leftHandHelp: 'Zet de knoppen aan de andere kant van het scherm.',
     title: 'Instellingen', grownups: 'Ouderhoek', grownupsHelp: 'Voor ouders: speeltijd, moeilijkheid, bewaren.', language: 'Taal', ai: 'Computertegenstander', auto: 'Automatisch', relaxed: 'Rustig', tactician: 'Slim',
     aiHelp: 'Automatisch past tussen gevechten aan. De computer krijgt nooit extra troepen.', quality: 'Grafische kwaliteit', high: 'Hoog', balanced: 'Gebalanceerd', battery: 'Batterijbesparing',
-    performance: 'Nu: {quality} · {fps} fps', motion: 'Rustige beweging', motionHelp: 'Zet camerabeweging en confetti uit.', sound: 'Geluid & muziek', close: 'Klaar', credits: 'Opensourcelicenties', noVoice: 'Dit toestel heeft geen stem voor deze taal.',
+    performance: 'Nu: {quality} · {fps} fps', device: 'Van dit apparaat', motion: 'Rustige beweging', motionHelp: 'Zet camerabeweging en confetti uit.', sound: 'Geluid & muziek', close: 'Klaar', credits: 'Opensourcelicenties', noVoice: 'Dit toestel heeft geen stem voor deze taal.',
   },
   how: {
     title: 'Drie kleine stapjes', anim1: 'Sleep van een blauw fort naar een ander fort.', anim2: 'Het grootste getal wint. Het fort wordt blauw!', anim3: 'Bruggen, tunnels en ballonnen zijn snelle routes!',
@@ -183,7 +183,7 @@ export const nl = {
   },
   language: { title: 'Kies je taal', button: 'Taal: {name}', current: 'Gekozen' },
   quality: { high: 'Hoog', medium: 'Gebalanceerd', low: 'Batterijbesparing' },
-  installGuide: { kicker: 'App op beginscherm', title: 'Zet op je beginscherm', subtitle: 'Speel Pocket Forts net als een echte app, ook offline.', step1Title: 'Tik op Delen', step1Text: 'Druk op de deelknop onder- of bovenin Safari.', step2Title: 'Zet op beginscherm', step2Text: 'Scroll even en kies ‘Zet op beginscherm’.', keepNote: 'Al gespeeld? De voortgang gaat niet mee. Kopieer eerst de back-up (Ouderhoek, Opslag) en plak die in de nieuwe app. Open de app één keer met internet.', gotIt: 'Snap ik!' },
+  installGuide: { kicker: 'App op beginscherm', title: 'Zet op je beginscherm', subtitle: 'Speel Pocket Forts net als een echte app, ook offline.', step1Title: 'Tik op Delen', step1Text: 'Druk op de deelknop onder- of bovenin Safari. Zie je hem niet? Tik eerst op ⋯.', step2Title: 'Zet op beginscherm', step2Text: 'Scroll even en kies ‘Zet op beginscherm’. Zie je een schakelaar om het als webapp te openen? Laat die aan.', keepNote: 'Al gespeeld? De voortgang gaat niet mee. Kopieer eerst de back-up (Ouderhoek, Opslag) en plak die in de nieuwe app. Open de app één keer met internet.', gotIt: 'Snap ik!' },
   unsupported: { title: 'Je browser heeft een update nodig', text: 'Pocket Forts heeft WebGL 2 nodig. Probeer een nieuwere browser of zet hardwareversnelling aan.' },
   recovery: { title: 'Je eiland wordt hersteld…', text: 'Een klein momentje! Je voortgang is veilig bewaard.', stalled: 'Dit duurt langer dan verwacht. Laad de pagina opnieuw om verder te spelen.', reload: 'Opnieuw laden' },
   bootError: { title: 'Het starten is niet gelukt', text: 'Er ging iets mis bij het laden van Pocket Forts. Laad de pagina opnieuw om het nog eens te proberen.', reload: 'Opnieuw laden' },

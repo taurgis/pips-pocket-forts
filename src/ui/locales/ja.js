@@ -128,7 +128,7 @@ export default {
     aiHelp: '「おまかせ」は、たたかいごとにつよさをかえるよ。コンピューターがずるをして、なかまをふやすことはないよ。',
     quality: 'がしつ', high: 'きれい', balanced: 'ふつう', battery: 'せつでん',
     performance: 'いま：{quality}・{fps} fps',
-    motion: 'おだやかなうごき', motionHelp: 'カメラのゆれと紙ふぶきをオフにするよ。',
+    device: 'たんまつの設定', motion: 'おだやかなうごき', motionHelp: 'カメラのゆれと紙ふぶきをオフにするよ。',
     sound: '音と音楽', close: 'できた', credits: 'オープンソースのライセンス',
     noVoice: 'このきかいには、このことばの声がないよ。',
   },
@@ -214,8 +214,8 @@ export default {
   installGuide: {
     kicker: 'ホーム画面アプリ',
     title: 'ホーム画面に追加', subtitle: 'オフラインでも、本物のアプリのように Pocket Forts を遊べます。',
-    step1Title: '共有をタップ', step1Text: 'Safari の共有ボタンを押します。',
-    step2Title: 'ホーム画面に追加', step2Text: '下にスクロールして「ホーム画面に追加」を選びます。',
+    step1Title: '共有をタップ', step1Text: 'Safari の共有ボタンを押します。見つからないときは、先に ⋯ を押します。',
+    step2Title: 'ホーム画面に追加', step2Text: '下にスクロールして「ホーム画面に追加」を選びます。Web アプリとして開くスイッチがあれば、オンのままにします。',
     keepNote: 'もう遊びましたか？進み具合は引き継がれません。先にバックアップをコピーして（おとなのコーナー、セーブデータ）、新しいアプリに貼り付けてください。アプリは一度インターネットにつないで開いてください。', gotIt: 'わかりました！',
   },
   unsupported: {

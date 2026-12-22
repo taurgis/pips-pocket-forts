@@ -35,6 +35,11 @@ function privacyLink() {
   return `<a class="privacy-link" href="./privacy.html#${getLocale()}" target="_blank" rel="noopener">${t('about.privacyLink')}</a>`;
 }
 
+/** The device's own "reduce motion" setting, which the game always follows. */
+function deviceAsksCalm() {
+  return Boolean(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+}
+
 export class UI {
   constructor(store, callbacks, backNav = null) {
     this.store = store;
@@ -103,6 +108,12 @@ export class UI {
     on('game-sound', 'click', () => this.callbacks.onToggleSound());
     on('menu-read', 'click', () => this.callbacks.onRead());
     on('coach-read', 'click', () => this.callbacks.onRead(this.elements['coach-text'].textContent));
+    // The whole bubble reads its line aloud: a much larger target for a child than
+    // the small button, which stays as the control for keyboards and screen readers.
+    this.elements['coach-text']?.closest?.('.coach-card')?.addEventListener('click', (event) => {
+      if (!this.store.readAloud || event.target.closest?.('button')) return;
+      this.callbacks.onRead(this.elements['coach-text'].textContent);
+    });
     on('menu-language', 'click', () => this.showLanguage());
     this.elements['modal-card'].addEventListener('focusin', (event) => {
       const target = event.target;
@@ -314,7 +325,7 @@ export class UI {
   scrollBehavior() {
     const reduced = Boolean(this.store.reducedMotion)
       || document.body?.classList?.contains('calm-motion')
-      || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      || deviceAsksCalm();
     return reduced ? 'auto' : 'smooth';
   }
 
@@ -1052,7 +1063,8 @@ export class UI {
       globe: icon('globe', 'lang-entry-globe'), chevron: icon('chevron', 'lang-entry-chevron'),
     });
     const noVoice = !this.readAvailable;
-    const tile = (id, iconName, label, on) => `<button id="${id}" class="tile-switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon(iconName, 'tile-icon')}<span class="tile-label">${label}</span><span class="tile-state" aria-hidden="true">${t(on ? 'settings.on' : 'settings.off')}</span></button>`;
+    // `fixed`: the device asks for this itself, so the switch shows that and cannot be turned off here.
+    const tile = (id, iconName, label, on, fixed = false) => `<button id="${id}" class="tile-switch${fixed ? ' tile-switch--device' : ''}" type="button" role="switch" aria-checked="${on || fixed}" aria-label="${fixed ? `${label}: ${t('settings.device')}` : label}"${fixed ? ' disabled' : ''}>${icon(iconName, 'tile-icon')}<span class="tile-label">${label}</span><span class="tile-state" aria-hidden="true">${t(fixed ? 'settings.device' : on ? 'settings.on' : 'settings.off')}</span></button>`;
     card.innerHTML = `${close}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('settings.title')}</h2><div class="settings-cards">
       <section class="set-card" aria-labelledby="sc-sound"><h3 id="sc-sound">${t('settings.soundGroup')}</h3><div class="tile-row tile-row--3">
         ${tile('sound-switch', this.store.muted ? 'mute' : 'sound', t('settings.sound'), !this.store.muted)}
@@ -1060,7 +1072,7 @@ export class UI {
         <button id="settings-volume" class="tile-switch tile-switch--nav" type="button" aria-haspopup="dialog">${icon('sliders', 'tile-icon')}<span class="tile-label">${t('settings.volume')}</span><span class="tile-state" aria-hidden="true">${icon('chevron', 'small')}</span></button>
       </div>${noVoice ? `<p class="set-note" id="read-note">${t('settings.noVoice')}</p>` : ''}</section>
       <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row">
-        ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion)}
+        ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion, deviceAsksCalm())}
         ${tile('left-switch', 'hand', t('settings.leftHand'), this.store.leftHanded)}
       </div></section>
       <section class="set-card" aria-labelledby="sc-lang"><h3 id="sc-lang">${icon('globe', 'small')}${t('settings.language')}</h3>${languageEntry}</section>
@@ -1170,7 +1182,7 @@ export class UI {
     const aiButtons = [['auto', 'settings.auto'], ['relaxed', 'settings.relaxed'], ['tactician', 'settings.tactician']].map(([mode, key]) => `<button type="button" data-fk="ai-${mode}" data-ai-mode="${mode}" class="${this.store.aiMode === mode ? 'active' : ''}" aria-pressed="${this.store.aiMode === mode}">${t(key)}</button>`).join('');
     const qualityButtons = [['auto', 'settings.auto'], ['high', 'settings.high'], ['balanced', 'settings.balanced'], ['battery', 'settings.battery']].map(([mode, key]) => `<button type="button" data-fk="q-${mode}" data-quality-mode="${mode}" class="${this.store.qualityMode === mode ? 'active' : ''}" aria-pressed="${this.store.qualityMode === mode}">${t(key)}</button>`).join('');
     const stats = this.callbacks.getQualityStats();
-    const sw = (id, label, on, help = '') => `<div class="setting-row setting-row--switch"><div class="setting-text"><span class="setting-label">${label}</span>${help ? `<p class="setting-help">${help}</p>` : ''}</div><button id="${id}" class="switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}"></button></div>`;
+    const sw = (id, label, on, help = '', fixed = false) => `<div class="setting-row setting-row--switch"><div class="setting-text"><span class="setting-label">${label}</span>${help ? `<p class="setting-help">${help}</p>` : ''}</div><button id="${id}" class="switch" type="button" role="switch" aria-checked="${on || fixed}" aria-label="${fixed ? `${label}: ${t('settings.device')}` : label}"${fixed ? ' disabled' : ''}></button></div>`;
     const sections = [['time', 'clock', t('grownups.time')], ['game', 'spark', t('grownups.game')], ['saves', 'save', t('grownups.saves')], ['access', 'person', t('grownups.access')], ['about', 'info', t('grownups.secAbout')]];
     if (!sections.some(([id]) => id === this.cornerSection)) this.cornerSection = 'time';
     const cur = this.cornerSection;
@@ -1191,7 +1203,7 @@ export class UI {
       ${pane('saves', t('grownups.saves'), `${storageNoticeHtml}<div class="setting-row"><span class="setting-label">${t('grownups.exportTitle')}</span><textarea id="export-text" class="save-text" readonly rows="3" aria-label="${t('grownups.exportTitle')}"></textarea><p class="setting-help">${t('grownups.exportHelp')}</p><p id="export-message" class="setting-help" role="status"></p><button id="export-copy" class="secondary-button compact" type="button">${t('grownups.copy')}</button></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.importTitle')}</span><textarea id="import-text" class="save-text" rows="3" aria-label="${t('grownups.importTitle')}" placeholder="${t('grownups.importHelp')}"></textarea><p id="import-message" class="setting-help" role="status"></p><button id="import-go" class="secondary-button compact" type="button">${t('grownups.importButton')}</button></div>
         <div class="danger-zone"><h4>${icon('warn')}${t('grownups.danger')}</h4><p class="setting-help">${t('grownups.dangerHelp')} ${t('grownups.resetHelp')}</p><button id="reset-go" class="secondary-button compact danger" type="button">${icon('restart')}${t('grownups.reset')}</button></div>`)}
-      ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, t('settings.motionHelp'))}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
+      ${pane('access', t('grownups.access'), `<p class="setting-help setting-help--lead">${t('grownups.accessHelp')}</p>${sw('sound-switch', t('settings.sound'), !this.store.muted)}${sw('read-switch', t('grownups.readAloud'), this.store.readAloud, t('grownups.readAloudHelp'))}${sw('motion-switch', t('settings.motion'), this.store.reducedMotion, deviceAsksCalm() ? `${t('settings.motionHelp')} ${t('settings.device')}.` : t('settings.motionHelp'), deviceAsksCalm())}${sw('left-switch', t('settings.leftHand'), this.store.leftHanded, t('settings.leftHandHelp'))}`)}
       ${pane('about', t('grownups.secAbout'), `<div class="setting-row"><button id="about-go" class="secondary-button compact" type="button">${icon('book')}${t('grownups.about')}</button></div>
         ${this.callbacks.crashReportsAvailable?.() ? sw('crash-switch', t('grownups.crashReports'), Boolean(this.store.crashReports), t('grownups.crashReportsHelp')) : ''}
         <div class="setting-row">${privacyLink()}</div>

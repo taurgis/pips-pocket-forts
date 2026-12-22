@@ -74,7 +74,7 @@ export const de = {
     leftHand: 'Linkshänder-Layout', leftHandHelp: 'Legt die Knöpfe auf die andere Seite des Bildschirms.',
     title: 'Einstellungen', grownups: 'Elternbereich', grownupsHelp: 'Für Eltern: Spielzeit, Schwierigkeit, Sicherung.', language: 'Sprache', ai: 'Computer-Gegner', auto: 'Automatisch', relaxed: 'Sanft', tactician: 'Knifflig',
     aiHelp: 'Automatisch passt sich zwischen den Runden an. Der Computer bekommt nie extra Truppen.', quality: 'Grafik', high: 'Hoch', balanced: 'Ausgewogen', battery: 'Energiesparen',
-    performance: 'Jetzt: {quality} · {fps} fps', motion: 'Ruhige Bewegung', motionHelp: 'Schaltet Kamerafahrt und Konfetti aus.', sound: 'Ton & Musik', close: 'Fertig', credits: 'Open-Source-Lizenzen', noVoice: 'Dieses Gerät hat keine Stimme für diese Sprache.',
+    performance: 'Jetzt: {quality} · {fps} fps', device: 'Vom Gerät', motion: 'Ruhige Bewegung', motionHelp: 'Schaltet Kamerafahrt und Konfetti aus.', sound: 'Ton & Musik', close: 'Fertig', credits: 'Open-Source-Lizenzen', noVoice: 'Dieses Gerät hat keine Stimme für diese Sprache.',
   },
   how: {
     title: 'Drei kleine Schritte', anim1: 'Zieh von einem blauen Fort zu einem anderen Fort.', anim2: 'Die größere Zahl gewinnt. Das Fort wird blau!', anim3: 'Brücken, Tunnel und Ballons sind Abkürzungen!',
@@ -183,7 +183,7 @@ export const de = {
   },
   language: { title: 'Wähle deine Sprache', button: 'Sprache: {name}', current: 'Gewählt' },
   quality: { high: 'Hoch', medium: 'Ausgewogen', low: 'Energiesparen' },
-  installGuide: { kicker: 'App auf dem Startbildschirm', title: 'Zum Home-Bildschirm', subtitle: 'Spiele Pocket Forts wie eine echte App, auch offline.', step1Title: 'Teilen antippen', step1Text: 'Drücke in Safari auf die Teilen-Taste.', step2Title: 'Zum Home-Bildschirm', step2Text: 'Scrolle kurz und wähle „Zum Home-Bildschirm“.', keepNote: 'Schon gespielt? Der Spielstand kommt nicht mit. Kopiere zuerst die Sicherung (Elternbereich, Sicherung) und füge sie in der neuen App ein. Öffne die App einmal mit Internet.', gotIt: 'Alles klar!' },
+  installGuide: { kicker: 'App auf dem Startbildschirm', title: 'Zum Home-Bildschirm', subtitle: 'Spiele Pocket Forts wie eine echte App, auch offline.', step1Title: 'Teilen antippen', step1Text: 'Drücke in Safari auf die Teilen-Taste. Nicht da? Tippe zuerst auf ⋯.', step2Title: 'Zum Home-Bildschirm', step2Text: 'Scrolle kurz und wähle „Zum Home-Bildschirm“. Gibt es einen Schalter, um es als Web-App zu öffnen, lass ihn an.', keepNote: 'Schon gespielt? Der Spielstand kommt nicht mit. Kopiere zuerst die Sicherung (Elternbereich, Sicherung) und füge sie in der neuen App ein. Öffne die App einmal mit Internet.', gotIt: 'Alles klar!' },
   unsupported: { title: 'Dieser Browser braucht ein Update', text: 'Pocket Forts braucht WebGL 2. Nutze einen neueren Browser oder aktiviere die Hardwarebeschleunigung.' },
   recovery: { title: 'Deine Insel wird wiederhergestellt…', text: 'Einen kleinen Moment! Dein Fortschritt ist sicher.', stalled: 'Das dauert länger als erwartet. Lade die Seite neu, um weiterzuspielen.', reload: 'Neu laden' },
   bootError: { title: 'Spiel konnte nicht gestartet werden', text: 'Beim Laden von Pocket Forts ist etwas schiefgelaufen. Lade die Seite neu, um es noch einmal zu versuchen.', reload: 'Neu laden' },

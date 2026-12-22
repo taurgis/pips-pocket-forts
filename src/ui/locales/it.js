@@ -137,7 +137,7 @@ export default {
     aiHelp: 'Auto si regola tra una battaglia e l’altra. Il computer non riceve mai truppe in più.',
     quality: 'Grafica', high: 'Alta', balanced: 'Bilanciata', battery: 'Risparmio batteria',
     performance: 'Ora: {quality} · {fps} fps',
-    motion: 'Movimento calmo', motionHelp: 'Spegne il movimento della telecamera e i coriandoli.',
+    device: 'Dal dispositivo', motion: 'Movimento calmo', motionHelp: 'Spegne il movimento della telecamera e i coriandoli.',
     sound: 'Audio e musica', close: 'Fatto', credits: 'Licenze open source',
     noVoice: 'Questo dispositivo non ha una voce per questa lingua.',
   },
@@ -233,8 +233,8 @@ export default {
   installGuide: {
     kicker: 'App sulla schermata Home',
     title: 'Aggiungi alla schermata Home', subtitle: 'Gioca a Pocket Forts come una vera app, anche offline.',
-    step1Title: 'Tocca Condividi', step1Text: 'Premi il pulsante Condividi in Safari.',
-    step2Title: 'Aggiungi alla schermata Home', step2Text: 'Scorri in basso e scegli «Aggiungi alla schermata Home».',
+    step1Title: 'Tocca Condividi', step1Text: 'Premi il pulsante Condividi in Safari. Non lo vedi? Premi prima ⋯.',
+    step2Title: 'Aggiungi alla schermata Home', step2Text: 'Scorri in basso e scegli «Aggiungi alla schermata Home». Se c’è un interruttore per aprirlo come app web, lascialo attivo.',
     keepNote: 'Avete già giocato? I progressi non passano da soli. Prima copiate il backup (Angolo dei grandi, Salvataggi), poi incollatelo nella nuova app. Aprite l’app una volta con internet.', gotIt: 'Ho capito!',
   },
   unsupported: {

@@ -34,6 +34,13 @@ Wall-clock perf budgets in tests run locally only (shared CI runners are 2–5x 
   (`public/unsupported.js`) instead of a spinner that never stops.
 - Progress does not move from Safari into the installed app; the install guide says so.
 
+## Changed 2026-12-22: install steps and launch images
+- The iPhone install steps cover iOS 26: Share can sit behind ⋯, and there can be a switch to open the site as a
+  web app that has to stay on ([MacRumors](https://www.macrumors.com/how-to/save-safari-bookmark-web-app-iphone-home-screen/)).
+  The switch is described instead of quoted, because its label in each language was not checked. Not tried on a device.
+- Launch images now exist upright and on their side, and for the 402x874, 420x912, 440x956, 744x1133, 834x1210 and
+  1032x1376 point screens. `tools/make_icons.py` generates them; they stay out of the precache.
+
 ## Tooling
 - oxlint (`.oxlintrc.json`) with custom rules `pip/no-modern-apis` and `pip/storage-only-in-store` (`tools/lint-rules/pip-rules.mjs`).
 - fallow dead-code (`.fallowrc.json`).

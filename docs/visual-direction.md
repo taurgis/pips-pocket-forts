@@ -54,6 +54,8 @@ Two self-hosted variable fonts (subsetted woff2, bundled in-repo — zero networ
 | Body / Pip line | Manrope | 18px | 650 | Max ~6 words per Pip bubble, 2 lines max |
 | Caption | Manrope | 16px | 600 | 16px absolute minimum — nothing smaller for age 7 |
 
+*State on 2026-12-22:* the game does not meet this yet. Text a child reads during play, on the map and on the result card is now at least 12 px (it was 8-11 px); some menu decoration is still smaller.
+
 Numbers are always Bricolage 800 and always the biggest thing in their container — the child reads game state from numerals before words. Numerals are locale-formatted (`Intl.NumberFormat`) and pills grow with content so no locale overflows.
 
 **Localization (default Dutch · French · German · English):** all copy is externalized per locale (research/child-ux.md §8). Design with **+30–40% text-expansion headroom** for DE/FR: buttons and pills size to their label, labels may wrap to two lines, and no text sits in a fixed-width box. Font subsets cover NL/FR/DE glyphs (é, ü, ß, ij). Layouts are verified with the longest (German) strings on the smallest supported screen.

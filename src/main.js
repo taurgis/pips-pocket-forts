@@ -1064,7 +1064,7 @@ async function boot() {
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   // Hidden: save, and stop the reading voice on every screen (it would read on in another app).
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); stopGuide(); } if (document.hidden && state === 'game') pauseGame(); });
-  motionQuery.addEventListener('change', applyMotion);
+  motionQuery.addEventListener('change', () => { applyMotion(); ui.refresh(); });
   window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
   // Back from the back/forward cache: undo that pause unless this screen is paused itself.
   window.addEventListener('pageshow', (event) => {
