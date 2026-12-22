@@ -287,7 +287,7 @@ export default {
       timer: '{time} içinde kazan', home: 'Ana kalende en az {n} asker tut',
       done: 'Görev tamam!', again: 'Pip’in görevi: belki gelecek sefer!', medal: 'Görev madalyası',
     },
-    hintPaw: { label: 'Pip’in patisi: ipucu göster', move: 'Bu hamleyi dene!', wait: 'Daha çok asker bekle' },
+    hintPaw: { label: 'Pip’in patisi: ipucu göster', move: 'Bu hamleyi dene!', wait: 'Daha çok asker bekle', look: 'Şu kaleye bak!', help: 'Bu kalenin yardıma ihtiyacı var!' },
     incoming: { bubble: 'Düşman askerleri geliyor', sense: 'Pip yakında bir saldırı seziyor' },
     plan: {
       think: 'Düşünme molası: saati durdur', resume: 'Oynamaya devam et',

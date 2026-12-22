@@ -308,7 +308,7 @@ export default {
       home: { one: 'Mantenha pelo menos {n} tropa no seu forte inicial', many: 'Mantenha pelo menos {n} tropas no seu forte inicial', other: 'Mantenha pelo menos {n} tropas no seu forte inicial' },
       done: 'Desafio cumprido!', again: 'Desafio do Pip: quem sabe na próxima!', medal: 'Medalha de desafio',
     },
-    hintPaw: { label: 'Pata do Pip: mostrar uma dica', move: 'Tente esta jogada!', wait: 'Espere mais tropas' },
+    hintPaw: { label: 'Pata do Pip: mostrar uma dica', move: 'Tente esta jogada!', wait: 'Espere mais tropas', look: 'Olhe para este forte!', help: 'Este forte precisa de ajuda!' },
     incoming: { bubble: 'Tropas inimigas chegando', sense: 'O Pip sente que um ataque vem aí' },
     plan: {
       think: 'Tempo para pensar: parar o relógio', resume: 'Continuar jogando',

@@ -306,7 +306,7 @@ export default {
       timer: '{time} 안에 이기기', home: '집 요새에 동물을 {n}마리 이상 남기기',
       done: '도전 성공!', again: 'Pip의 도전: 다음에 다시 해 봐요!', medal: '도전 메달',
     },
-    hintPaw: { label: 'Pip의 발: 힌트 보기', move: '이렇게 해 봐요!', wait: '동물이 더 모일 때까지 기다려요' },
+    hintPaw: { label: 'Pip의 발: 힌트 보기', move: '이렇게 해 봐요!', wait: '동물이 더 모일 때까지 기다려요', look: '이 요새를 봐요!', help: '이 요새에 도움이 필요해요!' },
     incoming: { bubble: '적이 오고 있어요', sense: 'Pip이 곧 공격이 올 것 같대요' },
     plan: { think: '생각 시간: 시계 멈추기', resume: '계속하기', banner: '생각 시간, 시계가 멈췄어요', queued: '준비: {n}' },
   },

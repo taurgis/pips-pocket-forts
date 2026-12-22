@@ -382,7 +382,7 @@ frictiemetrieken zijn proxy's, geen plezier-/frustratiemeting.
    weather-precipitatie verwijderd, ambient bevroren; informatieve labels blijven.
 10. Kind-UX: interactieve doelen ≥ 44 px (WCAG-floor, getest in
     `tests/ui-targets.test.js`), eigenaarschap nooit alleen via kleur (vorm + icoon +
-    kleur), aanmoedigende verliescopy, haptiek bij capture (`navigator.vibrate?.`),
+    kleur), aanmoedigende verliescopy, haptiek bij capture (`navigator.vibrate?.`, niet bij rustige beweging),
     geen ads/accounts/tracking/externe links.
 11. `window.__PIP__` is een diagnose-/testhandle met twee modi (geïmplementeerd
     2026-12-20, auditbevinding M5): standaard productie toont alleen een bevroren,

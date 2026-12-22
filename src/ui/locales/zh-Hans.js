@@ -464,7 +464,7 @@ export default {
     hintPaw: {
       label: 'Pip的爪印：看提示',
       move: '试试这一步！',
-      wait: '等小动物再多一些',
+      wait: '等小动物再多一些', look: '看看这座城堡！', help: '这座城堡需要帮助！',
     },
     incoming: {
       bubble: '敌人的小动物来了',

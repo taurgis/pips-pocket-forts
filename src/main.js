@@ -364,14 +364,13 @@ function attachBattleEvents(battle) {
       else if (event.tower.special === 'balloon') ui.showToast(t('toast.balloon'), 2400, 'success');
       else ui.showToast(t('toast.captured'), 1800, 'capture');
       ui.setCoach('coach.capture');
-      navigator.vibrate?.(captureStreak >= 2 ? [25, 35, 35] : 25);
+      if (!calmMotion()) navigator.vibrate?.(captureStreak >= 2 ? [25, 35, 35] : 25);
     } else if (lostByPlayer) {
       captureStreak = 0;
       audio.lost();
       ui.showToast(t('toast.lost'), 2000, 'lost');
       ui.setCoach('coach.lost');
-      if (!calmMotion()) ui.flashCapture();
-      navigator.vibrate?.(45);
+      if (!calmMotion()) { ui.flashCapture(); navigator.vibrate?.(45); }
     }
   });
   on(battle, 'send', (event) => { if (event.owner === 'player') audio.send(event.kind); });

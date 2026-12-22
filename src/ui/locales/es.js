@@ -470,7 +470,7 @@ export default {
     hintPaw: {
       label: 'La pata de Pip: ver una pista',
       move: '¡Prueba esta jugada!',
-      wait: 'Espera a tener más tropas',
+      wait: 'Espera a tener más tropas', look: '¡Mira este fuerte!', help: '¡Este fuerte necesita ayuda!',
     },
     incoming: {
       bubble: 'Vienen tropas enemigas',
