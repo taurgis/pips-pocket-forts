@@ -112,7 +112,7 @@ export const fr = {
     breakHelp: 'Un rappel amical pour s’étirer et boire de l’eau.',
     today: 'Joué aujourd’hui : {count} min',
     game: 'Le jeu',
-    installApp: 'Appli sur cet appareil',
+    installApp: 'Appli sur cet appareil', installMenu: 'Si ton navigateur peut installer le jeu, tu le trouveras dans son menu.',
     readAloud: 'Voix de lecture',
     readAloudHelp: 'Affiche ou masque les boutons « Lis-moi ».',
     saves: 'Sauvegardes',

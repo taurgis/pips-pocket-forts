@@ -176,7 +176,7 @@ export default {
     breakHelp: 'Pengingat ramah untuk meregangkan badan dan minum air.',
     today: 'Dimainkan hari ini: {count} mnt',
     game: 'Permainan',
-    installApp: 'Aplikasi di perangkat ini', readAloud: 'Suara pembaca', readAloudHelp: 'Menampilkan atau menyembunyikan tombol “Bacakan”.',
+    installApp: 'Aplikasi di perangkat ini', installMenu: 'Jika browser bisa memasang game ini, pilihannya ada di menu browser.', readAloud: 'Suara pembaca', readAloudHelp: 'Menampilkan atau menyembunyikan tombol “Bacakan”.',
     saves: 'Simpanan', exportTitle: 'Cadangkan progres',
     exportHelp: 'Salin teks ini dan simpan di tempat aman. Nanti tempel di bawah untuk memulihkan.',
     copy: 'Salin', copied: 'Tersalin!', importTitle: 'Pulihkan progres', importHelp: 'Tempel cadangan di sini.',

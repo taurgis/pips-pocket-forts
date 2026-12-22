@@ -30,6 +30,10 @@
 .pa-detail p strong { display: block; font-family: var(--display); }
 .pa-detail p small { display: block; margin-top: 4px; color: var(--ink-soft); font-size: 13px; font-weight: 800; }
 .pa-detail p small.pa-hint-big { font-size: 24px; letter-spacing: 2px; }
+.pa-detail .line-read { margin-inline-start: auto; }
+@media (max-width: 360px) {
+.pa-detail-art { width: 72px; height: 72px; }
+}
 
 /* In-battle pop: calm, one at a time, never blocks a tap. */
 .pa-pop { position: absolute; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border: 3px solid var(--ink); border-radius: 20px; background: var(--warm-card); box-shadow: 0 4px 0 var(--ink); color: var(--ink); opacity: 0; transform: translateY(8px) scale(.94); transition: opacity .3s ease, transform .35s cubic-bezier(.2,.9,.3,1.2); pointer-events: none; }

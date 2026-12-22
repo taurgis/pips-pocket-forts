@@ -613,6 +613,7 @@ body:not([data-screen='game']) .feature-layer { display: none; }
 .about-list { margin: 8px 0 0; padding-left: 20px; font-size: 13px; font-weight: 700; line-height: 1.7; }
 .licence-text { max-height: 220px; margin: 10px 0 0; padding: 10px; overflow: auto; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 12px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gate-question { margin: 6px 0 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 16px; background: #fff0ad; text-align: center; }
+.gate-question:focus-visible { outline: none; }
 .gate-question small { display: block; color: var(--ink-soft); font-size: 13px; font-weight: 800; }
 .gate-question strong { display: block; margin-top: 4px; font-family: var(--display); font-size: 26px; font-weight: 850; line-height: 1.15; overflow-wrap: anywhere; }
 .gate-display { width: min(220px, 100%); min-height: 56px; margin: 0 auto 12px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font-family: var(--display); font-size: 34px; font-weight: 850; letter-spacing: 4px; }

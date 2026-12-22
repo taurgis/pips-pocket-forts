@@ -26,6 +26,7 @@ import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
 import { focusScreen } from './ui/focus-manager.js';
+import { watchButtons } from './ui/button-sound.js';
 import {
   createMenuDemoState,
   setMenuDemoPaused as applyMenuDemoPaused,
@@ -36,6 +37,7 @@ import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth,
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { initPWA } from './platform/pwa.js';
+import { isStandaloneMode } from './platform/pwa-core.js';
 import { createBackNavigation } from './platform/back-navigation.js';
 import { LineReader } from './audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
@@ -662,6 +664,8 @@ const callbacks = {
   },
   onToggleDemoPause: () => setMenuDemoPaused(!menuDemo.paused),
   crashReportsAvailable,
+  // A service worker in charge of the page has stored the whole game.
+  getAppState: () => ({ installed: isStandaloneMode(window), offline: Boolean(navigator.serviceWorker?.controller) }),
   onSetting: (key, value) => {
     if (key === 'limitMin' || key === 'breakEvery') store.parental = { ...store.parental, [key]: value };
     else if (key === 'readAloud' || key === 'soundInvited' || key === 'leftHanded' || key === 'crashReports') store[key] = Boolean(value);
@@ -1052,6 +1056,7 @@ async function boot() {
     button.addEventListener('click', () => input.cameraAction(button.dataset.camera));
   }
   engine.resize();
+  watchButtons(document, () => audio.click());
   window.addEventListener('pointerdown', () => { if (!store.muted) audio.ensure(); }, { passive: true });
   // On touch, only pointerup/touchend count as user activation (HTML spec),
   // so unlock audio there too or iOS may keep the context suspended.

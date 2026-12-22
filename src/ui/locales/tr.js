@@ -171,7 +171,7 @@ export default {
     breakHelp: 'Gerinmek ve biraz su içmek için dostça bir hatırlatma.',
     today: 'Bugün oynanan: {count} dk',
     game: 'Oyun',
-    installApp: 'Bu cihazdaki uygulama', readAloud: 'Sesli okuma', readAloudHelp: '“Bana oku” düğmelerini gösterir ya da gizler.',
+    installApp: 'Bu cihazdaki uygulama', installMenu: 'Tarayıcınız oyunu yükleyebiliyorsa, bunu tarayıcı menüsünde bulursunuz.', readAloud: 'Sesli okuma', readAloudHelp: '“Bana oku” düğmelerini gösterir ya da gizler.',
     saves: 'Kayıtlar', exportTitle: 'İlerlemeyi yedekle',
     exportHelp: 'Bu metni kopyalayıp güvenli bir yerde saklayın. Geri yüklemek için daha sonra aşağıya yapıştırın.',
     copy: 'Kopyala', copied: 'Kopyalandı!', importTitle: 'İlerlemeyi geri yükle', importHelp: 'Yedeği buraya yapıştırın.',

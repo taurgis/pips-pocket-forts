@@ -80,6 +80,10 @@ Already in place and kept: a second finger never steals a running troop drag,
 | iOS 16-17 | Balanced | High (if frames stay smooth) |
 | Anything else | generic guess | High |
 
+An iPad web app can call itself a Mac and name no version. It counts as iOS 15
+or older when the browser lacks `Array.prototype.toSorted` (Safari 16), so that
+an iPad Air 2 does not climb to High. Read from the code, not seen on a device.
+
 The game owner chose Balanced rather than Battery saver for older devices, so
 they keep shadows and outlines on the forts. If the frame rate still drops,
 Auto steps down to Battery saver by itself (no shadows, pixel ratio 1, no ink

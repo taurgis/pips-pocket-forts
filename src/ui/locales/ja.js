@@ -171,7 +171,7 @@ export default {
     breakEvery: '休憩のお知らせ', every: '{count}島ごと',
     breakHelp: 'ストレッチや水分補給をやさしく呼びかけます。', today: '今日のプレイ：{count}分',
     game: 'ゲーム',
-    installApp: 'この端末のアプリ', readAloud: '読み上げ音声', readAloudHelp: '「読みあげ」ボタンの表示／非表示を切り替えます。',
+    installApp: 'この端末のアプリ', installMenu: 'ブラウザがインストールに対応していれば、ブラウザのメニューからできます。', readAloud: '読み上げ音声', readAloudHelp: '「読みあげ」ボタンの表示／非表示を切り替えます。',
     saves: 'セーブデータ', exportTitle: '進行状況をバックアップ',
     exportHelp: 'このテキストをコピーして、安全な場所に保管してください。復元するときは、下に貼り付けます。',
     copy: 'コピー', copied: 'コピーしました！', importTitle: '進行状況を復元',

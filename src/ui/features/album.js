@@ -43,6 +43,7 @@ export function capResultStickers(ids, max = RESULT_STICKER_MAX) {
   return { shown, more: ids.length - shown.length };
 }
 const BOOK_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="m12 8 .9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 10.2l2.1-.3z"/></svg>';
+const SPEAKER_ICON = '<svg class="icon" aria-hidden="true"><use href="#icon-read"/></svg>';
 const ARROW_ICON = (flip) => `<svg class="icon${flip ? ' pa-flip' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>`;
 
 /** @param {import('./index.js').FeatureContext} ctx */
@@ -70,6 +71,11 @@ export function createFeature(ctx) {
   let popId = '';
 
   // ----- album dialog ------------------------------------------------------
+  /** What the chosen sticker says, or how to earn it: the line the speaker button reads. */
+  function detailLine(owns) {
+    return owns ? `${animalName(selected)}: ${featText(selected)}` : `${text('howTo')} ${featText(selected)}`;
+  }
+
   function renderDetail(have) {
     const detail = overlay.querySelector('.pa-detail');
     if (!selected) { detail.innerHTML = ''; return; }
@@ -79,7 +85,9 @@ export function createFeature(ctx) {
     const body = owns
       ? `<strong>${animalName(selected)}</strong> ${featText(selected)}<small>${count > 1 ? text('times', { count }) : text('once')}</small>`
       : `<strong>${text('howTo')}</strong> ${featText(selected)}<small class="pa-hint-big" aria-hidden="true">${HINT_ICONS[selected]}</small>`;
-    detail.innerHTML = `<div class="pa-detail-art">${stickerSvg(selected, { locked: !owns })}</div><p class="${sticker.isDog && owns ? 'is-dog' : ''}">${body}</p>`;
+    // `.line-read` also hides it on a device without a voice for this language.
+    const read = ctx.store.readAloud ? `<button type="button" class="icon-button line-read" aria-label="${ctx.t('menu.read')}">${SPEAKER_ICON}</button>` : '';
+    detail.innerHTML = `<div class="pa-detail-art">${stickerSvg(selected, { locked: !owns })}</div><p class="${sticker.isDog && owns ? 'is-dog' : ''}">${body}</p>${read}`;
   }
 
   function renderPage() {
@@ -170,6 +178,7 @@ export function createFeature(ctx) {
       if (target.classList.contains('pa-prev')) goto(page - 1);
       else if (target.classList.contains('pa-next')) goto(page + 1);
       else if (target.dataset.id) { selectSlot(target.dataset.id); }
+      else if (target.classList.contains('line-read')) ctx.read?.(detailLine(owned().has(selected)));
     });
     unregisterBack = ctx.registerOverlay?.('album', () => closeAlbum({ fromBack: true })) || null;
     renderPage();

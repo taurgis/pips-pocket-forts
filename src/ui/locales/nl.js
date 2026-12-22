@@ -112,7 +112,7 @@ export const nl = {
     breakHelp: 'Een vriendelijke herinnering om te rekken en water te drinken.',
     today: 'Vandaag gespeeld: {count} min',
     game: 'Het spel',
-    installApp: 'App op dit apparaat',
+    installApp: 'App op dit apparaat', installMenu: 'Kan je browser het spel installeren, dan vind je dat in het menu van je browser.',
     readAloud: 'Voorleesstem',
     readAloudHelp: 'Toont of verbergt de knoppen “Voorlezen”.',
     saves: 'Opslag',
