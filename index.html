@@ -104,19 +104,32 @@
         <path d="M32 13V5m0 1 12 4-12 4" fill="#ff6f61" stroke="#173f45" stroke-width="3" stroke-linejoin="round"/>
         <path d="M28 49V38a4 4 0 0 1 8 0v11" fill="#173f45"/>
       </symbol>
+      <!-- Pip, drawn once. In parts, so that src/ui/pip-figure.js can copy him into the page and the
+           CSS can move each part by itself. No ids inside: there are several copies at a time. -->
       <symbol id="pip-fox" viewBox="0 0 120 120">
-        <path d="M83 87c25 2 31-17 20-28 2 14-9 15-17 12" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linecap="round"/>
-        <path d="M35 70c-8 12-8 29 4 38h45c10-12 8-29-1-39z" fill="#e87b3c" stroke="#173f45" stroke-width="4"/>
-        <path d="M28 42 25 12l24 17m43 13L95 12 71 29" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/>
-        <path d="m30 25 3 14 10-8zm60 0-3 14-10-8z" fill="#173f45"/>
-        <path d="M27 47c0-19 15-29 33-29s33 10 33 29v15c0 20-15 31-33 31S27 82 27 62z" fill="#f29a4a" stroke="#173f45" stroke-width="4"/>
-        <path d="M30 60c8-2 15-8 19-17 4 8 9 12 14 12s10-4 14-12c4 9 11 15 17 17 0 18-11 29-29 29S30 78 30 60z" fill="#fff3d6"/>
-        <circle cx="45" cy="52" r="4.5" fill="#173f45"/><circle cx="75" cy="52" r="4.5" fill="#173f45"/>
-        <circle cx="46.5" cy="50.5" r="1.4" fill="white"/><circle cx="76.5" cy="50.5" r="1.4" fill="white"/>
-        <path d="m54 68 6-4 6 4-6 5z" fill="#173f45"/>
-        <path d="M60 73v4m0 0c-4 5-9 4-11 1m11-1c4 5 9 4 11 1" fill="none" stroke="#173f45" stroke-width="3" stroke-linecap="round"/>
-        <path d="M39 91c12 7 30 7 42 0l4 10c-15 9-35 9-50 0z" fill="#19b8d0" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/>
-        <path d="m77 99 12 12-16-2z" fill="#ff6f61" stroke="#173f45" stroke-width="3"/>
+        <ellipse class="pip-floor" cx="60" cy="115" rx="31" ry="4" fill="#173f45" opacity=".14"/>
+        <g class="pip-all">
+          <g class="pip-tail"><path d="M83 87c25 2 31-17 20-28 2 14-9 15-17 12" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linecap="round"/></g>
+          <ellipse cx="46" cy="110" rx="8.5" ry="5" fill="#173f45"/><ellipse cx="73" cy="110" rx="8.5" ry="5" fill="#173f45"/>
+          <g class="pip-body"><path d="M35 70c-8 12-8 29 4 38h45c10-12 8-29-1-39z" fill="#e87b3c" stroke="#173f45" stroke-width="4"/></g>
+          <g class="pip-neck"><g class="pip-head">
+            <g class="pip-ear pip-ear-l"><path d="M28 42 25 12l24 17" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/><path d="m30 25 3 14 10-8z" fill="#173f45"/></g>
+            <g class="pip-ear pip-ear-r"><path d="M71 29 95 12 92 42" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/><path d="m90 25-3 14-10-8z" fill="#173f45"/></g>
+            <path d="M27 47c0-19 15-29 33-29s33 10 33 29v15c0 20-15 31-33 31S27 82 27 62z" fill="#f29a4a" stroke="#173f45" stroke-width="4"/>
+            <path d="M30 60c8-2 15-8 19-17 4 8 9 12 14 12s10-4 14-12c4 9 11 15 17 17 0 18-11 29-29 29S30 78 30 60z" fill="#fff3d6"/>
+            <g class="pip-look">
+              <g class="pip-eyes"><circle cx="45" cy="52" r="4.5" fill="#173f45"/><circle cx="75" cy="52" r="4.5" fill="#173f45"/><circle cx="46.5" cy="50.5" r="1.4" fill="white"/><circle cx="76.5" cy="50.5" r="1.4" fill="white"/></g>
+              <path class="pip-happy" opacity="0" d="M39 54q6-8 12 0m18 0q6-8 12 0" fill="none" stroke="#173f45" stroke-width="3" stroke-linecap="round"/>
+              <path class="pip-shut" opacity="0" d="M39 52q6 5 12 0m18 0q6 5 12 0" fill="none" stroke="#173f45" stroke-width="3" stroke-linecap="round"/>
+              <path d="m54 68 6-4 6 4-6 5z" fill="#173f45"/>
+              <ellipse class="pip-mouth" opacity="0" cx="60" cy="82" rx="5.5" ry="4.5" fill="#173f45"/>
+              <path d="M60 73v4m0 0c-4 5-9 4-11 1m11-1c4 5 9 4 11 1" fill="none" stroke="#173f45" stroke-width="3" stroke-linecap="round"/>
+            </g>
+          </g></g>
+          <path d="M39 91c12 7 30 7 42 0l4 10c-15 9-35 9-50 0z" fill="#19b8d0" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/>
+          <g class="pip-flap"><path d="m77 99 12 12-16-2z" fill="#ff6f61" stroke="#173f45" stroke-width="3"/></g>
+          <g transform="translate(36 94)"><g class="pip-arm pip-arm-a" opacity="0"><path d="M-6 0C-6 9-8 17-8 25a8 8 0 0 0 16 0C8 17 6 9 6 0A6 6 0 0 0-6 0z" fill="#e87b3c" stroke="#173f45" stroke-width="3.5" stroke-linejoin="round"/><path d="M-7.6 21c5-3 10-3 15.2 0l.4 4a8 8 0 0 1-16 0z" fill="#173f45"/></g></g><g transform="translate(84 94)"><g class="pip-arm pip-arm-b" opacity="0"><path d="M-6 0C-6 9-8 17-8 25a8 8 0 0 0 16 0C8 17 6 9 6 0A6 6 0 0 0-6 0z" fill="#e87b3c" stroke="#173f45" stroke-width="3.5" stroke-linejoin="round"/><path d="M-7.6 21c5-3 10-3 15.2 0l.4 4a8 8 0 0 1-16 0z" fill="#173f45"/></g></g>
+        </g>
       </symbol>
     </defs>
   </svg>

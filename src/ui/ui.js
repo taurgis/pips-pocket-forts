@@ -17,6 +17,7 @@ import {
 } from './parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
+import { enlivenPips, reactPip, restPip, talkPip } from './pip-figure.js';
 import { focusScreen, bindTablist } from './focus-manager.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
@@ -83,6 +84,7 @@ export class UI {
     for (const id of elementIds) {
       this.elements[id] = document.getElementById(id);
     }
+    enlivenPips(document);
     this.bind();
     this.refresh();
   }
@@ -587,13 +589,18 @@ export class UI {
     label.setAttribute('aria-label', t('hud.fortsLeft', { count: enemy }));
   }
 
+  coachPip() {
+    return this.elements['coach-text']?.closest?.('.coach-card')?.querySelector?.('.pip-avatar');
+  }
+
   setCoach(key, hint = false) {
     this.coachKey = key;
     const line = t(key);
     this.elements['coach-text'].textContent = line;
-    if (key !== this.pipCoachKey) { this.pipCoachKey = key; this.callbacks.onPipSay?.(line); }
+    if (key !== this.pipCoachKey) { this.pipCoachKey = key; this.callbacks.onPipSay?.(line); talkPip(this.coachPip()); }
     const card = this.elements['coach-text'].closest('.coach-card');
     if (card) card.classList.toggle('coach-hint', Boolean(hint));
+    restPip(this.coachPip(), hint ? 'point' : 'idle'); // a hint: Pip points up at the board
   }
 
   setSound(muted) {
@@ -691,6 +698,8 @@ export class UI {
     clearTimeout(this.toastTimer);
     toast.textContent = text;
     if (tone === 'success' || tone === 'lost') this.callbacks.onPipSay?.(text, tone === 'success' ? 'cheer' : 'calm'); // Pip's own cheers
+    if (tone === 'success') reactPip(this.coachPip(), 'cheer', 2600);
+    else if (tone === 'lost') reactPip(this.coachPip(), 'oops', 3200);
     toast.classList.remove('toast--capture', 'toast--lost', 'toast--success');
     if (tone === 'capture') toast.classList.add('toast--capture');
     else if (tone === 'lost') toast.classList.add('toast--lost');
@@ -1048,6 +1057,7 @@ export class UI {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('installGuide.kicker')}</span><h2 id="modal-title">${t('installGuide.title')}</h2><p>${t('installGuide.subtitle')}</p><div class="how-steps"><div class="how-step"><span class="step-number">1</span><div><h3>${t('installGuide.step1Title')}</h3><p>${t('installGuide.step1Text')}</p></div></div><div class="how-step"><span class="step-number">2</span><div><h3>${t('installGuide.step2Title')}</h3><p>${t('installGuide.step2Text')}</p></div></div></div><p class="install-keep">${t('installGuide.keepNote')}</p><div class="modal-actions"><button id="install-guide-done" class="primary-button" type="button">${t('installGuide.gotIt')}${icon('check', 'button-arrow')}</button></div>`;
       card.querySelector('#install-guide-done').onclick = () => this.closeModal();
     }
+    enlivenPips(card);
     card.querySelectorAll('[data-modal-close]').forEach((button) => { button.onclick = () => this.closeModal(); });
     this.renderedType = this.modalType;
     card.scrollTop = keepScroll;
@@ -1374,7 +1384,7 @@ export class UI {
     const readHtml = this.store.readAloud ? `<button id="result-read" class="icon-button line-read" type="button" aria-label="${t('menu.read')}">${icon('sound')}</button>` : '';
     const statsHtml = `<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${icon('clock', 'result-stat-icon')}${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${FLAG_ICON}${data.captures}</strong></div></div>`;
     // `.result-rewards` is the compact strip that features fill (stickers, challenge medal, day stamp); empty = hidden.
-    card.innerHTML = `<div class="result-head">${pip(won ? 'modal-hero' : 'modal-hero pip-oops')}<div class="result-head-text"><span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p class="result-subtitle">${subtitle}${readHtml}</p></div></div>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}<div class="result-rewards"></div>${tipHtml}${statsHtml}${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions result-actions">${actions}</div>`;
+    card.innerHTML = `<div class="result-head">${pip(won ? 'modal-hero pip-cheer' : 'modal-hero pip-oops')}<div class="result-head-text"><span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p class="result-subtitle">${subtitle}${readHtml}</p></div></div>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}<div class="result-rewards"></div>${tipHtml}${statsHtml}${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions result-actions">${actions}</div>`;
     const on = (id, handler) => { const el = card.querySelector(id); if (el) el.onclick = handler; };
     on('#result-read', () => this.callbacks.onRead(`${title}. ${subtitle}`));
     on('#result-next', () => this.callbacks.onNext());

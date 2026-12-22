@@ -95,7 +95,8 @@ Wind-up-toy physics: springy, slightly overshooting, never floaty-linear.
 
 - **Easing:** spring curve `cubic-bezier(0.34, 1.56, 0.64, 1)` for pops; soft ease-out for panels.
 - **Durations:** micro-feedback 120–200ms; UI transitions 240–320ms; celebrations 600–900ms.
-- **Ambient:** islands bob ±4px (~0.2Hz), flags flutter on a sine wave, clouds drift slowly, Pip blinks. Ambient motion is subtle enough to ignore.
+- **Ambient:** islands bob ±4px (~0.2Hz), flags flutter on a sine wave, clouds drift slowly, Pip breathes, blinks, looks round and swishes his tail. Ambient motion is subtle enough to ignore.
+- **Pip:** drawn in parts (`<symbol id="pip-fox">`), moved by CSS. Eyes lead the head, he goes low before a leap and squashes on landing, and no two little movements share a period. Moods: waiting, wave (menu and dialogs), cheer (won, or a fort taken), point (hint: up at the board), oops (lost), tired (rest screen), think (restoring the island). The loading hop moves the whole `<svg>`, so that it keeps running while the game is built. Calm motion shows one still pose per mood.
 - **Feedback:** button press squash; coin pop arcs to the HUD coin pill and the number tick-rolls up; valid drop = green-free "click" scale-pulse + light haptic (`navigator.vibrate`, Android; visual-only on iOS); win = confetti burst in palette colors + star fill.
 - **Reduced motion:** `prefers-reduced-motion` disables bob/flutter/confetti/tick-roll; opacity fades ≤ 150ms remain.
 
