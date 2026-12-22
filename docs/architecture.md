@@ -73,6 +73,7 @@ src/render/Engine.js        renderer, camera, resize, de enige rAF-loop
 src/render/QualityManager.js QUALITY_PRESETS (high/medium/low), ParticleBudget, detectInitialTier, QualityManager
 src/render/PostFX.js        high-tier postprocessing (dynamisch geïmporteerd vanuit main.js)
 src/audio/AudioManager.js  procedurele WebAudio-score + SFX + voicebus + record()
+src/audio/music/           thema's, componist, melodieën (tunes.js, lines.js, song.js), berekende instrumenten (instruments.js, bank.js), engine
 src/engine/Entity.js, procedural.js  lifecycle-helper, disposeObject, seededRandom (mulberry32), canvas-labelhelpers
 src/render/board/BoardScene.js      Three.js-scène per level: eiland, biome, camera-rig, batches, weather, update()-sync
 src/render/board/FortBatch.js       forten/habitats, vlaggen, selectiering; eigenaar van de LabelBatch-instantie
@@ -279,6 +280,10 @@ Dependency-regels:
   piepjes (`pipSay`, `pip-voice.js`); voorlezen per regel loopt via `speechSynthesis`
   (`read-aloud.js`) met muziek-ducking; mute wordt bewaard in de store;
   `record(seconds)` bestaat voor audio-proofs. Pure helpers zijn Node-testbaar.
+  *Gewijzigd (2026-12-22):* de score is nu de set thema's in `src/audio/music/`. Startscherm,
+  weide en sneeuw spelen een uitgeschreven melodie (uit AI-muziek, zie
+  `docs/research/copyright-licensing.md`), de andere thema's worden tijdens het spelen gemaakt.
+  De instrumenten worden in de browser berekend. Details: `docs/research/audio-music-glowup.md` §6.
 
 ## PWA en offline
 

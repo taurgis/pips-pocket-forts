@@ -11,7 +11,7 @@ import { harmonyTonic } from '../src/audio/music/composer.js';
 import { SFX_NAMES, sfxPlan, keyNote } from '../src/audio/sfx.js';
 import {
   AudioManager, musicGainFor, visibilityAction, analyzeSamples, encodeWav, themeForMood, MOODS,
-  MUSIC_LEVELS, DUCK_RATIO, PAUSE_RATIO, SFX_BUS_GAIN, MASTER_GAIN, VOICE_GAIN,
+  MUSIC_LEVELS, DUCK_RATIO, PAUSE_RATIO, SFX_BUS_GAIN, MASTER_GAIN, VOICE_GAIN, MUSIC_CUTOFF_HZ,
 } from '../src/audio/AudioManager.js';
 
 const run = (seq, now, extra = {}) => {
@@ -110,7 +110,8 @@ test('generated reverb IR is deterministic, finite, normalized, decaying and ste
   assert.notDeepEqual(l, r);
   assert.equal(l.length, 22050);
   const energy = (arr, from, to) => { let e = 0; for (let i = from; i < to; i++) e += arr[i] * arr[i]; return e; };
-  assert.ok(Math.abs(energy(l, 0, l.length) - 1) < 0.02, 'unit energy');
+  // The tail has unit energy; the early reflections come on top of it.
+  assert.ok(energy(l, 0, l.length) > 1 && energy(l, 0, l.length) < 1.3, 'normalized energy');
   assert.ok(energy(l, 0, 5000) > energy(l, 17000, 22050) * 20, 'tail decays');
   assert.ok(l.every(Number.isFinite));
   assert.ok(Math.max(...l.map(Math.abs)) < 1);
@@ -143,7 +144,7 @@ test('SFX plans stay in the theme key, are quiet and varied by seed', () => {
   assert.ok(keyNote(theme, 0) >= 72 && keyNote(theme, 0) < 84);
 });
 
-test('musicGainFor: ratio-based duck/pause, mute on master, brightness/tension shape the filter', () => {
+test('musicGainFor: ratio-based duck/pause, mute on master, tension shapes the filter', () => {
   for (const mood of MOODS) {
     const level = musicGainFor({ mood }).musicGain;
     assert.equal(level, MUSIC_LEVELS[mood]);
@@ -154,7 +155,8 @@ test('musicGainFor: ratio-based duck/pause, mute on master, brightness/tension s
   }
   assert.equal(musicGainFor({ muted: true }).masterGain, 0);
   assert.equal(musicGainFor({}).masterGain, MASTER_GAIN);
-  assert.ok(musicGainFor({ brightness: 2000, tension: 1 }).filterHz < musicGainFor({ brightness: 2000 }).filterHz);
+  assert.equal(musicGainFor({}).filterHz, MUSIC_CUTOFF_HZ);
+  assert.ok(musicGainFor({ tension: 1 }).filterHz < MUSIC_CUTOFF_HZ);
   assert.equal(musicGainFor({ ducked: true }).filterHz, 650);
   assert.equal(musicGainFor({ paused: true }).filterHz, 800);
   assert.ok(DUCK_RATIO < PAUSE_RATIO && SFX_BUS_GAIN > 0 && VOICE_GAIN === 1);
@@ -230,17 +232,17 @@ function fakeContext() {
   const ctx = {
     currentTime: 0, sampleRate: 22050, created, live: [],
     destination: {},
-    createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }),
+    createBuffer: (c, n, sampleRate) => ({ length: n, sampleRate, getChannelData: () => new Float32Array(n) }),
   };
   const make = (type, extra) => () => {
     created.total++;
     created.byType[type] = (created.byType[type] || 0) + 1;
     const node = {
-      type, connect() {}, disconnect() {}, frequency: param(), gain: param(), detune: param(), Q: param(), start() {}, stop() {}, ...extra,
+      type, connect() {}, disconnect() {}, frequency: param(), gain: param(), detune: param(), Q: param(), playbackRate: param(), pan: param(), start() {}, stop() {}, ...extra,
     };
     return node;
   };
-  for (const [name, type] of [['createOscillator', 'osc'], ['createGain', 'gain'], ['createBiquadFilter', 'biquad'], ['createBufferSource', 'src']]) ctx[name] = make(type);
+  for (const [name, type] of [['createOscillator', 'osc'], ['createGain', 'gain'], ['createBiquadFilter', 'biquad'], ['createBufferSource', 'src'], ['createStereoPanner', 'pan']]) ctx[name] = make(type);
   return ctx;
 }
 
@@ -259,6 +261,7 @@ test('engine drives the real scheduler path with bounded nodes and voices (mock 
     ctx.currentTime = now;
     if (now > 60 && now < 60.06) engine.setTheme('snow'); // crossfade mid-song
     advanceSequencer(seq, now, options);
+    engine.build(Infinity); // as the manager does, a note a tick
     maxPerTick = Math.max(maxPerTick, ctx.created.total - previous);
     previous = ctx.created.total;
   }
@@ -310,7 +313,7 @@ function withMockBrowserAudio(fn) {
       lastContext = this;
     }
     createGain() { return { gain: makeParam(), connect() {}, disconnect() {} }; }
-    createBiquadFilter() { return { type: 'lowpass', frequency: makeParam(), Q: makeParam(), connect() {}, disconnect() {} }; }
+    createBiquadFilter() { return { type: 'lowpass', frequency: makeParam(), Q: makeParam(), gain: makeParam(), connect() {}, disconnect() {} }; }
     createDynamicsCompressor() { return { threshold: makeParam(), knee: makeParam(), ratio: makeParam(), attack: makeParam(), release: makeParam(), connect() {}, disconnect() {} }; }
     createConvolver() { return { buffer: null, connect() {}, disconnect() {} }; }
     createBuffer(channels, length, sampleRate) {
@@ -318,7 +321,7 @@ function withMockBrowserAudio(fn) {
       return { numberOfChannels: channels, length, sampleRate, getChannelData: (c) => data[c] };
     }
     createOscillator() { return { type: 'sine', frequency: makeParam(), detune: makeParam(), connect() {}, start() {}, stop() {} }; }
-    createBufferSource() { return { buffer: null, connect() {}, start() {}, stop() {} }; }
+    createBufferSource() { return { buffer: null, playbackRate: makeParam(), connect() {}, start() {}, stop() {} }; }
     suspend() {
       this.suspendCalls++;
       this.state = 'suspended';
@@ -539,5 +542,28 @@ test('a context iOS left "interrupted" wakes on the next tap, and sleeping effec
   ctx.state = 'running';
   audio.click(); audio.drag();
   assert.equal(planned, 3);
+  audio.destroy();
+}));
+
+test('the scheduler builds notes while music plays, not while it is off, and restarts a tune after a silence', () => withMockBrowserAudio((env) => {
+  const audio = new AudioManager(false, { seed: 7 });
+  audio.ensure();
+  const budgets = [];
+  let restarts = 0;
+  audio.engine.build = (ms) => budgets.push(ms);
+  audio.engine.restart = () => { restarts += 1; };
+  const [[, timer]] = env.intervals.entries();
+  const tick = () => { env.lastContext.currentTime += 0.05; timer.cb(); };
+  tick();
+  audio.setMood('battle');
+  tick();
+  assert.deepEqual(budgets, [5, 2], 'less while a battle is drawn');
+  audio.setVolumes({ music: 0 });
+  tick();
+  assert.equal(budgets.length, 2);
+  assert.equal(restarts, 0);
+  audio._playedAt -= 5000; // the page was hidden for a while
+  tick();
+  assert.equal(restarts, 1);
   audio.destroy();
 }));

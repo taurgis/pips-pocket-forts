@@ -185,12 +185,17 @@ const RECIPES = {
   },
 };
 
+/** The instruments of a theme with a tune that have no recipe borrow the nearest one until their notes are built. */
+const STAND_IN = Object.freeze({
+  celesta: 'bell', pizz: 'pluck', felt: 'kalimba', clarinet: 'flute', organ: 'flute', brush: 'shaker', wood: 'tick',
+});
+
 /**
  * Plays one note. `bright` and `detune` default to neutral; callers pass seeded jitter.
  * Returns the approximate sounding length (seconds) so a voice budget can track it.
  */
 export function playVoice(ctx, name, dest, freq, at, dur, vel, variation) {
-  const recipe = RECIPES[name];
+  const recipe = RECIPES[STAND_IN[name] ?? name];
   if (!recipe) return 0;
   recipe(ctx, dest, freq, at, dur, vel, variation || NEUTRAL);
   return soundingLength(name, dur);
@@ -200,7 +205,7 @@ const NEUTRAL = Object.freeze({ detune: 0, bright: 1 });
 
 /** Upper bound of how long a voice stays audible (used by VoiceBudget). */
 export function soundingLength(name, dur) {
-  switch (name) {
+  switch (STAND_IN[name] ?? name) {
     case 'pad': return dur;
     case 'flute': return Math.max(0.25, dur) + 0.15;
     case 'kalimba': return Math.min(1.3, 0.55 + dur * 0.5);

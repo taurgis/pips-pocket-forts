@@ -1,4 +1,5 @@
-// Pure generative composer: (theme, seed, bar index) -> note events.
+// Pure generative composer: (theme, seed, bar index) -> note events. This file
+// makes up the tune too; themes with a written tune go to song.js.
 //
 // Structure: 8-bar phrases, 4 chords per phrase (played twice), a motif that is
 // developed over the phrase (statement, sequence, inversion, answer). A phrase
@@ -12,13 +13,14 @@ import {
   hashSeed, mulberry32, pick, chance, clamp,
   scaleNote, nearestScaleIndex, triad, suspended, snapToChord, makeMotif, transformMotif,
 } from './theory.js';
+import { composeSongBar } from './song.js';
 import { THEMES } from './themes.js';
 
 export const STEPS_PER_BAR = 16;
 export const BARS_PER_PHRASE = 8;
 
 // Layer names double as keys of the adaptive weight table.
-export const LAYERS = Object.freeze(['pad', 'arp', 'melody', 'bass', 'shaker', 'kick', 'tick', 'bell', 'fill', 'tension']);
+export const LAYERS = Object.freeze(['pad', 'keys', 'arp', 'melody', 'counter', 'bass', 'shaker', 'kick', 'tick', 'bell', 'fill', 'tension']);
 
 const MELODY_LOW = 57;
 const MELODY_HIGH = 88;
@@ -164,9 +166,11 @@ function tensionEvents(chord) {
 /**
  * Compose one bar. Returns { barIndex, phraseIndex, barInPhrase, chord, plan, byStep }
  * where byStep[s] lists the events starting on step s (0..15). Cheap enough to
- * call once per bar on the audio scheduler.
+ * call once per bar on the audio scheduler. A theme with a tune is arranged by
+ * song.js, in the same shape.
  */
 export function composeBar(theme, seed, barIndex, planCache = null) {
+  if (theme.song) return composeSongBar(theme, seed, barIndex, planCache);
   const phraseIndex = Math.floor(barIndex / BARS_PER_PHRASE);
   const barInPhrase = barIndex % BARS_PER_PHRASE;
   let plan = planCache && planCache.get(phraseIndex);
