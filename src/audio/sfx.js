@@ -100,6 +100,9 @@ export function sfxPlan(name, theme, rng, opts = {}) {
     case 'tunnel':
       return [
         { type: 'glide', at: 0, dur: 0.4, from: 260, to: 120, peak: 0.07, wave: 'sine' },
+        // The thud is below what a phone speaker plays: a wooden knock and a click carry it there.
+        { type: 'pop', at: 0, freq: 760, peak: 0.12 }, { type: 'pop', at: 0.01, freq: 1150, peak: 0.08 },
+        note('tick', 0, 0, 0.04, 0.45, rng),
         note('marimba', k(0, -2), 0.02, 0.25, 0.4, rng), note('marimba', k(2, -2), 0.16, 0.25, 0.3, rng),
       ];
     case 'bridge':

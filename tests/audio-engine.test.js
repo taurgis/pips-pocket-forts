@@ -582,6 +582,30 @@ test('Pip says a line kept while the context woke, but not a stale one', () => w
   audio.destroy();
 })));
 
+test('Pip waits for the winning tune to end, at most 1 s', () => withMockBrowserAudio((env) => {
+  const audio = new AudioManager(false, { seed: 7 });
+  audio.ensure();
+  const ctx = env.lastContext;
+  let asked;
+  const request = audio._pipGate.request.bind(audio._pipGate);
+  audio._pipGate.request = (text, mood, at, options) => { asked = at; return request(text, mood, at, options); };
+  audio.win();
+  audio.pipSay('Well done!', 'cheer');
+  assert.equal(asked, ctx.currentTime + 1);
+  ctx.currentTime += 1.25;
+  audio.pipSay('Well done!', 'cheer');
+  assert.ok(asked > ctx.currentTime && asked < ctx.currentTime + 0.5);
+  ctx.currentTime += 5;
+  audio.pipSay('Well done!', 'cheer');
+  assert.equal(asked, ctx.currentTime);
+  audio.destroy();
+}));
+
+test('the tunnel sound has a knock that a phone speaker can play', () => {
+  const plan = sfxPlan('tunnel', THEMES.meadow, mulberry32(1));
+  assert.ok(plan.some((step) => step.type === 'pop' && step.freq >= 500));
+});
+
 test('a context iOS left "interrupted" wakes on the next tap, and sleeping effects do not pile up', () => withMockBrowserAudio((env) => {
   const audio = new AudioManager(false, { seed: 7 });
   audio.ensure();
