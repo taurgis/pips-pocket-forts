@@ -32,7 +32,9 @@ test('events are scrubbed down to the error and its stack', () => {
 
 test('errors only: no PII, tracing, replay, sessions, breadcrumbs or URL/UA context', () => {
   const options = sentryOptions();
-  assert.equal(options.sendDefaultPii, false);
+  const { userInfo, cookies, httpHeaders, httpBodies, urlQueryParams, stackFrameVariables } = options.dataCollection;
+  assert.deepEqual([userInfo, cookies, httpHeaders, urlQueryParams, stackFrameVariables], [false, false, false, false, false]);
+  assert.deepEqual(httpBodies, []);
   assert.equal('tracesSampleRate' in options, false);
   assert.equal('replaysSessionSampleRate' in options, false);
   assert.equal(options.maxBreadcrumbs, 0);
@@ -40,6 +42,28 @@ test('errors only: no PII, tracing, replay, sessions, breadcrumbs or URL/UA cont
   const defaults = ['InboundFilters', 'FunctionToString', 'BrowserApiErrors', 'Breadcrumbs', 'GlobalHandlers', 'LinkedErrors', 'Dedupe', 'HttpContext', 'BrowserSession', 'Replay', 'BrowserTracing'].map((name) => ({ name }));
   assert.deepEqual(options.integrations(defaults).map((i) => i.name), ['InboundFilters', 'FunctionToString', 'GlobalHandlers', 'LinkedErrors', 'Dedupe']);
   assert.equal(options.beforeSend({ message: 'x' }), null, 'nothing is sent while switched off');
+});
+
+test('what the SDK really sends tells the server not to infer the IP address', async () => {
+  const bodies = [];
+  const { fetch } = globalThis;
+  globalThis.fetch = async (_url, request) => {
+    bodies.push(String(request.body));
+    return new Response('{}', { status: 200 });
+  };
+  try {
+    const sdk = await import('../src/platform/crash-sdk.js');
+    // The real options, with a made-up DSN and the switch taken as on.
+    sdk.init({ ...sentryOptions(), dsn: 'https://publickey@o0.ingest.example/1', beforeSend: scrubEvent });
+    sdk.captureException(new TypeError('boom'));
+    await sdk.getClient().flush(2000);
+    await sdk.getClient().close(0);
+  } finally {
+    globalThis.fetch = fetch;
+  }
+  assert.equal(bodies.length, 1);
+  assert.match(bodies[0], /"infer_ip":"never"/);
+  assert.match(bodies[0], /"ip_address":null/);
 });
 
 test('only real crashes of our own code invite a grown-up', () => {

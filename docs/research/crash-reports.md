@@ -20,7 +20,7 @@ only crash reporting is used, and only after a grown-up opts in.
 | Default | off (`store.crashReports = false`) | privacy by default |
 | Who can switch it on | grown-ups corner, behind the parental gate | children don't consent |
 | SDK loading | dynamic `import('@sentry/browser')` after opt-in, online only | non-opted players never load or contact Sentry |
-| `sendDefaultPii` | `false`, no user, no IP | no personal data |
+| `dataCollection` | user info, cookies, headers, bodies, query strings and frame variables off | no personal data |
 | Integrations | InboundFilters, FunctionToString, GlobalHandlers, LinkedErrors, Dedupe | no Breadcrumbs, HttpContext (URL/UA), BrowserSession, Replay or Tracing |
 | `beforeSend` | drops everything when off; strips user, request, contexts (except runtime), tags, extra, breadcrumbs, frame vars, URL query strings | defence in depth |
 | Release / env | `VITE_RELEASE` (git SHA) / `production` | match deployed source maps |
@@ -57,4 +57,13 @@ Four test errors were sent to the `pips-pocket-forts` project from the local dev
   project switch for it.
 - Contexts held only `trace`; no browser, OS, device or URL data.
 - Keep `scrubIPAddresses` on if the project is ever recreated.
+
+## Correction: what the client really sent (2026-12-21)
+
+`@sentry/browser` 11 removed `sendDefaultPii` and collects by default. It also
+wrote `sdk.settings.infer_ip: "auto"` over the `never` that `beforeSend` sets, so
+the events left with `auto`. That probably explains why the server still filled
+in the IP in the test above. `dataCollection.userInfo: false` now makes the SDK
+send `never`; `tests/crash-reports.test.js` reads it from the event the real SDK
+builds. Not tried again against the Sentry server, so the project switch stays on.
 
