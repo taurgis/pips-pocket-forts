@@ -1509,7 +1509,7 @@
           "w": 390
         }
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-gallery-light-meadow-390x844.png"
+      "screenshot": "docs/reference/label-readability-before-gallery-light-meadow-390x844.png"
     },
     {
       "case": "dark-night",
@@ -2789,7 +2789,7 @@
           "w": 390
         }
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-gallery-dark-night-390x844.png"
+      "screenshot": "docs/reference/label-readability-before-gallery-dark-night-390x844.png"
     },
     {
       "case": "light-meadow",
@@ -4069,7 +4069,7 @@
           "w": 1280
         }
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-gallery-light-meadow-1280x800.png"
+      "screenshot": "docs/reference/label-readability-before-gallery-light-meadow-1280x800.png"
     },
     {
       "case": "dark-night",
@@ -5349,7 +5349,7 @@
           "w": 1280
         }
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-gallery-dark-night-1280x800.png"
+      "screenshot": "docs/reference/label-readability-before-gallery-dark-night-1280x800.png"
     }
   ],
   "shots": [
@@ -5580,7 +5580,7 @@
         },
         "labelCount": 7
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-l7-boss-dark-390x844.png"
+      "screenshot": "docs/reference/label-readability-before-l7-boss-dark-390x844.png"
     },
     {
       "case": "l100-winter-light",
@@ -5809,7 +5809,7 @@
         },
         "labelCount": 8
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-l100-winter-light-390x844.png"
+      "screenshot": "docs/reference/label-readability-before-l100-winter-light-390x844.png"
     },
     {
       "case": "l120-crystal-dark-zoomout",
@@ -6038,7 +6038,7 @@
         },
         "labelCount": 9
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-l120-crystal-dark-zoomout-390x844.png"
+      "screenshot": "docs/reference/label-readability-before-l120-crystal-dark-zoomout-390x844.png"
     },
     {
       "case": "l7-boss-dark",
@@ -6267,7 +6267,7 @@
         },
         "labelCount": 7
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-l7-boss-dark-1280x800.png"
+      "screenshot": "docs/reference/label-readability-before-l7-boss-dark-1280x800.png"
     },
     {
       "case": "l100-winter-light",
@@ -6496,7 +6496,7 @@
         },
         "labelCount": 8
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-l100-winter-light-1280x800.png"
+      "screenshot": "docs/reference/label-readability-before-l100-winter-light-1280x800.png"
     },
     {
       "case": "l120-crystal-dark-zoomout",
@@ -6725,7 +6725,7 @@
         },
         "labelCount": 9
       },
-      "screenshot": "/Users/thomastheunen/Documents/Projects/ower-surge-tactical-raid/docs/reference/label-readability-before-l120-crystal-dark-zoomout-1280x800.png"
+      "screenshot": "docs/reference/label-readability-before-l120-crystal-dark-zoomout-1280x800.png"
     }
   ],
   "workload": [

@@ -2,7 +2,7 @@
 id: tower-conquest-pwa
 type: goal-and-requirements
 status: active
-title: Pip's Pocket Forts — kindvriendelijke installeerbare 3D-webgame (Tower War-achtig)
+title: Pip's Pocket Forts — kindvriendelijke installeerbare 3D-veroveringsgame
 tags: [pwa, game, tower-conquest]
 ---
 
@@ -13,7 +13,7 @@ eerste load volledig offline speelbaar, op telefoon, tablet en desktop.*
 
 ## Overzicht
 
-Pip's Pocket Forts is een Tower War-achtig veroveringsspel: een eiland met forten die door
+Pip's Pocket Forts is een veroveringsspel met lijnen tussen forten: een eiland met forten die door
 lijnen verbonden zijn, elk met een troepenaantal dat langzaam regenereert. De speler
 commandeert de blauwe forten (Pip's crew); vijanden zijn koraal, berry en sunny; neutrale
 forten zijn grijs-groen. Veeg (touch) of sleep/tik-tik (muis) van een eigen fort naar een
@@ -21,7 +21,7 @@ verbonden fort opent een lijn waar daarna **één diertje per seconde** langs ma
 een fort met meer troepen bereikt, verovert het.
 
 De huidige stand (geverifieerd tegen de code op 2026-12-20): **120 levels** in 6
-hoofdstukken, **vier talen** (NL standaard, FR/DE/EN volledig), een **eerlijke adaptieve
+hoofdstukken, **vier talen** (NL standaard, FR/DE/EN volledig; op 2026-12-22 zijn het er zestien, zie `src/ui/locale-list.js`), een **eerlijke adaptieve
 AI**, gearticuleerde dierencadetten met vijf habitats, **12 biomes**, procedurele
 WebAudio-score plus voorleesgidsen per taal, adaptieve grafische kwaliteit, en een lokale
 v2-store. Techniek: **Three.js (WebGL2) + Vite/VitePWA** — geen backend, geen
@@ -29,7 +29,7 @@ runtime-netwerk, geen ads, accounts of tracking (enige uitzondering: optionele c
 
 ## Probleem
 
-De originele Tower War is alleen als app beschikbaar — met advertenties, in-app
+Spellen in dit genre zijn vaak alleen als app beschikbaar — met advertenties, in-app
 aankopen, een store-account en een verbinding. Er is geen installeerbare, advertentievrije
 webversie die op elk apparaat draait, ook offline. Dit project bouwt die wel, met een
 kindvriendelijke presentatie en een eerlijke tegenstander.
@@ -168,7 +168,7 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
 | Build | Vite 8 + `vite-plugin-pwa` 2 (`build.target: 'es2022'`) | Moderne toolchain, immutable `dist/`, gegenereerde service worker + precache |
 | Rendering | Three.js ^0.187 (WebGL2), orthografische camera | Echte 3D-eilanden, biomes en gearticuleerde dieren binnen mobiele budgetten |
 | Code | ES-modules, geen UI-framework | Kleine, headless-testbare simulatiekern met een dunne presentatielaag |
-| Fonts | `@fontsource-variable/bricolage-grotesque` + `manrope` (geprecachet) | Consistente typografie offline, in vier talen |
+| Fonts | `@fontsource-variable/bricolage-grotesque` + `manrope` (geprecachet) | Consistente typografie offline, in alle talen |
 | Audio | Procedurele WebAudio-score/SFX + geprecachete mp3-voorleesgidsen | Geen streaming; voicebus met ducking; offline |
 | Persistentie | `localStorage` (`pip-pocket-forts.v2`, legacy `towertactics.v1`) | Voortgang overleeft sessies zonder account of netwerk |
 | Tests | `node --test tests/*.test.js` + headless runner `src/core/level-runner.js` | Zelfde simulator voor live game, CLI en oracle (live pariteit dt = 1/60) |
