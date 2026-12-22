@@ -324,7 +324,7 @@ export default {
       home: 'Tieni almeno {n} truppe nel tuo fortino di casa', done: 'Sfida completata!',
       again: 'La sfida di Pip: magari la prossima volta!', medal: 'Medaglia della sfida',
     },
-    hintPaw: { label: 'Zampa di Pip: mostra un aiuto', move: 'Prova questa mossa!', wait: 'Aspetta altre truppe' },
+    hintPaw: { label: 'Zampa di Pip: mostra un aiuto', move: 'Prova questa mossa!', wait: 'Aspetta altre truppe', look: 'Guarda questo fortino!', help: 'Questo fortino ha bisogno di aiuto!' },
     incoming: { bubble: 'Arrivano truppe nemiche', sense: 'Pip sente che presto ci sarà un attacco' },
     plan: { think: 'Tempo per pensare: ferma l’orologio', resume: 'Continua a giocare', banner: 'Tempo per pensare, l’orologio è fermo', queued: 'Mosse pronte: {n}' },
   },

@@ -1,7 +1,8 @@
 /**
  * @file R2 — Pip's hint paw. A small paw button fades in when the child seems
- * stuck (20 s without an open stream, or 2 losses on the same island). Tapping
- * it highlights ONE good move (source → target); it never plays the move.
+ * stuck (20 s without an open stream, or 2 losses on the same island). The first
+ * tap only rings the fort to look at, so the child can think of the move; a
+ * second tap highlights ONE good move (source → target). It never plays it.
  * Read-only: uses `suggestMove` from hint-paw-logic.js. Calm motion: no bobbing,
  * no marching dashes.
  */
@@ -11,10 +12,10 @@ import { createOfferTracker, suggestMove } from './hint-paw-logic.js';
 import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('hintPaw', {
-  nl: { label: 'Pips pootje: laat een tip zien', move: 'Probeer deze zet!', wait: 'Wacht op meer troepen' },
-  fr: { label: 'La patte de Pip : montre un conseil', move: 'Essaie ce coup !', wait: 'Attends plus de troupes' },
-  de: { label: 'Pips Pfötchen: zeig einen Tipp', move: 'Probier diesen Zug!', wait: 'Warte auf mehr Truppen' },
-  en: { label: "Pip's paw: show a hint", move: 'Try this move!', wait: 'Wait for more troops' },
+  nl: { label: 'Pips pootje: laat een tip zien', move: 'Probeer deze zet!', wait: 'Wacht op meer troepen', look: 'Kijk eens naar dit fortje!', help: 'Dit fortje heeft hulp nodig!' },
+  fr: { label: 'La patte de Pip : montre un conseil', move: 'Essaie ce coup !', wait: 'Attends plus de troupes', look: 'Regarde ce fort !', help: 'Ce fort a besoin d’aide !' },
+  de: { label: 'Pips Pfötchen: zeig einen Tipp', move: 'Probier diesen Zug!', wait: 'Warte auf mehr Truppen', look: 'Schau dir dieses Fort an!', help: 'Dieses Fort braucht Hilfe!' },
+  en: { label: "Pip's paw: show a hint", move: 'Try this move!', wait: 'Wait for more troops', look: 'Take a look at this fort!', help: 'This fort needs help!' },
 });
 
 const SHOW_SECONDS = 6;
@@ -53,6 +54,8 @@ export function createFeature(ctx) {
   let paused = false;
   let showLeft = 0;
   let move = null;
+  let looked = false; // the fort to look at has been shown; the next tap shows the move
+  let lineKey = 'wait';
   // Last painted coordinates, so DOM writes happen only when something moved.
   const painted = { fx: NaN, fy: NaN, tx: NaN, ty: NaN };
 
@@ -60,6 +63,11 @@ export function createFeature(ctx) {
     offered = on;
     button.classList.toggle('is-on', on);
     button.tabIndex = on ? 0 : -1;
+  }
+  function say(key) {
+    lineKey = key;
+    line.textContent = ctx.t(`features.hintPaw.${key}`);
+    line.classList.add('is-on');
   }
   function endHighlight() {
     showLeft = 0;
@@ -69,20 +77,26 @@ export function createFeature(ctx) {
     ringTo.classList.remove('is-on');
     line.classList.remove('is-on');
   }
-  function reset() { setOffered(false); endHighlight(); idle = 0; }
+  function reset() { setOffered(false); endHighlight(); idle = 0; looked = false; }
 
   button.addEventListener('click', () => {
     const game = ctx.getGame();
-    setOffered(false);
     tracker.markUsed(idle);
+    endHighlight();
     move = game ? suggestMove(game) : null;
-    line.textContent = ctx.t(move ? 'features.hintPaw.move' : 'features.hintPaw.wait');
-    line.classList.add('is-on');
+    const lookFirst = Boolean(move) && !looked;
+    looked = lookFirst;
+    setOffered(lookFirst); // the paw stays for the second tap
+    if (!move) say('wait');
+    else if (lookFirst) say(move.kind === 'defend' ? 'help' : 'look');
+    else say('move');
     showLeft = move ? SHOW_SECONDS : 3;
     if (move) {
       svg.classList.toggle('is-calm', calm());
-      svg.classList.add('is-on');
-      ringFrom.classList.add('is-on');
+      if (!lookFirst) {
+        svg.classList.add('is-on');
+        ringFrom.classList.add('is-on');
+      }
       ringTo.classList.add('is-on');
       painted.fx = NaN;
     }
@@ -105,6 +119,7 @@ export function createFeature(ctx) {
       } else if (name === 'stream' && payload.owner === 'player' && payload.action === 'opened') {
         tracker.playerActed();
         idle = 0;
+        looked = false;
         setOffered(false);
         endHighlight();
       } else if (name === 'idle') {
@@ -115,9 +130,7 @@ export function createFeature(ctx) {
         }
       } else if (name === 'locale') {
         button.setAttribute('aria-label', ctx.t('features.hintPaw.label'));
-        if (showLeft > 0) {
-          line.textContent = ctx.t(move ? 'features.hintPaw.move' : 'features.hintPaw.wait');
-        }
+        if (showLeft > 0) line.textContent = ctx.t(`features.hintPaw.${lineKey}`);
       }
     },
     update(dt) {

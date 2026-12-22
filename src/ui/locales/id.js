@@ -312,7 +312,7 @@ export default {
       home: 'Simpan paling sedikit {n} pasukan di benteng rumahmu',
       done: 'Tantangan selesai!', again: 'Tantangan Pip: mungkin lain kali!', medal: 'Medali tantangan',
     },
-    hintPaw: { label: 'Tapak Pip: tunjukkan petunjuk', move: 'Coba langkah ini!', wait: 'Tunggu pasukan lebih banyak' },
+    hintPaw: { label: 'Tapak Pip: tunjukkan petunjuk', move: 'Coba langkah ini!', wait: 'Tunggu pasukan lebih banyak', look: 'Lihat benteng ini!', help: 'Benteng ini butuh bantuan!' },
     incoming: { bubble: 'Pasukan musuh datang', sense: 'Pip merasa akan ada serangan' },
     plan: {
       think: 'Waktu berpikir: hentikan jam', resume: 'Lanjut main',

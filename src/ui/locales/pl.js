@@ -344,7 +344,7 @@ export default {
       },
       done: 'Wyzwanie zaliczone!', again: 'Wyzwanie Pipa: może następnym razem!', medal: 'Medal wyzwania',
     },
-    hintPaw: { label: 'Łapka Pipa: pokaż podpowiedź', move: 'Spróbuj tego ruchu!', wait: 'Poczekaj na więcej zwierzaków' },
+    hintPaw: { label: 'Łapka Pipa: pokaż podpowiedź', move: 'Spróbuj tego ruchu!', wait: 'Poczekaj na więcej zwierzaków', look: 'Spójrz na ten fort!', help: 'Ten fort potrzebuje pomocy!' },
     incoming: { bubble: 'Nadchodzą zwierzaki wroga', sense: 'Pip czuje, że zaraz będzie atak' },
     plan: {
       think: 'Czas na myślenie: zatrzymaj zegar', resume: 'Graj dalej',
