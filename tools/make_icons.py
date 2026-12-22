@@ -37,18 +37,19 @@ for source, prefix in [(standard, "icon"), (maskable, "icon-maskable")]:
         render(source, size, OUT / f"{prefix}-{size}.png")
 render(apple, 180, OUT / "apple-touch-icon.png", opaque=True)
 
-# iOS launch images (portrait) so the Home Screen app does not flash white.
+# iOS launch images, upright and on the side, so the Home Screen app does not flash white.
 # (css width, css height, pixel ratio) per device class.
 SPLASH = [
     (320, 568, 2), (375, 667, 2), (414, 736, 3), (375, 812, 3), (414, 896, 2),
+    (402, 874, 3), (420, 912, 3), (440, 956, 3), (744, 1133, 2), (834, 1210, 2), (1032, 1376, 2),
     (414, 896, 3), (390, 844, 3), (428, 926, 3), (393, 852, 3), (430, 932, 3),
     (768, 1024, 2), (810, 1080, 2), (834, 1112, 2), (820, 1180, 2), (834, 1194, 2),
     (1024, 1366, 2),
 ]
 SPLASH_DIR = ROOT / "public" / "splash"
 SPLASH_DIR.mkdir(parents=True, exist_ok=True)
-for w, h, ratio in SPLASH:
-    pw, ph = w * ratio, h * ratio
+for (w, h, ratio), landscape in [(size, side) for size in SPLASH for side in (False, True)]:
+    pw, ph = (h * ratio, w * ratio) if landscape else (w * ratio, h * ratio)
     logo = round(min(pw, ph) * 0.46)
     target = SPLASH_DIR / f"splash-{pw}x{ph}.png"
     subprocess.run([
@@ -57,4 +58,4 @@ for w, h, ratio in SPLASH:
         "-gravity", "center", "-geometry", "+0-4%", "-composite",
         "-alpha", "off", "-depth", "8", "-strip", str(target),
     ], check=True)
-print(f"Generated {len(SPLASH)} splash images in public/splash")
+print(f"Generated {2 * len(SPLASH)} splash images in public/splash")

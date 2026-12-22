@@ -133,7 +133,7 @@ export default {
     aiHelp: 'O modo automático se ajusta entre as batalhas. O computador nunca ganha tropas extras.',
     quality: 'Gráficos', high: 'Alto', balanced: 'Equilibrado', battery: 'Economia de bateria',
     performance: 'Agora: {quality} · {fps} fps',
-    motion: 'Movimento calmo', motionHelp: 'Desliga o balanço da câmera e os confetes.',
+    device: 'Do aparelho', motion: 'Movimento calmo', motionHelp: 'Desliga o balanço da câmera e os confetes.',
     sound: 'Som e música', close: 'Pronto', credits: 'Licenças de código aberto',
     noVoice: 'Este aparelho não tem voz para este idioma.',
   },
@@ -205,6 +205,7 @@ export default {
     added: { one: 'Mais {count} minuto. Divirta-se!', many: 'Mais {count} minutos. Divirta-se!', other: 'Mais {count} minutos. Divirta-se!' },
   },
   about: {
+    privacyLink: 'Ler a página de privacidade completa',
     title: 'Sobre Pocket Forts', made: 'Um jogo pequeno, feito com carinho para crianças curiosas.',
     privacyTitle: 'Privacidade', p1: 'Nenhum dado é coletado e não há rastreamento. Só se um adulto ligar os relatórios de falhas, um relatório de erro sem nomes nem progresso vai para a Sentry.',
     p2: 'Sem anúncios, sem contas, sem compras no app.', p3: 'Funciona sem internet. Seu progresso fica neste aparelho.',
@@ -218,8 +219,8 @@ export default {
   installGuide: {
     kicker: 'App na tela inicial',
     title: 'Adicionar à Tela de Início', subtitle: 'Jogue Pocket Forts como um app de verdade, até sem internet.',
-    step1Title: 'Toque em Compartilhar', step1Text: 'Toque no botão Compartilhar no Safari.',
-    step2Title: 'Adicionar à Tela de Início', step2Text: 'Role para baixo e escolha “Adicionar à Tela de Início”.',
+    step1Title: 'Toque em Compartilhar', step1Text: 'Toque no botão Compartilhar no Safari. Não aparece? Toque primeiro em ⋯.',
+    step2Title: 'Adicionar à Tela de Início', step2Text: 'Role para baixo e escolha “Adicionar à Tela de Início”. Se houver uma opção para abrir como app da web, deixe ligada.',
     keepNote: 'Já jogaram? O progresso não vai junto. Primeiro copie o backup (Cantinho dos adultos, Progresso salvo) e cole no novo app. Abra o app uma vez com internet.', gotIt: 'Entendi!',
   },
   unsupported: {

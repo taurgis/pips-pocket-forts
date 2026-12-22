@@ -185,7 +185,7 @@ export default {
     balanced: 'Equilibrados',
     battery: 'Ahorro de batería',
     performance: 'Ahora: {quality} · {fps} fps',
-    motion: 'Movimiento suave',
+    device: 'Según el aparato', motion: 'Movimiento suave',
     motionHelp: 'Quita el vaivén de la cámara y el confeti.',
     sound: 'Sonido y música',
     close: 'Listo',
@@ -307,6 +307,7 @@ export default {
     added: '¡{count} minutos más! ¡A divertirse!',
   },
   about: {
+    privacyLink: 'Leer la página de privacidad completa',
     title: 'Sobre Pocket Forts',
     made: 'Un juego pequeño, hecho con cariño para niños y niñas curiosos.',
     privacyTitle: 'Privacidad',
@@ -337,9 +338,9 @@ export default {
     title: 'Añadir a la pantalla de inicio',
     subtitle: 'Juega a Pocket Forts como una app de verdad, incluso sin internet.',
     step1Title: 'Toca Compartir',
-    step1Text: 'Toca el botón Compartir en Safari.',
+    step1Text: 'Toca el botón Compartir en Safari. ¿No lo ves? Toca primero ⋯.',
     step2Title: 'Añadir a pantalla de inicio',
-    step2Text: 'Desplázate hacia abajo y elige “Añadir a pantalla de inicio”.',
+    step2Text: 'Desplázate hacia abajo y elige “Añadir a pantalla de inicio”. Si hay un interruptor para abrirlo como app web, déjalo activado.',
     keepNote: '¿Ya habéis jugado? El progreso no pasa solo. Primero copia la copia de seguridad (Rincón de adultos, Copias de seguridad) y pégala en la nueva app. Abre la app una vez con internet.', gotIt: '¡Entendido!',
   },
   unsupported: {

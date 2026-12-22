@@ -126,7 +126,7 @@ export default {
     language: 'Dil', ai: 'Bilgisayar rakip', auto: 'Otomatik', relaxed: 'Nazik', tactician: 'Kurnaz',
     aiHelp: 'Otomatik, her savaştan sonra kendini ayarlar. Bilgisayar asla fazladan asker almaz.',
     quality: 'Grafik', high: 'Yüksek', balanced: 'Dengeli', battery: 'Pil tasarrufu',
-    performance: 'Şimdi: {quality} · {fps} fps', motion: 'Sakin hareket',
+    performance: 'Şimdi: {quality} · {fps} fps', device: 'Cihazdan', motion: 'Sakin hareket',
     motionHelp: 'Kamera kaymasını ve konfetiyi kapatır.', sound: 'Ses ve müzik', close: 'Tamam',
     credits: 'Açık kaynak lisansları', noVoice: 'Bu cihazda bu dil için ses yok.',
   },
@@ -200,6 +200,7 @@ export default {
     added: '{count} dakika eklendi. İyi eğlenceler!',
   },
   about: {
+    privacyLink: 'Gizlilik sayfasının tamamını oku',
     title: 'Pocket Forts hakkında', made: 'Meraklı çocuklar için özenle yapılmış küçük bir oyun.',
     privacyTitle: 'Gizlilik', p1: 'Hiçbir veri toplanmaz, takip yok. Yalnızca bir yetişkin çökme raporlarını açarsa Sentry’ye ad ve ilerleme içermeyen bir hata raporu gider.',
     p2: 'Reklam yok, hesap yok, uygulama içi satın alma yok.',
@@ -214,8 +215,8 @@ export default {
   installGuide: {
     kicker: 'Ana ekran uygulaması',
     title: 'Ana Ekrana Ekle', subtitle: 'Pocket Forts’u gerçek bir uygulama gibi oynayın, internetsiz bile.',
-    step1Title: 'Paylaş’a dokunun', step1Text: 'Safari’deki Paylaş düğmesine basın.',
-    step2Title: 'Ana Ekrana Ekle', step2Text: 'Aşağı kaydırın ve “Ana Ekrana Ekle”yi seçin.', keepNote: 'Daha önce oynadınız mı? İlerleme kendiliğinden taşınmaz. Önce yedeği kopyalayın (Büyükler köşesi, Kayıtlar), sonra yeni uygulamaya yapıştırın. Uygulamayı bir kez internetle açın.', gotIt: 'Anladım!',
+    step1Title: 'Paylaş’a dokunun', step1Text: 'Safari’deki Paylaş düğmesine basın. Görünmüyor mu? Önce ⋯ düğmesine basın.',
+    step2Title: 'Ana Ekrana Ekle', step2Text: 'Aşağı kaydırın ve “Ana Ekrana Ekle”yi seçin. Web uygulaması olarak açma seçeneği varsa açık bırakın.', keepNote: 'Daha önce oynadınız mı? İlerleme kendiliğinden taşınmaz. Önce yedeği kopyalayın (Büyükler köşesi, Kayıtlar), sonra yeni uygulamaya yapıştırın. Uygulamayı bir kez internetle açın.', gotIt: 'Anladım!',
   },
   unsupported: {
     title: 'Bu tarayıcının kısa bir güncellemeye ihtiyacı var',

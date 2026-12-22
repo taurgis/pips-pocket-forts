@@ -126,7 +126,7 @@ export default {
     aiHelp: '자동은 판마다 난이도를 맞춰요. 컴퓨터는 절대 동물을 더 받지 않아요.',
     quality: '그래픽', high: '높음', balanced: '균형', battery: '배터리 절약',
     performance: '지금: {quality} · {fps} fps',
-    motion: '차분한 움직임', motionHelp: '카메라 흔들림과 색종이를 꺼요.',
+    device: '기기 설정', motion: '차분한 움직임', motionHelp: '카메라 흔들림과 색종이를 꺼요.',
     sound: '소리와 음악', close: '완료', credits: '오픈 소스 라이선스',
     noVoice: '이 기기에는 이 언어 목소리가 없어요.',
   },
@@ -203,6 +203,7 @@ export default {
     added: '{count}분을 더했어요. 재미있게 놀아요!',
   },
   about: {
+    privacyLink: '개인정보 페이지 전체 읽기',
     title: 'Pocket Forts 정보',
     made: '호기심 많은 아이들을 위해 정성껏 만든 작은 게임입니다.',
     privacyTitle: '개인정보',
@@ -219,8 +220,8 @@ export default {
   installGuide: {
     kicker: '홈 화면 앱',
     title: '홈 화면에 추가', subtitle: 'Pocket Forts를 진짜 앱처럼, 오프라인에서도 즐기세요.',
-    step1Title: '공유 누르기', step1Text: 'Safari에서 공유 버튼을 누르세요.',
-    step2Title: '홈 화면에 추가', step2Text: '아래로 내려서 “홈 화면에 추가”를 고르세요.',
+    step1Title: '공유 누르기', step1Text: 'Safari에서 공유 버튼을 누르세요. 안 보이면 먼저 ⋯를 누르세요.',
+    step2Title: '홈 화면에 추가', step2Text: '아래로 내려서 “홈 화면에 추가”를 고르세요. 웹 앱으로 여는 스위치가 있으면 켜 두세요.',
     keepNote: '이미 플레이했나요? 진행 상황은 따라오지 않아요. 먼저 백업을 복사한 뒤(어른 코너, 저장) 새 앱에 붙여 넣으세요. 앱을 인터넷에 연결한 채 한 번 열어 주세요.', gotIt: '알겠어요!',
   },
   unsupported: {

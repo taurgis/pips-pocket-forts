@@ -127,7 +127,7 @@ export default {
     aiHelp: 'Otomatis menyesuaikan setelah tiap permainan. Komputer tidak pernah dapat pasukan tambahan.',
     quality: 'Grafis', high: 'Tinggi', balanced: 'Seimbang', battery: 'Hemat baterai',
     performance: 'Sekarang: {quality} · {fps} fps',
-    motion: 'Gerakan tenang', motionHelp: 'Mematikan gerakan kamera dan konfeti.',
+    device: 'Dari perangkat', motion: 'Gerakan tenang', motionHelp: 'Mematikan gerakan kamera dan konfeti.',
     sound: 'Suara & musik', close: 'Selesai', credits: 'Lisensi sumber terbuka',
     noVoice: 'Perangkat ini tidak punya suara untuk bahasa ini.',
   },
@@ -206,6 +206,7 @@ export default {
     added: '{count} menit ditambahkan. Selamat bersenang-senang!',
   },
   about: {
+    privacyLink: 'Baca halaman privasi lengkap',
     title: 'Tentang Pocket Forts', made: 'Game kecil, dibuat dengan sepenuh hati untuk anak-anak yang penasaran.',
     privacyTitle: 'Privasi', p1: 'Tidak ada data yang dikumpulkan dan tidak ada pelacakan. Hanya jika orang dewasa menyalakan laporan crash, laporan galat tanpa nama dan kemajuan dikirim ke Sentry.',
     p2: 'Tanpa iklan, tanpa akun, tanpa pembelian dalam aplikasi.',
@@ -220,8 +221,8 @@ export default {
   installGuide: {
     kicker: 'Aplikasi layar beranda',
     title: 'Tambah ke Layar Utama', subtitle: 'Mainkan Pocket Forts seperti aplikasi sungguhan, bahkan offline.',
-    step1Title: 'Ketuk Bagikan', step1Text: 'Tekan tombol Bagikan di Safari.',
-    step2Title: 'Tambah ke Layar Utama', step2Text: 'Gulir ke bawah dan pilih “Tambah ke Layar Utama”.',
+    step1Title: 'Ketuk Bagikan', step1Text: 'Tekan tombol Bagikan di Safari. Tidak ada? Tekan ⋯ dulu.',
+    step2Title: 'Tambah ke Layar Utama', step2Text: 'Gulir ke bawah dan pilih “Tambah ke Layar Utama”. Jika ada tombol untuk membukanya sebagai aplikasi web, biarkan menyala.',
     keepNote: 'Sudah pernah main? Kemajuan tidak ikut pindah. Salin dulu cadangannya (Pojok Orang Tua, Simpanan), lalu tempel di aplikasi baru. Buka aplikasi sekali dengan internet.', gotIt: 'Mengerti!',
   },
   unsupported: {

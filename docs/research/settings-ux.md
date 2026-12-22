@@ -18,4 +18,8 @@ Goal: a settings dialog that works on a 390 px phone, a tablet and a desktop, fo
 - **Grown-ups corner** (`renderGrownups`): sections Play time · The game · Saves (+ separate red **Danger zone** with reset → gate → confirm page) · Accessibility (same four switches with help text) · About & support (licences; the coffee link exists **only** here). Sidebar ≥ 900 px, tab grid on phones.
 - **Phone top bar**: language picker and install button fold away at ≤ 700 px (both live in settings / grown-ups), so read-aloud, sound, album and the gear fit in one row; island-of-the-day stays as the dock pill.
   - *Changed 2026-12-22:* with five buttons the row still lay over the game's name, so at ≤ 400 px the fort mark is hidden and only the name stays. Messages on the start screen of a phone appear at the bottom, not over the headline.
+- *Changed 2026-12-22:* help lines, section headings and tabs in settings and the grown-ups corner were 10-11 px and
+  are now 12-13 px; the save boxes use 16 px so iOS does not zoom into them. Calm motion shows "set by this device"
+  (and cannot be switched off here) when the device asks for reduced motion. On screens up to 700 px high the
+  grown-ups corner leaves out the Pip picture, to leave room for the settings.
 - Focus: visible ink + yellow ring on all modal controls; existing focus trap and Escape untouched.

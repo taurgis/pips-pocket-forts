@@ -179,7 +179,7 @@ export default {
     balanced: '平衡',
     battery: '省电',
     performance: '现在：{quality} · {fps} fps',
-    motion: '画面平稳',
+    device: '跟随设备', motion: '画面平稳',
     motionHelp: '关掉镜头晃动和彩纸。',
     sound: '声音和音乐',
     close: '完成',
@@ -301,6 +301,7 @@ export default {
     added: '加了{count}分钟。玩得开心！',
   },
   about: {
+    privacyLink: '阅读完整的隐私页面',
     title: '关于 Pocket Forts',
     made: '一款用心制作的小游戏，送给好奇的孩子们。',
     privacyTitle: '隐私',
@@ -331,9 +332,9 @@ export default {
     title: '添加到主屏幕',
     subtitle: '像真正的应用一样玩 Pocket Forts，没网也能玩。',
     step1Title: '点“分享”',
-    step1Text: '在 Safari 里点“分享”按钮。',
+    step1Text: '在 Safari 里点“分享”按钮。找不到？先点 ⋯。',
     step2Title: '添加到主屏幕',
-    step2Text: '向下滑，选择“添加到主屏幕”。',
+    step2Text: '向下滑，选择“添加到主屏幕”。如果有“作为网页应用打开”的开关，请保持打开。',
     keepNote: '已经玩过了？进度不会自动带过去。请先复制备份（大人专区，存档），再粘贴到新应用里。请联网打开应用一次。', gotIt: '知道了！',
   },
   unsupported: {

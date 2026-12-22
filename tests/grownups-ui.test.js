@@ -23,8 +23,10 @@ test('the support link exists exactly once, inside the gated corner, with a safe
 
 test('no outside link is reachable by a child (licences are shown in-app)', () => {
   assert.ok(!ui.includes('THIRD_PARTY_NOTICES.txt" target'), 'no _blank licence link');
-  const blanks = ui.match(/target="_blank"/g) || [];
-  assert.equal(blanks.length, 1, 'only the support link opens a new tab');
+  const blanks = [...ui.matchAll(/href="([^"]*)" target="_blank"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(blanks, ['${SUPPORT_URL}', './privacy.html#${getLocale()}'],
+    'only the support link and the game’s own privacy page open a new tab, both behind the grown-up check');
+  assert.equal(ui.match(/target="_blank"/g).length, blanks.length);
 });
 
 test('the HUD restart button needs a hold and is not wired straight to restart', () => {

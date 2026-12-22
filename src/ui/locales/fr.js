@@ -74,7 +74,7 @@ export const fr = {
     leftHand: 'Disposition gaucher', leftHandHelp: 'Place les boutons de l’autre côté de l’écran.',
     title: 'Réglages', grownups: 'Coin des grands', grownupsHelp: 'Pour les parents : temps de jeu, difficulté, sauvegardes.', language: 'Langue', ai: 'Adversaire ordinateur', auto: 'Auto', relaxed: 'Doux', tactician: 'Malin',
     aiHelp: 'Le mode Auto s’ajuste entre les parties. L’ordinateur ne reçoit jamais de troupes en plus.', quality: 'Graphismes', high: 'Élevés', balanced: 'Équilibrés', battery: 'Économie d’énergie',
-    performance: 'Actuel : {quality} · {fps} im/s', motion: 'Mouvement calme', motionHelp: 'Désactive la caméra et les confettis.', sound: 'Son et musique', close: 'Terminé', credits: 'Licences open source', noVoice: 'Cet appareil n’a pas de voix pour cette langue.',
+    performance: 'Actuel : {quality} · {fps} im/s', device: 'Selon l’appareil', motion: 'Mouvement calme', motionHelp: 'Désactive la caméra et les confettis.', sound: 'Son et musique', close: 'Terminé', credits: 'Licences open source', noVoice: 'Cet appareil n’a pas de voix pour cette langue.',
   },
   how: {
     title: 'Trois petits pas', anim1: 'Glisse d’un fort bleu vers un autre fort.', anim2: 'Le plus grand nombre gagne. Le fort devient bleu !', anim3: 'Les ponts, les tunnels et les ballons sont des raccourcis !',
@@ -165,6 +165,7 @@ export const fr = {
     added: '{count} minutes ajoutées. Amuse-toi bien !',
   },
   about: {
+    privacyLink: 'Lire la page de confidentialité complète',
     title: 'À propos de Pocket Forts',
     made: 'Un petit jeu, fait avec soin pour les enfants curieux.',
     privacyTitle: 'Vie privée',
@@ -182,7 +183,7 @@ export const fr = {
   },
   language: { title: 'Choisis ta langue', button: 'Langue : {name}', current: 'Choisie' },
   quality: { high: 'Élevés', medium: 'Équilibrés', low: 'Économie d’énergie' },
-  installGuide: { kicker: 'Appli sur l’écran d’accueil', title: 'Ajouter à l’écran d’accueil', subtitle: 'Joue à Pocket Forts comme une vraie appli, même hors ligne.', step1Title: 'Touche Partager', step1Text: 'Appuie sur le bouton Partager dans Safari.', step2Title: 'Sur l’écran d’accueil', step2Text: 'Fais défiler et choisis « Sur l’écran d’accueil ».', keepNote: 'Vous avez déjà joué ? La progression ne suit pas. Copiez d’abord la sauvegarde (Coin des grands, Sauvegardes), puis collez-la dans la nouvelle appli. Ouvrez l’appli une fois avec internet.', gotIt: 'Compris !' },
+  installGuide: { kicker: 'Appli sur l’écran d’accueil', title: 'Ajouter à l’écran d’accueil', subtitle: 'Joue à Pocket Forts comme une vraie appli, même hors ligne.', step1Title: 'Touche Partager', step1Text: 'Appuie sur le bouton Partager dans Safari. Tu ne le vois pas ? Appuie d’abord sur ⋯.', step2Title: 'Sur l’écran d’accueil', step2Text: 'Fais défiler et choisis « Sur l’écran d’accueil ». S’il y a un réglage pour l’ouvrir comme app web, laisse-le activé.', keepNote: 'Vous avez déjà joué ? La progression ne suit pas. Copiez d’abord la sauvegarde (Coin des grands, Sauvegardes), puis collez-la dans la nouvelle appli. Ouvrez l’appli une fois avec internet.', gotIt: 'Compris !' },
   unsupported: { title: 'Ce navigateur doit être mis à jour', text: 'Pocket Forts nécessite WebGL 2. Essaie un navigateur récent ou active l’accélération matérielle.' },
   recovery: { title: 'Restauration de ton île…', text: 'Un petit instant ! Ta progression est en sécurité.', stalled: 'Cela prend plus de temps que prévu. Recharge la page pour reprendre.', reload: 'Recharger' },
   bootError: { title: 'Impossible de démarrer le jeu', text: 'Un problème est survenu lors du chargement de Pocket Forts. Recharge la page pour réessayer.', reload: 'Recharger' },

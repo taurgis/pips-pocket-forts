@@ -74,3 +74,15 @@ did not match the sections above: the error message and game version are sent to
 and it keeps a rough country and city. The setting and the privacy line on the About page now say so, in all
 16 languages (not yet checked by native readers). A restored backup can no longer switch reports on.
 
+## Privacy page (added 2026-12-22)
+
+`public/privacy.html` gives, in all 16 languages, what GDPR article 13 asks at the moment of the choice: who is
+responsible, purpose and legal basis (consent), Sentry as receiver in the United States, how to withdraw, the rights
+and the Belgian Data Protection Authority. It is linked next to the switch and from the About part, and it is in the
+offline cache. The link uses a hash for the language, because a query string would miss the cache.
+
+The data processing addendum was confirmed as accepted on 2026-12-22. The page says reports are deleted after at
+most 90 days: Sentry keeps error events 30 days on the Developer plan and 90 days on the paid plans
+([Sentry](https://docs.sentry.io/security-legal-pii/security/data-retention-periods/)), so that holds on any of them.
+Recheck it if Sentry changes those periods. Change the date on the page with every edit.
+

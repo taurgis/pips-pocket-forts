@@ -34,7 +34,7 @@ Procedural "animalese": short syllable blips, no samples, no licence questions.
 
 ### Behaviour
 
-- Speaker buttons: coach text (existing `#coach-read`, now reads the *current* coach line), result card subtitle (`#result-read`), tutorial caption of the ghost hand (`features/read-line.js`), How-to modal and menu "Read to me" (read the whole how-to from the locale strings). All hidden by `store.readAloud` (grown-ups switch).
+- Speaker buttons: coach text (existing `#coach-read`, now reads the *current* coach line), result card subtitle (`#result-read`), tutorial caption of the ghost hand (`features/read-line.js`), How-to modal and menu "Read to me" (read the whole how-to from the locale strings). All hidden by `store.readAloud` (grown-ups switch). Since 2026-12-22 a tap anywhere on the coach bubble also reads its line, a larger target for a child.
 - Voice: `pickVoice` only takes on-device voices (changed 2026-12-22: it used to fall back to a server voice, which sends the line off the device; a device with only such voices now gets the toast), then region order (nl-BE, nl-NL; fr-FR; de-DE; en-GB, en-US…), never a wrong-language voice. Rate 0.85, pitch 1.08, lines ≤ 400 chars.
 - Mute: `store.muted` is respected (speechSynthesis bypasses WebAudio, so the check is explicit): a toast "Sound off" instead of speech. Music ducks while speaking and un-ducks on end/error; cancelling a line never fires its `onEnd` (so a new line is not un-ducked by the old one).
 - Cancel: `stopGuide()` (navigation, modal close, mute, `pagehide`, and since 2026-12-22 every time the page is hidden) cancels speech. `pagehide` does not fire when a player switches apps, so the voice used to read on from the menu or the how-to.
