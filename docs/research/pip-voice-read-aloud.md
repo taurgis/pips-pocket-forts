@@ -6,8 +6,8 @@ Roadmap item R13 in [improvement-roadmap-2026-12.md](improvement-roadmap-2026-12
 
 Procedural "animalese": short syllable blips, no samples, no licence questions.
 
-- **Plan (pure):** `planPipLine(text, mood)` splits the line into words and vowel groups (one blip per spoken syllable, accents handled for FR/DE/NL, cap 16 blips ≈ 2 s). Pitch = seeded pentatonic step + a per-line contour. The seed is `hashSeed('pip-voice', text, mood)`, so the same string always gives the same chirp.
-- **Contours:** `ask` (line ends in `?`) is flat, then rises ~8 semitones at the end; `cheer` (`!`) bounces upward; `calm` drifts down ~4 semitones. Explicit moods override detection.
+- **Plan (pure):** `planPipLine(text, mood)` splits the line into words and vowel groups (one blip per spoken syllable, accents handled for FR/DE/NL, cap 16 blips ≈ 2 s). Changed 2026-12-22: a word without Latin vowels (Japanese, Chinese, Arabic, Russian and so on) gets about one blip per two letters instead of one in all, because Japanese and Chinese have no spaces and Pip said a whole sentence as a single blip. Pitch = seeded pentatonic step + a per-line contour. The seed is `hashSeed('pip-voice', text, mood)`, so the same string always gives the same chirp.
+- **Contours:** `ask` (line ends in `?`, `¿`, `？` or `؟`) is flat, then rises ~8 semitones at the end; `cheer` (`!` or `！`) bounces upward; `calm` drifts down ~4 semitones. Explicit moods override detection.
 - **Sound:** per blip 2 oscillators (triangle + a soft octave-up saw) → 1 band-pass filter whose centre follows the vowel (a≈850 Hz … i≈2300 Hz) → short envelope. At most 3 oscillators were the budget, 2 are used. Base ≈ 470 Hz (±6 % per line), clamp 300–1100 Hz.
 - **Mix:** into the SFX bus (so master mute, compressor and limiter apply); music dips to 75 % while Pip speaks. Peak estimate before the master: 0.3·vel·1.3 ≈ 0.4.
 - **Gate (`PipVoiceGate`):** muted → dropped; still talking → dropped; less than 0.8 s after the previous line ended → dropped. `AudioManager.pipSay` also refuses when the context is missing or not `running` (iOS 15 stays locked until the first tap, so nothing is queued up to burst later).
@@ -35,9 +35,9 @@ Procedural "animalese": short syllable blips, no samples, no licence questions.
 ### Behaviour
 
 - Speaker buttons: coach text (existing `#coach-read`, now reads the *current* coach line), result card subtitle (`#result-read`), tutorial caption of the ghost hand (`features/read-line.js`), How-to modal and menu "Read to me" (read the whole how-to from the locale strings). All hidden by `store.readAloud` (grown-ups switch).
-- Voice: `pickVoice` prefers local voices, then region order (nl-BE, nl-NL; fr-FR; de-DE; en-GB, en-US…), never a wrong-language voice. Rate 0.85, pitch 1.08, lines ≤ 400 chars.
+- Voice: `pickVoice` only takes on-device voices (changed 2026-12-22: it used to fall back to a server voice, which sends the line off the device; a device with only such voices now gets the toast), then region order (nl-BE, nl-NL; fr-FR; de-DE; en-GB, en-US…), never a wrong-language voice. Rate 0.85, pitch 1.08, lines ≤ 400 chars.
 - Mute: `store.muted` is respected (speechSynthesis bypasses WebAudio, so the check is explicit): a toast "Sound off" instead of speech. Music ducks while speaking and un-ducks on end/error; cancelling a line never fires its `onEnd` (so a new line is not un-ducked by the old one).
-- Cancel: `stopGuide()` (navigation, modal close, mute, `pagehide`) cancels speech.
+- Cancel: `stopGuide()` (navigation, modal close, mute, `pagehide`, and since 2026-12-22 every time the page is hidden) cancels speech. `pagehide` does not fire when a player switches apps, so the voice used to read on from the menu or the how-to.
 
 ## 3. Files
 

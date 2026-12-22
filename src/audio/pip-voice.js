@@ -24,12 +24,12 @@ const PENTATONIC = [0, 2, 4, 7, 9];
 const VOWEL_FORMANT = { a: 850, e: 1750, i: 2300, o: 1000, u: 1250, y: 2000 };
 const ACCENTED = { à: 'a', â: 'a', ä: 'a', é: 'e', è: 'e', ê: 'e', ë: 'e', î: 'i', ï: 'i', ô: 'o', ö: 'o', ù: 'u', û: 'u', ü: 'u', œ: 'e' };
 
-/** 'ask' for "?", 'cheer' for "!", otherwise 'calm' (explicit moods win). */
+/** 'ask' for "?" (also Arabic and full-width), 'cheer' for "!", otherwise 'calm' (explicit moods win). */
 export function pipMoodFor(text, mood = 'auto') {
   if (mood !== 'auto' && PIP_MOODS.includes(mood)) return mood;
   const trimmed = String(text || '').trim();
-  if (/[?¿]\s*$/.test(trimmed)) return 'ask';
-  if (/!+\s*$/.test(trimmed)) return 'cheer';
+  if (/[?¿؟？]\s*$/.test(trimmed)) return 'ask';
+  if (/[!！]+\s*$/.test(trimmed)) return 'cheer';
   return 'calm';
 }
 
@@ -46,7 +46,9 @@ function vowelsOf(word) {
     const c = group[0];
     out.push(ACCENTED[c] || c);
   }
-  return out.length ? out : ['a'];
+  if (out.length) return out;
+  // Scripts without Latin vowels (Arabic, Hindi, Japanese...): about a blip per two letters.
+  return Array.from({ length: Math.ceil(Array.from(word).length / 2) || 1 }, (_, i) => 'aoeiu'[i % 5]);
 }
 
 /**

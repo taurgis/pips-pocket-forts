@@ -24,6 +24,16 @@ Wall-clock perf budgets in tests run locally only (shared CI runners are 2–5x 
 - Language follows the browser until the player picks one (`localeChosen`).
 - Sound is OFF by default; once the player toggles it, the choice is remembered (`soundChosen`).
 
+## Changed 2026-12-22 (found by the Wind-Ups audits)
+- An automatic update now reloads only if the app is still hidden at that moment. If the child is back (iOS
+  freezes hidden pages), the Update button appears instead. No automatic update while any dialog is open: a
+  parent pasting a backup switches apps.
+- Another tab or window writing the save is taken over at once (`watchStore`, `storage` event), so a stale tab
+  cannot undo newer progress.
+- A module bundle that fails to download shows a localized "could not start" screen with Reload
+  (`public/unsupported.js`) instead of a spinner that never stops.
+- Progress does not move from Safari into the installed app; the install guide says so.
+
 ## Tooling
 - oxlint (`.oxlintrc.json`) with custom rules `pip/no-modern-apis` and `pip/storage-only-in-store` (`tools/lint-rules/pip-rules.mjs`).
 - fallow dead-code (`.fallowrc.json`).

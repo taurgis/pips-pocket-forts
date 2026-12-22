@@ -112,6 +112,14 @@ test('voice selection per locale prefers local, matching region, named voices', 
   assert.equal(pickVoice([], 'en'), null);
 });
 
+test('a voice that runs on a server is never used: nothing leaves the device', () => {
+  const remote = [voice('Remote', 'nl-NL', false)];
+  assert.equal(pickVoice(remote, 'nl'), null);
+  const reader = new LineReader({ synth: { getVoices: () => remote }, Utterance: class {} });
+  assert.equal(reader.canSpeak('nl'), false);
+  assert.equal(reader.speak('Hallo', 'nl'), false);
+});
+
 class FakeUtterance { constructor(text) { this.text = text; } }
 function fakeSynth(voices) {
   const spoken = [];
@@ -354,4 +362,13 @@ test('LineReader watchdog recovers when onend and onerror never fire', () => {
   // Late onend after watchdog fired is a no-op
   synth.spoken[0].onend();
   assert.equal(ended, 1);
+});
+
+test('scripts without Latin vowels still chatter, and their punctuation sets the mood', () => {
+  assert.ok(planPipLine('ピップのこえをききたい').syllables.length >= 5, 'Japanese: not a single blip');
+  assert.ok(planPipLine('想听皮普说话吗').syllables.length >= 3, 'Chinese');
+  assert.ok(planPipLine('هل تسمعني').syllables.length >= 3, 'Arabic');
+  assert.equal(planPipLine('好吗？').mood, 'ask');
+  assert.equal(planPipLine('ما هذا؟').mood, 'ask');
+  assert.equal(planPipLine('すごい！').mood, 'cheer');
 });

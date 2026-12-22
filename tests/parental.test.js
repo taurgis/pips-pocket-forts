@@ -41,7 +41,7 @@ test('challenges are randomised, solvable, within keypad length and shown withou
     assert.ok(!isCorrect(c, String(c.answer + 1)));
     for (const locale of ['nl', 'fr', 'de', 'en']) assert.doesNotMatch(challengeWords(c, locale).words, /\d/);
   }
-  assert.deepEqual([...kinds].sort(), ['plus', 'times', 'type']);
+  assert.deepEqual([...kinds].sort(), ['plus', 'times'], 'never a number a child could simply copy');
   assert.ok(seen.size > 50);
   assert.equal(challengeWords({ kind: 'times', a: 7, b: 8, answer: 56 }, 'nl').words, 'zeven keer acht');
   assert.equal(isCorrect({ answer: 56 }, ''), false);

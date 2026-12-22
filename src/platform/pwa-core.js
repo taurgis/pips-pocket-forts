@@ -79,7 +79,7 @@ export async function requestPersistentStorage(nav = typeof navigator !== 'undef
  * @param {() => void} [handlers.onOfflineReady] - Called when precaching finishes.
  * @param {() => void} [handlers.onInstalled] - Called after installation completes.
  * @param {(apply: () => void) => void} [handlers.onUpdateReady] - A new version is waiting; call `apply` to reload into it.
- * @param {() => boolean} [handlers.canApplyUpdate] - False while a level (or its result) is on screen: a reload then would wipe the battle.
+ * @param {() => boolean} [handlers.canApplyUpdate] - False while a level (or its result) or a dialog is on screen: a reload then would wipe it.
  * @param {Location|null} [deps.location] - Location implementation (for the onNeedReload page reload).
  * @param {Object} [deps] - Platform dependencies for unit testing.
  * @param {(options: Object) => ((reloadPage?: boolean) => Promise<void>)} deps.registerSW - VitePWA `registerSW` function.
@@ -125,14 +125,27 @@ export function initPWA(
   // so the "Update" button seemed to do nothing. Belt and braces: also tell
   // the waiting worker to activate, reload on controllerchange, and reload
   // anyway after a short wait so a tap always does something.
-  const applyUpdate = () => {
-    let reloaded = false;
+  const applyUpdate = (tapped = false) => {
+    let done = false;
+    let controlled = false;
     const reload = () => {
-      if (reloaded) return;
-      reloaded = true;
-      location?.reload();
+      if (done) return;
+      done = true;
+      // An automatic update may only reload while the app is still hidden and
+      // safe: the child can be back before the new worker takes over (iOS even
+      // freezes hidden pages, so the fallback timer fires on return).
+      if (tapped || (isHidden() && canApply())) {
+        location?.reload();
+        return;
+      }
+      reloadPending = true;
+      onUpdateReady?.(() => {
+        reloadPending = false;
+        if (controlled) location?.reload();
+        else applyUpdate(true);
+      });
     };
-    nav?.serviceWorker?.addEventListener?.('controllerchange', reload, { once: true });
+    nav?.serviceWorker?.addEventListener?.('controllerchange', () => { controlled = true; reload(); }, { once: true });
     try { Promise.resolve(update(true)).catch(() => {}); } catch { /* fall back below */ }
     try { registrationRef?.waiting?.postMessage({ type: 'SKIP_WAITING' }); } catch { /* worker gone */ }
     if (typeof setTimeoutFn === 'function') setTimeoutFn(reload, UPDATE_RELOAD_FALLBACK_MS);
@@ -147,7 +160,7 @@ export function initPWA(
         updatePending = true;
         onUpdateReady?.(() => {
           updatePending = false;
-          applyUpdate();
+          applyUpdate(true);
         });
       }
     },

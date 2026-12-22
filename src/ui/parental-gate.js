@@ -26,9 +26,9 @@ const PLUS = {
 
 /**
  * @typedef {Object} GateChallenge
- * @property {'times'|'plus'|'type'} kind - Question style.
+ * @property {'times'|'plus'} kind - Question style.
  * @property {number} a - First number.
- * @property {number} b - Second number (0 for `type`).
+ * @property {number} b - Second number.
  * @property {number} answer - Expected result.
  */
 
@@ -36,25 +36,22 @@ const PLUS = {
 const between = (rng, min, max) => min + Math.floor(rng() * (max - min + 1));
 
 /**
- * Build a random challenge: 7 × 8, 37 + 48 or "type the number 42".
+ * Build a random challenge: 7 × 8 or 37 + 48. Never just "type this number":
+ * many 7-year-olds can read number words.
  *
  * @param {() => number} [rng] - Random source in [0, 1) (injectable for tests).
  * @returns {GateChallenge}
  */
 export function makeChallenge(rng = Math.random) {
   const roll = rng();
-  if (roll < 0.4) {
+  if (roll < 0.5) {
     const a = between(rng, 6, 9);
     const b = between(rng, 6, 9);
     return { kind: 'times', a, b, answer: a * b };
   }
-  if (roll < 0.85) {
-    const a = between(rng, 13, 58);
-    const b = between(rng, 13, 58);
-    return { kind: 'plus', a, b, answer: a + b };
-  }
-  const a = between(rng, 21, 97);
-  return { kind: 'type', a, b: 0, answer: a };
+  const a = between(rng, 13, 58);
+  const b = between(rng, 13, 58);
+  return { kind: 'plus', a, b, answer: a + b };
 }
 
 /**
@@ -67,7 +64,6 @@ export function makeChallenge(rng = Math.random) {
  */
 export function challengeWords(challenge, locale) {
   const a = numberWords(challenge.a, locale);
-  if (challenge.kind === 'type') return { words: a, kind: 'type' };
   const b = numberWords(challenge.b, locale);
   const op = (challenge.kind === 'times' ? TIMES : PLUS)[locale] || (challenge.kind === 'times' ? TIMES.nl : PLUS.nl);
   return { words: `${a} ${op} ${b}`, kind: challenge.kind };

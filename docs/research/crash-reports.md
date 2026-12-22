@@ -67,3 +67,10 @@ in the IP in the test above. `dataCollection.userInfo: false` now makes the SDK
 send `never`; `tests/crash-reports.test.js` reads it from the event the real SDK
 builds. Not tried again against the Sentry server, so the project switch stays on.
 
+## Correction: what the grown-ups were told (2026-12-22)
+
+The setting said "anonymous error report (code location only: no name, IP, device details or game data)". That
+did not match the sections above: the error message and game version are sent too, Sentry sees the connection,
+and it keeps a rough country and city. The setting and the privacy line on the About page now say so, in all
+16 languages (not yet checked by native readers). A restored backup can no longer switch reports on.
+

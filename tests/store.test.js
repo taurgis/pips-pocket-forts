@@ -22,7 +22,7 @@ function installStorage() {
   return ls;
 }
 
-const { loadStore, saveStore, getLastLoadInfo, getStorageHealth, exportSave, importSave, importSaveDetailed } = await import('../src/platform/store.js');
+const { loadStore, saveStore, getLastLoadInfo, getStorageHealth, exportSave, importSave, importSaveDetailed, watchStore } = await import('../src/platform/store.js');
 
 test('round trip save and load via main slot', () => {
   installStorage();
@@ -391,4 +391,40 @@ test('importSaveDetailed separates ok, invalid, and storage_failed outcomes', ()
   assert.deepEqual(importSaveDetailed(validBackup), { ok: true, status: 'ok' });
   assert.equal(getStorageHealth(), 'ok');
   assert.deepEqual(loadStore().beaten, [1, 2, 3]);
+});
+
+test('a backup never switches crash reports on, but can switch them off', () => {
+  installStorage();
+  const s = loadStore();
+  s.crashReports = true;
+  const withReports = exportSave(s);
+  s.crashReports = false;
+  saveStore(s);
+  assert.equal(importSave(withReports), true);
+  assert.equal(loadStore().crashReports, false);
+  const withoutReports = exportSave(loadStore());
+  s.crashReports = true;
+  saveStore(s);
+  assert.equal(importSave(withoutReports), true);
+  assert.equal(loadStore().crashReports, false);
+});
+
+test('watchStore hands over what another tab wrote, and only real changes', () => {
+  installStorage();
+  const listeners = [];
+  const target = { addEventListener: (type, fn) => type === 'storage' && listeners.push(fn) };
+  const mine = loadStore();
+  const seen = [];
+  watchStore(() => mine, (next) => seen.push(next), target);
+  const fire = (key, newValue) => listeners.forEach((fn) => fn({ key, newValue }));
+
+  fire(MAIN, exportSave(mine)); // same data, newer timestamp
+  fire('pip-wind-ups.v1', exportSave({ ...mine, beaten: [1] }));
+  fire(MAIN, 'half a write');
+  fire(MAIN, null);
+  assert.equal(seen.length, 0);
+
+  fire(MAIN, exportSave({ ...mine, beaten: [1, 2], unlocked: 3 }));
+  assert.equal(seen.length, 1);
+  assert.deepEqual(seen[0].beaten, [1, 2]);
 });

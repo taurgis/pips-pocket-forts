@@ -180,6 +180,7 @@ export class AudioManager {
     this.nextNoteTime = 0;
     this.musicTimer = null;
     this._muteSuspendTimer = null;
+    this._frozenSfxAt = null;
     this.visibilityHandler = null;
     this._sfxRng = mulberry32(1);
     this._seqOptions = {
@@ -320,10 +321,15 @@ export class AudioManager {
         }
       };
     }
-    if (this.context.state === 'suspended' && (force || !this._isHidden())) {
+    if (this._asleep() && (force || !this._isHidden())) {
       this.context.resume?.().catch?.(() => {});
     }
     this._startScheduler();
+  }
+
+  /** Not running and not gone: 'suspended', or iOS' 'interrupted' after a phone call. */
+  _asleep() {
+    return this.context.state !== 'running' && this.context.state !== 'closed';
   }
 
   _resync() {
@@ -369,7 +375,7 @@ export class AudioManager {
       if (!this.context) {
         this.ensure();
       } else {
-        if (this.context.state === 'suspended' && typeof this.context.resume === 'function') {
+        if (this._asleep() && typeof this.context.resume === 'function') {
           this.context.resume().then(() => {
             if (!this.context || this.muted || this._isHidden()) return;
             this._resync();
@@ -411,7 +417,7 @@ export class AudioManager {
     this.paused = paused;
     this.updateMusicGain();
     if (!paused && !this.muted && !this._isHidden() && this.context) {
-      if (this.context.state === 'suspended') {
+      if (this._asleep()) {
         this.context.resume?.().then(() => {
           if (!this.context || this.muted || this._isHidden()) return;
           this._resync();
@@ -513,6 +519,12 @@ export class AudioManager {
   _sfx(name, { opts = {}, minGap = 0, dip = 0 } = {}) {
     if (!this.context || !this._graph || this.muted) return;
     const now = this.context.currentTime;
+    if (this.context.state !== 'running') {
+      // The clock stands still: keep one effect for the wake-up (often the tap
+      // that wakes it), not a pile that would all sound at once.
+      if (this._frozenSfxAt === now) return;
+      this._frozenSfxAt = now;
+    }
     if (minGap && now - (this._lastSfxAt[name] || -1) < minGap) return;
     this._lastSfxAt[name] = now;
     const plan = sfxPlan(name, this._theme(), this._sfxRng, opts);

@@ -198,7 +198,7 @@ export default {
     resetYes: 'Tak, usuń wszystko', resetNo: 'Nie, zachowaj', resetDone: 'Postępy usunięte.',
     about: 'O grze, licencje i prywatność', support: 'Wesprzyj twórcę',
     crashReports: 'Wysyłaj raporty o awariach',
-    crashReportsHelp: 'Domyślnie wyłączone. Gdy gra się zawiesi, anonimowy raport błędu (tylko miejsce w kodzie: bez imienia, IP, danych urządzenia i danych gry) trafi do Sentry, abyśmy mogli to naprawić.',
+    crashReportsHelp: 'Domyślnie wyłączone. Gdy gra się zepsuje, wysyła do Sentry, co poszło nie tak, w którym miejscu kodu i jaka to wersja gry. Nigdy imion ani postępów. Sentry widzi jednak połączenie internetowe, jak każda strona: adres IP nie jest zapisywany, ale przybliżona lokalizacja (kraj i miasto) może być.',
     supportHelp: 'Podoba ci się Pocket Forts? Kawa pomaga tworzyć nowe wyspy. Otwiera stronę w nowej karcie.',
     supportButton: 'Postaw mi kawę', back: 'Wstecz', done: 'Gotowe',
     storageSessionOnly: "Ta przeglądarka nie może teraz zapisać postępów. Skopiuj poniższy tekst kopii zapasowej przed zamknięciem tej karty.",
@@ -206,8 +206,7 @@ export default {
     importStorageFailed: "Kopia zapasowa jest prawidłowa, ale ta przeglądarka nie mogła jej teraz zapisać.",
   },
   gate: {
-    title: 'Dla dorosłych', askMath: 'Rozwiąż, aby przejść dalej', askType: 'Wpisz tę liczbę',
-    wrong: {
+    title: 'Dla dorosłych', askMath: 'Rozwiąż, aby przejść dalej',    wrong: {
       one: 'Jeszcze nie. Spróbuj ponownie! (została {count} próba)',
       few: 'Jeszcze nie. Spróbuj ponownie! (zostały {count} próby)',
       many: 'Jeszcze nie. Spróbuj ponownie! (zostało {count} prób)',
@@ -230,7 +229,7 @@ export default {
   about: {
     title: 'O Pocket Forts', made: 'Mała gra, zrobiona z troską dla ciekawskich dzieci.',
     privacyTitle: 'Prywatność',
-    p1: 'Nie zbieramy danych i nie śledzimy. Tylko gdy dorosły włączy raporty o awariach, anonimowy raport błędu (tylko miejsce w kodzie) trafia do Sentry.',
+    p1: 'Nie zbieramy danych i nie śledzimy. Tylko gdy dorosły włączy raporty o awariach, raport błędu bez imion i postępów trafia do Sentry.',
     p2: 'Bez reklam, bez kont, bez zakupów w aplikacji.',
     p3: 'Działa offline. Twoje postępy zostają na tym urządzeniu.',
     licences: 'Licencje open source',
@@ -247,7 +246,7 @@ export default {
     subtitle: 'Graj w Pocket Forts jak w prawdziwą aplikację, nawet offline.',
     step1Title: 'Dotknij „Udostępnij”', step1Text: 'Naciśnij przycisk Udostępnij w Safari.',
     step2Title: 'Do ekranu początkowego', step2Text: 'Przewiń w dół i wybierz „Do ekranu początkowego”.',
-    gotIt: 'Jasne!',
+    keepNote: 'Już graliście? Postępy nie przenoszą się same. Najpierw skopiuj kopię zapasową (Kącik dorosłych, Zapisy), a potem wklej ją w nowej aplikacji. Otwórz aplikację raz z internetem.', gotIt: 'Jasne!',
   },
   unsupported: {
     title: 'Ta przeglądarka wymaga szybkiej aktualizacji',

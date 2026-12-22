@@ -46,18 +46,19 @@ const normTag = (lang) => String(lang || '').replace('_', '-').toLowerCase();
 
 /**
  * Best voice for a locale or null. Skips nameless voices (iOS 14 bug), other
- * languages, and prefers on-device (`localService`) voices, then region order.
+ * languages and voices that run on a server (`localService` false): the game
+ * promises that nothing leaves the device. Then region order decides.
  */
 export function pickVoice(voices, locale) {
   const prefix = String(locale || '').toLowerCase().slice(0, 2);
   const order = (REGION_ORDER[prefix] || [prefix]).map((tag) => tag.toLowerCase());
-  const candidates = Array.from(voices || []).filter((voice) => voice && voice.name
+  const candidates = Array.from(voices || []).filter((voice) => voice && voice.name && voice.localService !== false
     && (normTag(voice.lang) === prefix || normTag(voice.lang).startsWith(`${prefix}-`)));
   let best = null;
   let bestScore = -1;
   for (const voice of candidates) {
     const rank = order.indexOf(normTag(voice.lang));
-    const score = (voice.localService ? 100 : 0) + (rank < 0 ? 0 : 50 - rank * 10);
+    const score = rank < 0 ? 0 : 50 - rank * 10;
     if (score > bestScore) { best = voice; bestScore = score; }
   }
   return best;

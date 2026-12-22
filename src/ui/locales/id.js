@@ -186,7 +186,7 @@ export default {
     resetYes: 'Ya, hapus semuanya', resetNo: 'Tidak, simpan saja', resetDone: 'Progres dihapus.',
     about: 'Tentang, lisensi & privasi', support: 'Dukung pembuatnya',
     crashReports: 'Kirim laporan crash',
-    crashReportsHelp: 'Mati secara default. Jika game crash, laporan galat anonim (hanya lokasi di kode: tanpa nama, IP, info perangkat, atau data game) dikirim ke Sentry agar bisa kami perbaiki.',
+    crashReportsHelp: 'Mati secara default. Jika game crash, ia mengirim ke Sentry apa yang salah, di bagian kode mana, dan versi permainannya. Tidak pernah nama atau kemajuan. Sentry tetap melihat koneksi internet, seperti situs web lain: alamat IP tidak disimpan, tetapi lokasi perkiraan (negara dan kota) bisa disimpan.',
     supportHelp: 'Suka Pocket Forts? Secangkir kopi membantu pulau-pulau baru terus hadir. Membuka situs web di tab baru.',
     supportButton: 'Belikan saya kopi', back: 'Kembali', done: 'Selesai',
     storageSessionOnly: "Browser ini tidak bisa menyimpan progres saat ini. Salin teks cadangan di bawah sebelum menutup tab ini.",
@@ -194,8 +194,7 @@ export default {
     importStorageFailed: "Cadangan valid, tetapi browser ini tidak bisa menyimpannya saat ini.",
   },
   gate: {
-    title: 'Untuk orang tua', askMath: 'Jawab ini untuk lanjut', askType: 'Ketik angka ini',
-    wrong: 'Belum tepat. Coba lagi! (sisa {count})', locked: 'Tunggu sebentar. Coba lagi dalam {seconds} detik.',
+    title: 'Untuk orang tua', askMath: 'Jawab ini untuk lanjut',    wrong: 'Belum tepat. Coba lagi! (sisa {count})', locked: 'Tunggu sebentar. Coba lagi dalam {seconds} detik.',
     erase: 'Hapus', ok: 'OK', cancel: 'Kembali', answer: 'Jawaban Anda',
     hint: 'Hanya orang dewasa yang tahu jawabannya.', extend: 'Pemeriksaan orang tua',
   },
@@ -208,7 +207,7 @@ export default {
   },
   about: {
     title: 'Tentang Pocket Forts', made: 'Game kecil, dibuat dengan sepenuh hati untuk anak-anak yang penasaran.',
-    privacyTitle: 'Privasi', p1: 'Tidak ada data yang dikumpulkan dan tidak ada pelacakan. Hanya jika orang dewasa menyalakan laporan crash, laporan galat anonim (hanya lokasi di kode) dikirim ke Sentry.',
+    privacyTitle: 'Privasi', p1: 'Tidak ada data yang dikumpulkan dan tidak ada pelacakan. Hanya jika orang dewasa menyalakan laporan crash, laporan galat tanpa nama dan kemajuan dikirim ke Sentry.',
     p2: 'Tanpa iklan, tanpa akun, tanpa pembelian dalam aplikasi.',
     p3: 'Bisa dimainkan offline. Progres tetap tersimpan di perangkat ini.',
     licences: 'Lisensi sumber terbuka',
@@ -223,7 +222,7 @@ export default {
     title: 'Tambah ke Layar Utama', subtitle: 'Mainkan Pocket Forts seperti aplikasi sungguhan, bahkan offline.',
     step1Title: 'Ketuk Bagikan', step1Text: 'Tekan tombol Bagikan di Safari.',
     step2Title: 'Tambah ke Layar Utama', step2Text: 'Gulir ke bawah dan pilih “Tambah ke Layar Utama”.',
-    gotIt: 'Mengerti!',
+    keepNote: 'Sudah pernah main? Kemajuan tidak ikut pindah. Salin dulu cadangannya (Pojok Orang Tua, Simpanan), lalu tempel di aplikasi baru. Buka aplikasi sekali dengan internet.', gotIt: 'Mengerti!',
   },
   unsupported: {
     title: 'Browser ini perlu diperbarui',

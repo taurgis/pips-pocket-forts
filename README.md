@@ -5,7 +5,7 @@
 [![Three.js](https://img.shields.io/badge/Three.js-0.187-049ef4?logo=three.js&logoColor=white)](https://threejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)](https://vite.dev/)
 [![PWA](https://img.shields.io/badge/PWA-offline%20ready-1db954)](vite.config.js)
-[![Languages](https://img.shields.io/badge/languages-NL%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20EN-blue)](#languages--privacy)
+[![Languages](https://img.shields.io/badge/languages-16-blue)](#languages--privacy)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/taurgis)
 
 <p align="center">
@@ -111,9 +111,9 @@ Product requirements live in [docs/goal-and-requirements.md](docs/goal-and-requi
 
 ## Languages & Privacy
 
-Dutch (`nl`) is the default language, with complete French (`fr`), German (`de`), and English (`en`) translations included. After the first successful load, all code, fonts, audio, visuals, and level data are precached for offline play.
+The game ships in sixteen languages: Arabic, Chinese (Simplified), Dutch, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish and Turkish. It follows the device language. After the first successful load, all code, fonts, audio, visuals, and level data are precached for offline play.
 
-No analytics, ads, user accounts, or external runtime CDNs are used. Everything is stored locally under `localStorage` key `pip-pocket-forts.v2`.
+No analytics, ads, user accounts, or external runtime CDNs are used. Reading aloud only uses voices that are on the device. Everything is stored locally under `localStorage` key `pip-pocket-forts.v2`.
 
 ### Crash reports (opt-in)
 
@@ -123,6 +123,7 @@ To help fix bugs, a grown-up can turn on **Send crash reports** in the grown-ups
 - **What is sent, only when switched on:** the error message and stack trace (the place in the game's code), the game version and `production`. That error that triggered the notice is sent once, right after opting in.
 - **What is never stored:** names, IP addresses (`dataCollection.userInfo: false`, an explicit `ip_address: null`, and the Sentry project's “Prevent Storing of IP Addresses” switch is on; Sentry does keep the rough country/city it looks up from the connection before dropping the IP), device or browser details (no user agent, page URL, OS or device context), save data, settings, clicks/breadcrumbs, screen recordings (no Session Replay), performance tracing or sessions.
 - **How:** the [Sentry](https://sentry.io) browser SDK is loaded only after opt-in (a separate chunk, never in the main bundle) and every event is scrubbed again before it is sent ([`src/platform/crash-reports.js`](src/platform/crash-reports.js)). Turning it off stops sending immediately. Offline, nothing is loaded.
+- **Restoring a backup** never switches reports on; a grown-up does that on each device.
 - **Builds without a DSN** (forks, local builds) have no switch and send nothing. The deploy sets `VITE_SENTRY_DSN` and `VITE_RELEASE`.
 
 Measurement reports only claim what was actually measured. Draw-call counts are workload indicators, **not FPS measurements**. Emulated mobile viewports are not physical devices; final conclusions about frame time, battery life, usability, and fun require testing on real hardware and with kids. See the individual reports in `docs/reference/` for exact evidence boundaries.
