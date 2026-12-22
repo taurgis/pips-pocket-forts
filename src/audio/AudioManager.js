@@ -1,10 +1,17 @@
 // Pip's Pocket Forts — procedural WebAudio score, SFX and voice bus.
 //
 // The music is generated, not recorded: src/audio/music/* composes seeded,
-// themed 8-bar phrases (pure, node-testable), MusicEngine turns them into warm
-// synthesized voices, and this class owns the AudioContext, the mix graph
-// (music -> duck -> filter -> master -> compressor -> limiter), generated
-// reverb, adaptive intensity/tension, SFX and the voice-guide bus.
+// themed phrases, three of them with a written tune (pure, node-testable),
+// MusicEngine plays them on instruments computed in the browser, and this class
+// owns the AudioContext, the mix graph, generated reverb, adaptive
+// intensity/tension, SFX and the voice-guide bus:
+//   musicIn -> glue -> music -> duck -> body -> lowpass --\
+//                                \-> reverb -> lowpass ---> master -> compressor -> limiter
+//   effects (and Pip) -----------------------------------/
+//                       \-> lowpass -> reverb
+// Songs play into musicIn, where a gentle compressor holds the struck notes
+// together before the player's volume; `body` takes a little mud out of the low
+// middle. The lowpass is open for the music and closes while a voice speaks.
 //
 // Voice > SFX > music: music ducks under the read-aloud guide (setDucked) and
 // dips briefly under prominent SFX. No microphone, no network, no sample
@@ -29,11 +36,10 @@ import { PipVoiceGate, planPipLine, playPipPlan } from './pip-voice.js';
 export const MOODS = Object.freeze(['menu', 'battle', 'celebrate']);
 
 // --- mix gains --------------------------------------------------------------
-// Music bed levels were tuned with ffmpeg ebur128 measurements on
-// OfflineAudioContext renders of this exact graph (docs/reference/audio-metrics.json,
-// docs/research/audio-music-glowup.md): the bed sits around -23 LUFS so voice
-// guides (-16 LUFS files) and SFX transients stay clearly on top.
-export const MUSIC_LEVELS = Object.freeze({ menu: 0.45, battle: 0.45, celebrate: 0.5 });
+// Music bed levels were tuned with ffmpeg ebur128 measurements on stereo
+// OfflineAudioContext renders of this exact graph (docs/research/audio-music-glowup.md,
+// section 6): at the default volumes the bed sits between -20 and -17 LUFS.
+export const MUSIC_LEVELS = Object.freeze({ menu: 0.47, battle: 0.58, celebrate: 0.62 });
 export const DUCK_RATIO = 0.140625; // -17.04 dB vs the active mood level (under the read-aloud guide)
 export const PAUSE_RATIO = 0.1875;  // -14.54 dB vs the active mood level (game paused)
 export const SFX_BUS_GAIN = 1.25;
@@ -50,6 +56,14 @@ export function volumeGain(step) {
   const v = Math.min(VOLUME_STEPS, Math.max(0, Math.round(Number(step) || 0))) / VOLUME_STEPS;
   return v * v * v;
 }
+/** Where the music's lowpass stands: open, or dull while paused or under the voice guide. */
+export const MUSIC_CUTOFF_HZ = 9500;
+/** The effects' echo keeps the dull top it had when the whole music was that dull. */
+const SFX_ECHO_HZ = 2000;
+/** How long one scheduler tick may spend on building notes (ms); less while a battle is drawn. */
+const BUILD_MS = Object.freeze({ menu: 5, battle: 2, celebrate: 5 });
+/** A silence longer than this starts a theme with a tune again at its first bar. */
+const RESTART_AFTER_MS = 2000;
 const SFX_DIP = 0.62;               // music dips to ~62 % (-4 dB) under prominent SFX
 const SFX_VOICE_CAP = 10;
 const BATTLE_THEME_FALLBACK = 'meadow';
@@ -63,10 +77,10 @@ export function themeForMood(mood, battleTheme = BATTLE_THEME_FALLBACK) {
 }
 
 /** Pure target gain/filter/master for a given state. Ducking wins over pause; mute is on the master bus. */
-export function musicGainFor({ mood = 'menu', paused = false, ducked = false, muted = false, brightness = 2000, tension = 0, volumes = DEFAULT_VOLUMES } = {}) {
+export function musicGainFor({ mood = 'menu', paused = false, ducked = false, muted = false, tension = 0, volumes = DEFAULT_VOLUMES } = {}) {
   const level = (MUSIC_LEVELS[mood] ?? MUSIC_LEVELS.menu) * volumeGain(volumes.music ?? DEFAULT_VOLUMES.music);
   const musicGain = ducked ? level * DUCK_RATIO : paused ? level * PAUSE_RATIO : level;
-  const filterHz = ducked ? 650 : paused ? 800 : Math.round(brightness * (1 - 0.25 * tension));
+  const filterHz = ducked ? 650 : paused ? 800 : Math.round(MUSIC_CUTOFF_HZ * (1 - 0.5 * tension));
   const masterGain = muted ? 0 : MASTER_GAIN * volumeGain(volumes.master ?? DEFAULT_VOLUMES.master);
   return { musicGain, filterHz, masterGain };
 }
@@ -179,6 +193,7 @@ export class AudioManager {
     this.sequencer = createSequencer(0);
     this.nextNoteTime = 0;
     this.musicTimer = null;
+    this._playedAt = null;
     this._muteSuspendTimer = null;
     this._frozenSfxAt = null;
     this.visibilityHandler = null;
@@ -203,22 +218,38 @@ export class AudioManager {
     const master = ctx.createGain();
     const sfx = ctx.createGain();
     const sfxSend = ctx.createGain();
+    const sfxTone = ctx.createBiquadFilter();
     const music = ctx.createGain();
     const duck = ctx.createGain();
+    const musicIn = ctx.createGain();
+    const glue = ctx.createDynamicsCompressor();
+    const body = ctx.createBiquadFilter();
     const musicFilter = ctx.createBiquadFilter();
     const reverbSend = ctx.createGain();
     const compressor = ctx.createDynamicsCompressor();
     const limiter = ctx.createDynamicsCompressor();
     const voiceGain = ctx.createGain();
-    const reverb = createReverb(ctx, { seconds: 1.0, seed: 11 });
+    const reverb = createReverb(ctx, { seconds: 1.5, seed: 11 });
     master.gain.value = MASTER_GAIN;
     sfx.gain.value = SFX_BUS_GAIN * volumeGain(this.volumes.sfx);
     sfxSend.gain.value = 0.1;
+    sfxTone.type = 'lowpass';
+    sfxTone.frequency.value = SFX_ECHO_HZ;
+    sfxTone.Q.value = 0.35;
     voiceGain.gain.value = VOICE_GAIN;
     reverbSend.gain.value = 0.3;
     reverb.output.gain.value = 0.9;
+    glue.threshold.value = -26;
+    glue.knee.value = 14;
+    glue.ratio.value = 3;
+    glue.attack.value = 0.006;
+    glue.release.value = 0.16;
+    body.type = 'peaking';
+    body.frequency.value = 330;
+    body.Q.value = 0.8;
+    body.gain.value = -2;
     musicFilter.type = 'lowpass';
-    musicFilter.frequency.value = 2000;
+    musicFilter.frequency.value = MUSIC_CUTOFF_HZ;
     musicFilter.Q.value = 0.35;
     compressor.threshold.value = -14;
     compressor.knee.value = 12;
@@ -231,20 +262,24 @@ export class AudioManager {
     limiter.ratio.value = 20;
     limiter.attack.value = 0.003;
     limiter.release.value = 0.1;
+    musicIn.connect(glue);
+    glue.connect(music);
     music.connect(duck);
-    duck.connect(musicFilter);
+    duck.connect(body);
+    body.connect(musicFilter);
     duck.connect(reverbSend);
     reverbSend.connect(reverb.input);
     reverb.output.connect(musicFilter);
     musicFilter.connect(master);
     sfx.connect(master);
     sfx.connect(sfxSend);
-    sfxSend.connect(reverb.input);
+    sfxSend.connect(sfxTone);
+    sfxTone.connect(reverb.input);
     voiceGain.connect(master);
     master.connect(compressor);
     compressor.connect(limiter);
     limiter.connect(ctx.destination);
-    return { master, sfx, music, duck, musicFilter, reverbSend, compressor, limiter, voiceGain };
+    return { master, sfx, music, musicIn, duck, musicFilter, reverbSend, compressor, limiter, voiceGain };
   }
 
   _isHidden() {
@@ -451,7 +486,7 @@ export class AudioManager {
     if (!this.context || !this._graph) return;
     const { musicGain, filterHz } = musicGainFor({
       mood: this.mood, paused: this.paused, ducked: this.ducked, muted: this.muted,
-      brightness: this._theme().brightness, tension: this.tension, volumes: this.volumes,
+      tension: this.tension, volumes: this.volumes,
     });
     const now = this.context.currentTime;
     if (immediate) {
@@ -470,7 +505,14 @@ export class AudioManager {
     o.hidden = document.hidden;
     o.running = this.context.state === 'running';
     o.muted = this.muted;
-    advanceSequencer(this.sequencer, this.context.currentTime, o);
+    // The audio clock stands still while suspended, so a silence is timed by the wall clock.
+    const now = Date.now();
+    if (this._playedAt !== null && now - this._playedAt > RESTART_AFTER_MS) this.engine.restart();
+    if (advanceSequencer(this.sequencer, this.context.currentTime, o) !== 'skipped') {
+      this._playedAt = now;
+      // Notes are built a little at a time, and not at all while the music is off.
+      if (this.volumes.music > 0 && this.volumes.master > 0) this.engine.build(BUILD_MS[this.mood]);
+    }
     this.nextNoteTime = this.sequencer.nextTime;
   }
 
@@ -615,7 +657,7 @@ export class AudioManager {
     const renderSeconds = seconds + tail;
     const ctx = new OfflineCtx(1, Math.ceil(renderSeconds * sampleRate), sampleRate);
     const g = this._buildGraph(ctx);
-    const gains = musicGainFor({ mood, paused, ducked, muted, brightness: THEMES[themeId].brightness, tension, volumes: this.volumes });
+    const gains = musicGainFor({ mood, paused, ducked, muted, tension, volumes: this.volumes });
     g.master.gain.value = gains.masterGain;
     g.music.gain.value = gains.musicGain;
     g.musicFilter.frequency.value = gains.filterHz;
@@ -633,6 +675,7 @@ export class AudioManager {
     }
     const engine = new MusicEngine(ctx, g, { seed });
     engine.setTheme(themeId);
+    engine.prepare(themeId);
     const seq = createSequencer(0.08);
     const options = {
       onStep: (step, time) => { if (time < seconds) engine.onStep(step, time); },

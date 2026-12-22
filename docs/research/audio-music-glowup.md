@@ -60,3 +60,29 @@ src/audio/AudioManager.js     context, graph, timers, mood/theme, adaptive smoot
 ## 5. Copyright
 
 All audio is synthesized at runtime from code in this repository (MIT). No samples, no downloaded audio, no impulse-response files, no transcriptions of existing songs: motifs are generated from a seeded random walk on a pentatonic scale, and chord progressions are common 4-chord patterns that cannot be owned.
+
+*Changed 2026-12-22:* this still holds for effects and for eight of the themes. The tunes of `menu`, `meadow` and `snow` are not made by this code: they were taken from tracks that the owner generated with Google Flow Music (AI) on a paid plan, and cleaned up with software and by AI. So the sentence "no transcriptions" no longer holds for those three. They are written out as notes in `tunes.js`; there are still no recordings. The README and `THIRD_PARTY_NOTICES.txt` name the AI origin and claim no rights in the tunes. No melody search for likeness to existing songs was done.
+
+## 6. Tunes and richer instruments (2026-12-22)
+
+The owner asked for the melodies of their tracks and a richer sound, as in Pip's Wind-Ups. The design and its research are in that game's `docs/research/background-music.md` (package MU-2). The owner listened to Wind-Ups on an iPad and said the sound is good. **Nobody has listened to Pocket Forts with it.**
+
+**Themes with a tune.** `menu` plays the same tune as the start screen of Wind-Ups, `meadow` and `snow` have their own. Each is eight bars: a question of four bars that stays open on the V and an answer that comes home. `lines.js` varies the phrases and checks each variation; `song.js` arranges them for a band of instruments. The battle layers work as before: drums from the theme's `perc`, sparkle and fills come with intensity, the tension layer when the player is behind. The tune is in `melody`, so it always plays. `snow` moved from E flat lydian to D major with its tune. The other eight themes play note for note what they did.
+
+**Instruments** (`instruments.js`, `bank.js`). A note is computed once into a short mono buffer and then played like a sample: 10 to 40 partials where a live voice has 2 or 3, no download, no licence. Until an instrument is built, the live voice of `voices.js` plays it; the kick is always live. The scheduler builds a little on each tick (2 ms in a battle, 5 ms else). A theme takes under 6 MB; the notes of the theme before are kept too, so the way back from the victory tune builds nothing. In `beach`, `forest` and `night` the flute stays a live voice, or they would not fit.
+
+**Mix.** Music now goes through a gentle compressor and takes 2 dB off at 330 Hz; the lowpass stands at 9.5 kHz instead of about 2 kHz (still 650 Hz under the voice guide, 800 Hz paused, and darker with tension). The reverb is 1.5 s in three bands with eight early reflections per side. The effects' echo keeps its 2 kHz top. A new theme starts at full level on its first beat and the old one dies fast; after more than 2 s of silence a tune starts again at bar 1. Theme `brightness` is gone.
+
+**Measured** (headless Chromium, stereo 48 kHz `renderOffline`, default volumes, ffmpeg ebur128, 45 s per case):
+
+| | Before | After |
+| --- | --- | --- |
+| Music beds, calm and full battle | -19.5 to -16.5 LUFS | -19.8 to -17.0 LUFS |
+| Highest true peak of a bed | -1.2 dBTP | -4.0 dBTP |
+| Effects and Pip, each alone | | within 1.4 dB of before |
+| Longest dip of 14 dB in 84 s of `menu`, `meadow`, `snow` (4 seeds) | | 0.31 s |
+| Notes refused by the voice cap (16 before; now 20, and 28 for a tune) | up to 33, at full tension | 0 |
+
+The tests (`tests/audio-song.test.js`, `tests/audio-instruments.test.js`) check the line rules on every written tune and on 80 phrases per theme for five seeds, that no layer waits longer than 0.65 s with a new note, that nothing is struck a semitone from the tune, and the memory bound.
+
+**Not checked:** by ear, Safari, a real iPhone or iPad. An old iPad is several times slower at building notes than the machine used here (inferred).

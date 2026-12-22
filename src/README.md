@@ -13,7 +13,7 @@ Start reading at **`main.js`**: it boots the game, wires every part together and
 | `render/biomes/` | Island styles, props and decorations per chapter. | Yes |
 | `input/` | Touch, mouse and keyboard handling (`GameInput.js`). | Reads the scene |
 | `ui/` | The HTML menus/HUD (`ui.js`), translations (`i18n.js`, `locales/`). | No |
-| `audio/` | Procedural themed music (`music/`), adaptive layers, SFX, mix graph, Pip's chirp voice (`pip-voice.js`) and per-line read-aloud via `speechSynthesis` (`read-aloud.js`). See `docs/research/audio-music-glowup.md`. | No |
+| `audio/` | Procedural themed music (`music/`; three themes with a written tune, instruments computed into buffers), adaptive layers, SFX, mix graph, Pip's chirp voice (`pip-voice.js`) and per-line read-aloud via `speechSynthesis` (`read-aloud.js`). See `docs/research/audio-music-glowup.md`. | No |
 | `platform/` | Browser services: save games (`store.js`), PWA/offline (`pwa.js`), debug hooks. | No |
 
 **Naming:** files that export a class use `PascalCase.js` (`BoardScene.js`); other modules use `kebab-case.js` (`adaptive-ai.js`).

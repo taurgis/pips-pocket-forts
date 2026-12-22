@@ -13,6 +13,9 @@ export function layerWeights(intensity, tension = 0, { calm = false } = {}) {
   const t = calm ? 0 : clamp(tension, 0, 1);
   return {
     pad: 1,
+    // The chords and the second voice of a theme with a tune: part of its arrangement, always there.
+    keys: 1,
+    counter: 1,
     arp: 0.75 + 0.25 * i,
     melody: 0.85 + 0.15 * i,
     bass: ramp(i, 0.12),

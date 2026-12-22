@@ -127,7 +127,8 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
   troeplabels in één atlas-draw-call met eigenaarschap als **vorm + icoon + kleur**;
   deeltjespool voor captures/confetti binnen een gedeeld budget per kwaliteitstier;
   weather is puur cosmetisch.
-- **Audio**: procedurele WebAudio-score (96 BPM, 80 s A/B/A′/B′-variatie, moods
+- **Audio** (de score is sindsdien vervangen, zie `docs/research/audio-music-glowup.md`):
+  procedurele WebAudio-score (96 BPM, 80 s A/B/A′/B′-variatie, moods
   menu/battle/celebrate) plus SFX (swipe, mars, capture, win/verlies) en
   voorleesgidsen per taal (geprecachete mp3's) met ducking; mute-toggle wordt bewaard.
 - **Instellingen (voor ouders)**: taal (NL/FR/DE/EN), computertegenstander

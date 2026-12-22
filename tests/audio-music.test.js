@@ -10,6 +10,8 @@ import { composeBar, createSong, planPhrase, harmonyTonic, STEPS_PER_BAR, BARS_P
 import { layerWeights, battleTargets, countOwners, countPlayerStreams, smoothToward } from '../src/audio/music/adaptive.js';
 import { BIOME_IDS } from '../src/render/biomes/biome-variants.js';
 
+/** The themes the composer makes up as they play; the others have a written tune (audio-song.test.js). */
+const MADE_UP = THEME_IDS.filter((id) => !THEMES[id].song);
 const pc = (n) => ((n % 12) + 12) % 12;
 const barsOf = (themeId, seed, count) => { const song = createSong(themeId, seed); return Array.from({ length: count }, (_, i) => song.bar(i)); };
 const flat = (bars) => bars.flatMap((bar) => bar.byStep.flat());
@@ -48,8 +50,11 @@ test('every theme is calm and kid-safe: tempo 84..116, known scales, progression
     assert.ok(t.bpm >= 84 && t.bpm <= 116, `${id} bpm ${t.bpm}`);
     assert.ok(['major', 'lydian', 'mixolydian', 'dorian'].includes(t.harmony), `${id} harmony`);
     assert.equal(t.melody, 'pentatonic');
-    for (const prog of t.progressions) assert.ok(prog.length === 4 && prog.every((d) => d >= 0 && d <= 6));
-    assert.ok(t.leads.length >= 2 && t.arps.length >= 2 && t.perc.length >= 1 && t.bass.length >= 1);
+    assert.ok(t.perc.length >= 1);
+    if (!t.song) {
+      for (const prog of t.progressions) assert.ok(prog.length === 4 && prog.every((d) => d >= 0 && d <= 6));
+      assert.ok(t.leads.length >= 2 && t.arps.length >= 2 && t.bass.length >= 1);
+    }
     assert.ok(Object.isFrozen(t));
   }
   assert.ok(LEVEL_THEME_IDS.length >= 8, 'several distinct level themes');
@@ -76,7 +81,7 @@ test('composer is deterministic per (theme, seed, bar) and differs across seeds'
 });
 
 test('harmony: chords are diatonic to the theme scale; melody notes are pentatonic in key and in a singable range', () => {
-  for (const id of THEME_IDS) {
+  for (const id of MADE_UP) {
     const theme = THEMES[id];
     const base = harmonyTonic(theme);
     const harmonyPcs = new Set(SCALES[theme.harmony].map((s) => pc(base + s)));
@@ -99,7 +104,7 @@ test('harmony: chords are diatonic to the theme scale; melody notes are pentaton
 });
 
 test('phrases vary: progression, instruments and roles change over a 4-phrase cycle (no audible loop)', () => {
-  for (const id of LEVEL_THEME_IDS) {
+  for (const id of LEVEL_THEME_IDS.filter((name) => MADE_UP.includes(name))) {
     const theme = THEMES[id];
     const plans = Array.from({ length: 12 }, (_, i) => planPhrase(theme, 5, i));
     assert.equal(plans[0].role, 'intro');
@@ -112,7 +117,7 @@ test('phrases vary: progression, instruments and roles change over a 4-phrase cy
 });
 
 test('density is bounded: simultaneous voice starts per step and notes per bar stay child-friendly', () => {
-  for (const id of THEME_IDS) {
+  for (const id of MADE_UP) {
     for (const bar of barsOf(id, 21, 16)) {
       for (const events of bar.byStep) assert.ok(events.length <= 9, `${id}: ${events.length} events on one step`);
       const melodyCount = bar.byStep.flat().filter((e) => e.layer === 'melody').length;
