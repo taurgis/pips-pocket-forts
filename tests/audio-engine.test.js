@@ -523,6 +523,65 @@ test('visibility transitions, setPaused(false), onstatechange, and destroy enfor
   assert.equal(env.timeouts.size, 0);
 }));
 
+/** Run `body` with a wall clock that only moves when `tick(ms)` says so. */
+function withClock(body) {
+  const real = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  const restore = () => { Date.now = real; };
+  return body((ms) => { now += ms; }).finally(restore);
+}
+
+test('a clock that stands still gets one suspend and resume, then at most one every 5 s', () => withMockBrowserAudio((env) => withClock(async (tick) => {
+  const audio = new AudioManager(false, { seed: 7 });
+  audio.ensure();
+  const ctx = env.lastContext;
+  const run = async (ms) => { tick(ms); audio.scheduler(); await Promise.resolve(); await Promise.resolve(); };
+  await run(0);
+  await run(900);
+  assert.equal(ctx.suspendCalls, 0);
+  await run(200);
+  assert.equal(ctx.suspendCalls, 1);
+  assert.equal(ctx.state, 'running', 'resumed again');
+  await run(2000);
+  assert.equal(ctx.suspendCalls, 1);
+  await run(3100);
+  assert.equal(ctx.suspendCalls, 2);
+  ctx.currentTime += 1;
+  await run(6000);
+  assert.equal(ctx.suspendCalls, 2, 'a moving clock is left alone');
+  audio.destroy();
+})));
+
+test('no notes are written while the music slider is at 0', () => withMockBrowserAudio(() => {
+  const audio = new AudioManager(false, { seed: 7 });
+  audio.ensure();
+  let steps = 0;
+  audio.engine.onStep = () => { steps += 1; };
+  audio.setVolumes({ music: 0 });
+  audio.scheduler();
+  assert.equal(steps, 0);
+  audio.setVolumes({ music: 10 });
+  audio.scheduler();
+  assert.ok(steps > 0);
+  audio.destroy();
+}));
+
+test('Pip says a line kept while the context woke, but not a stale one', () => withMockBrowserAudio((env) => withClock(async (tick) => {
+  const audio = new AudioManager(false, { seed: 7 });
+  audio.ensure();
+  const ctx = env.lastContext;
+  const wake = (after) => { ctx.state = 'suspended'; assert.equal(audio.pipSay('Hello Pip!', 'cheer'), false); tick(after); ctx.state = 'running'; ctx.currentTime += 100; ctx.onstatechange(); };
+  wake(1500);
+  assert.equal(audio.getStats().pipLines, 0);
+  wake(200);
+  assert.equal(audio.getStats().pipLines, 1);
+  ctx.onstatechange();
+  ctx.currentTime += 100;
+  assert.equal(audio.getStats().pipLines, 1, 'said once');
+  audio.destroy();
+})));
+
 test('a context iOS left "interrupted" wakes on the next tap, and sleeping effects do not pile up', () => withMockBrowserAudio((env) => {
   const audio = new AudioManager(false, { seed: 7 });
   audio.ensure();

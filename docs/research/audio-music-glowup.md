@@ -39,6 +39,9 @@ src/audio/AudioManager.js     context, graph, timers, mood/theme, adaptive smoot
   - A context that is not `running` and not `closed` is woken, which includes the `interrupted` state iOS uses after a phone call (not tried on a device).
   - While the context sleeps its clock stands still, so only one effect is kept for the wake-up instead of a pile that sounds at once.
   - Coming back from the back/forward cache (`pageshow`) restores the screen's own pause state; the pause set on `pagehide` used to stay and left the menu music soft.
+  - iOS can return from another app saying `running` while the clock stands still (WebKit 263627). A clock that has not moved for 1 s gets one suspend and resume, then at most one every 5 s. Not tried on a device.
+  - A line of Pip that comes while the context still wakes, such as the hello when sound is switched on, is kept for 1 s instead of dropped.
+  - No notes are written while the music or main volume is at 0.
 - **Hooks** in `src/main.js` (minimal): `setTheme`, `updateBattle`, `setCalm`, `send` and `stream` events (bridge/tunnel/air sounds), `landing()` on captures that arrive by balloon. `src/core/simulation.js` got two payload fields: `capture.kind` and `send.owner`.
 
 ## 3. Performance (iPad Air 2 / iOS 15 target)
