@@ -50,7 +50,7 @@ src/audio/AudioManager.js     context, graph, timers, mood/theme, adaptive smoot
 
 - Scheduler: `setInterval` 50 ms, 250 ms lookahead, no timers per note, no worker. Bar composition (a few hundred small objects) happens once per bar (about 2.5 s), not per frame; the render loop only calls `audio.updateBattle` at the HUD cadence, which loops over about 10 towers and allocates nothing.
 - Voices: 2–6 nodes each, scheduled with exact start/stop times and then garbage collected; no nodes are kept alive. Caps: music 16 (+3 for melody/bass/kick), SFX 10 (+2). The engine test (mock context, 3 minutes at maximum energy with a crossfade) asserts fewer than 120 nodes created per second and fewer than 60 in any single 50 ms tick.
-- Reverb: one `ConvolverNode` with a 1.0 s stereo IR generated once per context (22 k–48 k samples per channel). The music bus sends 0.3–0.46 of its signal; SFX send 0.1.
+- Reverb: one `ConvolverNode` with a 1.0 s stereo IR generated once per context (22 k–48 k samples per channel). *Changed (2026-12-23):* the live game makes it after the first tap, 4096 samples per scheduler tick, so the tap does not hitch on an old tablet; offline renders still make it at once. The music bus sends 0.3–0.46 of its signal; SFX send 0.1.
 - Noise: one 1 s buffer per context, shared by all shakers and whooshes. Music buses of finished crossfades are disconnected at the next bar.
 - Hidden page: context suspended and the sequencer resynchronized on return (no catch-up burst); a stalled sequencer resyncs after 0.5 s.
 - Not measured on a real iPad Air 2: the numbers above come from node mocks and desktop Chrome. If the device struggles, first lower `MUSIC_VOICE_CAP` or drop the reverb `seconds` to 0.6.

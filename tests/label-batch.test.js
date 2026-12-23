@@ -1300,3 +1300,21 @@ test('standalone DOM fallback in _safeInsets honors left- and right-anchored cam
     batch.dispose();
   }
 });
+
+// --- Fallback on small screens (_leastCovering) ---
+// When no candidate is free, a number may cover a fort but not another number:
+// two numbers on top of each other are both unreadable.
+test('fallback placement covers a fort before another number, and avoids buttons', () => {
+  const { batch, cand } = improvementHarness();
+  const forts = batch._prepareObstacleBounds([{ id: 'p', rect: { x: 100, y: 0, w: 60, h: 40 } }]);
+  const buttons = batch._prepareObstacleBounds([{ id: '__ui:0', rect: { x: 200, y: 0, w: 60, h: 40 } }]);
+  const placed = [batch._inflateLabelBound('q', { x: 0, y: 0, w: 40, h: 20 })];
+  const onNumber = cand(0, 0);
+  const onFort = cand(110, 10);
+  const underButton = cand(210, 10);
+  const pick = (list) => batch._leastCovering(list, [...forts, ...buttons], placed, 'a');
+  assert.equal(pick([onNumber, onFort]), onFort, 'a fort is covered rather than another number');
+  assert.equal(pick([underButton, onFort]), onFort, 'a fort is covered rather than hiding under a button');
+  assert.equal(pick([onNumber, underButton]), underButton, 'a button is still better than a shared number');
+  batch.dispose();
+});

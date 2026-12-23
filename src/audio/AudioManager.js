@@ -227,7 +227,7 @@ export class AudioManager {
 
   // Shared graph builder: live ensure() and renderOffline() both use this, so an
   // offline render exercises the exact production routing.
-  _buildGraph(ctx) {
+  _buildGraph(ctx, { later = false } = {}) {
     const master = ctx.createGain();
     const sfx = ctx.createGain();
     const sfxSend = ctx.createGain();
@@ -242,7 +242,7 @@ export class AudioManager {
     const compressor = ctx.createDynamicsCompressor();
     const limiter = ctx.createDynamicsCompressor();
     const voiceGain = ctx.createGain();
-    const reverb = createReverb(ctx, { seconds: 1.5, seed: 11 });
+    const reverb = createReverb(ctx, { seconds: 1.5, seed: 11, later });
     master.gain.value = MASTER_GAIN;
     sfx.gain.value = SFX_BUS_GAIN * volumeGain(this.volumes.sfx);
     sfxSend.gain.value = 0.1;
@@ -292,7 +292,7 @@ export class AudioManager {
     master.connect(compressor);
     compressor.connect(limiter);
     limiter.connect(ctx.destination);
-    return { master, sfx, music, musicIn, duck, musicFilter, reverbSend, compressor, limiter, voiceGain };
+    return { master, sfx, music, musicIn, duck, musicFilter, reverbSend, compressor, limiter, voiceGain, fillRoom: reverb.fill };
   }
 
   _isHidden() {
@@ -326,7 +326,8 @@ export class AudioManager {
       const AudioContext = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
       if (!AudioContext) return;
       this.context = new AudioContext();
-      const g = this._buildGraph(this.context);
+      // The echo is made afterwards (scheduler), so the first tap does not wait for it.
+      const g = this._buildGraph(this.context, { later: true });
       this._graph = g;
       this.master = g.master;
       this.sfx = g.sfx;
@@ -529,6 +530,7 @@ export class AudioManager {
 
   scheduler() {
     if (!this.context || !this._graph || !this.engine) return;
+    this._graph.fillRoom?.();
     this._watchClock();
     this._smoothLevels(SCHEDULER_INTERVAL_MS / 1000);
     const o = this._seqOptions;

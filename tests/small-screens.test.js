@@ -44,3 +44,8 @@ test('the menu card drops the number an island name ends in, in every language',
   }
   setLocale('en');
 });
+
+test('the teaching caption gets the screen width, not half of it', () => {
+  const caption = readFileSync(new URL('../src/ui/features/ghost-hand.css', import.meta.url), 'utf8');
+  assert.match(caption.slice(caption.indexOf('.gh-caption {')).split('}')[0], /width: max-content; max-width: calc\(100vw - 24px\)/);
+});
