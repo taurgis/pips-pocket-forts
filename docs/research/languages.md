@@ -156,7 +156,8 @@ number-word tables, plural support), CSS ~1 kB gzip.
 Translators' own uncertainty lists, condensed. Priority items marked ★.
 
 * **All languages:** the words for fort / crew / Pip's paw (hint) / think time / Gentle–Tricky / Calm motion /
-  Left-handed layout; level names 41–200 are built from word tables and are formulaic.
+  Left-handed layout; level names 41–200 are built from word tables and are formulaic (their grammar was
+  repaired in Dutch, German and French, section 12).
 * **es** ★ "fuerte" (fort) next to the adjective; "stickers" vs pegatinas/calcomanías; "Suave/Astuto".
 * **pt** ★ "forte" as noun; pt-BR terms for pt-PT users (figurinhas/autocolantes, tela/ecrã, backup/cópia de segurança); "turminha".
 * **it** "fortino"; "marce" (also car gears); "Leggimelo".
@@ -170,3 +171,73 @@ Translators' own uncertainty lists, condensed. Priority items marked ★.
 * **ja** ピップ in katakana; とりで; ききゅう vs ふうせん; コーヒーをおごる tone.
 * **ko** 요새 vs 성; 어른 코너 vs 부모님 공간; 순하게/까다롭게 as labels.
 * **Number words:** Hindi table spellings (variants exist, e.g. छह/छः, उनचास); Arabic uses masculine counting forms.
+
+## 12. Review of all texts (2026-12-23)
+
+Every text was read in all sixteen languages beside the English, in the place where it stands, together with
+the other Pip games so that shared words match.
+
+* **Level names:** Dutch 41–200 were regrouped with the right gender ("Fris Spiraaleiland", "Rivierpoort 129")
+  and 1–40 lost their capitals inside a word. German 121–200 are now compounds ("Flusstor", "Geheimes Tal") and
+  1–40 lost their inner capitals. French 121–200 had English word order ("Rivière Porte" → "Porte de la
+  Rivière"). Long names are still cut after two lines on a 320 px phone, as before.
+* **Old-browser notice** (`public/unsupported.js`): it had four languages and showed Dutch to the other twelve.
+  It now has all sixteen.
+* **Fort** is one word per language again (German "Fort", Dutch "fortje", Russian «форт»).
+* Lines that read wrong in their place were rewritten in every language; French grown-up screens say "vous".
+
+### Conventions and shared words
+
+- The child is addressed informally (je, du, tu). Grown-up screens may be more formal; French uses "vous" there.
+- Spanish is neutral "tú", never "vosotros". Portuguese is Brazilian, never European ("tapete meu", "trem", "dormindo").
+- The same thing has the same word in every Pip game: the grown-ups corner, the buttons below, Pip.
+- "Pip" stays in Latin letters in Chinese and Korean. Japanese writes ピップ in text for the child.
+- The read button is one short label everywhere (table below), also where it is quoted in a help line.
+- A praise line says what the child did ("You led four lights home"), not only that something is done.
+- Compounds follow the language: Dutch and German join them into one word, French puts the thing first
+  ("Porte de la Rivière"), and an adjective agrees with its noun.
+- Japanese writes a space where a long title may break.
+- "Free software" in the licence line means open source, never free of charge.
+
+| | Grown-ups corner | Settings | Language | Read to me | Step back | Ask Pip |
+|---|---|---|---|---|---|---|
+| en | Grown-ups corner | Settings | Language | Read to me | Step back | Ask Pip |
+| nl | Ouderhoek | Instellingen | Taal | Lees voor | Stapje terug | Vraag Pip |
+| de | Elternbereich | Einstellungen | Sprache | Vorlesen | Zurück | Frag Pip |
+| fr | Coin des grands | Réglages | Langue | Lis-moi | Annuler | Demande à Pip |
+| es | Rincón de adultos | Ajustes | Idioma | Léemelo | Deshacer | Pregunta a Pip |
+| pt | Cantinho dos adultos | Ajustes | Idioma | Ler para mim | Voltar um | Pergunte ao Pip |
+| it | Angolo dei grandi | Impostazioni | Lingua | Leggimelo | Annulla | Chiedi a Pip |
+| pl | Kącik dorosłych | Ustawienia | Język | Przeczytaj | Cofnij | Zapytaj Pipa |
+| id | Pojok Orang Tua | Pengaturan | Bahasa | Bacakan | Mundur | Tanya Pip |
+| tr | Büyükler köşesi | Ayarlar | Dil | Bana oku | Geri al | Pip’e sor |
+| ru | Уголок для взрослых | Настройки | Язык | Прочитай мне | Шаг назад | Спроси Пипа |
+| ar | ركن الكبار | الإعدادات | اللغة | اقرأ لي | تراجع | اسأل بيب |
+| hi | बड़ों का कोना | सेटिंग | भाषा | पढ़कर सुनाओ | पीछे | पिप से पूछो |
+| zh-Hans | 大人专区 | 设置 | 语言 | 读给我听 | 退一步 | 问问Pip |
+| ja | おとなのコーナー | せってい | ことば | よんで | もどす | ピップにきく |
+| ko | 어른 코너 | 설정 | 언어 | 읽어 주세요 | 한 수 뒤로 | Pip에게 물어보기 |
+
+| | Level 1 | Next | Saves | Back up progress | Add to Home Screen | Pip is tired |
+|---|---|---|---|---|---|---|
+| en | Level 1 | Next | Saves | Back up progress | Add to Home Screen | Pip is tired. Rest now. |
+| nl | Level 1 | Volgende | Opslag | Voortgang bewaren | Zet op beginscherm | Pip is moe. Even rusten. |
+| de | Level 1 | Weiter | Sicherung | Fortschritt sichern | Zum Home-Bildschirm | Pip ist müde. Kurz ausruhen. |
+| fr | Niveau 1 | Suivant | Sauvegardes | Sauvegarder la progression | Sur l’écran d’accueil | Pip est fatigué. On se repose. |
+| es | Nivel 1 | Siguiente | Copias de seguridad | Guardar una copia del progreso | Añadir a pantalla de inicio | Pip tiene sueño. A descansar. |
+| pt | Fase 1 | Próxima | Progresso salvo | Fazer backup do progresso | Adicionar à Tela de Início | O Pip cansou. Hora de descansar. |
+| it | Livello 1 | Avanti | Salvataggi | Fai un backup dei progressi | Aggiungi alla schermata Home | Pip ha sonno. Ora si riposa. |
+| pl | Poziom 1 | Dalej | Zapisy | Kopia zapasowa postępów | Do ekranu początkowego | Pip się zmęczył. Czas odpocząć. |
+| id | Level 1 | Lanjut | Simpanan | Cadangkan progres | Tambah ke Layar Utama | Pip lelah. Istirahat dulu. |
+| tr | Bölüm 1 | Sıradaki | Kayıtlar | İlerlemeyi yedekle | Ana Ekrana Ekle | Pip yoruldu. Biraz dinlenelim. |
+| ru | Уровень 1 | Дальше | Сохранения | Резервная копия | На экран «Домой» | Пип устал. Пора отдохнуть. |
+| ar | المستوى 1 | التالي | الحفظ | نسخ احتياطي للتقدّم | إضافة إلى الشاشة الرئيسية | بيب متعب. وقت الراحة. |
+| hi | लेवल 1 | आगे | सेव | प्रगति का बैकअप लें | होम स्क्रीन में जोड़ें | पिप थक गया। अब थोड़ा आराम। |
+| zh-Hans | 第1关 | 下一关 | 存档 | 备份进度 | 添加到主屏幕 | Pip累了。休息一下吧。 |
+| ja | レベル1 | つぎへ | セーブデータ | 進行状況をバックアップ | ホーム画面に追加 | ピップは つかれたよ。ひとやすみ。 |
+| ko | 1단계 | 다음 | 저장 | 진행 상황 백업 | 홈 화면에 추가 | Pip이 졸려요. 이제 쉬어요. |
+
+### Still open
+
+- No native speaker has read the fourteen languages besides Dutch and English. This review was done by Claude, which is not a native reader.
+- Apple's own words for "Share", "Add to Home Screen" and "Open as Web App" could not be read on Apple's pages (2026-12-23). Check them on a device set to each language.

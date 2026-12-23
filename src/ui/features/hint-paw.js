@@ -13,7 +13,7 @@ import { injectStyle } from './inject-style.js';
 
 registerFeatureMessages('hintPaw', {
   nl: { label: 'Pips pootje: laat een tip zien', move: 'Probeer deze zet!', wait: 'Wacht op meer troepen', look: 'Kijk eens naar dit fortje!', help: 'Dit fortje heeft hulp nodig!' },
-  fr: { label: 'La patte de Pip : montre un conseil', move: 'Essaie ce coup !', wait: 'Attends plus de troupes', look: 'Regarde ce fort !', help: 'Ce fort a besoin d’aide !' },
+  fr: { label: 'La patte de Pip : montrer un indice', move: 'Essaie ce coup !', wait: 'Attends plus de troupes', look: 'Regarde ce fort !', help: 'Ce fort a besoin d’aide !' },
   de: { label: 'Pips Pfötchen: zeig einen Tipp', move: 'Probier diesen Zug!', wait: 'Warte auf mehr Truppen', look: 'Schau dir dieses Fort an!', help: 'Dieses Fort braucht Hilfe!' },
   en: { label: "Pip's paw: show a hint", move: 'Try this move!', wait: 'Wait for more troops', look: 'Take a look at this fort!', help: 'This fort needs help!' },
 });

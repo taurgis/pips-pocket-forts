@@ -11,7 +11,7 @@
  *   1. sets window.__PIP_UNSUPPORTED__ = true (src/main.js reads this flag and
  *      skips boot(), so the 3D app never starts on an unsupported browser),
  *   2. hides #loading and shows #unsupported with a localized message
- *      (nl default, plus fr/de/en),
+ *      (all sixteen languages of the game, nl when the language is unknown),
  * so old browsers never hang on the loading spinner.
  *
  * On supported browsers it changes nothing; the module bundle boots normally.
@@ -45,6 +45,66 @@
       title: 'Your browser needs an update',
       text: 'Pocket Forts is a 3D game and needs a modern browser with WebGL 2. Use ' + FLOOR + '. The 3D version cannot start on this device.',
       detail: 'Missing support'
+    },
+    es: {
+      title: 'Tu navegador necesita una actualización',
+      text: 'Pocket Forts es un juego 3D y necesita un navegador moderno con WebGL 2. Usa ' + FLOOR + '. En este dispositivo la versión 3D no puede arrancar.',
+      detail: 'Falta compatibilidad'
+    },
+    pt: {
+      title: 'Seu navegador precisa de atualização',
+      text: 'Pocket Forts é um jogo 3D e precisa de um navegador moderno com WebGL 2. Use ' + FLOOR + '. Neste aparelho a versão 3D não consegue iniciar.',
+      detail: 'Suporte ausente'
+    },
+    it: {
+      title: 'Il tuo browser va aggiornato',
+      text: 'Pocket Forts è un gioco 3D e richiede un browser moderno con WebGL 2. Usa ' + FLOOR + '. Su questo dispositivo la versione 3D non può partire.',
+      detail: 'Supporto mancante'
+    },
+    pl: {
+      title: 'Przeglądarka wymaga aktualizacji',
+      text: 'Pocket Forts to gra 3D i potrzebuje nowoczesnej przeglądarki z WebGL 2. Użyj: ' + FLOOR + '. Na tym urządzeniu wersja 3D nie może się uruchomić.',
+      detail: 'Brakuje obsługi'
+    },
+    id: {
+      title: 'Browser perlu diperbarui',
+      text: 'Pocket Forts adalah game 3D dan memerlukan browser modern dengan WebGL 2. Gunakan ' + FLOOR + '. Di perangkat ini versi 3D tidak bisa dijalankan.',
+      detail: 'Dukungan yang kurang'
+    },
+    tr: {
+      title: 'Tarayıcının güncellenmesi gerekiyor',
+      text: 'Pocket Forts bir 3D oyundur ve WebGL 2 destekli modern bir tarayıcı ister. Şunu kullan: ' + FLOOR + '. Bu cihazda 3D sürüm açılamıyor.',
+      detail: 'Eksik destek'
+    },
+    ru: {
+      title: 'Нужно обновить браузер',
+      text: 'Pocket Forts — это 3D-игра, ей нужен современный браузер с WebGL 2. Используйте ' + FLOOR + '. На этом устройстве 3D-версия не запускается.',
+      detail: 'Не поддерживается'
+    },
+    ar: {
+      title: 'متصفحك يحتاج إلى تحديث',
+      text: 'Pocket Forts لعبة ثلاثية الأبعاد وتحتاج إلى متصفح حديث يدعم WebGL 2. استخدم ' + FLOOR + '. لا يمكن تشغيل النسخة ثلاثية الأبعاد على هذا الجهاز.',
+      detail: 'دعم مفقود'
+    },
+    hi: {
+      title: 'आपके ब्राउज़र को अपडेट चाहिए',
+      text: 'Pocket Forts एक 3D खेल है और इसे WebGL 2 वाला नया ब्राउज़र चाहिए। ' + FLOOR + ' इस्तेमाल करें। इस डिवाइस पर 3D संस्करण शुरू नहीं हो सकता।',
+      detail: 'यह सुविधा नहीं है'
+    },
+    zh: {
+      title: '浏览器需要更新',
+      text: 'Pocket Forts 是一款 3D 游戏，需要支持 WebGL 2 的新版浏览器。请使用 ' + FLOOR + '。这台设备无法运行 3D 版本。',
+      detail: '缺少支持'
+    },
+    ja: {
+      title: 'ブラウザの こうしんが 必要です',
+      text: 'Pocket Forts は 3D ゲームで、WebGL 2 に対応した新しいブラウザが必要です。' + FLOOR + ' をお使いください。この端末では 3D 版を起動できません。',
+      detail: '対応していない機能'
+    },
+    ko: {
+      title: '브라우저를 업데이트해야 해요',
+      text: 'Pocket Forts는 3D 게임이라 WebGL 2를 지원하는 최신 브라우저가 필요합니다. ' + FLOOR + '를 사용해 주세요. 이 기기에서는 3D 버전을 시작할 수 없습니다.',
+      detail: '지원되지 않는 기능'
     }
   };
 
@@ -120,12 +180,17 @@
     // Set the flag FIRST: src/main.js must never boot, even if the DOM
     // update below fails for any reason.
     window.__PIP_UNSUPPORTED__ = true;
-    var msg = MESSAGES[detectLocale()];
+    var locale = detectLocale();
+    var msg = MESSAGES[locale];
     try {
       var loading = document.getElementById('loading');
       var unsupported = document.getElementById('unsupported');
       if (loading && loading.classList) loading.classList.add('is-hidden');
       if (unsupported) {
+        if (unsupported.setAttribute) {
+          unsupported.setAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+          unsupported.setAttribute('lang', locale === 'zh' ? 'zh-Hans' : locale);
+        }
         if (unsupported.classList) unsupported.classList.remove('is-hidden');
         var title = unsupported.getElementsByTagName('h1')[0];
         var text = unsupported.getElementsByTagName('p')[0];

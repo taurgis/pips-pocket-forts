@@ -15,9 +15,9 @@ import { forecastStream, VERDICT_YES } from '../../core/forecast.js';
 import { canReach, towerById } from '../../core/simulation.js';
 
 registerFeatureMessages('forecast', {
-  nl: { yes: 'Dit fort kun je veroveren', almost: 'Bijna genoeg troepen', no: 'Nog te sterk, stuur meer', need: '{n} verdedigers over' },
+  nl: { yes: 'Dit fortje kun je veroveren', almost: 'Bijna genoeg troepen', no: 'Nog te sterk, stuur meer', need: '{n} verdedigers over' },
   fr: { yes: 'Tu peux prendre ce fort', almost: 'Presque assez de troupes', no: 'Encore trop fort, envoie plus', need: '{n} défenseurs restants' },
-  de: { yes: 'Diese Burg kannst du erobern', almost: 'Fast genug Truppen', no: 'Noch zu stark, schick mehr', need: '{n} Verteidiger übrig' },
+  de: { yes: 'Dieses Fort kannst du erobern', almost: 'Fast genug Truppen', no: 'Noch zu stark, schick mehr', need: '{n} Verteidiger übrig' },
   en: { yes: 'You can capture this fort', almost: 'Almost enough troops', no: 'Still too strong, send more', need: '{n} defenders left' },
 });
 

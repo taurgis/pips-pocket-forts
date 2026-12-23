@@ -219,7 +219,7 @@ export default {
   language: { title: 'Pilih bahasamu', button: 'Bahasa: {name}', current: 'Dipilih' },
   quality: { high: 'Tinggi', medium: 'Seimbang', low: 'Hemat baterai' },
   installGuide: {
-    kicker: 'Aplikasi layar beranda',
+    kicker: 'Aplikasi di Layar Utama',
     title: 'Tambah ke Layar Utama', subtitle: 'Mainkan Pocket Forts seperti aplikasi sungguhan, bahkan offline.',
     step1Title: 'Ketuk Bagikan', step1Text: 'Tekan tombol Bagikan di Safari. Tidak ada? Tekan ⋯ dulu.',
     step2Title: 'Tambah ke Layar Utama', step2Text: 'Gulir ke bawah dan pilih “Tambah ke Layar Utama”. Jika ada tombol untuk membukanya sebagai aplikasi web, biarkan menyala.',

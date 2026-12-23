@@ -5,8 +5,8 @@
 export default {
   app: { title: 'Pip’s Pocket Forts — Piccoli fortini, grandi idee', withPip: 'con Pip' },
   board: {
-    region: 'Tavolo di gioco 3D',
-    canvas: 'Tavolo di gioco. Trascina tra i fortini o usa le frecce e Invio. WASD sposta la telecamera, Q ed E ruotano, più e meno fanno zoom, R reimposta la vista.',
+    region: 'Tabellone 3D',
+    canvas: 'Tabellone. Trascina tra i fortini o usa le frecce e Invio. WASD sposta la telecamera, Q ed E ruotano, più e meno fanno zoom, R reimposta la vista.',
   },
   menu: {
     eyebrow: 'UNA PICCOLA AVVENTURA DI STRATEGIA', line1: 'Piccoli fortini.', line2: 'Grandi idee.',
@@ -235,7 +235,7 @@ export default {
     title: 'Aggiungi alla schermata Home', subtitle: 'Gioca a Pocket Forts come una vera app, anche offline.',
     step1Title: 'Tocca Condividi', step1Text: 'Premi il pulsante Condividi in Safari. Non lo vedi? Premi prima ⋯.',
     step2Title: 'Aggiungi alla schermata Home', step2Text: 'Scorri in basso e scegli «Aggiungi alla schermata Home». Se c’è un interruttore per aprirlo come app web, lascialo attivo.',
-    keepNote: 'Avete già giocato? I progressi non passano da soli. Prima copiate il backup (Angolo dei grandi, Salvataggi), poi incollatelo nella nuova app. Aprite l’app una volta con internet.', gotIt: 'Ho capito!',
+    keepNote: 'Hai già giocato? I progressi non passano da soli. Prima copia il backup (Angolo dei grandi, Salvataggi), poi incollalo nella nuova app. Apri l’app una volta con internet.', gotIt: 'Ho capito!',
   },
   unsupported: {
     title: 'Questo browser ha bisogno di un aggiornamento',
@@ -277,7 +277,7 @@ export default {
         juggler: 'Tieni 3 marce in corso insieme.',
         helper: 'Manda aiuto a un fortino sotto attacco.',
         neutralSweep: 'Prendi 3 fortini grigi in una battaglia.',
-        kingdom: 'Abbi 5 fortini insieme.',
+        kingdom: 'Possiedi 5 fortini insieme.',
         bridge: 'Prendi un fortino passando da un ponte.',
         tunnel: 'Prendi un fortino passando da un tunnel.',
         balloon: 'Arriva dall’alto da un fortino mongolfiera.',

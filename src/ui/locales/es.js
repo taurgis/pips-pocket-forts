@@ -167,7 +167,7 @@ export default {
   settings: {
     on: 'Sí',
     off: 'No',
-    soundGroup: 'Sonido y voz', volume: 'Volumen', volumeTitle: '¿Qué tan fuerte?', vol_master: 'Todo', vol_music: 'Música', vol_sfx: 'Efectos', volMuted: 'El sonido está apagado.', volTurnOn: 'Activar sonido',
+    soundGroup: 'Sonido y voz', volume: 'Volumen', volumeTitle: '¿A qué volumen?', vol_master: 'Todo', vol_music: 'Música', vol_sfx: 'Efectos', volMuted: 'El sonido está apagado.', volTurnOn: 'Activar sonido',
     comfortGroup: 'Jugar a gusto',
     leftHand: 'Modo zurdo',
     leftHandHelp: 'Pone los botones al otro lado de la pantalla.',
@@ -341,7 +341,7 @@ export default {
     step1Text: 'Toca el botón Compartir en Safari. ¿No lo ves? Toca primero ⋯.',
     step2Title: 'Añadir a pantalla de inicio',
     step2Text: 'Desplázate hacia abajo y elige “Añadir a pantalla de inicio”. Si hay un interruptor para abrirlo como app web, déjalo activado.',
-    keepNote: '¿Ya habéis jugado? El progreso no pasa solo. Primero copia la copia de seguridad (Rincón de adultos, Copias de seguridad) y pégala en la nueva app. Abre la app una vez con internet.', gotIt: '¡Entendido!',
+    keepNote: '¿Ya has jugado? El progreso no pasa solo. Primero copia el texto de respaldo (Rincón de adultos, Copias de seguridad) y pégalo en la nueva app. Abre la app una vez con internet.', gotIt: '¡Entendido!',
   },
   unsupported: {
     title: 'Este navegador necesita una actualización',

@@ -113,7 +113,7 @@ export default {
     installed: 'Pocket Forts ana ekranında!', balloon: 'Balon kale! Bütün yolların üstünden uç!',
     tunnel: 'Gizli tünel açık! Çok hızlı!',
     saveSessionOnly: "İlerleme bu tarayıcıda kaydedilemiyor. Yalnızca bu oturum boyunca kalacak.",
-    saveRecovered: "Kayıtlı ilerlemeniz yedekten geri yüklendi.",
+    saveRecovered: "İlerlemen yedekten geri yüklendi.",
   },
   pause: {
     title: 'Biraz mola ver', subtitle: 'Adan seni bekleyecek.', resume: 'Oynamaya devam et',
