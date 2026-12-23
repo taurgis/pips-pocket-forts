@@ -92,6 +92,8 @@ export const INDICATOR_INK = '#c94545';
 export const DEFAULT_SAFE_MARGIN_PX = 8;
 export const DEFAULT_LABEL_GAP_PX = 4;
 export const DEFAULT_OBSTACLE_PADDING_PX = 2;
+/** How many covered px² weigh as much as one px further from the own fort. */
+export const COVER_PX2_PER_PX = 20;
 // Conservative geometry rail for Float32 vertex attributes and rasterization.
 // This is additional safe-area space, never a collision/metric tolerance.
 export const DEFAULT_RASTER_MARGIN_PX = 1;
@@ -1211,6 +1213,35 @@ export class LabelBatch {
     return { area, hits };
   }
 
+  /**
+   * The fallback when every candidate touches something: first the smallest
+   * area shared with other labels, then the smallest area hidden under a
+   * button, then the least covered fort or scenery, weighed against the
+   * distance from the own fort.
+   */
+  _leastCovering(candidates, preObstacles, prePlaced, ignoreId) {
+    const buttons = preObstacles.filter((o) => String(o.id).startsWith('__ui:'));
+    let best = null;
+    let bestKey = [Infinity, Infinity, Infinity];
+    for (const candidate of candidates) {
+      const shared = this._conflictPrepared(candidate.rect, [], prePlaced, ignoreId).area;
+      if (shared > bestKey[0]) continue;
+      const hidden = this._conflictPrepared(candidate.rect, buttons, [], ignoreId).area;
+      const covered = this._conflictPrepared(candidate.rect, preObstacles, [], ignoreId).area;
+      const key = [shared, hidden, covered + candidate.cost * COVER_PX2_PER_PX];
+      if (this._compareKeys(key, bestKey) < 0) {
+        best = candidate;
+        bestKey = key;
+      }
+    }
+    return best;
+  }
+
+  _compareKeys(a, b) {
+    for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+    return 0;
+  }
+
   _limitedDomain(domain) {
     // Backtracking is only a repair path. Keep a deterministic, diverse subset
     // so a pathological dense level cannot create an unbounded search.
@@ -2197,18 +2228,11 @@ export class LabelBatch {
             break;
           }
         }
-        if (!chosen) {
-          const domain = ensureFullDomain(i);
-          for (let c = 0; c < domain.length; c += 1) {
-            const candidate = domain[c];
-            const conflict = this._conflictPrepared(candidate.rect, preObstacles, prePlaced, l.entry.id);
-            if (!best || conflict.hits < best.conflict.hits || (conflict.hits === best.conflict.hits && (conflict.area < best.conflict.area || (conflict.area === best.conflict.area && candidate.cost < best.candidate.cost)))) {
-              best = { candidate, conflict };
-            }
-          }
-        }
+        // No free spot (small screens): cover scenery or a fort rather than
+        // another number, which would make both unreadable.
+        if (!chosen) best = this._leastCovering(fullCandidates, preObstacles, prePlaced, l.entry.id);
       }
-      const picked = chosen || best?.candidate || domains[i][0] || localCandidates[0];
+      const picked = chosen || best || localCandidates[0];
       placements[i] = picked;
       prePlaced.push(this._inflateLabelBound(l.entry.id, picked.rect));
     }

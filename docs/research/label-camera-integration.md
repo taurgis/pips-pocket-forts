@@ -33,6 +33,7 @@ Dit rapport hoort bij de LabelBatch/atlas-route in `src/render/board/LabelBatch.
 - `DIGIT_CAP_FRACTION` is een conservatieve ondergrens van **0,40**. De predictie is daarom 16 px als ondergrens, niet een belofte dat elke glyph exact 16,00 px rastert. De echte readback meet in de definitieve runs minimaal 17 px.
 - Positie-only wijzigingen zit nu in de change-key (`x/z`), zodat resize/`setPositions()` labels niet op hun oude quads laat staan. De projectie gebruikt dezelfde mesh-transform als de vertex shader. Opnieuw enable na een A/B-switch herstelt de pooled instance-count.
 - De placement behoudt de bestaande expliciete **2% AABB-tolerantie** voor eigen obstacles en label-label. Alleen bij zoom-out onder 20 px/world wordt de iteration cap vergroot; normale 24–45 px/world layouts behouden de zes-staps route. Restoverlap en `unresolved` worden in `debugInfo().collision` gerapporteerd.
+- *Gewijzigd (2026-12-23):* vindt een label geen vrije plek, dan dekt het liever een fort of het landschap af dan een ander getal; daarna mijdt het de knoppen (`_leastCovering`). Vroeger koos het alleen uit plekken zonder obstakel, waardoor getallen op 320×568 op elkaar stapelden (113 van de 200 levels, nu 8 met hooguit 6% van een randje; 360 en 375 px breed: geen).
 
 ### Nieuwe geëxporteerde contractwaarden
 
