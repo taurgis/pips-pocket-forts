@@ -124,7 +124,8 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 .map-card-icon { width: 48px; height: 48px; display: grid; place-items: center; flex: none; border: 2px solid var(--ink); border-radius: 14px; background: var(--yellow); }
 .map-card > span:nth-child(2) { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .map-card small { color: var(--ink-soft); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
-.map-card strong { overflow: hidden; font-family: var(--display); font-size: 19px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+/* Island names run long ("Finałowy Dziedziniec 200"): two lines, never "Final Cou…". */
+.map-card strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; font-family: var(--display); font-size: 19px; font-weight: 800; line-height: 1.12; }
 .map-card > .icon { margin-left: 4px; }
 .level-number { margin-left: auto; color: var(--teal-dark); font-family: var(--display); font-size: 30px; font-weight: 850; line-height: 1; }
 .menu-stars-badge { flex: none; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 99px; background: var(--yellow); color: var(--ink); font-family: var(--display); font-size: 14px; font-weight: 850; line-height: 1; white-space: nowrap; box-shadow: 0 2px 0 rgba(23,63,69,.16); }
@@ -805,12 +806,12 @@ body.layout-left .pip-paw { right: auto; left: max(14px, var(--safe-left)); }
 body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 
 /* Settings glow-up: child cards (icon tiles) + grown-ups corner (sidebar + pane / tab grid) */
-.settings-cards { display: grid; gap: 12px; margin-top: 14px; }
+.settings-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 14px; }
 .set-card { padding: 12px 14px 14px; border: 2.5px solid var(--ink); border-radius: 20px; background: var(--paper); }
 .set-card h3, .corner-pane-title { margin: 0 0 10px; display: flex; align-items: center; gap: 7px; color: var(--teal-dark); font-size: 13px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; }
 .set-card h3 .icon { width: 18px; height: 18px; }
 .tile-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tile-row--3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tile-row--3 .tile-label { overflow-wrap: anywhere; hyphens: auto; }
 .tile-switch--nav { background: #fff; }
 .tile-switch--nav .tile-state .icon { width: 14px; height: 14px; transform: rotate(-90deg); }
@@ -980,8 +981,9 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 .result-rewards > * > div, .result-rewards > * > span:not(.pip-goal-medal), .result-rewards .pa-results > strong { min-width: 0; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
 
 /* Stats: two small chips with a picture next to each number. */
-.result-card .result-stats { gap: 8px; }
-.result-card .result-stat { padding: 5px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 12px; }
+/* A long word ("Conquistados") puts its number on the next line instead of pushing the chip off the card. */
+.result-card .result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.result-card .result-stat { min-width: 0; padding: 5px 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; border-radius: 12px; }
 .result-card .result-stat small { font-size: 12px; }
 .result-card .result-stat strong { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 21px; }
 .result-card .result-stat-icon { width: 20px; height: 20px; color: var(--teal-dark); }
@@ -1042,7 +1044,7 @@ body.calm-motion .result-card .result-stars .earned, body.calm-motion .modal-car
 }
 /* Language picker (src/ui/language-picker.js): one entry button + a sheet of endonym tiles. */
 .lang-entry--card { width: 100%; min-height: 60px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; border: 2.5px solid var(--ink); border-radius: 16px; background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); font-size: 18px; font-weight: 850; text-align: start; }
-.lang-entry--card .lang-entry-name { flex: 1; }
+.lang-entry--card .lang-entry-name { flex: 1; white-space: normal; }
 .lang-entry--card .lang-entry-globe { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
 .lang-entry-chevron { flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .lang-entry--card:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
@@ -1069,6 +1071,24 @@ body.calm-motion .result-card .result-stars .earned, body.calm-motion .modal-car
 /* No device voice for this language: hide every read-aloud control (ui.setReadAvailable). */
 body.no-voice #menu-read, body.no-voice #coach-read, body.no-voice #how-read, body.no-voice #result-read,
 body.no-voice .line-read, body.no-voice .line-read-btn { display: none !important; }
+
+/* Narrow phones (320px, the first iPhone SE) and phones on their side. */
+@media (max-width: 360px), (max-height: 520px) and (orientation: landscape) {
+  .map-card { position: relative; gap: 9px; }
+  .map-card strong { font-size: 15px; }
+  .map-card > .icon { margin-left: 0; }
+  /* The star total sits on the card's edge and leaves its room to the name. */
+  .menu-stars-badge { position: absolute; top: -11px; right: 12px; }
+}
+@media (max-width: 360px) {
+  .result-card .result-stat small { letter-spacing: 0; }
+  .tile-row--3 .tile-switch { padding-inline: 3px; }
+  .tile-row--3 .tile-label { font-size: 12px; }
+  .level-button { padding-inline: 3px; }
+}
+
+/* Korean breaks between words, not between the syllables of one word. */
+:root:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
 
 /* Scripts the bundled Latin fonts do not cover: offline system fonts (iOS 15 ships all of these). */
 :root:lang(ru) { --display: 'Manrope Variable', system-ui, sans-serif; }

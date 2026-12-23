@@ -225,6 +225,17 @@ export function levelName(id) {
 }
 
 /**
+ * The island name without the number it ends in (later islands: "Final Court 200"),
+ * for places that already show the number large.
+ *
+ * @param {number} id - Level ID (1..200).
+ * @returns {string}
+ */
+export function levelShortName(id) {
+  return levelName(id).replace(new RegExp(`\\s+${id}$`), '');
+}
+
+/**
  * Format a duration in seconds as `M:SS` (clamped at 0).
  *
  * @param {number} seconds - Duration in seconds.
