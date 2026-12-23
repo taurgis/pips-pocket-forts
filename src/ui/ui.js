@@ -4,7 +4,7 @@
  * Keeps all UI rendering decoupled from the Three.js scene and simulation loop.
  */
 
-import { applyTranslations, getLocale, levelName, t, formatTime, localeDir } from './i18n.js';
+import { applyTranslations, getLocale, levelName, levelShortName, t, formatTime, localeDir } from './i18n.js';
 import { languageEntryHtml, languageGridHtml, bindLanguageGrid, endonym } from './language-picker.js';
 import {
   LEVEL_COUNT, CHAPTER_SIZE, CHAPTER_COUNT, chapterOf, levelsOfChapter, getLevel,
@@ -251,7 +251,7 @@ export class UI {
     const index = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
     const levelId = index + 1;
     this.elements['play-subtitle'].textContent = t(this.store.beaten.length ? 'menu.continue' : 'menu.newGame', { number: levelId });
-    this.elements['menu-level-name'].textContent = levelName(levelId);
+    this.elements['menu-level-name'].textContent = levelShortName(levelId);
     this.elements['menu-level-number'].textContent = String(levelId).padStart(2, '0');
     const mapCard = this.elements['menu-level-number'].parentElement;
     if (mapCard) {
