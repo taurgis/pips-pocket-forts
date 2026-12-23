@@ -31,6 +31,10 @@ test('Korean breaks between words', () => {
   assert.match(rule(':root:lang(ko) body'), /word-break: keep-all/);
 });
 
+test('a Japanese word on a button does not break', () => {
+  assert.match(rule(':root:lang(ja) .tile-label, :root:lang(ja) .grownups-entry small, :root:lang(ja) .corner-card button.secondary-button'), /word-break: keep-all/);
+});
+
 test('the menu card drops the number an island name ends in, in every language', async () => {
   for (const locale of LOCALE_IDS) {
     await ensureLocale(locale);
