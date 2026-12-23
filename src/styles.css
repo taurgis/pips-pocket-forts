@@ -394,7 +394,9 @@ body.calm-motion .how-arrow { display: block; }
   .menu h1 > strong { margin-top: 7px; border-bottom-width: 7px; }
   .menu-copy > p { max-width: 390px; margin: 17px 0 16px; font-size: 14px; line-height: 1.45; }
   .menu-actions { gap: 10px; }
-  #play-button { min-width: 0; min-height: 88px; flex: 1; padding: 8px 12px; }
+  /* Never narrower than its longest word, in any language. */
+  #play-button { min-width: min-content; min-height: 88px; flex: 1; padding: 8px 12px; }
+  #play-button small { white-space: normal; }
   .button-icon { width: 40px; height: 40px; }
   .button-copy strong { font-size: 20px; }
   .button-copy small { max-width: 145px; font-size: 12px; }
@@ -501,7 +503,7 @@ body.calm-motion .how-arrow { display: block; }
   .menu h1 { font-size: 40px; }
   .menu-copy > p, .eyebrow { display: none; }
   .menu-actions { margin-top: 16px; }
-  #play-button { min-width: 0; min-height: 60px; }
+  #play-button { min-width: min-content; min-height: 60px; }
   .button-copy small { display: none; }
   .menu-dock { right: max(24px, var(--safe-right)); bottom: max(18px, var(--safe-bottom)); left: auto; width: 43vw; }
   .feature-row, .level-dots { display: none; }

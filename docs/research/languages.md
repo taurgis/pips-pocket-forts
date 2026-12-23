@@ -113,6 +113,8 @@ the island). Endonym tiles always use their own script's stack, whatever the UI 
   before `! ? : ;` and inside `« »` into a non-breaking one (without a regex lookbehind, which Safari only has
   from 16.4). Korean breaks between words everywhere, also in components that use `word-break: break-word`.
   Japanese titles have no spaces, so on screens up to 440px the dialog titles are smaller, to fit.
+  `lint:compat` now refuses a lookbehind. The start button on a phone is never narrower than its longest word
+  ("Jouer" stuck out on a phone held sideways), and the line under it may take two lines.
 
 ## 7. Localising for children
 
