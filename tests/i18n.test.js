@@ -72,6 +72,15 @@ test('French level 38 is translated instead of leaking the English title', async
   assert.equal(levelName(38), 'Triple Pagaille');
 });
 
+test('no French text can break before its ! ? : ; or inside « »', async () => {
+  assert.equal(await ensureLocale('fr'), true);
+  setLocale('fr');
+  const keys = (value, prefix) => Object.entries(value).flatMap(([name, child]) => (
+    typeof child === 'string' || typeof child?.other === 'string' ? [`${prefix}${name}`] : keys(child, `${prefix}${name}.`)));
+  for (const key of keys(fr, '')) assert.doesNotMatch(t(key, { count: 2 }), / [!?:;»]|« /, key);
+  assert.match(keys(fr, '').map((key) => t(key)).join(''), /\u00a0!/);
+});
+
 test('English locale names match the level data names (data fallback consistency)', () => {
   for (const level of LEVELS) {
     assert.equal(en.levels[level.id], level.name, `en name for level ${level.id}`);

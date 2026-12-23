@@ -202,6 +202,11 @@ export function t(key, variables = {}) {
     const count = variables.count ?? variables.n;
     text = 'other' in text ? selectPlural(text, count, own != null ? locale : 'en') : key;
   }
+  // French puts a space before ! ? : ; and inside « », and a line must not break there.
+  // No lookbehind: Safari knows it only from 16.4.
+  if (own != null && locale === 'fr' && typeof text === 'string') {
+    text = text.replace(/ (?=[!?:;»])/g, '\u00a0').replaceAll('« ', '«\u00a0');
+  }
   for (const [name, value] of Object.entries(variables)) {
     text = text.replaceAll(`{${name}}`, String(value));
   }

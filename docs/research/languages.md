@@ -109,6 +109,10 @@ the island). Endonym tiles always use their own script's stack, whatever the UI 
 * Text expansion: translators were asked to stay ≤1.3× English for buttons/labels (Indonesian is typically
   +40% — [Canva localisation guidelines](https://canva.dev/docs/apps/design-guidelines/localization));
   verified with screenshots at 375×667 and 1280×800 (`docs/screenshots/wave2/languages/`).
+* Line breaks (added 2026-12-23): a French line could start with a lone `!` or `?`, so `t()` turns the space
+  before `! ? : ;` and inside `« »` into a non-breaking one (without a regex lookbehind, which Safari only has
+  from 16.4). Korean breaks between words everywhere, also in components that use `word-break: break-word`.
+  Japanese titles have no spaces, so on screens up to 440px the dialog titles are smaller, to fit.
 
 ## 7. Localising for children
 

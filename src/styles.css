@@ -1087,8 +1087,20 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
   .level-button { padding-inline: 3px; }
 }
 
-/* Korean breaks between words, not between the syllables of one word. */
+/* Korean breaks between words, not between the syllables of one word. It has to win from the
+   components that let a word break anywhere. */
 :root:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
+:root:lang(ko) body * { word-break: keep-all !important; }
+/* A Japanese card title does not split a word over two lines. It has no spaces to break at,
+   so on a narrow screen it is smaller, to fit. */
+:root:lang(ja) .modal-card h2 { word-break: keep-all; overflow-wrap: break-word; }
+@media (max-width: 440px) {
+  :root:lang(ja) .modal-card:not(.corner-card):not(.result-card) h2 { padding-inline: 0; font-size: clamp(20px, 6vw, 28px); }
+  :root:lang(ja) .result-card h2 { font-size: 20px; }
+}
+@media (max-width: 359px) {
+  :root:lang(ja) .result-card h2 { font-size: 18px; }
+}
 
 /* Scripts the bundled Latin fonts do not cover: offline system fonts (iOS 15 ships all of these). */
 :root:lang(ru) { --display: 'Manrope Variable', system-ui, sans-serif; }
