@@ -113,8 +113,8 @@ the island). Endonym tiles always use their own script's stack, whatever the UI 
   before `! ? : ;` and inside `« »` into a non-breaking one (without a regex lookbehind, which Safari only has
   from 16.4). Korean breaks between words everywhere, also in components that use `word-break: break-word`.
   Japanese titles have no spaces, so on screens up to 440px the dialog titles are smaller, to fit.
-  Japanese buttons (checked at 320px): the settings tiles, the line under the door to the grown-ups corner and
-  the corner's own buttons break at a space or a mark, not inside a word. Where a label needs two lines, write
+  Japanese buttons (checked at 320px): the start screen's buttons, headline and sound invitation, the settings
+  tiles, the line under the door to the grown-ups corner and the corner's own buttons break at a space or a mark, not inside a word. Where a label needs two lines, write
   a space between its phrases. Below 390px the names of the corner's five parts are smaller.
   `lint:compat` now refuses a lookbehind. The start button on a phone is never narrower than its longest word
   ("Jouer" stuck out on a phone held sideways), and the line under it may take two lines.

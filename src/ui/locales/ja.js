@@ -10,13 +10,13 @@ export default {
     canvas: 'ゲームボード。とりでの間をドラッグするか、矢印キーとEnterキーを使います。WASDでカメラ移動、QとEで回転、プラスとマイナスでズーム、Rで視点をリセットします。',
   },
   menu: {
-    eyebrow: '小さなさくせんアドベンチャー', line1: '小さなとりで。', line2: 'ひらめきで大かつやく！',
+    eyebrow: '小さなさくせんアドベンチャー', line1: '小さなとりで。', line2: 'ひらめきで 大かつやく！',
     description: 'ピップといっしょに、しまをとろう！道をなぞると、小さななかまたちがてくてく歩いていくよ！',
     play: 'あそぼう！', how: 'あそびかた', map: 'しまのちず', offline: 'オフラインであそべる',
     adaptive: 'フェアでかしこいAI', install: 'インストール', language: 'ことば', read: 'よんで',
     demoPause: '背景のバトルを一時停止', demoResume: '背景のバトルを再生',
     pip: 'こんにちは、ピップだよ！すごいさくせんをたてよう！',
-    continue: 'しま{number}のつづき', newGame: 'しま{number}をはじめる',
+    continue: 'しま{number}のつづき', newGame: 'しま{number}を はじめる',
   },
   levels: {
     1: 'ひだまりスタート', 2: 'じゅうじろキャンプ', 3: 'はさみうちベイ', 4: 'よつかどひろば', 5: 'りょうがわバトル',
@@ -208,7 +208,7 @@ export default {
     licencesText: 'Pocket Forts はオープンソースソフトウェアで作られています：Three.js、Vite、Workbox（MIT）、Bricolage Grotesque と Manrope フォント（SIL Open Font Licence）。',
     showFull: 'ライセンス全文を表示', loading: '読み込み中…', failed: '現在、全文を読み込めませんでした。',
   },
-  soundInvite: { text: 'ピップの声をきいてみる？スピーカーをタップしてね！' },
+  soundInvite: { text: 'ピップの声を きいてみる？ スピーカーを タップしてね！' },
   language: { title: 'ことばをえらんでね', button: 'ことば：{name}', current: 'せんたく中' },
   quality: { high: 'きれい', medium: 'ふつう', low: 'せつでん' },
   installGuide: {
