@@ -32,7 +32,7 @@ export const MESSAGES = {
       first: 'Verover je eerste fortje.', tier2: 'Laat een fortje groter worden.', clash: 'Ontmoet vijandige dieren op een pad.', juggler: 'Laat 3 marsen tegelijk lopen.', helper: 'Stuur hulp naar een fortje onder aanval.',
       neutralSweep: 'Verover 3 grijze fortjes in één gevecht.', kingdom: 'Heb 5 fortjes tegelijk.',
       bridge: 'Verover een fortje over een brug.', tunnel: 'Verover een fortje door een tunnel.', balloon: 'Val aan vanuit een ballonhut.', takeBalloon: 'Verover een ballonhut.', explorer: 'Gebruik een brug, een tunnel en een ballon in één gevecht.',
-      twin: 'Verover 2 fortjes heel snel.', chain: 'Verover snel 3 fortjes na elkaar.', double: 'Val één fortje aan vanuit 2 van je fortjes.', pincer: 'Val één fortje aan van beide kanten.', justEnough: 'Win een groot fortje met bijna geen troep over.', snipe: 'Sla toe bij een fortje dat zichzelf leegt.', giant: 'Verover een fortje vol dieren.', rainbow: 'Verover fortjes van 2 verschillende vijanden.',
+      twin: 'Verover 2 fortjes heel snel.', chain: 'Verover snel 3 fortjes na elkaar.', double: 'Val één fortje aan vanuit 2 van je fortjes.', pincer: 'Val één fortje aan van beide kanten.', justEnough: 'Win een groot fortje met bijna niemand over.', snipe: 'Sla toe bij een fortje dat zichzelf leegt.', giant: 'Verover een fortje vol dieren.', rainbow: 'Verover fortjes van 2 verschillende vijanden.',
       rescue: 'Verover je eigen fortje snel terug.', hold: 'Bots 5 keer achter elkaar met de vijand.', tier3: 'Laat een fortje zo groot mogelijk worden.', stopBig: 'Houd je fortje vast bij een aangekondigde aanval.', lastFort: 'Verdedig je laatste fortje.',
       quickWin: 'Win snel, na 3 fortjes.', flawless: 'Win zonder een fortje te verliezen.', comebackWin: 'Win nadat je achterliep.',
     },
@@ -44,7 +44,7 @@ export const MESSAGES = {
     howTo: 'Pour l’avoir :', times: 'Gagné {count} fois', once: 'Gagné !', hidden: 'Pas encore',
     empty: 'Fais des choses malignes en bataille pour gagner des autocollants !',
     pages: { start: 'Premiers pas', routes: 'Routes et ciel', clever: 'Attaques malignes', brave: 'Défense courageuse', wins: 'Belles victoires' },
-    species: { fox: 'Renard', bunny: 'Lapin', bear: 'Ours', owl: 'Chouette', frog: 'Grenouille', penguin: 'Pingouin', cat: 'Chat', hedgehog: 'Hérisson', panda: 'Panda', turtle: 'Tortue', mouse: 'Souris', corgi: 'Corgi', dalmatian: 'Dalmatien', beagle: 'Beagle', poodle: 'Caniche', collie: 'Colley', dachshund: 'Teckel', pug: 'Carlin', husky: 'Husky' },
+    species: { fox: 'Renard', bunny: 'Lapin', bear: 'Ours', owl: 'Chouette', frog: 'Grenouille', penguin: 'Manchot', cat: 'Chat', hedgehog: 'Hérisson', panda: 'Panda', turtle: 'Tortue', mouse: 'Souris', corgi: 'Corgi', dalmatian: 'Dalmatien', beagle: 'Beagle', poodle: 'Caniche', collie: 'Colley', dachshund: 'Teckel', pug: 'Carlin', husky: 'Husky' },
     feats: {
       first: 'Prends ton premier fort.', tier2: 'Fais grandir un fort.', clash: 'Croise des animaux ennemis sur une route.', juggler: 'Garde 3 marches en même temps.', helper: 'Envoie de l’aide à un fort attaqué.',
       neutralSweep: 'Prends 3 forts gris dans une bataille.', kingdom: 'Aie 5 forts en même temps.',
@@ -68,7 +68,7 @@ export const MESSAGES = {
       bridge: 'Erobere ein Fort über eine Brücke.', tunnel: 'Erobere ein Fort durch einen Tunnel.', balloon: 'Greife aus einem Ballon-Fort an.', takeBalloon: 'Erobere ein Ballon-Fort.', explorer: 'Nutze Brücke, Tunnel und Ballon in einem Kampf.',
       twin: 'Erobere 2 Forts ganz schnell.', chain: 'Erobere schnell 3 Forts nacheinander.', double: 'Greife ein Fort aus 2 deiner Forts an.', pincer: 'Greife ein Fort von beiden Seiten an.', justEnough: 'Gewinne ein großes Fort fast ohne Reserve.', snipe: 'Schlag zu, wenn ein Fort sich leert.', giant: 'Erobere ein Fort voller Tiere.', rainbow: 'Erobere Forts von 2 verschiedenen Gegnern.',
       rescue: 'Hol dein Fort schnell zurück.', hold: 'Stoße 5-mal hintereinander auf den Feind.', tier3: 'Lass ein Fort ganz groß werden.', stopBig: 'Halte dein Fort bei einem angekündigten Angriff.', lastFort: 'Verteidige dein letztes Fort.',
-      quickWin: 'Gewinne schnell, nach 3 Forts.', flawless: 'Gewinne ohne ein Fort zu verlieren.', comebackWin: 'Gewinne, nachdem du hinten lagst.',
+      quickWin: 'Gewinne schnell, nach 3 Forts.', flawless: 'Gewinne, ohne ein Fort zu verlieren.', comebackWin: 'Gewinne, nachdem du hinten lagst.',
     },
   },
 };

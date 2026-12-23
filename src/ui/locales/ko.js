@@ -3,7 +3,7 @@
  * Native review wanted: 요새 for "fort", 친구들 for "crew", AI levels 순하게/까다롭게, 어른 코너, Pip의 발 (hint button), level-name adjectives (산들, 보송보송, 꾀많은), 옆쪽 (Flank) in levels 157–160.
  */
 export default {
-  app: { title: 'Pip’s Pocket Forts — 작은 요새, 큰 생각', withPip: '핍과 함께' },
+  app: { title: 'Pip’s Pocket Forts — 작은 요새, 큰 생각', withPip: 'Pip과 함께' },
   board: {
     region: '3D 게임 보드',
     canvas: '게임 보드. 요새 사이를 드래그하거나 방향키와 Enter 키를 사용하세요. WASD로 카메라 이동, Q와 E로 회전, 플러스와 마이너스로 확대/축소, R로 시점을 초기화합니다.',
@@ -80,8 +80,8 @@ export default {
   hud: {
     island: '{number}번 섬', pause: '일시 정지', soundOn: '소리 켜짐', soundOff: '소리 꺼짐',
     settings: '설정', restart: '다시 시작 (꾹 누르기)', fortsLeft: '남은 적 요새: {count}개', ownership: '요새 주인',
-    ownershipSummary: '요새 주인: 핍 {player}, 적 {enemy}, 중립 {neutral}',
-    teamPlayer: '핍', teamEnemy: '적', controls: '게임 상태 및 힌트',
+    ownershipSummary: '요새 주인: Pip {player}, 적 {enemy}, 중립 {neutral}',
+    teamPlayer: 'Pip', teamEnemy: '적', controls: '게임 상태 및 힌트',
   },
   camera: {
     toggle: '카메라 버튼', label: '카메라', rotateLeft: '왼쪽으로 돌리기', rotateRight: '오른쪽으로 돌리기',
@@ -98,7 +98,7 @@ export default {
   },
   crash: { prompt: '앗, 게임에 문제가 생겼어요. 어른이 오류 보고서를 켜면 고치는 데 도움이 돼요.', open: '어른용', dismiss: '괜찮아요' },
   update: { available: 'Pocket Forts 새 버전이 준비됐어요!', reload: '업데이트' },
-  toast: { notYours: '아직 네 것이 아니야! 파랗게 될 때까지 기다려.',
+  toast: { notYours: '아직 내 것이 아니에요! 파랗게 될 때까지 기다려요.',
     holdRestart: '다시 시작하려면 버튼을 꾹 눌러요',
     easierOn: '쉽게 해 봐요! Pip이 컴퓨터를 조금 느리게 했어요.',
     captured: '요새를 차지했어요!', combo: '연속 차지! ×{count}', superCombo: '슈퍼 연속! ×{count}!',

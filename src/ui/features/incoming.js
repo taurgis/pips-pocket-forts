@@ -16,7 +16,7 @@ import { injectStyle } from './inject-style.js';
 registerFeatureMessages('incoming', {
   nl: { bubble: 'Vijand komt eraan', sense: 'Pip voelt een aanval aankomen' },
   fr: { bubble: "L'ennemi arrive", sense: 'Pip sent une attaque arriver' },
-  de: { bubble: 'Der Feind kommt', sense: 'Pip spürt bald einen Angriff' },
+  de: { bubble: 'Der Feind kommt', sense: 'Pip spürt: Gleich kommt ein Angriff' },
   en: { bubble: 'Enemy troops incoming', sense: 'Pip senses an attack soon' },
 });
 

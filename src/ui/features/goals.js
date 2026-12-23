@@ -18,9 +18,9 @@ import { injectStyle } from './inject-style.js';
 registerFeatureMessages('goals', {
   nl: {
     title: 'Pips uitdaging', optional: 'Extra, voor de lol',
-    rescue: 'Bevrijd dit grijze fort als eerste', noloss: 'Win zonder een fort te verliezen',
-    use_bridge: 'Verover een fort via een brug', use_tunnel: 'Verover een fort via een tunnel', use_air: 'Verover een fort met de ballon',
-    timer: 'Win binnen {time}', home: 'Houd minstens {n} troepen in je thuisfort',
+    rescue: 'Bevrijd dit grijze fortje als eerste', noloss: 'Win zonder een fortje te verliezen',
+    use_bridge: 'Verover een fortje via een brug', use_tunnel: 'Verover een fortje via een tunnel', use_air: 'Verover een fortje met de ballon',
+    timer: 'Win binnen {time}', home: 'Houd minstens {n} troepen in je thuisfortje',
     done: 'Uitdaging gehaald!', again: 'Pips uitdaging: volgende keer misschien!', medal: 'Uitdagingsmedaille',
   },
   fr: {
@@ -32,9 +32,9 @@ registerFeatureMessages('goals', {
   },
   de: {
     title: 'Pips Herausforderung', optional: 'Extra, nur zum Spaß',
-    rescue: 'Befreie zuerst diese graue Burg', noloss: 'Gewinne, ohne eine Burg zu verlieren',
-    use_bridge: 'Erobere eine Burg über eine Brücke', use_tunnel: 'Erobere eine Burg durch einen Tunnel', use_air: 'Erobere eine Burg mit dem Ballon',
-    timer: 'Gewinne in unter {time}', home: 'Halte mindestens {n} Truppen in deiner Heimatburg',
+    rescue: 'Befreie zuerst dieses graue Fort', noloss: 'Gewinne, ohne ein Fort zu verlieren',
+    use_bridge: 'Erobere ein Fort über eine Brücke', use_tunnel: 'Erobere ein Fort durch einen Tunnel', use_air: 'Erobere ein Fort mit dem Ballon',
+    timer: 'Gewinne in unter {time}', home: 'Halte mindestens {n} Truppen in deinem Heimatfort',
     done: 'Herausforderung geschafft!', again: 'Pips Herausforderung: vielleicht beim nächsten Mal!', medal: 'Herausforderungs-Medaille',
   },
   en: {
