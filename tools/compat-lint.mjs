@@ -117,6 +117,9 @@ const JS_FLOOR_BANS = [
   [/\.(symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\s*\(/, 'Set.prototype.$1 (Safari 17.0+)'],
   [/\bIterator\.from\s*\(/, 'Iterator.from / iterator helpers (Safari 18.2+)'],
   [/\bRegExp\.escape\s*\(/, 'RegExp.escape (Safari 18.2+)'],
+  // The bundler turns such a literal into RegExp('…'), which only throws when it
+  // runs, so parsing the bundle does not find it.
+  [/\(\?<[=!]/, 'regular expression lookbehind (Safari 16.4)'],
   [/\bMath\.sumPrecise\s*\(/, 'Math.sumPrecise (Safari 26.2+)'],
   [/\bUint8Array\.(fromBase64|fromHex)\s*\(/, 'Uint8Array.fromBase64/fromHex (Safari 18.2+)'],
   [/\b(?:import|export)\b[^;\n]*\bwith\s*\{/, 'import attributes with { … } (Safari 17.2+)'],
