@@ -1096,12 +1096,19 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
 /* A Japanese card title does not split a word over two lines. It has no spaces to break at,
    so on a narrow screen it is smaller, to fit. */
 :root:lang(ja) .modal-card h2 { word-break: keep-all; overflow-wrap: break-word; }
+/* Nor does a word on a button: these labels break at a space or a mark. */
+:root:lang(ja) .tile-label, :root:lang(ja) .grownups-entry small, :root:lang(ja) .corner-card button.secondary-button { word-break: keep-all; overflow-wrap: break-word; }
 @media (max-width: 440px) {
   :root:lang(ja) .modal-card:not(.corner-card):not(.result-card) h2 { padding-inline: 0; font-size: clamp(20px, 6vw, 28px); }
   :root:lang(ja) .result-card h2 { font-size: 20px; }
 }
+@media (max-width: 389px) {
+  /* The longest name of a part of the grown-ups corner, eight characters, stays whole. */
+  :root:lang(ja) .corner-card .corner-tab { padding-inline: 0; font-size: 11px; }
+}
 @media (max-width: 359px) {
   :root:lang(ja) .result-card h2 { font-size: 18px; }
+  :root:lang(ja) .corner-card h2 { font-size: 20px; }
 }
 
 /* Scripts the bundled Latin fonts do not cover: offline system fonts (iOS 15 ships all of these). */
