@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   createSequencer, advanceSequencer, stepSecondsFor, VoiceBudget, LOOKAHEAD_S, SCHEDULER_INTERVAL_MS, RESYNC_AFTER_S,
 } from '../src/audio/music/sequencer.js';
-import { generateImpulse } from '../src/audio/music/reverb.js';
+import { createReverb, generateImpulse } from '../src/audio/music/reverb.js';
 import { THEMES, THEME_IDS } from '../src/audio/music/themes.js';
 import { SCALES, mulberry32 } from '../src/audio/music/theory.js';
 import { harmonyTonic } from '../src/audio/music/composer.js';
@@ -650,3 +650,30 @@ test('the scheduler builds notes while music plays, not while it is off, and res
   assert.equal(restarts, 1);
   audio.destroy();
 }));
+
+test('the live echo is made after the first tap, a bit at a time, and ends up the same', () => {
+  const made = [];
+  const ctx = {
+    sampleRate: 22050,
+    createConvolver: () => ({ connect() {}, buffer: null }),
+    createGain: () => ({ connect() {} }),
+    createBuffer: (channels, length) => {
+      const data = [new Float32Array(length), new Float32Array(length)];
+      made.push(data);
+      return { getChannelData: (c) => data[c] };
+    },
+  };
+  const later = createReverb(ctx, { seconds: 1, seed: 11, later: true });
+  assert.equal(later.convolver.buffer, null, 'nothing is rendered in the tap');
+  let goes = 0;
+  while (later.fill()) goes++;
+  assert.ok(goes >= 8, `made in small bits (${goes})`);
+  assert.ok(later.convolver.buffer);
+  const atOnce = createReverb(ctx, { seconds: 1, seed: 11 });
+  assert.ok(atOnce.convolver.buffer, 'offline renders still get it at once');
+  const [left, right] = generateImpulse(22050, 1, 11);
+  for (const data of made) {
+    assert.deepEqual(data[0], left);
+    assert.deepEqual(data[1], right);
+  }
+});
