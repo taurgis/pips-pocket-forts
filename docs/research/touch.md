@@ -56,6 +56,15 @@ on touch. Panning the map by accident is confusing and annoying.
 Already in place and kept: a second finger never steals a running troop drag,
 `touch-action: none` on the canvas, and tap-tap as an alternative to dragging.
 
+Found later (2026-12-24, headless Chromium with real touch input):
+
+- **`touch-action: none` does not stop a fling.** After a quick swipe over the
+  board the next tap, on a button too, only ended the fling and never clicked.
+  The canvas now stops `touchmove` as well.
+- **A long press is timed by the finger, not by the timer.** On a busy page the
+  timer of the restart button can run before a release that is waiting. It
+  waits one frame first, and the time between press and release decides.
+
 ## Older devices
 
 - Safari exposes no `navigator.deviceMemory`, and it clamps

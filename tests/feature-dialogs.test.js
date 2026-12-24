@@ -462,3 +462,55 @@ test('restart hold indicator drives --hold-progress across RESTART_HOLD_MS witho
     performance.now = prevNow;
   }
 });
+
+/** The restart button with a timer and frames that the test runs by hand. */
+function heldRestart(run) {
+  const saved = [globalThis.setTimeout, globalThis.clearTimeout, globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
+  let timer = null;
+  const frames = new Map();
+  let id = 0;
+  globalThis.setTimeout = (fn) => { timer = fn; return 1; };
+  globalThis.clearTimeout = () => { timer = null; };
+  globalThis.requestAnimationFrame = (fn) => { frames.set(++id, fn); return id; };
+  globalThis.cancelAnimationFrame = (frame) => { frames.delete(frame); };
+  try {
+    const button = createMiniDom().createElement('button');
+    const state = { restarted: 0 };
+    UI.prototype.bindRestartHold.call({ callbacks: { onRestart: () => { state.restarted++; } }, showToast() {} }, button);
+    run({
+      state,
+      send: (type, timeStamp) => button.dispatchEvent({ type, timeStamp, button: 0, pointerType: 'touch' }),
+      timeUp: () => { const fn = timer; timer = null; fn?.(); },
+      frame: () => { const due = [...frames.values()]; frames.clear(); for (const fn of due) fn(); },
+    });
+  } finally {
+    [globalThis.setTimeout, globalThis.clearTimeout, globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = saved;
+  }
+}
+
+test('a tap on restart is a tap, also when a busy page hears the timer first', () => {
+  heldRestart(({ state, send, timeUp, frame }) => {
+    send('pointerdown', 100);
+    timeUp();
+    send('pointerup', 300);
+    frame();
+    assert.equal(state.restarted, 0);
+  });
+});
+
+test('a long press on restart counts, also when the release is heard before the timer', () => {
+  heldRestart(({ state, send, timeUp, frame }) => {
+    send('pointerdown', 100);
+    send('pointerup', 100 + RESTART_HOLD_MS);
+    timeUp();
+    frame();
+    assert.equal(state.restarted, 1);
+    send('pointerdown', 2000);
+    timeUp();
+    frame();
+    assert.equal(state.restarted, 2, 'held on: it restarts without a release');
+    send('pointerup', 2000 + RESTART_HOLD_MS + 50);
+    assert.equal(state.restarted, 2, 'only once');
+  });
+});
+

@@ -81,6 +81,15 @@ const mouse = (type, x, y, extra = {}) => ({
 const touch = (id, type, x, y, extra = {}) => mouse(type, x, y, { pointerId: id, pointerType: 'touch', ...extra });
 const rightDrag = (type, x, y, extra = {}) => mouse(type, x, y, { button: 2, buttons: 2, ...extra });
 
+// --- Lost taps -------------------------------------------------------------
+
+test('a swipe over the board never becomes a fling that eats the next tap', () => {
+  const { canvas, input } = setup();
+  assert.equal(canvas.dispatch('touchmove').defaultPrevented, true);
+  input.destroy();
+  assert.equal(canvas.dispatch('touchmove').defaultPrevented, false, 'destroy lets go');
+});
+
 // --- Real-time mouse orbit -------------------------------------------------
 
 test('right-drag orbit applies every pointermove delta immediately, 1:1 from the first pixel', () => {
