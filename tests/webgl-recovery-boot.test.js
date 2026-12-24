@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Backdrop } from '../src/render/backdrop.js';
 import { Engine } from '../src/render/Engine.js';
 import { ensureLocale, setLocale, t } from '../src/ui/i18n.js';
 
@@ -116,8 +117,7 @@ function makeEngineStub({ onContextLost = () => {}, onContextRestored = () => {}
   engine.postFX = null;
   engine.scene = { background: null, fog: { color: { set() {} } } };
   engine.envColor = '#b9e3d7';
-  engine.skyGradient = true;
-  engine.skyTexture = null;
+  engine.backdrop = new Backdrop(engine.renderer, engine.scene);
   engine.camera = {};
   engine.running = false;
   engine.contextLost = false;
@@ -199,7 +199,7 @@ test('Engine handles webglcontextlost, stops loop, blocks frame/start/render, an
   }
 });
 
-test('Engine rebuilds skyTexture, recreates active PostFX, resizes, and notifies on webglcontextrestored', () => {
+test('Engine restores the sky colour, frees the old picture, recreates active PostFX, resizes, and notifies on webglcontextrestored', () => {
   let restoredCount = 0;
   let resizeCount = 0;
   const ctx = makeEngineStub({
@@ -208,8 +208,10 @@ test('Engine rebuilds skyTexture, recreates active PostFX, resizes, and notifies
   });
   try {
     const { engine, canvas } = ctx;
-    const oldSkyTexture = engine.skyTexture;
-    assert.ok(oldSkyTexture);
+    const oldBackground = engine.scene.background;
+    assert.ok(oldBackground);
+    let freed = 0;
+    engine.backdrop.picture = { dispose() { freed++; } };
 
     let disposedPostFX = 0;
     let createdPostFX = 0;
@@ -235,7 +237,8 @@ test('Engine rebuilds skyTexture, recreates active PostFX, resizes, and notifies
 
     canvas.dispatch('webglcontextrestored', {});
     assert.equal(engine.contextLost, false);
-    assert.notEqual(engine.skyTexture, oldSkyTexture, 'skyTexture rebuilt on restore');
+    assert.notEqual(engine.scene.background, oldBackground, 'background rebuilt on restore');
+    assert.equal(freed, 1, 'the picture of the lost canvas is freed');
     assert.equal(disposedPostFX, 1, 'old PostFX disposed');
     assert.equal(createdPostFX, 2, 'new PostFX created when active');
     assert.notEqual(engine.postFX, initialPostFX);

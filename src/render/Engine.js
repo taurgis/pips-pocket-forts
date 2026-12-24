@@ -6,9 +6,9 @@
  */
 
 import {
-  ACESFilmicToneMapping, CanvasTexture, Color, Fog, OrthographicCamera, PCFShadowMap,
-  Scene, LinearFilter, SRGBColorSpace, WebGLRenderer,
+  ACESFilmicToneMapping, Color, Fog, OrthographicCamera, PCFShadowMap, Scene, SRGBColorSpace, WebGLRenderer,
 } from 'three';
+import { Backdrop } from './backdrop.js';
 import { installToonShading } from './materials.js';
 
 // Must run before the first material compiles: every MeshStandardMaterial in the
@@ -52,7 +52,7 @@ export class Engine {
     this.postFX = null;
     this.scene = new Scene();
     this.envColor = '#b9e3d7';
-    this.skyGradient = false;
+    this.backdrop = new Backdrop(this.renderer, this.scene);
     this.scene.background = new Color(this.envColor);
     this.scene.fog = new Fog('#b9e3d7', 52, 115);
     this.camera = new OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
@@ -87,6 +87,7 @@ export class Engine {
       this.hidden = Boolean(document.hidden);
       if (this.hidden) {
         this.pauseLoop();
+        this.backdrop.release();
       } else {
         this.last = performance.now();
         this.firstFrameAfterResume = true;
@@ -130,6 +131,7 @@ export class Engine {
     if (this.contextLost) return;
     this.contextLost = true;
     this.stop();
+    this.backdrop.release();
     this.onContextLost(event);
   }
 
@@ -160,42 +162,19 @@ export class Engine {
     this.applyBackground();
   }
 
-  /** Soft sky gradient behind the island (medium/high tiers); low keeps a flat colour (no extra draw). */
-  setSkyGradient(enabled) {
-    if (this.skyGradient === enabled) return;
-    this.skyGradient = enabled;
-    this.applyBackground();
+  /** The flat colour of the sky: all there is on Battery saver, and past the edge of the world below. */
+  applyBackground() {
+    this.scene.background = new Color(this.envColor || '#b9e3d7');
   }
 
-  applyBackground() {
-    const color = this.envColor || '#b9e3d7';
-    this.skyTexture?.dispose();
-    this.skyTexture = null;
-    if (!this.skyGradient) {
-      this.scene.background = new Color(color);
-      return;
-    }
-    // 1x64 vertical ramp: warm-lightened horizon glow at the top, the biome colour in the
-    // middle (matches the fog so distant things melt in) and a slightly deeper tone below.
-    const canvas = document.createElement('canvas');
-    canvas.width = 2;
-    canvas.height = 64;
-    const ctx = canvas.getContext('2d');
-    const base = new Color(color);
-    const top = base.clone().lerp(new Color('#fff6e0'), 0.38);
-    const bottom = base.clone().multiplyScalar(0.9).lerp(new Color('#8fa6d8'), 0.12);
-    const gradient = ctx.createLinearGradient(0, 0, 0, 64);
-    gradient.addColorStop(0, `#${top.getHexString()}`);
-    gradient.addColorStop(0.5, `#${base.getHexString()}`);
-    gradient.addColorStop(1, `#${bottom.getHexString()}`);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 2, 64);
-    const texture = new CanvasTexture(canvas);
-    texture.colorSpace = SRGBColorSpace;
-    texture.minFilter = texture.magFilter = LinearFilter;
-    texture.generateMipmaps = false;
-    this.skyTexture = texture;
-    this.scene.background = texture;
+  /**
+   * What lies far behind the board (render/backdrop.js), or null for none.
+   * @param {import('three').Mesh|null} mesh
+   */
+  setBackdrop(mesh) {
+    this.backdrop.set(mesh, this.envColor);
+    // Only for a new world: taking one away happens while the board is being rebuilt.
+    if (mesh && this.isSuspended) this.renderOnce();
   }
 
   start() {
@@ -258,6 +237,7 @@ export class Engine {
 
   render(dt) {
     if (this.contextLost) return;
+    this.backdrop.draw(this.camera, Boolean(this.postFX?.enabled));
     if (this.postFX?.enabled) this.postFX.render(dt);
     else this.renderer.render(this.scene, this.camera);
   }
@@ -315,7 +295,7 @@ export class Engine {
     this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored, false);
     this.postFX?.dispose();
     this.postFX = null;
-    this.skyTexture?.dispose();
+    this.backdrop.dispose();
     this.renderer.dispose();
   }
 }

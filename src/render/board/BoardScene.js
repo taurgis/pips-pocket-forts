@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { BelowLayer } from './below-layer.js';
+import { createCloudRing, createSmoke } from './clouds.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeObject } from '../../engine/Entity.js';
 import { seededRandom } from '../canvas-textures.js';
@@ -354,6 +356,7 @@ export class BoardScene {
     this.root = new THREE.Group();
     this.root.name = 'Pocket Forts world';
     engine.scene.add(this.root);
+    this.below = new BelowLayer(engine);
     this.positions = new Map();
     this.width = 1;
     this.height = 1;
@@ -614,6 +617,7 @@ export class BoardScene {
       this.specialGroup = null;
     }
     if (this.environment) disposeEnvironment(this.environment);
+    this.below.clear();
     this.levelRoot.removeFromParent();
     this.levelRoot = null;
     this.environment = null;
@@ -642,7 +646,6 @@ export class BoardScene {
     this.propAnchor = null;
     this.balloon = null;
     this.balloonBase = null;
-    this.skyDome = null;
     this.haloMaterial = null;
     this.haloMesh = null;
     this.featureSystems = null;
@@ -804,7 +807,6 @@ export class BoardScene {
     this.cadetBatch?.setQuality?.(preset);
     this.balloonFlights?.setQuality(preset);
     this.balloonForts?.setQuality(preset);
-    this.engine.setSkyGradient?.(preset.tier !== 'low');
     this.effects?.setQuality(preset, activeBudget);
     this.syncLightAttachments();
     this.applyBiomeLighting();
@@ -823,6 +825,12 @@ export class BoardScene {
       this.rebuildIslandLayer();
     }
     this.applyEnvironmentQuality(preset);
+    if (this.environment) this.syncBelow();
+  }
+
+  /** The world far below the island; see below-layer.js. */
+  syncBelow() {
+    this.below.sync(this.biome, { seed: this.level.id, tier: this.preset.tier, width: this.worldWidth, depth: this.worldDepth });
   }
 
   /** Applies tier-dependent instance counts to island scenery meshes. */
@@ -845,7 +853,8 @@ export class BoardScene {
   applyEnvironmentQuality(preset) {
     this.applyIslandSceneryQuality(preset);
     if (this.cloudMesh) {
-      this.cloudMesh.count = Math.min(preset.clouds * 4, this.cloudData.length);
+      // Smoke is made of small balls, four to a cluster; a cloud of the ring is one.
+      this.cloudMesh.count = Math.min(this.cloudSmoke ? preset.clouds * 4 : preset.clouds + 2, this.cloudData.length);
       this.cloudsDirty = true;
     }
     if (this.silhouetteMesh) this.silhouetteMesh.count = Math.min(preset.clouds * 2 + 2, this.silhouetteData.length);
@@ -879,7 +888,6 @@ export class BoardScene {
     const showHalo = rank >= 1;
     if (showHalo && !this.haloMesh) this.ensureHaloMesh();
     if (this.haloMesh) this.haloMesh.visible = showHalo;
-    if (this.skyDome) this.skyDome.visible = rank >= 1;
     this.refreshWeather();
     this.updateBalloonVisibility();
   }
@@ -1568,45 +1576,22 @@ export class BoardScene {
   }
 
   buildClouds() {
-    const descriptor = this.biome.decorations.clouds;
     this.cloudData = [];
     this.cloudMesh = null;
     this.cloudSmoke = false;
-    if (!descriptor) return; // neon: clear sky, no clouds
-    const random = seededRandom(this.level.id * 811 + 3);
-    const smoke = descriptor.kind === 'smoke';
-    this.cloudSmoke = smoke;
+    const descriptor = this.biome.decorations.clouds;
+    if (!descriptor) return; // neon, desert, crystal: a clear sky
+    this.cloudSmoke = descriptor.kind === 'smoke';
+    const where = { seed: this.level.id, width: this.worldWidth, depth: this.worldDepth };
     // Smoke rises from the volcano cone's crater at the back coast (createTerrain
     // 'volcano' anchor). The level prop (vent) can sit mid-board, and smoke above it
     // drew a dark plume over forts and badges (visual audit 2026-12, e.g. 31/163/175).
-    const volcano = smoke && this.island && this.biome.terrain?.style === 'volcano';
-    const smokeSource = volcano ? this.island.anchor('back', 1.6) : this.propAnchor;
-    const smokeBase = volcano ? 2.5 : 1.9;
-    for (let cloud = 0; cloud < 7; cloud++) {
-      let baseX;
-      let baseY;
-      let baseZ;
-      if (smoke && smokeSource) {
-        // Volcano smoke: clusters above the crater, rising in updateClouds.
-        baseX = smokeSource.x + (random() - 0.5) * 1.5;
-        baseY = smokeBase + random() * 1.6;
-        baseZ = smokeSource.z + (random() - 0.5) * 1.5;
-      } else {
-        baseX = (random() - 0.5) * (this.worldWidth + 12);
-        baseY = -1.4 - random() * 2.2;
-        baseZ = (random() - 0.5) * (this.worldDepth + 8);
-      }
-      for (let part = 0; part < 4; part++) {
-        this.cloudData.push({ x: baseX + (part - 1.5) * 0.75, y: baseY + (part % 2) * 0.18, z: baseZ, sx: 0.85 + random() * 0.5, sy: 0.42 + random() * 0.2, sz: 0.65 + random() * 0.35, phase: random() * Math.PI * 2 });
-      }
-    }
-    this.cloudMesh = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(1, 12, 8),
-      new THREE.MeshBasicMaterial({ color: descriptor.color, transparent: true, opacity: descriptor.opacity, depthWrite: false }),
-      this.cloudData.length,
-    );
-    this.cloudMesh.frustumCulled = false;
-    this.cloudMesh.name = 'Clouds';
+    const volcano = this.cloudSmoke && this.island && this.biome.terrain?.style === 'volcano';
+    const clouds = this.cloudSmoke
+      ? createSmoke(descriptor, { ...where, source: volcano ? this.island.anchor('back', 1.6) : this.propAnchor, base: volcano ? 2.5 : 1.9 })
+      : createCloudRing(this.biome, where);
+    this.cloudData = clouds.data;
+    this.cloudMesh = clouds.mesh;
     this.cloudsDirty = true;
     this.environment.add(this.cloudMesh);
     this.updateClouds(0);
@@ -1817,51 +1802,9 @@ export class BoardScene {
     for (const spin of this.propSpinners) spin(t);
   }
 
-  /** Storybook sky gradient dome + floating island halo ring (zero sim impact). */
+  /** The world far below and the glow round the floating island (zero sim impact). */
   buildAtmosphere() {
-    const skyBase = new THREE.Color(this.biome.sky);
-    const keyTint = new THREE.Color(this.biome.light?.keyColor || '#fff6df');
-    const horizon = skyBase.clone().lerp(keyTint, 0.38);
-    const zenith = skyBase.clone().multiplyScalar(0.84);
-    const skyGeo = new THREE.SphereGeometry(78, 24, 16);
-    const skyMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uZenith: { value: zenith },
-        uMid: { value: skyBase.clone() },
-        uHorizon: { value: horizon },
-      },
-      vertexShader: /* glsl */`
-        varying float vHeight;
-        void main() {
-          vec4 worldPos = modelMatrix * vec4(position, 1.0);
-          vHeight = normalize(worldPos.xyz).y;
-          gl_Position = projectionMatrix * viewMatrix * worldPos;
-        }
-      `,
-      fragmentShader: /* glsl */`
-        uniform vec3 uZenith;
-        uniform vec3 uMid;
-        uniform vec3 uHorizon;
-        varying float vHeight;
-        void main() {
-          float h = clamp(vHeight * 1.15 + 0.25, 0.0, 1.0);
-          vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.48, h));
-          col = mix(col, uZenith, smoothstep(0.45, 1.0, h));
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      toneMapped: false,
-    });
-    const skyDome = new THREE.Mesh(skyGeo, skyMat);
-    skyDome.name = 'Storybook sky gradient';
-    skyDome.visible = tierRank(this.preset.tier) >= 1;
-    skyDome.renderOrder = -10;
-    this.skyDome = skyDome;
-    this.environment.add(skyDome);
-
+    this.syncBelow();
     this.haloMaterial = null;
     this.haloMesh = null;
     if (tierRank(this.preset.tier) >= 1) {
@@ -1896,7 +1839,7 @@ export class BoardScene {
           float r = length(vPos);
           float ripple = 0.5 + 0.5 * sin(r * 16.0 - uTime * 1.4);
           float band = smoothstep(0.28, 0.52, r) * (1.0 - smoothstep(0.72, 1.0, r));
-          float alpha = band * (0.14 + 0.1 * ripple);
+          float alpha = band * (0.07 + 0.05 * ripple);
           gl_FragColor = vec4(uColor, alpha);
         }
       `,

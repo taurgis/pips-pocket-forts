@@ -139,6 +139,7 @@ test('Engine caches canvasRect on resize, refreshes on resize/scroll/orientation
     engine.camera = camera;
     engine.canvasRect = null;
     engine.onResize = () => {};
+    engine.backdrop = { dispose() {} };
     engine.renderer = { domElement: canvas, setSize() {}, dispose() {} };
     engine.resizeObserver = { disconnect() {} };
     engine.visibilityChange = () => {};

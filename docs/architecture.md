@@ -74,6 +74,11 @@ src/render/render-interpolation.js  presentatie-only interpolatiemodule (fase 1;
 src/render/Engine.js        renderer, camera, resize, de enige rAF-loop
 src/render/QualityManager.js QUALITY_PRESETS (high/medium/low), ParticleBudget, detectInitialTier, QualityManager
 src/render/PostFX.js        high-tier postprocessing (dynamisch geïmporteerd vanuit main.js)
+src/render/backdrop.js      wat ver achter het bord ligt: eenmaal getekend en als plaatje bewaard zolang de camera stilstaat
+src/render/board/world-below.js  de wereld onder het eiland: één mesh zonder lamp, in stappen opgebouwd (seed = levelnummer)
+src/render/board/world-lands.js  de kleuren per landschap (data)
+src/render/board/below-layer.js  houdt die wereld gelijk met level, eilandmaat en tier, en ruimt hem op
+src/render/board/clouds.js       wolkenkring en vulkaanrook
 src/audio/AudioManager.js  procedurele WebAudio-score + SFX + voicebus + record()
 src/audio/music/           thema's, componist, melodieën (tunes.js, lines.js, song.js), berekende instrumenten (instruments.js, bank.js), engine
 src/engine/Entity.js, procedural.js  lifecycle-helper, disposeObject, seededRandom (mulberry32), canvas-labelhelpers
@@ -232,7 +237,8 @@ Dependency-regels:
   omgeving/licht, eiland en scenery (`biome-geometry.js`/`biome-features.js`), `FortBatch`,
   `PathBatch`, cadet-batch (`createCadetBatch`: `ArticulatedCadetBatch` met fallback naar
   `CadetBatch` als vertex-textures niet werken), `Effects` binnen de gedeelde
-  `ParticleBudget`, weather/clouds/balloon. Een expliciete gedeelde `towerVariants`-map
+  `ParticleBudget`, weather/clouds/balloon. Onder het eiland ligt op high en medium een
+  geschilderde wereld (`world-below.js`); low houdt de effen hemelkleur. Een expliciete gedeelde `towerVariants`-map
   (`variantIndexFor(String(tower.id), level.id)`) gaat naar zowel `fortBatch` als
   `cadetBatch`, zodat het habitat van een fort en zijn marcherende dieren altijd matchen.
 - `BoardScene.update(dt, elapsed, game, interaction)` synct per frame:
@@ -240,6 +246,13 @@ Dependency-regels:
   `cadetBatch.sync(game.groups, positions, elapsed)`, effects, clouds, weather, props,
   feature-updaters en de camera-tween. Menu-modus wiegt het eiland licht (tenzij reduced
   motion).
+- **De wereld onder het eiland wordt maar eenmaal getekend** (`backdrop.js`): ze beslaat het
+  hele scherm en beweegt niet, dus zolang de camera stilstaat wordt per frame alleen het
+  bewaarde plaatje getekend, ná alles wat ondoorzichtig is. Het plaatje is een kopie van het
+  canvas (breedte × hoogte × 4 bytes) en wordt vrijgegeven op de achtergrond, bij een
+  verloren canvas en bij elk ander level. Zolang de camera beweegt wordt de mesh zelf
+  getekend, zodat bewegen geen plaatjes kost en er nooit een oud plaatje te zien is.
+  De opbouw gaat in stappen (langste stap circa 25 ms bij zesvoudig vertraagde CPU).
 - **Camera-rig** (begrensd): orbit yaw/pitch (`MIN_PITCH` 0,42 / `MAX_PITCH` 1,32),
   zoom 0,55..3, pan met marge; aparte portrait-fit (`PORTRAIT_ASPECT` 0,82,
   `PORTRAIT_PITCH` 0,95) die het veilige gebied tussen de HUD-chrome als doel heeft;

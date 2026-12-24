@@ -197,8 +197,8 @@ test('biome decorations map to distinct trees, ground cover, silhouettes, props 
   assert.ok(board.balloon, 'meadow ambient.balloon builds the balloon');
   assert.equal(board.propGroup, null, "prop 'balloon' is the balloon itself");
   assert.ok(board.cloudMesh);
-  assert.ok(colorIs(board.cloudMesh.material.color, '#fffdf4'), 'legacy cloud color');
-  assert.equal(board.cloudMesh.material.opacity, 0.68, 'legacy cloud opacity');
+  assert.equal(board.cloudMesh.material.vertexColors, true, 'clouds with a lit top and a shaded foot');
+  assert.equal(board.cloudMesh.material.transparent, false, 'solid, so no grey ovals over the world below');
   const meadowCrownGeometry = board.treeCrowns.geometry;
 
   load(2); // sunrise — windmill prop with spinning blades
@@ -811,7 +811,7 @@ test('low tier stays within 40 visible draw calls across all 12 late-campaign bi
     const draws = countVisibleDrawCalls(engine.scene);
     assert.ok(draws <= 40, `level ${level.id} (${biomeId}) low tier drew ${draws} calls (> 40)`);
 
-    assert.equal(board.skyDome?.visible, false, `${biomeId}: skyDome hidden on low`);
+    assert.equal(board.below.mesh, null, `${biomeId}: no world below on low`);
     assert.notEqual(board.haloMesh?.visible, true, `${biomeId}: haloMesh hidden (or never built) on low`);
     assert.equal(board.accentMesh?.visible, false, `${biomeId}: accentMesh hidden on low`);
     if (board.propGroup) assert.equal(board.propGroup.visible, false, `${biomeId}: propGroup hidden on low`);
@@ -824,7 +824,8 @@ test('low tier stays within 40 visible draw calls across all 12 late-campaign bi
 
     for (const tier of ['medium', 'high']) {
       board.setQuality(QUALITY_PRESETS[tier]);
-      assert.equal(board.skyDome?.visible, true, `${biomeId}: skyDome restored on ${tier}`);
+      board.below.flush();
+      assert.equal(board.below.mesh?.name, 'World below', `${biomeId}: world below back on ${tier}`);
       assert.equal(board.haloMesh?.visible, true, `${biomeId}: haloMesh restored on ${tier}`);
       assert.equal(board.accentMesh?.visible, true, `${biomeId}: accentMesh restored on ${tier}`);
       if (board.propGroup) assert.equal(board.propGroup.visible, true, `${biomeId}: propGroup restored on ${tier}`);
