@@ -211,7 +211,7 @@ export class Engine {
     if (this.hidden || this.contextLost) return;
     this.renderer.info.reset();
     this.onFrame(0, this.elapsed);
-    this.render(0);
+    this.render();
   }
 
   frame(now) {
@@ -231,14 +231,14 @@ export class Engine {
     this.elapsed += dt;
     this.renderer.info.reset();
     this.onFrame(dt, this.elapsed);
-    this.render(dt);
+    this.render();
     if (this.running) this.raf = requestAnimationFrame(this.frame);
   }
 
-  render(dt) {
+  render() {
     if (this.contextLost) return;
-    this.backdrop.draw(this.camera, Boolean(this.postFX?.enabled));
-    if (this.postFX?.enabled) this.postFX.render(dt);
+    this.backdrop.draw(this.camera);
+    if (this.postFX?.enabled) this.postFX.render();
     else this.renderer.render(this.scene, this.camera);
   }
 
@@ -249,7 +249,6 @@ export class Engine {
       render: { ...this.renderer.info.render },
       memory: { ...this.renderer.info.memory },
       postFX: Boolean(this.postFX?.enabled),
-      postFXPasses: this.postFX?.composer?.passes?.filter((pass) => pass.enabled).length || 0,
       pixelRatio: this.renderer.getPixelRatio(),
       drawingBuffer: { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight },
     };

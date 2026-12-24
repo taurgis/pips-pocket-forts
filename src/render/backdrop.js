@@ -9,9 +9,7 @@
  * over it: smooth edges come from the canvas itself, and it takes width x
  * height x 4 bytes, no more.
  *
- * The mesh's colours are screen colours, so both ways look the same. Its
- * material has a `uLinear` uniform: behind the filters of the high tier the
- * frame is in linear light.
+ * The mesh's colours are screen colours, so both ways look the same.
  */
 
 import {
@@ -60,7 +58,7 @@ export class Backdrop {
   }
 
   /** Call before every drawn frame. */
-  draw(camera, linear) {
+  draw(camera) {
     if (!this.mesh) return;
     camera.updateMatrixWorld();
     this.now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -76,11 +74,7 @@ export class Backdrop {
       if (this.still >= STILL) this.take(camera);
     }
     this.mesh.visible = !this.current;
-    this.mesh.material.uniforms.uLinear.value = linear;
-    if (this.sheet) {
-      this.sheet.visible = this.current;
-      this.sheet.material.uniforms.uLinear.value = linear;
-    }
+    if (this.sheet) this.sheet.visible = this.current;
   }
 
   take(camera) {
@@ -98,7 +92,6 @@ export class Backdrop {
     renderer.setRenderTarget(null);
     renderer.setClearColor(this.sky, 1);
     this.mesh.visible = true;
-    this.mesh.material.uniforms.uLinear.value = false;
     renderer.clear();
     renderer.render(this.mesh, camera);
     renderer.copyFramebufferToTexture(this.picture);
@@ -108,13 +101,10 @@ export class Backdrop {
 
   createSheet() {
     const sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
-      uniforms: { uPicture: { value: null }, uLinear: { value: false } },
+      uniforms: { uPicture: { value: null } },
       vertexShader: 'varying vec2 vAt; void main() { vAt = uv; gl_Position = vec4( position.xy, 1.0, 1.0 ); }',
-      fragmentShader: `uniform sampler2D uPicture; uniform bool uLinear; varying vec2 vAt;
-        void main() {
-          gl_FragColor = vec4( texture2D( uPicture, vAt ).rgb, 1.0 );
-          if ( uLinear ) gl_FragColor = sRGBTransferEOTF( gl_FragColor );
-        }`,
+      fragmentShader: `uniform sampler2D uPicture; varying vec2 vAt;
+        void main() { gl_FragColor = vec4( texture2D( uPicture, vAt ).rgb, 1.0 ); }`,
       depthWrite: false,
       fog: false,
       toneMapped: false,

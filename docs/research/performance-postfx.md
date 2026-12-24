@@ -269,3 +269,24 @@ De eerder openstaande integratiehooks zijn door de biome-integrator **afgerond e
 - **Browser [Run]:** de before-, controlled after- en actuele shared-runs hebben allemaal `validation.passed: true` en lege browser-console-errorlijsten. Ze dekken low/medium/high rain, echte capture+celebrate, reduced motion/herstel en low→balanced→high→battery.
 
 **Buiten scope gebleven:** `main.js`, `BoardScene.js`, `Effects.js` (alleen in de follow-up), `LabelBatch.js`, `FortBatch.js`, `CadetBatch.js`, `PathBatch.js`, `AudioManager.js`, levels/biome-bestanden, `src/styles.css`, Vite-config en service worker zijn door deze follow-up niet gewijzigd. Hun gelijktijdige wijzigingen van andere agents zijn niet teruggedraaid. Er is geen commit gemaakt.
+
+## 10. The grade moved behind a normal canvas frame (2026-12-24)
+
+**Found.** On High the numbers and roads looked washed out. The composer drew
+the board into a float target, where three.js applies no tone mapping, and
+`OutputPass` then tone-mapped the whole frame, including everything that says
+`toneMapped: false`. On level 9 at 1024x768 the red marker plate was RGB
+253,129,99 on High and 250,39,27 on Balanced.
+
+**Changed.** The composer, `OutputPass` and FXAA are gone. High draws the board
+straight to the canvas, like every other tier, copies the frame into one
+texture and lays it back through the same matte grade. The canvas's own
+anti-aliasing smooths the edges (FXAA on top of it only softened the digits).
+The marker plate is now 255,32,19. High needs no float render targets any more
+and holds one screen-sized 8-bit texture in place of two float targets.
+
+Lit scenery is still tone-mapped, by its own material, as on Balanced.
+"Direct rendering" was turned down in section 1 because it dropped the grade;
+the grade stays.
+
+**Not measured.** A real iPad or phone, and the GPU time of the copy.

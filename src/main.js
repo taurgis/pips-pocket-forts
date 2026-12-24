@@ -574,7 +574,7 @@ function readGuide(line) {
   }
 }
 
-/** True when the WebGL2 context can render into HalfFloat colour targets. */
+/** True when the WebGL2 context can render into HalfFloat colour targets; a sign of a newer GPU for the first tier. */
 function canRenderHalfFloat(renderer) {
   try {
     const ext = renderer.extensions;
@@ -590,13 +590,6 @@ function syncPostFX(preset) {
     if (engine.postFX) engine.postFX.enabled = false;
     return;
   }
-  if (!postFXPromise && !canRenderHalfFloat(engine.renderer)) {
-    // EffectComposer renders into HalfFloat targets. Without a colour-buffer
-    // float extension (some iOS 15 GPUs) those targets stay incomplete and the
-    // screen turns black, so keep the direct renderer instead.
-    console.warn('Post-processing unavailable: no EXT_color_buffer_(half_)float');
-    postFXPromise = Promise.resolve(null);
-  }
   if (!postFXPromise) {
     postFXPromise = import('./render/PostFX.js').then(({ PostFX }) => {
       const effects = new PostFX(engine);
@@ -607,7 +600,9 @@ function syncPostFX(preset) {
       return null;
     });
   }
-  postFXPromise.then((effects) => {
+  postFXPromise.then(() => {
+    // Not what the promise made: after a lost canvas the engine holds a new one.
+    const effects = engine.postFX;
     if (!effects) return;
     const high = quality ? quality.tier === 'high' : preset.tier === 'high';
     effects.enabled = high;
@@ -1102,7 +1097,6 @@ async function boot() {
         render: info.render,
         memory: info.memory,
         postFX: info.postFX,
-        postFXPasses: info.postFXPasses,
         pixelRatio: info.pixelRatio,
         drawingBuffer: info.drawingBuffer,
         effects: board?.effects?.getStats() ?? null,

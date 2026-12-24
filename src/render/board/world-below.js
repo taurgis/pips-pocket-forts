@@ -59,15 +59,10 @@ const screen = (c) => (c >= 0.25 ? SCREEN[Math.min(1024, Math.round(c * 1024))] 
 /** A flat unlit material that puts the painted screen colours on the screen as they are. */
 function paintedMaterial() {
   return new THREE.ShaderMaterial({
-    // Behind the filters of the high tier the picture is in linear light (render/backdrop.js).
-    uniforms: { uLinear: { value: false } },
     vertexShader: `attribute vec3 paint; varying vec3 vPaint;
       void main() { vPaint = paint; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
-    fragmentShader: `uniform bool uLinear; varying vec3 vPaint;
-      void main() {
-        gl_FragColor = vec4( vPaint, 1.0 );
-        if ( uLinear ) gl_FragColor = sRGBTransferEOTF( gl_FragColor );
-      }`,
+    fragmentShader: `varying vec3 vPaint;
+      void main() { gl_FragColor = vec4( vPaint, 1.0 ); }`,
     fog: false,
     toneMapped: false,
   });
