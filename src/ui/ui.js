@@ -132,8 +132,10 @@ export class UI {
    */
   bindRestartHold(button) {
     let timer = null;
+    let due = 0;
     let raf = 0;
     let fired = false;
+    let downAt = 0;
     const stopProgress = () => {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       button.style.removeProperty('--hold-progress');
@@ -141,12 +143,19 @@ export class UI {
     const cancel = () => {
       clearTimeout(timer);
       timer = null;
+      if (due) { cancelAnimationFrame(due); due = 0; }
       stopProgress();
       button.classList.remove('holding');
     };
-    const start = () => {
+    const fire = () => {
+      cancel();
+      fired = true;
+      this.callbacks.onRestart();
+    };
+    const start = (event) => {
       if (timer) return;
       fired = false;
+      downAt = event.timeStamp;
       const startedAt = performance.now();
       button.style.setProperty('--hold-progress', '0');
       button.classList.add('holding');
@@ -158,18 +167,20 @@ export class UI {
         else raf = 0;
       };
       raf = requestAnimationFrame(tick);
-      timer = setTimeout(() => {
-        timer = null;
-        fired = true;
-        stopProgress();
-        button.classList.remove('holding');
-        this.callbacks.onRestart();
-      }, RESTART_HOLD_MS);
+      // A busy page can run the timer before a release that is already waiting:
+      // one more frame lets that be heard first.
+      timer = setTimeout(() => { due = requestAnimationFrame(fire); }, RESTART_HOLD_MS);
     };
-    button.addEventListener('pointerdown', (event) => { if (event.button === 0 || event.pointerType === 'touch') start(); });
-    for (const name of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) button.addEventListener(name, cancel);
+    // How long the finger or key really stayed decides, not which was heard first.
+    const release = (event) => {
+      if (timer && event.timeStamp - downAt >= RESTART_HOLD_MS) fire();
+      else cancel();
+    };
+    button.addEventListener('pointerdown', (event) => { if (event.button === 0 || event.pointerType === 'touch') start(event); });
+    for (const name of ['pointerup', 'keyup']) button.addEventListener(name, release);
+    for (const name of ['pointerleave', 'pointercancel', 'blur']) button.addEventListener(name, cancel);
     button.addEventListener('keydown', (event) => {
-      if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) { event.preventDefault(); start(); }
+      if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) { event.preventDefault(); start(event); }
     });
     button.addEventListener('contextmenu', (event) => event.preventDefault());
     button.addEventListener('click', () => {

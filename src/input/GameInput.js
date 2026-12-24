@@ -61,6 +61,7 @@ export class GameInput {
     this._onPointerUp = (event) => this.pointerUp(event);
     this._onPointerCancel = (event) => this.pointerCancel(event);
     this._onContextMenu = (event) => event.preventDefault();
+    this._onTouchMove = (event) => event.preventDefault();
     this._onMouseDown = (event) => {
       if (event.button === 2 || event.button === 1) event.preventDefault();
     };
@@ -87,6 +88,9 @@ export class GameInput {
     // drag-and-drop, no text selection starting from the canvas. DOM buttons
     // keep their native behaviour; only the canvas is guarded here.
     this.canvas.addEventListener('contextmenu', this._onContextMenu);
+    // A quick swipe must not fling: touch-action:none does not stop Chromium
+    // from using the next tap, on a button too, to end the fling.
+    this.canvas.addEventListener('touchmove', this._onTouchMove, { passive: false });
     this.canvas.addEventListener('mousedown', this._onMouseDown);
     this.canvas.addEventListener('auxclick', this._onAuxClick);
     this.canvas.addEventListener('dragstart', this._onDragStart);
@@ -128,6 +132,7 @@ export class GameInput {
     this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
     this.canvas.removeEventListener('lostpointercapture', this._onPointerCancel);
     this.canvas.removeEventListener('contextmenu', this._onContextMenu);
+    this.canvas.removeEventListener('touchmove', this._onTouchMove);
     this.canvas.removeEventListener('mousedown', this._onMouseDown);
     this.canvas.removeEventListener('auxclick', this._onAuxClick);
     this.canvas.removeEventListener('dragstart', this._onDragStart);
