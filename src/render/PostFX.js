@@ -1,14 +1,20 @@
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+/**
+ * @file The High tier's finish: a matte grade over the finished frame.
+ *
+ * The board is drawn to the canvas, as on every other tier, so each material
+ * decides for itself whether it is tone mapped: numbers, roads and everything
+ * else with `toneMapped: false` keep their own colours. The frame is then
+ * copied and laid back through the grade. Smooth edges come from the canvas.
+ */
+
+import {
+  FramebufferTexture, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, ShaderMaterial, Vector2,
+} from 'three';
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, saturation: { value: 1.09 }, vignette: { value: 0.085 } },
   vertexShader: /* glsl */`
     varying vec2 vUv;
-    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
   `,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
@@ -33,39 +39,53 @@ const GradeShader = {
   `,
 };
 
-/** High-tier only: tone/output conversion, a restrained matte grade and final FXAA. */
+/** High-tier only: a restrained matte grade. */
 export class PostFX {
   constructor(engine) {
     this.engine = engine;
     this.enabled = true;
-    const renderer = engine.renderer;
-    this.composer = new EffectComposer(renderer);
-    this.composer.addPass(new RenderPass(engine.scene, engine.camera));
-    // The legacy bloom was pixel-identical to a bypass in the frozen neon A/B.
-    // Keep the matte display grade and FXAA, without paying for invisible glow.
-    this.composer.addPass(new OutputPass());
-    this.grade = new ShaderPass(GradeShader);
-    this.composer.addPass(this.grade);
-    this.fxaa = new ShaderPass(FXAAShader);
-    this.composer.addPass(this.fxaa);
-    this.setSize(engine.canvas.parentElement.clientWidth, engine.canvas.parentElement.clientHeight);
-    // Warm every pass during the loading overlay instead of on a gameplay frame.
-    this.composer.render(0.016);
+    this.picture = null;
+    this.size = new Vector2();
+    this.camera = new OrthographicCamera();
+    this.sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+      ...GradeShader,
+      uniforms: { tDiffuse: { value: null }, saturation: { value: 1.09 }, vignette: { value: 0.085 } },
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    }));
+    this.sheet.frustumCulled = false;
+    // Warm the pass during the loading overlay instead of on a gameplay frame.
+    this.render();
   }
 
-  setSize(width, height) {
-    const ratio = this.engine.renderer.getPixelRatio();
-    const safeWidth = Math.max(1, width);
-    const safeHeight = Math.max(1, height);
-    this.composer.setPixelRatio(ratio);
-    this.composer.setSize(safeWidth, safeHeight);
-    this.fxaa.material.uniforms.resolution.value.set(1 / (safeWidth * ratio), 1 / (safeHeight * ratio));
+  /** The picture of the frame follows the canvas; the next frame makes a new one. */
+  setSize() {
+    this.picture?.dispose();
+    this.picture = null;
   }
 
-  render(dt) { if (this.enabled) this.composer.render(dt); }
+  render() {
+    if (!this.enabled) return;
+    const { renderer, scene, camera } = this.engine;
+    renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+    renderer.getDrawingBufferSize(this.size);
+    if (!this.picture || this.picture.image.width !== this.size.x || this.picture.image.height !== this.size.y) {
+      this.setSize();
+      this.picture = new FramebufferTexture(this.size.x, this.size.y);
+      this.picture.minFilter = NearestFilter;
+      this.picture.magFilter = NearestFilter;
+    }
+    renderer.copyFramebufferToTexture(this.picture);
+    this.sheet.material.uniforms.tDiffuse.value = this.picture;
+    renderer.render(this.sheet, this.camera);
+  }
+
   dispose() {
     this.enabled = false;
-    for (const pass of this.composer.passes) pass.dispose();
-    this.composer.dispose();
+    this.setSize();
+    this.sheet.geometry.dispose();
+    this.sheet.material.dispose();
   }
 }

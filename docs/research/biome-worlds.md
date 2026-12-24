@@ -556,7 +556,7 @@ the world adds about 27,000 triangles. All 1,473 numbers of the 200 levels at
 375x667 have the same pixels with and without the world below (913 of them lie
 partly over it, on their own opaque plate).
 
-**Not measured.** A real iPad, Safari 15, and whether the High tier's filters
-look the same on all screens (High tone-maps the whole frame, as it did the old
-sky).
+**Not measured.** A real iPad and Safari 15. The High tier tone-mapped the whole
+frame here, as it did the old sky; that changed afterwards
+(`performance-postfx.md` section 10).
 

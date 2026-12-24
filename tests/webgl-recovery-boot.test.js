@@ -348,6 +348,13 @@ test('all four original locales define recovery and bootError copy without missi
   }
 });
 
+test('after a lost canvas a tier change moves the effects the engine holds now', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const sync = main.slice(main.indexOf('function syncPostFX('), main.indexOf('const callbacks = {'));
+  assert.match(sync, /const effects = engine\.postFX;/);
+  assert.doesNotMatch(sync, /then\(\(effects\)/);
+});
+
 test('index.html exposes accessible alertdialog overlays and main.js guards boot() with .catch()', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /id="context-recovery"[^>]*role="alertdialog"[^>]*aria-modal="true"/);

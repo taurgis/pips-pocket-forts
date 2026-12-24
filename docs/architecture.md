@@ -285,9 +285,10 @@ Dependency-regels:
   hardwareConcurrency/deviceMemory/mobile; `QualityManager` in modus `auto` meet echte
   frame-levering in vensters van 2,5 s en stapt één begrensde stap omlaag bij < 43 fps
   (2 slechte vensters) of omhoog bij > 57 fps (4 goede vensters), met cooldowns. Modi
-  `auto`/`high`/`balanced`/`battery` (`store.qualityMode`). `PostFX` (RenderPass +
-  OutputPass + matte grade + FXAA; de legacy bloom is verwijderd als pixel-identiek aan
-  bypass) wordt alleen voor tier `high` dynamisch geïmporteerd in `main.js`.
+  `auto`/`high`/`balanced`/`battery` (`store.qualityMode`). `PostFX` (een matte grade
+  over het afgewerkte beeld: het bord gaat net als op de andere standen rechtstreeks naar
+  het canvas, zodat `toneMapped: false` geldt) wordt alleen voor tier `high` dynamisch
+  geïmporteerd in `main.js`.
 - **Audio**: `AudioManager` is volledig procedureel (WebAudio): 96 BPM, vier 8-maat-
   frasen A/B/A′/B′ van 20 s (80 s-cyclus), C-majeur-pentatonische melodieën, moods
   `menu`/`battle`/`celebrate` gequantiseerd op maatlijnen, scheduler met 50 ms interval en
