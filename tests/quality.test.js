@@ -222,7 +222,6 @@ function makeMockEngine() {
     scene,
     camera,
     setEnvironment() {},
-    setSkyGradient() {},
   };
 }
 

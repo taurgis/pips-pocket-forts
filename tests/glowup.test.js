@@ -352,15 +352,19 @@ test('BoardScene capture triggers shockwave ring without affecting ParticleBudge
   assert.equal(after.combinedLimit, before.combinedLimit);
   assert.equal(after.budget.total, before.budget.total);
 
-  // Sky gradient dome & halo aura exist inside environment.
-  let hasSkyDome = false;
+  // The world below is there on Balanced and High, not on Battery saver; so is the halo.
   let hasHalo = false;
   board.environment.traverse((obj) => {
-    if (obj.name === 'Storybook sky gradient') hasSkyDome = true;
     if (obj.name === 'Floating island aura') hasHalo = true;
   });
-  assert.ok(hasSkyDome, 'sky gradient dome present');
   assert.ok(hasHalo, 'floating island halo present');
+  for (const tier of ['high', 'medium']) {
+    board.setQuality(QUALITY_PRESETS[tier]);
+    board.below.flush();
+    assert.equal(board.below.mesh?.name, 'World below', `${tier}: the world below is there`);
+  }
+  board.setQuality(QUALITY_PRESETS.low);
+  assert.equal(board.below.mesh, null, 'Battery saver has the plain sky');
 
   board.dispose();
 });

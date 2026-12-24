@@ -526,3 +526,37 @@ and shifts `weatherParticles` 32→24 / `minEffectParticles` 4→12 (feedback 3�
 stronger; rain 32→24 streaks on low, visible via `budget.weatherDropped`);
 option B raises the low total 36→48 (weather 32 + effects 16) at a perf cost on
 low-end devices. Data in `particle-budget-check.json` → `lowEquals4UxRisk`.
+
+## 12. The world below the island (added 2026-12)
+
+**What was found.** The island was as rich as intended, but round it lay one
+flat colour (a gradient dome) with a few grey see-through ovals.
+
+**What changed.** A painted world far below the island (sea and isles, woods,
+dunes, night village, night city, lava), one unlit mesh with light, haze and our
+island's shade painted into its corners. The sky dome is gone. Puff clouds are
+solid, with a lit top; smoke over the volcano is as it was. The halo round the
+island is half as strong.
+
+**Why this way.**
+- It fills the screen and never moves, so it is drawn once and kept as a
+  picture (`render/backdrop.js`). While the camera moves the mesh is drawn
+  directly.
+- Its colours are deliberately dull. `tests/world-below.test.js` holds all
+  twelve landscapes to one luminance contrast of 3:1 (clouds included) and asks
+  the island's top or side to differ clearly from what surrounds it. The city,
+  the lava and the snow were the loudest in the first sketch; a pink sunrise sea
+  read as skin and became gold with a path of light.
+
+**Measured** (headless Chromium, software drawing, 1024x768, level 9, old and
+new in turns; not a real iPad): Balanced standing still 115 ms a frame against
+131 before, moving the camera 133 against 138; Battery saver 44 against 45
+standing, 46 against 49 moving. Draw calls 89 against 90; while the camera moves
+the world adds about 27,000 triangles. All 1,473 numbers of the 200 levels at
+375x667 have the same pixels with and without the world below (913 of them lie
+partly over it, on their own opaque plate).
+
+**Not measured.** A real iPad, Safari 15, and whether the High tier's filters
+look the same on all screens (High tone-maps the whole frame, as it did the old
+sky).
+

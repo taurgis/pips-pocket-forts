@@ -283,7 +283,7 @@ test('BoardScene.updateClouds keeps instanceMatrix.needsUpdate false across repe
   scene.cloudSmoke = false;
   scene.cloudsDirty = true;
   scene.levelRoot = new THREE.Group();
-  scene.engine = { setSkyGradient() {} };
+  scene.engine = {};
   scene.refreshWeather = () => {};
   scene.updateBalloonVisibility = () => {};
   scene.cloudData = [
