@@ -15,6 +15,11 @@ export const HINT_PAW_CSS = `
 .pip-paw-ring.is-to { border-color: var(--coral); }
 @keyframes pip-paw-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-5px); } }
 @keyframes pip-paw-dash { to { stroke-dashoffset: -14; } }
+/* A phone held upright: beside the sandglass, in the strip above Pip's sentence. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .pip-paw { right: auto; left: calc(max(14px, env(safe-area-inset-left)) + 60px); bottom: calc(var(--dock, 96px) + 6px); width: 48px; height: 48px; font-size: 24px; }
+  body.layout-left .pip-paw { left: auto; right: calc(max(14px, env(safe-area-inset-right)) + 60px); }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .pip-paw { bottom: calc(74px + env(safe-area-inset-bottom)); width: 48px; height: 48px; font-size: 24px; }
 }

@@ -22,6 +22,11 @@ body.layout-left .pip-think { left: auto; right: max(14px, env(safe-area-inset-r
 .pip-think-svg circle.is-sever { stroke: var(--coral); }
 .pip-think-svg:not(.is-calm) line { animation: pip-think-dash 1.2s linear infinite; }
 @keyframes pip-think-dash { to { stroke-dashoffset: -14; } }
+/* A phone held upright: in the strip above Pip's sentence, where no fort stands. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .pip-think { bottom: calc(var(--dock, 96px) + 6px); width: 48px; height: 48px; }
+  .pip-think svg { width: 26px; height: 26px; }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .pip-think { bottom: calc(74px + env(safe-area-inset-bottom)); width: 48px; height: 48px; }
   .pip-think svg { width: 26px; height: 26px; }

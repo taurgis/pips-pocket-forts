@@ -27,6 +27,7 @@ import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
 import { focusScreen } from './ui/focus-manager.js';
 import { watchButtons } from './ui/button-sound.js';
+import { watchBottomDock } from './ui/bottom-dock.js';
 import {
   createMenuDemoState,
   setMenuDemoPaused as applyMenuDemoPaused,
@@ -1063,6 +1064,7 @@ async function boot() {
     document.addEventListener(name, (event) => { if (state === 'game' && !isPageZoomed()) event.preventDefault(); }, { passive: false });
   }
   watchPageZoom(window);
+  watchBottomDock(window);
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   // Hidden: save, and stop the reading voice on every screen (it would read on in another app).
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); stopGuide(); } if (document.hidden && state === 'game') pauseGame(); });
