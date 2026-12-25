@@ -118,6 +118,7 @@ export default {
   pause: {
     title: 'Istirahat sebentar', subtitle: 'Pulaumu akan menunggumu.', resume: 'Lanjut main',
     restart: 'Ulangi', map: 'Peta pulau', menu: 'Menu utama',
+    askTitle: 'Hentikan pertempuran ini?', askText: 'Pertempuran ini akan hilang.', askIsland: 'Ke pulau ini',
   },
   settings: {
     on: 'Nyala', off: 'Mati', soundGroup: 'Bunyi & suara', volume: 'Volume', volumeTitle: 'Seberapa keras?', vol_master: 'Semua', vol_music: 'Musik', vol_sfx: 'Efek', volMuted: 'Suara sedang mati.', volTurnOn: 'Nyalakan suara', comfortGroup: 'Main dengan nyaman',

@@ -419,6 +419,11 @@ frictiemetrieken zijn proxy's, geen plezier-/frustratiemeting.
     `?pip-proof=1`. Moduskeuze en snapshot-handhaving zitten in `src/platform/diagnostics.js`
     (pure module, Node-getest in `tests/diagnostics.test.js`); `src/main.js`
     bedraadt de echte getters via `exposeDiagnostics(window, location.search, deps)`.
+12. Een half gespeeld gevecht gaat niet met één tik verloren: bij Opnieuw beginnen, Hoofdmenu
+    en het kiezen van een eiland op de kaart komt eerst een korte vraag, met Verder spelen als
+    grote knop. Alleen als het kind al een weg getrokken heeft. De kaart zelf vraagt niets:
+    terug brengt het gevecht weer. De knop Opnieuw boven in beeld moet je inhouden en vraagt
+    niets.
 
 ## Open werk (bewust NIET als gedaan claimen)
 

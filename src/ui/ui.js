@@ -574,7 +574,7 @@ export class UI {
       : `${done ? ` — ${t('select.completed')}` : ''} — ${t('select.stars', { count })}`;
     sr.textContent = status;
     button.append(sr);
-    if (!locked) button.addEventListener('click', () => this.callbacks.onSelectLevel(index));
+    if (!locked) button.addEventListener('click', () => this.unlessLost('island', () => this.callbacks.onSelectLevel(index)));
     return button;
   }
 
@@ -936,6 +936,31 @@ export class UI {
     this.callbacks.onModalClosed(type);
   }
 
+  /**
+   * A half-played battle is not thrown away by one tap: ask first. Nothing played yet, nothing to ask.
+   * @param {'restart'|'menu'|'island'} kind what was tapped @param {() => void} go does it
+   */
+  unlessLost(kind, go) {
+    if (!this.callbacks.halfPlayed?.()) { go(); return; }
+    const data = { kind, go, back: this.modalType === 'pause' ? { type: 'pause', data: {} } : null };
+    if (this.modalType) this.goto('leave', data);
+    else this.openModal('leave', data);
+  }
+
+  /** A picture of what was tapped, playing on as the big button, and the way out under it. */
+  renderLeave(card, close) {
+    const { kind, go } = this.modalData;
+    const mark = { restart: 'restart', menu: 'home', island: 'map' }[kind];
+    const label = t({ restart: 'pause.restart', menu: 'pause.menu', island: 'pause.askIsland' }[kind]);
+    card.innerHTML = `${close}<div class="leave-picture" aria-hidden="true"><svg class="leave-fort"><use href="#fort-mark"/></svg><span class="leave-badge">${icon(mark)}</span></div><h2 id="modal-title">${t('pause.askTitle')}</h2><p>${t('pause.askText')}</p><div class="modal-actions"><button id="leave-stay" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="leave-go" class="secondary-button" type="button">${icon(mark)}${label}</button></div>`;
+    card.querySelector('#leave-stay').onclick = () => {
+      this.closeModal();
+      // From the map, playing on goes back to the battle.
+      if (kind === 'island') this.callbacks.onMapBack();
+    };
+    card.querySelector('#leave-go').onclick = go;
+  }
+
   showHow() { this.openModal('how'); }
   showPause() { this.openModal('pause'); }
   showSettings() { this.openModal('settings'); }
@@ -1053,13 +1078,15 @@ export class UI {
       card.querySelector('#how-done').onclick = () => this.closeModal();
       card.querySelector('#how-read').onclick = () => this.callbacks.onRead();
       if (!this.store.readAloud) card.querySelector('#how-read').classList.add('is-hidden');
+    } else if (this.modalType === 'leave') {
+      this.renderLeave(card, close);
     } else if (this.modalType === 'pause') {
       card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('pause.title')}</h2><p>${t('pause.subtitle')}</p><div class="modal-actions"><button id="pause-resume" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="pause-settings" class="secondary-button" type="button">${icon('settings')}${t('hud.settings')}</button><button id="pause-restart" class="secondary-button" type="button">${icon('restart')}${t('pause.restart')}</button><button id="pause-map" class="secondary-button" type="button">${icon('map')}${t('pause.map')}</button><button id="pause-menu" class="secondary-button" type="button">${icon('home')}${t('pause.menu')}</button></div>`;
       card.querySelector('#pause-resume').onclick = () => this.closeModal();
       card.querySelector('#pause-settings').onclick = () => this.goto('settings', { back: { type: 'pause', data: {} } });
-      card.querySelector('#pause-restart').onclick = () => this.callbacks.onRestart();
+      card.querySelector('#pause-restart').onclick = () => this.unlessLost('restart', () => this.callbacks.onRestart());
       card.querySelector('#pause-map').onclick = () => this.callbacks.onMap('game');
-      card.querySelector('#pause-menu').onclick = () => this.callbacks.onMenu();
+      card.querySelector('#pause-menu').onclick = () => this.unlessLost('menu', () => this.callbacks.onMenu());
     } else if (this.modalType === 'settings') {
       this.renderSettings(card, close);
     } else if (this.modalType === 'result') {

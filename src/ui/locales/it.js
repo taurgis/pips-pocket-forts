@@ -128,6 +128,7 @@ export default {
   pause: {
     title: 'Facciamo una pausa', subtitle: 'La tua isola ti aspetta.', resume: 'Continua a giocare',
     restart: 'Ricomincia', map: 'Mappa delle isole', menu: 'Menu principale',
+    askTitle: 'Lasciare questa battaglia?', askText: 'Questa battaglia andrà persa.', askIsland: 'Vai a questa isola',
   },
   settings: {
     on: 'Sì', off: 'No', soundGroup: 'Audio e voce', volume: 'Volume', volumeTitle: 'Quanto forte?', vol_master: 'Tutto', vol_music: 'Musica', vol_sfx: 'Effetti', volMuted: 'L’audio ora è spento.', volTurnOn: 'Accendi l’audio', comfortGroup: 'Gioca in comodità',

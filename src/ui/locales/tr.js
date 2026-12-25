@@ -118,6 +118,7 @@ export default {
   pause: {
     title: 'Biraz mola ver', subtitle: 'Adan seni bekleyecek.', resume: 'Oynamaya devam et',
     restart: 'Yeniden başla', map: 'Ada haritası', menu: 'Ana menü',
+    askTitle: 'Bu savaş bırakılsın mı?', askText: 'O zaman bu savaş kaybolur.', askIsland: 'Bu adaya git',
   },
   settings: {
     on: 'Açık', off: 'Kapalı', soundGroup: 'Ses ve konuşma', volume: 'Ses düzeyi', volumeTitle: 'Ne kadar yüksek?', vol_master: 'Hepsi', vol_music: 'Müzik', vol_sfx: 'Efektler', volMuted: 'Ses şu an kapalı.', volTurnOn: 'Sesi aç', comfortGroup: 'Rahat oyna',

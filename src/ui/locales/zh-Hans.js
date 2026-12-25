@@ -157,6 +157,7 @@ export default {
     restart: '重新开始',
     map: '小岛地图',
     menu: '主菜单',
+    askTitle: '不打这一场了吗？', askText: '这场战斗就没有了。', askIsland: '去这座岛',
   },
   settings: {
     on: '开',

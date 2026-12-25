@@ -135,6 +135,7 @@ export default {
   pause: {
     title: 'استراحة قصيرة', subtitle: 'جزيرتك ستنتظرك.', resume: 'متابعة اللعب',
     restart: 'البدء من جديد', map: 'خريطة الجزر', menu: 'القائمة الرئيسية',
+    askTitle: 'هل توقف هذه المعركة؟', askText: 'عندها تضيع هذه المعركة.', askIsland: 'إلى هذه الجزيرة',
   },
   settings: {
     on: 'تشغيل', off: 'إيقاف', soundGroup: 'الصوت والقراءة', volume: 'مستوى الصوت', volumeTitle: 'ما مدى علوّ الصوت؟', vol_master: 'الكل', vol_music: 'الموسيقى', vol_sfx: 'المؤثرات', volMuted: 'الصوت مغلق الآن.', volTurnOn: 'تشغيل الصوت', comfortGroup: 'لعب مريح',

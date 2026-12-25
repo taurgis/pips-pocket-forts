@@ -114,6 +114,8 @@ let mapOpener = null;
 let unregisterMapBack = null;
 const backNav = createBackNavigation();
 let battleStats = { captures: 0, towersLost: 0 };
+/** The child has sent animals in this battle: leaving it now would lose something. */
+let battlePlayed = false;
 let captureStreak = 0;
 // Grown-ups corner bookkeeping (session only): kind lose screen + play-time tick.
 const lossCounts = new Map();
@@ -295,6 +297,7 @@ function startLevel(index, custom = null) {
   // An "easier try" only slows the computer's thinking (relaxed mode); it never changes troops.
   difficulty = getDifficulty(store.playerModel, battleEasy ? 'relaxed' : store.aiMode);
   battleStats = { captures: 0, towersLost: 0 };
+  battlePlayed = false;
   captureStreak = 0;
   lastCaptureTime = -10;
   tierToastCooldown = new Map();
@@ -334,6 +337,7 @@ function attachBattleEvents(battle) {
   for (const name of ['capture', 'send', 'stream', 'clash', 'tierUp']) {
     on(battle, name, (event) => features.emit(name, event));
   }
+  on(battle, 'stream', (event) => { if (event.owner === 'player' && event.action === 'opened') battlePlayed = true; });
   // Telegraphed AI attacks (adaptive-ai emits phase gathering → launch/cancel):
   // track active intents by owner:target and forward directly to UI features.
   on(battle, 'aiIntent', (event) => {
@@ -627,6 +631,7 @@ const callbacks = {
   onMap: openMap,
   onMapBack: closeMap,
   onMenu: () => showMenu(),
+  halfPlayed: () => Boolean(battlePlayed && game && game.phase === 'playing'),
   onModalOpened: () => {
     engine?.suspend('modal');
   },

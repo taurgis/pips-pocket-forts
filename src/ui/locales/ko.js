@@ -117,6 +117,7 @@ export default {
   pause: {
     title: '잠깐 쉬어요', subtitle: '섬이 기다려 줄 거예요.', resume: '계속하기',
     restart: '다시 시작', map: '섬 지도', menu: '처음 화면',
+    askTitle: '이 전투를 그만할까요?', askText: '그러면 이 전투는 사라져요.', askIsland: '이 섬으로 가기',
   },
   settings: {
     on: '켬', off: '끔', soundGroup: '소리와 목소리', volume: '음량', volumeTitle: '얼마나 크게?', vol_master: '전체', vol_music: '음악', vol_sfx: '효과음', volMuted: '지금은 소리가 꺼져 있어요.', volTurnOn: '소리 켜기', comfortGroup: '편하게 놀기',

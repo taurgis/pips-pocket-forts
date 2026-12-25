@@ -131,6 +131,7 @@ export default {
   pause: {
     title: 'Mała przerwa', subtitle: 'Twoja wyspa na ciebie poczeka.', resume: 'Graj dalej',
     restart: 'Zacznij od nowa', map: 'Mapa wysp', menu: 'Menu główne',
+    askTitle: 'Przerwać tę bitwę?', askText: 'Ta bitwa wtedy przepadnie.', askIsland: 'Na tę wyspę',
   },
   settings: {
     on: 'Wł.', off: 'Wył.', soundGroup: 'Dźwięk i głos', volume: 'Głośność', volumeTitle: 'Jak głośno?', vol_master: 'Wszystko', vol_music: 'Muzyka', vol_sfx: 'Efekty', volMuted: 'Dźwięk jest teraz wyłączony.', volTurnOn: 'Włącz dźwięk', comfortGroup: 'Wygodna gra',
