@@ -1193,7 +1193,7 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
 @media (max-height: 700px) {
   .modal-card.corner-card .modal-hero { display: none; }
 }
-@media (max-height: 600px) and (orientation: portrait) {
+@media (max-height: 600px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
   .modal-card.gate-card { padding-top: 12px; padding-bottom: 12px; }
   .modal-card.gate-card h2 { margin: 2px 0 4px; font-size: 19px; }
   .modal-card.gate-card > p:not(.gate-message) { display: none; }
@@ -1209,8 +1209,32 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
   .modal-card.gate-card { width: min(640px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(5, auto) 1fr auto; column-gap: 16px; align-content: start; }
   .modal-card.gate-card > * { grid-column: 1; }
   .modal-card.gate-card > .gate-pad { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 36px 0 0; }
-  .modal-card.gate-card h2 { margin: 0; font-size: 22px; }
+  .modal-card.gate-card h2 { margin: 0; padding: 0; font-size: 19px; }
   .modal-card.gate-card > p { margin: 4px 0; font-size: 12px; }
+}
+
+/* The two halves of the card after a level: one under the other (see the landscape block below). */
+.result-col { display: contents; }
+
+/* A phone on its side has some 320 px of height: a card's main button stays in view without scrolling. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .modal-card:not(.result-card) > .modal-hero { display: none; }
+  .modal-card:not(.result-card):not(.gate-card) > .modal-actions { position: sticky; z-index: 3; bottom: -18px; margin: 8px -22px -18px; padding: 8px 22px 18px; background: linear-gradient(rgba(255,247,229,0), var(--cream) 22%); }
+  .modal-card.how-card-sheet .how-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .modal-card.how-card-sheet .how-card { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 6px; padding: 8px; }
+  .modal-card.how-card-sheet .how-frame { width: 100%; }
+  .modal-card.pause-card > p { display: none; }
+  .modal-card.pause-card .modal-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal-card.pause-card #pause-resume { grid-column: 1 / -1; }
+  .modal-card.result-card { width: min(700px, 100%); max-height: calc(100vh - 20px - var(--safe-top) - var(--safe-bottom)); max-height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-items: start; padding: 12px 16px 16px; }
+  .modal-card.result-card .result-col { display: block; min-width: 0; }
+  .modal-card.result-card .result-do { position: sticky; top: 0; }
+  .modal-card.result-card .result-actions { margin-top: 8px; }
+}
+
+/* The same on a short phone held upright: Settings is taller than an iPhone SE. */
+@media (max-width: 700px) and (max-height: 700px) and (orientation: portrait) {
+  .modal-card:not(.result-card):not(.gate-card):not(.how-card-sheet) > .modal-actions { position: sticky; z-index: 3; bottom: -16px; margin: 8px -14px -16px; padding: 8px 14px 16px; background: linear-gradient(rgba(255,247,229,0), var(--cream) 22%); }
 }
 
 /* Tablet landscape (e.g. 1024×768, 1180×820): Settings fits without a few

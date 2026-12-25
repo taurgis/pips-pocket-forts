@@ -1034,6 +1034,7 @@ export class UI {
     card.classList.toggle('corner-card', this.modalType === 'grownups');
     card.classList.toggle('gate-card', this.modalType === 'gate');
     card.classList.toggle('result-card', this.modalType === 'result');
+    card.classList.toggle('pause-card', this.modalType === 'pause');
     card.classList.toggle('lang-card', this.modalType === 'language');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
@@ -1397,7 +1398,8 @@ export class UI {
     const readHtml = this.store.readAloud ? `<button id="result-read" class="icon-button line-read" type="button" aria-label="${t('menu.read')}">${icon('sound')}</button>` : '';
     const statsHtml = `<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${icon('clock', 'result-stat-icon')}${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${FLAG_ICON}${data.captures}</strong></div></div>`;
     // `.result-rewards` is the compact strip that features fill (stickers, challenge medal, day stamp); empty = hidden.
-    card.innerHTML = `<div class="result-head">${pip(won ? 'modal-hero pip-cheer' : 'modal-hero pip-oops')}<div class="result-head-text"><span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p class="result-subtitle">${subtitle}${readHtml}</p></div></div>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}<div class="result-rewards"></div>${tipHtml}${statsHtml}${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions result-actions">${actions}</div>`;
+    // Two halves: one under the other, and side by side on a phone on its side so the buttons stay in view.
+    card.innerHTML = `<div class="result-col result-story"><div class="result-head">${pip(won ? 'modal-hero pip-cheer' : 'modal-hero pip-oops')}<div class="result-head-text"><span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p class="result-subtitle">${subtitle}${readHtml}</p></div></div>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}<div class="result-rewards"></div>${tipHtml}</div><div class="result-col result-do">${statsHtml}${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions result-actions">${actions}</div></div>`;
     const on = (id, handler) => { const el = card.querySelector(id); if (el) el.onclick = handler; };
     on('#result-read', () => this.callbacks.onRead(`${title}. ${subtitle}`));
     on('#result-next', () => this.callbacks.onNext());
