@@ -335,8 +335,9 @@ export class UI {
     // Open the map on the chapter holding the next playable level.
     const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
     this.activeChapter = chapterOf(currentIndex + 1);
-    this.renderLevelGrid();
-    focusScreen(this.elements['level-select'].querySelector('h2') || document.getElementById('map-back'));
+    // Scroll the next island into view; the focus still goes to the map's title, which is read aloud first.
+    this.renderLevelGrid({ focusCurrent: true });
+    focusScreen(this.elements['level-select'].querySelector('h2') || document.getElementById('map-back'), { preventScroll: true });
   }
 
   scrollBehavior() {

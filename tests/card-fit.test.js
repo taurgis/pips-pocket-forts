@@ -34,3 +34,8 @@ test('other cards keep their buttons at the bottom edge, and the sum fits whole'
   assert.match(landscape, /\.pause-card \.modal-actions \{ grid-template-columns: repeat\(2, /);
   assert.match(ui, /classList\.toggle\('pause-card', this\.modalType === 'pause'\)/);
 });
+
+test('the island map opens scrolled to the next island, with the focus on its title', () => {
+  const open = ui.slice(ui.indexOf('  showLevelSelect() {'), ui.indexOf('  scrollBehavior() {'));
+  assert.match(open, /this\.renderLevelGrid\(\{ focusCurrent: true \}\);\s*focusScreen\([^\n]*'h2'[^\n]*\{ preventScroll: true \}\);/);
+});
