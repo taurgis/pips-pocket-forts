@@ -163,6 +163,7 @@ export default {
     restart: 'Empezar de nuevo',
     map: 'Mapa de islas',
     menu: 'Menú principal',
+    askTitle: '¿Dejar esta batalla?', askText: 'Esta batalla se perderá.', askIsland: 'Ir a esta isla',
   },
   settings: {
     on: 'Sí',

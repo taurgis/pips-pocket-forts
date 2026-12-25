@@ -266,6 +266,12 @@ body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto;
 .feature-dialog { z-index: 40; }
 .feature-dialog.is-calm .modal-card { animation: none; }
 .modal-hero { width: 88px; height: 88px; display: block; margin: -4px auto 4px; }
+/* The question before a half-played battle is left: the fort, and on it what was tapped. */
+.leave-picture { position: relative; width: 112px; height: 104px; margin: 0 auto 4px; }
+.leave-fort { display: block; width: 96px; height: 96px; margin: 0 auto; }
+.leave-badge { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 52px; height: 52px; border: 3px solid var(--ink); border-radius: 50%; background: var(--yellow); }
+.leave-badge .icon { width: 30px; height: 30px; }
+.modal-card .leave-picture ~ p { font-size: 17px; }
 .modal-kicker { display: block; color: var(--teal-dark); font-size: 12px; font-weight: 900; letter-spacing: 2px; text-align: center; text-transform: uppercase; }
 .modal-kicker .icon { margin-inline-end: 8px; vertical-align: middle; }
 .modal-card h2 { margin: 7px 0 10px; padding: 0 20px; font-family: var(--display); font-size: 36px; font-weight: 850; letter-spacing: -1.2px; line-height: 1.05; text-align: center; }
@@ -472,6 +478,7 @@ body.calm-motion .how-arrow { display: block; }
   .modal-card { max-height: calc(100vh - 24px - var(--safe-top) - var(--safe-bottom)); max-height: calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom)); padding: 23px 18px; border-radius: 23px; }
   .modal-card h2 { font-size: 30px; }
   .modal-hero { width: 74px; height: 74px; }
+  .leave-picture { width: 96px; height: 88px; } .leave-fort { width: 82px; height: 82px; } .leave-badge { width: 44px; height: 44px; } .leave-badge .icon { width: 26px; height: 26px; }
   .how-card { grid-template-columns: 1fr; justify-items: center; gap: 8px; padding: 10px; }
   .how-frame { width: min(100%, 250px); }
   .how-caption { width: 100%; font-size: 16px; }
@@ -571,6 +578,7 @@ body.calm-motion .how-arrow { display: block; }
 @media (max-height: 700px) {
   .modal-card { padding: 18px 22px; }
   .modal-hero { width: 52px; height: 52px; margin-bottom: 0; }
+  .leave-picture { width: 72px; height: 62px; } .leave-fort { width: 60px; height: 60px; } .leave-badge { width: 34px; height: 34px; } .leave-badge .icon { width: 20px; height: 20px; }
   .modal-card h2 { margin: 4px 0 6px; font-size: 28px; }
   .modal-card > p { margin-bottom: 8px; font-size: 12px; }
   .modal-kicker { font-size: 12px; }

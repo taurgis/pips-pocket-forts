@@ -119,6 +119,7 @@ export default {
   pause: {
     title: 'ちょっとひとやすみ', subtitle: 'しまはまっていてくれるよ。', resume: 'つづける',
     restart: 'さいしょから', map: 'しまのちず', menu: 'メインメニュー',
+    askTitle: 'このたたかいを やめる？', askText: 'このたたかいは きえてしまうよ。', askIsland: 'このしまへ いく',
   },
   settings: {
     on: 'オン', off: 'オフ', soundGroup: '音と声', volume: '音量', volumeTitle: 'どのくらいの大きさ？', vol_master: 'ぜんぶ', vol_music: '音楽', vol_sfx: '効果音', volMuted: 'いまは音がオフです。', volTurnOn: '音をオンにする', comfortGroup: 'あそびやすく',

@@ -113,6 +113,7 @@ export default {
   pause: {
     title: 'थोड़ा आराम कर लो', subtitle: 'तुम्हारा टापू तुम्हारा इंतज़ार करेगा।', resume: 'खेलते रहो',
     restart: 'फिर से शुरू', map: 'टापू का नक्शा', menu: 'मुख्य मेन्यू',
+    askTitle: 'यह मुक़ाबला रोकें?', askText: 'फिर यह मुक़ाबला मिट जाएगा।', askIsland: 'इस टापू पर जाओ',
   },
   settings: {
     on: 'चालू', off: 'बंद', soundGroup: 'आवाज़ और बोली', volume: 'आवाज़ का स्तर', volumeTitle: 'कितनी तेज़?', vol_master: 'सब कुछ', vol_music: 'संगीत', vol_sfx: 'इफ़ेक्ट', volMuted: 'अभी आवाज़ बंद है।', volTurnOn: 'आवाज़ चालू करें', comfortGroup: 'आराम से खेलो',

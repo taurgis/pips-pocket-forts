@@ -122,6 +122,7 @@ export default {
   pause: {
     title: 'Немного отдохнём', subtitle: 'Твой остров тебя подождёт.', resume: 'Играть дальше',
     restart: 'Начать заново', map: 'Карта островов', menu: 'Главное меню',
+    askTitle: 'Прервать эту битву?', askText: 'Тогда эта битва пропадёт.', askIsland: 'На этот остров',
   },
   settings: {
     on: 'Вкл.', off: 'Выкл.', soundGroup: 'Звук и голос', volume: 'Громкость', volumeTitle: 'Насколько громко?', vol_master: 'Всё', vol_music: 'Музыка', vol_sfx: 'Эффекты', volMuted: 'Звук сейчас выключен.', volTurnOn: 'Включить звук', comfortGroup: 'Удобная игра',

@@ -124,6 +124,7 @@ export default {
   pause: {
     title: 'Uma pausinha', subtitle: 'Sua ilha vai esperar por você.', resume: 'Continuar jogando',
     restart: 'Recomeçar', map: 'Mapa das ilhas', menu: 'Menu principal',
+    askTitle: 'Parar esta batalha?', askText: 'Essa batalha vai se perder.', askIsland: 'Ir para esta ilha',
   },
   settings: {
     on: 'Ligado', off: 'Desligado', soundGroup: 'Som e voz', volume: 'Volume', volumeTitle: 'Que volume?', vol_master: 'Tudo', vol_music: 'Música', vol_sfx: 'Efeitos', volMuted: 'O som está desligado.', volTurnOn: 'Ligar o som', comfortGroup: 'Jogar com conforto',
