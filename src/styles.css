@@ -1096,6 +1096,8 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
 /* A Japanese card title does not split a word over two lines. It has no spaces to break at,
    so on a narrow screen it is smaller, to fit. */
 :root:lang(ja) .modal-card h2 { word-break: keep-all; overflow-wrap: break-word; }
+/* The card after a battle and the rest screen: break at the spaces between phrases, not inside a word. */
+:root:lang(ja) .modal-card > p, :root:lang(ja) .result-card :is(p, span, strong, small, button) { word-break: keep-all; overflow-wrap: break-word; }
 /* Nor does a word on a button: these labels break at a space or a mark. */
 :root:lang(ja) .tile-label, :root:lang(ja) .grownups-entry small, :root:lang(ja) .corner-card button.secondary-button { word-break: keep-all; overflow-wrap: break-word; }
 :root:lang(ja) .menu h1 strong, :root:lang(ja) #play-button strong, :root:lang(ja) #play-button small, :root:lang(ja) #how-button span, :root:lang(ja) .sound-invite span { word-break: keep-all; overflow-wrap: break-word; }
