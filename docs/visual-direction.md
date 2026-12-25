@@ -76,7 +76,7 @@ Numbers are always Bricolage 800 and always the biggest thing in their container
 
 A small orange fox (`#FF8A3D`) with cream muzzle/belly/tail-tip (`#FFE9D2`), deep navy eyes and nose, a turquoise neckerchief (player color), and a tiny wind-up key on his back — he's the tabletop's toy master.
 
-- **Roles:** greeter on first launch; tip-giver (speech bubble, Manrope 650, ≤ 6 words, with a speaker icon for on-device read-aloud via `speechSynthesis` — no network); celebrator (jump + squash + confetti on wins); comforter ("oops" face + encouraging line on losses — never shame).
+- **Roles:** greeter on first launch; tip-giver (speech bubble, Manrope 650, ≤ 6 words, with a speaker icon for on-device read-aloud via `speechSynthesis` — no network); celebrator (pounce + play bow + confetti on wins); comforter ("oops" face + encouraging line on losses — never shame).
 - **Placement:** corners only, never overlapping touch targets; dismissible; idles with a slow blink and tail wag.
 - **Expressions:** cheer, think, oops, wow — four poses, swapped by game state.
 
@@ -97,7 +97,7 @@ Wind-up-toy physics: springy, slightly overshooting, never floaty-linear.
 - **Easing:** spring curve `cubic-bezier(0.34, 1.56, 0.64, 1)` for pops; soft ease-out for panels.
 - **Durations:** micro-feedback 120–200ms; UI transitions 240–320ms; celebrations 600–900ms.
 - **Ambient:** islands bob ±4px (~0.2Hz), flags flutter on a sine wave, clouds drift slowly (the world below stands still), Pip breathes, blinks, looks round and swishes his tail. Ambient motion is subtle enough to ignore.
-- **Pip:** drawn in parts (`<symbol id="pip-fox">`), moved by CSS. Eyes lead the head, he goes low before a leap and squashes on landing, and no two little movements share a period. Moods: waiting, wave (menu and dialogs), cheer (won, or a fort taken), point (hint: up at the board), oops (lost), tired (rest screen), think (restoring the island). The loading hop moves the whole `<svg>`, so that it keeps running while the game is built. Calm motion shows one still pose per mood.
+- **Pip:** drawn in parts (`<symbol id="pip-fox">`), moved by CSS (`src/ui/features/pip-motion-css.js`) after how a real fox moves (`docs/research/fox-motion.md`). His ears turn first, the head follows, the tail comes last; no paw waves beside his head, and the two front paws never do the same at once. No two little movements share a period. Moods: waiting, greeting (menu and dialogs: ears out, mouth open, wriggling, one paw patting), cheer (won, or a fort taken: two pounces over a curve, each with a play bow), point (hint: nose up to the board, one paw held up), oops (lost: low, ears flat, a paw against his cheek), tired (rest screen), think (restoring the island: head cocking side to side). A cheer and an oops are seen to their end. The loading hop moves the whole `<svg>`, so that it keeps running while the game is built. Calm motion shows one still pose per mood.
 - **Feedback:** button press squash; coin pop arcs to the HUD coin pill and the number tick-rolls up; valid drop = green-free "click" scale-pulse + light haptic (`navigator.vibrate`, Android; visual-only on iOS); win = confetti burst in palette colors + star fill.
 - **Reduced motion:** `prefers-reduced-motion` disables bob/flutter/confetti/tick-roll; opacity fades ≤ 150ms remain.
 

@@ -58,7 +58,8 @@ Productie is een immutable `dist/` die je naar een statische HTTPS-host uploadt.
 src/main.js                 boot, screen-state (menu | map | game), frame-loop, bedrading; enige compositieraad
 src/ui/ui.js                   DOM-chrome: menu, levelgrid met hoofdstuk-tabbladen, HUD, modals (pause/settings/result/how), toasts
 src/ui/button-sound.js             één zacht geluid op elke knop zonder eigen geluid (niet op de oudersom)
-src/ui/pip-figure.js            Pip in delen: kopieert <symbol id="pip-fox"> uit index.html in elke Pip op de pagina en zet zijn stemming (data-pip); styles.css beweegt de delen (alleen transform/opacity, stil bij calm-motion)
+src/ui/pip-figure.js            Pip in delen: kopieert <symbol id="pip-fox"> uit index.html in elke Pip op de pagina en zet zijn stemming (data-pip)
+src/ui/features/pip-motion-css.js  hoe die delen bewegen, naar een echte vos (docs/research/fox-motion.md); alleen transform/opacity, stil bij calm-motion
 src/ui/i18n.js + src/locales/  t()-dictionary NL/FR/DE/EN (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
 src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore)
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop
@@ -311,7 +312,10 @@ Dependency-regels:
 - `vite.config.js` → VitePWA: `registerType: 'prompt'`, `devOptions.enabled: true`,
   manifest zoals boven, workbox `globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}']`,
   `maximumFileSizeToCacheInBytes: 6 MiB`, `navigateFallback: 'index.html'`,
-  `cleanupOutdatedCaches`, `clientsClaim`, `skipWaiting`.
+  `cleanupOutdatedCaches`, `clientsClaim`. Geen `skipWaiting`: een nieuwe versie wacht.
+- *Gewijzigd (2026-12-25):* `clientsClaim` staat aan. De eerste service worker neemt ook de pagina
+  over die hem meebracht; anders haalt die pagina alles wat ze later laadt (een taal, de licenties)
+  nog van het netwerk, tot ze opnieuw wordt geopend.
 - `src/platform/pwa.js`: `registerSW({ immediate: true })` en `beforeinstallprompt` →
   install-handler voor de UI-knop; `appinstalled` ruimt op.
 - Na de eerste succesvolle load is alles geprecachet (code, fonts, audio, iconen,
