@@ -32,6 +32,11 @@ body.layout-left .pip-goal-badge { left: auto; right: max(10px, env(safe-area-in
   .pip-goal-card .pip-goal-icon { width: 52px; height: 52px; }
   .pip-goal-text strong { font-size: 15px; }
 }
+/* On the narrowest phones the island card stacks the two teams and reaches
+   about 125px down: the clock goes beneath it. */
+@media (max-width: 340px) and (orientation: portrait) {
+  .pip-goal-badge { top: calc(132px + env(safe-area-inset-top)); }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .pip-goal-badge { top: calc(64px + env(safe-area-inset-top)); }
 }
