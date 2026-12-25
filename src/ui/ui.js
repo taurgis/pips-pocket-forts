@@ -952,7 +952,9 @@ export class UI {
     const { kind, go } = this.modalData;
     const mark = { restart: 'restart', menu: 'home', island: 'map' }[kind];
     const label = t({ restart: 'pause.restart', menu: 'pause.menu', island: 'pause.askIsland' }[kind]);
-    card.innerHTML = `${close}<div class="leave-picture" aria-hidden="true"><svg class="leave-fort"><use href="#fort-mark"/></svg><span class="leave-badge">${icon(mark)}</span></div><h2 id="modal-title">${t('pause.askTitle')}</h2><p>${t('pause.askText')}</p><div class="modal-actions"><button id="leave-stay" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="leave-go" class="secondary-button" type="button">${icon(mark)}${label}</button></div>`;
+    // For starting again the heading is what was tapped: "stop" and "gone" would say one thing twice.
+    const title = kind === 'restart' ? label : t('pause.askTitle');
+    card.innerHTML = `${close}<div class="leave-picture" aria-hidden="true"><svg class="leave-fort"><use href="#fort-mark"/></svg><span class="leave-badge">${icon(mark)}</span></div><h2 id="modal-title">${title}</h2><p>${t('pause.askText')}</p><div class="modal-actions"><button id="leave-stay" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="leave-go" class="secondary-button" type="button">${icon(mark)}${label}</button></div>`;
     card.querySelector('#leave-stay').onclick = () => {
       this.closeModal();
       // From the map, playing on goes back to the battle.
