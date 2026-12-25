@@ -241,6 +241,18 @@
         </div>
       </div>
     </section>
+    <section id="draw-failed" class="screen boot-error is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="draw-failed-title" aria-describedby="draw-failed-text" tabindex="-1">
+      <div class="recovery-card">
+        <svg class="brand-mark large" aria-hidden="true"><use href="#fort-mark"/></svg>
+        <h1 id="draw-failed-title" data-i18n="drawFailed.title">Hier kan iets niet getekend worden</h1>
+        <p id="draw-failed-text" data-i18n="drawFailed.text">Laat dit aan een grote mens zien.</p>
+        <p id="draw-failed-detail" class="draw-detail" dir="ltr"></p>
+        <div class="recovery-actions draw-actions">
+          <button id="draw-failed-reload" class="primary-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-restart"/></svg><span data-i18n="bootError.reload">Opnieuw laden</span></button>
+          <button id="draw-failed-close" class="secondary-button" type="button" data-i18n="common.close">Sluiten</button>
+        </div>
+      </div>
+    </section>
     <section id="loading" class="loading"><div class="loading-hero" aria-hidden="true"><svg class="loading-fort" aria-hidden="true"><use href="#fort-mark"/></svg><svg class="loading-pip" aria-hidden="true"><use href="#pip-fox"/></svg></div><strong>POCKET FORTS</strong><div class="loading-track"><i></i></div><p data-i18n="loading">Je eiland wordt gebouwd…</p></section>
   </div>
   <!-- Classic ES5 compat bootstrap (public/unsupported.js): runs before the

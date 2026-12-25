@@ -235,6 +235,7 @@ export default {
     stalled: "Ini memakan waktu lebih lama dari biasanya. Muat ulang halaman untuk melanjutkan.",
     reload: "Muat ulang",
   },
+  drawFailed: { title: 'Ada yang tidak bisa digambar di sini', text: 'Tunjukkan ini kepada orang dewasa.' },
   bootError: {
     title: "Tidak bisa memulai permainan",
     text: "Terjadi kesalahan saat memuat Pocket Forts. Muat ulang halaman untuk mencoba lagi.",

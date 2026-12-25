@@ -234,6 +234,7 @@ export default {
     stalled: "예상보다 시간이 오래 걸리고 있어요. 페이지를 새로고침해서 계속하세요.",
     reload: "새로고침",
   },
+  drawFailed: { title: '여기서는 그릴 수 없는 것이 있어요', text: '어른에게 보여 주세요.' },
   bootError: {
     title: "게임을 시작할 수 없어요",
     text: "Pocket Forts를 불러오는 중 문제가 발생했어요. 페이지를 새로고침해 다시 시도해 주세요.",

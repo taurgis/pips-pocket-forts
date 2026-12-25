@@ -73,6 +73,7 @@ src/core/player-model.js    serialiseerbaar speler-skillmodel (skill 0..100) →
 src/core/level-runner.js    gedeelde headless runner (profiles, simulateLevel, evaluateLevelGates) voor CLI + oracle + tests
 src/render/render-interpolation.js  presentatie-only interpolatiemodule (fase 1; zie Open werk)
 src/render/Engine.js        renderer, camera, resize, de enige rAF-loop
+src/render/watch-shaders.js   geweigerde shader → `paintfailed`; ui/draw-failed.js vraagt om een grote mens. Geen array-constructors in shaders: Mali-chips weigeren die (tests/shader-rules.test.js)
 src/render/QualityManager.js QUALITY_PRESETS (high/medium/low), ParticleBudget, detectInitialTier, QualityManager
 src/render/PostFX.js        high-tier postprocessing (dynamisch geïmporteerd vanuit main.js)
 src/render/backdrop.js      wat ver achter het bord ligt: eenmaal getekend en als plaatje bewaard zolang de camera stilstaat

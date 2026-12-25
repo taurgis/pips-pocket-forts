@@ -186,6 +186,7 @@ export const fr = {
   installGuide: { kicker: 'Appli sur l’écran d’accueil', title: 'Ajouter à l’écran d’accueil', subtitle: 'Jouez à Pocket Forts comme une vraie appli, même hors ligne.', step1Title: 'Touchez Partager', step1Text: 'Appuyez sur le bouton Partager dans Safari. Vous ne le voyez pas ? Appuyez d’abord sur ⋯.', step2Title: 'Sur l’écran d’accueil', step2Text: 'Faites défiler et choisissez « Sur l’écran d’accueil ». S’il y a un réglage pour l’ouvrir comme app web, laissez-le activé.', keepNote: 'Vous avez déjà joué ? La progression ne suit pas. Copiez d’abord la sauvegarde (Coin des grands, Sauvegardes), puis collez-la dans la nouvelle appli. Ouvrez l’appli une fois avec internet.', gotIt: 'Compris !' },
   unsupported: { title: 'Ce navigateur doit être mis à jour', text: 'Pocket Forts nécessite WebGL 2. Essaie un navigateur récent ou active l’accélération matérielle.' },
   recovery: { title: 'Restauration de ton île…', text: 'Un petit instant ! Ta progression est en sécurité.', stalled: 'Cela prend plus de temps que prévu. Recharge la page pour reprendre.', reload: 'Recharger' },
+  drawFailed: { title: 'Quelque chose ne peut pas être dessiné ici', text: 'Montre ceci à un adulte.' },
   bootError: { title: 'Impossible de démarrer le jeu', text: 'Un problème est survenu lors du chargement de Pocket Forts. Recharge la page pour réessayer.', reload: 'Recharger' },
   loading: 'Ton île se construit…', common: { close: 'Fermer', back: 'Retour', on: 'Activé', off: 'Désactivé' },
 };

@@ -155,6 +155,7 @@ export const en = {
   installGuide: { kicker: 'Home screen app', title: 'Add to Home Screen', subtitle: 'Play Pocket Forts like a real app, even offline.', step1Title: 'Tap Share', step1Text: 'Press the Share button in Safari. Not there? Tap ⋯ first.', step2Title: 'Add to Home Screen', step2Text: 'Scroll down and choose “Add to Home Screen”. If there is a switch to open it as a web app, leave it on.', keepNote: 'Played already? Progress does not come along. First copy the backup (Grown-ups corner, Saves), then paste it into the new app. Open the app once with internet.', gotIt: 'Got it!' },
   unsupported: { title: 'This browser needs a quick update', text: 'Pocket Forts needs WebGL 2. Try a newer browser or turn on hardware acceleration.' },
   recovery: { title: 'Restoring your island…', text: 'Just a moment! Your progress is safe.', stalled: 'This is taking longer than expected. Reload to jump right back in.', reload: 'Reload' },
+  drawFailed: { title: 'Something cannot be drawn here', text: 'Please show this to a grown-up.' },
   bootError: { title: 'Couldn’t start the game', text: 'Something went wrong while loading Pocket Forts. Reload the page to try again.', reload: 'Reload' },
   loading: 'Building your island…', common: { close: 'Close', back: 'Back', on: 'On', off: 'Off' },
 };
