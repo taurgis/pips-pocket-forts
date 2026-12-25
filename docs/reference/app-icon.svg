@@ -16,6 +16,6 @@
 <circle cx="46.8" cy="50.4" r="1.6" fill="#fff"/><circle cx="76.8" cy="50.4" r="1.6" fill="#fff"/>
 <path d="m54 68 6-4 6 4-6 5z" fill="#0e3034"/>
 <path d="M60 73v4m0 0c-4 5-9 4-11 1m11-1c4 5 9 4 11 1" fill="none" stroke="#0e3034" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M72 95 97 97 90 103 96 110 77 109z" fill="#19b8d0" stroke="#0e3034" stroke-width="5" stroke-linejoin="round"/>
 <path d="M39 91c12 7 30 7 42 0l4 10c-15 9-35 9-50 0z" fill="#19b8d0" stroke="#0e3034" stroke-width="5" stroke-linejoin="round"/>
-<path d="m77 99 12 12-16-2z" fill="#ff6f61" stroke="#0e3034" stroke-width="4" stroke-linejoin="round"/>
 </g></svg>
