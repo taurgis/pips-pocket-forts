@@ -60,14 +60,14 @@ De label-eigenaar werkt eerst aan deze leesbaarheid en pas daarna aan precieze c
 
 1. Een getal staat hooguit 32 CSS px van het gebouw van zijn fort (vlag en mast tellen niet mee). Het mag een stuk van zijn eigen dak of vlag bedekken.
 2. Elk ander fort ligt minstens 1,4 keer zo ver van het midden van het getal als het eigen fort. Kan dat nergens, dan verbindt een kort lijntje het getal met zijn fort.
-3. De 24 px uit §3 blijft het doel. Waar getallen zo niet bij hun fort passen, wordt het hele eiland 20 px, en alleen als dat ook niet lukt 16 px. Kleiner dan 24 px laat ook de ruimte tussen teken en cijfers weg. De grootte ligt vast per eiland en scherm en verandert niet tijdens het spel.
+3. De 24 px uit §3 blijft het doel. Waar getallen zo niet bij hun fort passen, wordt het hele eiland 20 px. Past er dan precies één niet, dan wordt alleen dat getal 16 px. Alleen als ook dat niet lukt, wordt het hele eiland 16 px. Kleiner dan 24 px laat ook de ruimte tussen teken en cijfers weg. De grootte ligt vast per eiland en scherm en verandert niet tijdens het spel.
 
-**Gemeten** over alle 200 eilanden in headless Chromium (eilanden met 24 / 20 / 16 px):
+**Gemeten** over alle 200 eilanden in headless Chromium:
 
-| Scherm | 24 px | 20 px | 16 px |
-|---|---|---|---|
-| 320×568 | 44 | 74 | 82 |
-| 375×553 | 97 | 60 | 43 |
-| 667×331 | 116 | 72 | 12 |
+| Scherm | alles 24 px | alles 20 px | 20 px, één op 16 | alles 16 px |
+|---|---|---|---|---|
+| 320×568 | 44 | 74 | 36 | 46 |
+| 375×553 | 97 | 60 | 31 | 12 |
+| 667×331 | 116 | 72 | 10 | 2 |
 
-Op deze drie schermen samen staan 9 van de 4419 getallen nog verder dan 32 px weg, omdat daar geen vrije plek is, en hebben 8 getallen een kort lijntje. Niet gemeten: echte apparaten en lezen door kinderen.
+Op deze drie schermen samen staan 9 van de 4419 getallen nog verder dan 32 px weg, omdat daar geen vrije plek is, en hebben 12 getallen een kort lijntje. Niet gemeten: echte apparaten en lezen door kinderen.

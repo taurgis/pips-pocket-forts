@@ -898,20 +898,28 @@ export class LabelBatch {
       ...this._uiObstacles(viewport).flatMap((r) => [r.x, r.y, r.w, r.h]),
       ...shown.flatMap((e) => [e.id, round(e.x), round(e.z)]),
     ].join(',');
-    if (key === this._sizeKey) return this._sizePx;
+    if (key === this._sizeKey) return this._size;
+    const smallest = full * SIZE_STEPS[SIZE_STEPS.length - 1];
+    const attempt = (px, smallId) => {
+      const layouts = shown.map((e) => {
+        const own = e.id === smallId ? smallest : px;
+        return this._layoutFor(e, this.fitQuadHeight(own), e.troops >= this.capAt ? ['cap'] : ['digit:8', 'digit:8'], own < full);
+      });
+      const { far, unclear } = this._placeGreedy(layouts, this._prepareScene(layouts, entries, camera, viewport));
+      return { px, smallId: far.length ? null : smallId, unclear, far };
+    };
     let best = null;
     for (const step of SIZE_STEPS.slice(0, -1)) {
-      const px = full * step;
-      const quadH = this.fitQuadHeight(px);
-      const layouts = shown.map((e) => this._layoutFor(e, quadH, e.troops >= this.capAt ? ['cap'] : ['digit:8', 'digit:8'], step < 1));
-      const { allNear, unclear } = this._placeGreedy(layouts, this._prepareScene(layouts, entries, camera, viewport));
-      if (!allNear || (best && unclear >= best.unclear)) continue;
-      best = { px, unclear };
-      if (!unclear) break;
+      let result = attempt(full * step, null);
+      // One number that does not fit is made small alone; the rest stay.
+      if (step < 1 && !best && result.far.length === 1) result = attempt(full * step, result.far[0]);
+      if (result.far.length || (best && result.unclear >= best.unclear)) continue;
+      best = result;
+      if (!best.unclear) break;
     }
     this._sizeKey = key;
-    this._sizePx = best ? best.px : full * SIZE_STEPS[SIZE_STEPS.length - 1];
-    return this._sizePx;
+    this._size = best || { px: smallest, smallId: null };
+    return this._size;
   }
 
   _acquireSlot(id) {
@@ -2330,7 +2338,7 @@ export class LabelBatch {
     const placements = new Array(layouts.length).fill(null);
     const prePlaced = [];
     let candidateTests = 0;
-    let allNear = true;
+    const far = [];
     let unclear = 0;
     const ownRects = layouts.map((l) => {
       const rect = obstacles.find((o) => o.id === l.entry.id)?.rect || null;
@@ -2377,7 +2385,7 @@ export class LabelBatch {
       } else chosen = localCandidates.find(free) || null;
       let best = null;
       if (!chosen) {
-        allNear = false;
+        far.push(l.entry.id);
         const fullCandidates = this._ensureFullCandidates(state);
         domains[i] = fullCandidates;
         chosen = fullCandidates.find(free) || null;
@@ -2389,7 +2397,7 @@ export class LabelBatch {
       placements[i] = picked;
       prePlaced.push(this._inflateLabelBound(l.entry.id, picked.rect));
     }
-    return { placements, prePlaced, preObstacles, candidateStates, domains, candidateTests, allNear, unclear };
+    return { placements, prePlaced, preObstacles, candidateStates, domains, candidateTests, far, unclear };
   }
 
   _resolveScreenSpace(layouts, obstacleSources, camera, viewport) {
@@ -2491,12 +2499,12 @@ export class LabelBatch {
     this.quadH = this.fitQuadHeight();
     const sorted = [...entries].sort((a, b) => String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
     const camera = this._activeCamera;
-    let narrow = false;
+    let size = null;
     if (this.placementMode === 'screen' && camera && this._activeViewport) {
-      const px = this._sizeForScene(sorted, camera, this._activeViewport);
-      narrow = px < this._targetDigitPxNow();
-      this.quadH = this.fitQuadHeight(px);
+      size = this._sizeForScene(sorted, camera, this._activeViewport);
     }
+    const full = this._targetDigitPxNow();
+    if (size) this.quadH = this.fitQuadHeight(size.px);
     const seen = new Set();
     const layouts = [];
     for (const entry of sorted) {
@@ -2504,7 +2512,9 @@ export class LabelBatch {
       if (entry.visible === false) continue;
       const slot = this._acquireSlot(entry.id);
       if (!slot) continue;
-      layouts.push({ slot, ...this._layoutFor(entry, this.quadH, this._glyphsFor(entry.troops), narrow) });
+      const px = entry.id === size?.smallId ? full * SIZE_STEPS[SIZE_STEPS.length - 1] : size?.px;
+      const quadH = px ? this.fitQuadHeight(px) : this.quadH;
+      layouts.push({ slot, ...this._layoutFor(entry, quadH, this._glyphsFor(entry.troops), px < full) });
     }
     let releasedAny = false;
     for (const id of [...this.slots.keys()]) {

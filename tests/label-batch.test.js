@@ -1437,3 +1437,17 @@ test('a smaller number drops the space between its sign and its digits', () => {
   assert.ok(gapOf(roomy) > 0, 'a gap at full size');
   assert.ok(gapOf(small) <= 0, 'none when smaller');
 });
+
+test('when one number does not fit, only that one is made small', () => {
+  const { viewport, camera, entries } = fullIsland(3, 5);
+  const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+  batch.sync(entries);
+  const sizes = [...batch.layout.values()].map((l) => l.quadH);
+  const small = Math.min(...sizes);
+  assert.equal(sizes.filter((h) => h === small).length, 1, 'one smaller number');
+  assert.equal(new Set(sizes).size, 2, 'the rest share one size');
+  assert.ok(small < batch.quadH);
+  const far = distancesToOwnFort(batch, camera, viewport, entries);
+  assert.ok(Math.max(...far) <= NEAR_LIMIT_PX + 1, 'and then every number stands at its fort');
+  batch.dispose();
+});
