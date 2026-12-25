@@ -78,6 +78,8 @@ The owner asked for the melodies of their tracks and a richer sound, as in Pip's
 
 **Mix.** Music now goes through a gentle compressor and takes 2 dB off at 330 Hz; the lowpass stands at 9.5 kHz instead of about 2 kHz (still 650 Hz under the voice guide, 800 Hz paused, and darker with tension). The reverb is 1.5 s in three bands with eight early reflections per side. The effects' echo keeps its 2 kHz top. A new theme starts at full level on its first beat and the old one dies fast; after more than 2 s of silence a tune starts again at bar 1. Theme `brightness` is gone.
 
+*Changed 2026-12-25:* the mix now takes 4 dB off at 250 Hz, adds 5 dB under 120 Hz, stands open to 12 kHz and sends no bass into a softer room, and each theme has its own `level`. The notes themselves changed too. What was done and measured is in `sound.md`; the figures in the table below are those of 2026-12-22.
+
 **Measured** (headless Chromium, stereo 48 kHz `renderOffline`, default volumes, ffmpeg ebur128, 45 s per case):
 
 | | Before | After |
