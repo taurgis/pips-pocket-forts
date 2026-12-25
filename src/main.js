@@ -28,6 +28,8 @@ import { UI } from './ui/ui.js';
 import { focusScreen } from './ui/focus-manager.js';
 import { watchButtons } from './ui/button-sound.js';
 import { watchBottomDock } from './ui/bottom-dock.js';
+import { guardGhostTaps } from './ui/ghost-taps.js';
+import { countSlidTaps } from './ui/slid-taps.js';
 import {
   createMenuDemoState,
   setMenuDemoPaused as applyMenuDemoPaused,
@@ -932,6 +934,9 @@ async function adoptSave(next) {
 }
 
 async function boot() {
+  // First, so that a tap that was not meant reaches no other listener, and a slid one all of them.
+  guardGhostTaps();
+  countSlidTaps();
   applyMotion();
   // The active language must be in memory before the first UI render.
   if (!(await ensureLocale(getLocale()))) {
