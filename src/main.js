@@ -785,7 +785,9 @@ function trackPlayTime(dt) {
 function frame(dt, elapsed) {
   quality.sample(dt);
   if (state === 'game' && game) {
-    if (!paused && !planFrozen && game.phase === 'playing') {
+    // Think-time, or a card to read first: the clock and the enemy wait.
+    const waiting = planFrozen || features.holdsTime();
+    if (!paused && !waiting && game.phase === 'playing') {
       accumulator += dt;
       let loops = 0;
       while (accumulator >= DT && loops < 6 && game.phase === 'playing') {
@@ -800,14 +802,14 @@ function frame(dt, elapsed) {
     }
     if (!paused && game.phase === 'playing') trackPlayTime(dt);
     finishRenderFrame(gameView, accumulator, DT);
-    gameView.renderArrived = !paused && !planFrozen && game.phase === 'playing';
+    gameView.renderArrived = !paused && !waiting && game.phase === 'playing';
     if (resultDelay >= 0) {
       resultDelay -= dt;
       if (resultDelay <= 0) showResult();
     }
     board.update(dt, elapsed, game, input.interaction, gameView);
     features.update(dt);
-    if (!paused && !planFrozen && game.phase === 'playing') {
+    if (!paused && !waiting && game.phase === 'playing') {
       if (game.streams.some((s) => s.owner === 'player')) idleWholeSeconds = 0;
       else {
         const before = Math.floor(idleWholeSeconds);

@@ -1,13 +1,14 @@
 /**
  * @file "Pip's challenge" (R12): an optional, icon-first mastery goal per level.
  *
- *   - level start: a small icon card (dismisses itself, tap to close early)
+ *   - level start: a small icon card (dismisses itself, a tap on it or on the board closes it);
+ *     the clock and the enemy wait while it is up
  *   - during play: a tappable HUD badge with live progress (tap = show the card)
  *   - result screen: medal badge when met (a separate `store.medals` entry)
  *   - level map: a tiny medal next to the stars (injected at runtime)
  *
  * Rules live in the pure `src/core/goals.js`; this file only draws. Stars and
- * unlocking are never touched. The feature never pauses or blocks the game.
+ * unlocking are never touched. The card never blocks a touch on the board.
  */
 import { MEDAL_CSS, medalMiniSVG, medalReveal, medalSVG, medalTier } from './medal-art.js';
 import { registerFeatureMessages } from '../i18n.js';
@@ -128,6 +129,9 @@ export function createFeature(ctx) {
     cardLeft = CARD_SECONDS;
   }
   function hideCard() { card.classList.remove('is-on'); cardLeft = 0; }
+  // The first touch on the board takes the card away and does what it does.
+  const canvas = document.getElementById('game-canvas');
+  canvas?.addEventListener('pointerdown', hideCard, true);
   badge.addEventListener('click', showCard);
   card.addEventListener('click', hideCard);
   card.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') hideCard(); });
@@ -278,6 +282,10 @@ export function createFeature(ctx) {
       if (sinceRefresh >= 0.25 && game) { sinceRefresh = 0; refresh(game); }
       placeRing(game);
     },
-    dispose() { observer?.disconnect(); badge.remove(); card.remove(); ring.remove(); },
+    holdsTime() { return cardLeft > 0; },
+    dispose() {
+      canvas?.removeEventListener('pointerdown', hideCard, true);
+      observer?.disconnect(); badge.remove(); card.remove(); ring.remove();
+    },
   };
 }

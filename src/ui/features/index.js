@@ -157,6 +157,8 @@ export function createFeatureHub(
         }
       }
     },
+    /** True while a feature shows something to be read first: the game waits. */
+    holdsTime() { return features.some((feature) => feature.holdsTime?.() === true); },
     loadDeferred,
     dispose() {
       disposed = true;
