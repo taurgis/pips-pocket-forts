@@ -607,6 +607,12 @@ body[data-screen='game'] .scene-fade { display: none; }
    capture vignette, below HUD bars, screens, toasts and modals. Children opt in
    to pointer events. Hidden outside a level. */
 .feature-layer { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+/* A phone on its side, past the first islands: only Pip and the reading button stay, in the corner, so the island gets the height. A hint opens the sentence again. */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.coach-folded .coach-card:not(.coach-hint) { position: absolute; left: max(12px, var(--safe-left)); bottom: max(8px, var(--safe-bottom)); width: auto; }
+  body.coach-folded .coach-card:not(.coach-hint) p { display: none; }
+  body.coach-folded.layout-left .coach-card:not(.coach-hint) { left: auto; right: max(12px, var(--safe-right)); }
+}
 body:not([data-screen='game']) .feature-layer { display: none; }
 
 /* Grown-ups corner, parental gate, kind lose/rest screens, sound invitation (one rule per line: tests parse this file) */

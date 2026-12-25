@@ -319,6 +319,8 @@ export class UI {
     this.hideSoundInvite();
     document.body.dataset.screen = 'game';
     this.setLevel(level);
+    // After the first islands a phone on its side has no room for the sentence (styles.css).
+    document.body.classList.toggle('coach-folded', Number(level.id) > 3);
     this.setCoach('coach.drag');
   }
 
