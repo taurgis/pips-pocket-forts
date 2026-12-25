@@ -118,6 +118,8 @@ the island). Endonym tiles always use their own script's stack, whatever the UI 
   a space between its phrases. Below 390px the names of the corner's five parts are smaller.
   `lint:compat` now refuses a lookbehind. The start button on a phone is never narrower than its longest word
   ("Jouer" stuck out on a phone held sideways), and the line under it may take two lines.
+  The card after a battle and the text of a dialog break Japanese only at a space or a mark too (2026-12-25), so
+  those lines are written with a space between phrases.
 
 ## 7. Localising for children
 

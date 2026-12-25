@@ -310,7 +310,10 @@ Dependency-regels:
 - `vite.config.js` → VitePWA: `registerType: 'prompt'`, `devOptions.enabled: true`,
   manifest zoals boven, workbox `globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}']`,
   `maximumFileSizeToCacheInBytes: 6 MiB`, `navigateFallback: 'index.html'`,
-  `cleanupOutdatedCaches`, `clientsClaim`, `skipWaiting`.
+  `cleanupOutdatedCaches`, `clientsClaim`. Geen `skipWaiting`: een nieuwe versie wacht.
+- *Gewijzigd (2026-12-25):* `clientsClaim` staat aan. De eerste service worker neemt ook de pagina
+  over die hem meebracht; anders haalt die pagina alles wat ze later laadt (een taal, de licenties)
+  nog van het netwerk, tot ze opnieuw wordt geopend.
 - `src/platform/pwa.js`: `registerSW({ immediate: true })` en `beforeinstallprompt` →
   install-handler voor de UI-knop; `appinstalled` ruimt op.
 - Na de eerste succesvolle load is alles geprecachet (code, fonts, audio, iconen,
