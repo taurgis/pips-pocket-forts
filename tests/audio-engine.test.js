@@ -242,7 +242,7 @@ function fakeContext() {
     };
     return node;
   };
-  for (const [name, type] of [['createOscillator', 'osc'], ['createGain', 'gain'], ['createBiquadFilter', 'biquad'], ['createBufferSource', 'src'], ['createStereoPanner', 'pan']]) ctx[name] = make(type);
+  for (const [name, type] of [['createOscillator', 'osc'], ['createGain', 'gain'], ['createBiquadFilter', 'biquad'], ['createBufferSource', 'src'], ['createStereoPanner', 'pan'], ['createChannelMerger', 'merger']]) ctx[name] = make(type);
   return ctx;
 }
 

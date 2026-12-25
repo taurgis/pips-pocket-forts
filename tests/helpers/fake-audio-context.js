@@ -25,11 +25,13 @@ export function fakeAudioContext({ sampleRate = 11025 } = {}) {
   ctx.createOscillator = make('osc');
   ctx.createBiquadFilter = make('filter');
   ctx.createStereoPanner = make('panner');
+  ctx.createChannelMerger = make('merger');
+  ctx.createConvolver = make('convolver');
   ctx.createBufferSource = make('source');
   ctx.createBuffer = (channels, length, rate) => {
     ctx.buffersMade += 1;
-    const data = new Float32Array(length);
-    return { length, sampleRate: rate, getChannelData: () => data };
+    const data = Array.from({ length: channels }, () => new Float32Array(length));
+    return { length, sampleRate: rate, getChannelData: (c = 0) => data[c] };
   };
   return ctx;
 }

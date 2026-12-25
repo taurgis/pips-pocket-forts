@@ -64,54 +64,54 @@ const song = (id, { band, reverb, perc, level = 1 }) => {
 export const THEMES = deepFreeze({
   // The start screen: the same tune as in Pip's Wind-Ups.
   menu: song('menu', {
-    reverb: 0.38, perc: [PERC.gentle, PERC.pulse],
+    reverb: 0.38, level: 1.408, perc: [PERC.gentle, PERC.pulse],
     band: { lead: 'kalimba', lead2: 'marimba', keys: 'felt', arp: 'marimba', counter: 'clarinet', top: 'celesta', swing: 0.04, low: 0.68 },
   }),
   meadow: song('meadow', {
-    reverb: 0.3, perc: [PERC.pulse, PERC.skip], level: 1.45,
+    reverb: 0.3, perc: [PERC.pulse, PERC.skip], level: 1.585,
     band: { lead: 'marimba', lead2: 'clarinet', keys: 'pizz', arp: 'kalimba', counter: 'felt', top: 'celesta', low: 0.62 },
   }),
   beach: make({
-    id: 'beach', tonic: 65, harmony: 'lydian', melody: 'pentatonic', bpm: 100, swing: 0.14,
+    id: 'beach', level: 1.161, tonic: 65, harmony: 'lydian', melody: 'pentatonic', bpm: 100, swing: 0.14,
     progressions: LYDIAN_PROGS, leads: ['pluck', 'marimba', 'flute'], arps: ['pluck', 'kalimba'],
     arpPatterns: [ARPS.rock, ARPS.up, ARPS.sparkle], bass: [BASS.sway, BASS.bounce], perc: [PERC.shuffle, PERC.pulse],
   }),
   forest: make({
-    id: 'forest', tonic: 69, harmony: 'dorian', melody: 'pentatonic', bpm: 94,
+    id: 'forest', level: 1.17, tonic: 69, harmony: 'dorian', melody: 'pentatonic', bpm: 94,
     progressions: DORIAN_PROGS, leads: ['flute', 'kalimba', 'marimba'], arps: ['kalimba', 'pluck'],
     arpPatterns: [ARPS.lull, ARPS.up, ARPS.rock], bass: [BASS.steady, BASS.sway], perc: [PERC.gentle, PERC.skip],
   }),
   snow: song('snow', {
-    reverb: 0.42, perc: [PERC.gentle, PERC.pulse], level: 0.9,
+    reverb: 0.42, perc: [PERC.gentle, PERC.pulse], level: 1.212,
     band: { lead: 'celesta', lead2: 'felt', keys: 'pad', arp: 'kalimba', counter: 'clarinet', top: 'celesta', low: 0.55 },
   }),
   night: make({
-    id: 'night', tonic: 62, harmony: 'dorian', melody: 'pentatonic', bpm: 84, reverb: 0.46, cadence: 3,
+    id: 'night', level: 1.356, tonic: 62, harmony: 'dorian', melody: 'pentatonic', bpm: 84, reverb: 0.46, cadence: 3,
     progressions: DORIAN_PROGS, leads: ['kalimba', 'bell', 'flute'], arps: ['kalimba', 'pluck'],
     arpPatterns: [ARPS.lull, ARPS.sparkle], bass: [BASS.sway, BASS.steady], perc: [PERC.gentle],
   }),
   desert: make({
-    id: 'desert', tonic: 60, harmony: 'mixolydian', melody: 'pentatonic', bpm: 100, swing: 0.08,
+    id: 'desert', level: 1.162, tonic: 60, harmony: 'mixolydian', melody: 'pentatonic', bpm: 100, swing: 0.08,
     progressions: MIXO_PROGS, leads: ['marimba', 'pluck', 'flute'], arps: ['pluck', 'marimba'],
     arpPatterns: [ARPS.rock, ARPS.wide, ARPS.up], bass: [BASS.bounce, BASS.walk], perc: [PERC.skip, PERC.shuffle],
   }),
   volcano: make({
-    id: 'volcano', tonic: 62, harmony: 'dorian', melody: 'pentatonic', bpm: 112,
+    id: 'volcano', level: 1.158, tonic: 62, harmony: 'dorian', melody: 'pentatonic', bpm: 112,
     progressions: DORIAN_PROGS, leads: ['marimba', 'pluck', 'bell'], arps: ['marimba', 'pluck'],
     arpPatterns: [ARPS.rock, ARPS.up, ARPS.wide], bass: [BASS.walk, BASS.bounce], perc: [PERC.drive, PERC.skip],
   }),
   crystal: make({
-    id: 'crystal', tonic: 66, harmony: 'lydian', melody: 'pentatonic', bpm: 98, reverb: 0.42,
+    id: 'crystal', level: 1.389, tonic: 66, harmony: 'lydian', melody: 'pentatonic', bpm: 98, reverb: 0.42,
     progressions: LYDIAN_PROGS, leads: ['bell', 'kalimba', 'marimba'], arps: ['bell', 'kalimba'],
     arpPatterns: [ARPS.sparkle, ARPS.up, ARPS.wide], bass: [BASS.steady, BASS.sway], perc: [PERC.pulse, PERC.gentle],
   }),
   candy: make({
-    id: 'candy', tonic: 70, harmony: 'major', melody: 'pentatonic', bpm: 112, swing: 0.1,
+    id: 'candy', level: 1.076, tonic: 70, harmony: 'major', melody: 'pentatonic', bpm: 112, swing: 0.1,
     progressions: MAJOR_PROGS, leads: ['bell', 'pluck', 'marimba'], arps: ['pluck', 'bell'],
     arpPatterns: [ARPS.rock, ARPS.sparkle, ARPS.up], bass: [BASS.bounce, BASS.steady], perc: [PERC.skip, PERC.pulse],
   }),
   victory: make({
-    id: 'victory', tonic: 60, harmony: 'major', melody: 'pentatonic', bpm: 108, reverb: 0.4,
+    id: 'victory', level: 1.18, tonic: 60, harmony: 'major', melody: 'pentatonic', bpm: 108, reverb: 0.4,
     progressions: [[0, 3, 4, 0], [0, 5, 3, 4]], leads: ['bell', 'marimba', 'kalimba'], arps: ['pluck', 'bell'],
     arpPatterns: [ARPS.sparkle, ARPS.up], bass: [BASS.bounce, BASS.walk], perc: [PERC.pulse, PERC.skip],
   }),

@@ -9,6 +9,8 @@ import { hashSeed, mulberry32 } from './theory.js';
 
 /** Early reflections per side. */
 const REFLECTIONS = 8;
+/** How alike the room is in both ears, 0 to 1. */
+const ALIKE = 0.5;
 /** Samples in one bit of the room: a few milliseconds on an old tablet. */
 const SLICE = 4096;
 
@@ -17,7 +19,14 @@ const SLICE = 4096;
  * Energy is normalized so the wet gain alone sets the reverb level.
  */
 export function generateImpulse(sampleRate, seconds = 1.5, seed = 7, rt60 = 1.25) {
-  return [0, 1].map((c) => impulseSide(c, sampleRate, seconds, seed, rt60)(Infinity));
+  const [left, right] = [0, 1].map((c) => impulseSide(c, sampleRate, seconds, seed, rt60)(Infinity));
+  return [left, sameRoom(left, right)];
+}
+
+/** The two ears hear the same room: what reaches one also reaches the other in part. Changes `right`. */
+function sameRoom(left, right) {
+  for (let n = 0; n < right.length; n++) right[n] = ALIKE * left[n] + Math.sqrt(1 - ALIKE * ALIKE) * right[n];
+  return right;
 }
 
 /**
@@ -79,7 +88,7 @@ export function createReverb(ctx, { seconds = 1.5, seed = 7, later = false } = {
     side ??= impulseSide(sides.length, ctx.sampleRate, seconds, seed);
     const made = side(SLICE);
     if (!made) return true;
-    sides.push(made);
+    sides.push(sides.length ? sameRoom(sides[0], made) : made);
     side = null;
     if (sides.length === 2) {
       const buffer = ctx.createBuffer(2, made.length, ctx.sampleRate);

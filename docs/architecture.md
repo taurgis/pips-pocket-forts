@@ -306,6 +306,9 @@ Dependency-regels:
   weide en sneeuw spelen een uitgeschreven melodie (uit AI-muziek, zie
   `docs/research/copyright-licensing.md`), de andere thema's worden tijdens het spelen gemaakt.
   De instrumenten worden in de browser berekend. Details: `docs/research/audio-music-glowup.md` §6.
+  *Gewijzigd (2026-12-25):* dezelfde melodieën klinken rijker: een klankkast om elke snaar,
+  zachtere tonen zijn doffer, speelregels (`express.js`), een brede pad, een drogere kamer en
+  een andere mix. Details en metingen: `docs/research/sound.md`.
 
 ## PWA en offline
 
