@@ -36,6 +36,7 @@ import {
 import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth, watchStore } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
+import { isPageZoomed, watchPageZoom } from './platform/page-zoom.js';
 import { initPWA } from './platform/pwa.js';
 import { isStandaloneMode } from './platform/pwa-core.js';
 import { createBackNavigation } from './platform/back-navigation.js';
@@ -1056,10 +1057,12 @@ async function boot() {
   // so unlock audio there too or iOS may keep the context suspended.
   window.addEventListener('pointerup', () => { if (!store.muted) audio.ensure(); }, { passive: true });
   // iOS 15 Safari: a pinch that starts off the canvas (HUD, toasts) would zoom
-  // the page during a match; block page zoom only while playing.
+  // the page during a match; block page zoom only while playing. A page that is
+  // zoomed already keeps its pinch, to get out of it.
   for (const name of ['gesturestart', 'gesturechange']) {
-    document.addEventListener(name, (event) => { if (state === 'game') event.preventDefault(); }, { passive: false });
+    document.addEventListener(name, (event) => { if (state === 'game' && !isPageZoomed()) event.preventDefault(); }, { passive: false });
   }
+  watchPageZoom(window);
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   // Hidden: save, and stop the reading voice on every screen (it would read on in another app).
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); stopGuide(); } if (document.hidden && state === 'game') pauseGame(); });

@@ -42,6 +42,13 @@ button { color: inherit; cursor: pointer; touch-action: manipulation; -webkit-us
    and the canvas' touch-action:none would then trap a zoomed page). Menus and
    settings keep pinch-zoom for accessibility. */
 body[data-screen='game'] .game-hud, body[data-screen='game'] .game-bottom, body[data-screen='game'] #camera-controls { touch-action: none; }
+/* Two fingers on any two buttons pinch too: the sandglass, the challenge badge, a toast. */
+body[data-screen='game'] button, body[data-screen='game'] #feature-layer *, body[data-screen='game'] .toast, body[data-screen='game'] .update-banner { touch-action: none; }
+/* Cards over the island still scroll (pan-y), they only do not zoom. */
+body[data-screen='game'] .modal, body[data-screen='game'] .modal * { touch-action: pan-y; }
+/* A page that was zoomed already (on the start screen) must be able to zoom out again. */
+body[data-screen='game'].is-zoomed, body[data-screen='game'].is-zoomed * { touch-action: pinch-zoom !important; }
+body[data-screen='game'].is-zoomed .modal, body[data-screen='game'].is-zoomed .modal * { touch-action: manipulation !important; }
 .save-text, .licence-text, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button:disabled { cursor: default; }
 :where(button, a, input, select, textarea, canvas, [tabindex]):focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); box-shadow: 0 0 0 7px var(--focus-halo) !important; }

@@ -1,5 +1,6 @@
 import { Raycaster, Vector2, Vector3 } from 'three';
 import { toggleStream, towerById } from '../core/simulation.js';
+import { isPageZoomed } from '../platform/page-zoom.js';
 
 const DRAG_THRESHOLD = 7; // px before a fort press becomes a stream drag
 const PAN_THRESHOLD = 5; // px before an empty-ground or non-player press pans the camera
@@ -61,7 +62,8 @@ export class GameInput {
     this._onPointerUp = (event) => this.pointerUp(event);
     this._onPointerCancel = (event) => this.pointerCancel(event);
     this._onContextMenu = (event) => event.preventDefault();
-    this._onTouchMove = (event) => event.preventDefault();
+    // Except two fingers on a page that is zoomed in: those must zoom it out again.
+    this._onTouchMove = (event) => { if (!(event.touches?.length > 1 && isPageZoomed())) event.preventDefault(); };
     this._onMouseDown = (event) => {
       if (event.button === 2 || event.button === 1) event.preventDefault();
     };
@@ -106,8 +108,9 @@ export class GameInput {
     // not ctrl+wheel. Swallow them so the page never zooms, and zoom the
     // camera instead. Touch pinches (iOS) are already handled by pointers.
     this._gestureScale = 1;
-    this._onGestureStart = (event) => { event.preventDefault(); this._gestureScale = 1; };
+    this._onGestureStart = (event) => { if (!isPageZoomed()) event.preventDefault(); this._gestureScale = 1; };
     this._onGestureChange = (event) => {
+      if (isPageZoomed()) return; // The browser zooms the page back out.
       event.preventDefault();
       const scale = Number(event.scale) || 1;
       if (this.pointers.size === 0 && this.enabled && this.playing()) {

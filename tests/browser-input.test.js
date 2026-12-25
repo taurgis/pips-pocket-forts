@@ -784,3 +784,17 @@ test('keyboard-only: arrows rove over your own forts, Enter picks one, then Ente
   canvas.dispatch('keydown', { key: 'Enter' });
   assert.ok(game.streams.some((s) => s.from === 'a' && s.to === target), 'Enter sends to the target');
 });
+
+test('on a zoomed page two fingers are left to the browser, so they can zoom out', (t) => {
+  const { canvas, board } = setup();
+  const before = globalThis.window;
+  globalThis.window = { visualViewport: { scale: 3 } };
+  t.after(() => { globalThis.window = before; });
+  assert.equal(canvas.dispatch('touchmove', { touches: [{}, {}] }).defaultPrevented, false);
+  assert.equal(canvas.dispatch('touchmove', { touches: [{}] }).defaultPrevented, true, 'one finger still drags');
+  assert.equal(canvas.dispatch('gesturestart').defaultPrevented, false);
+  assert.equal(canvas.dispatch('gesturechange', { scale: 0.5 }).defaultPrevented, false);
+  assert.equal(board.calls.zoomBy.length, 0, 'the camera stays');
+  globalThis.window.visualViewport.scale = 1;
+  assert.equal(canvas.dispatch('touchmove', { touches: [{}, {}] }).defaultPrevented, true);
+});
