@@ -228,6 +228,7 @@ export default {
     stalled: "Beklenenden uzun sürdü. Devam etmek için sayfayı yenile.",
     reload: "Yenile",
   },
+  drawFailed: { title: 'Burada bir şey çizilemiyor', text: 'Bunu bir büyüğüne göster.' },
   bootError: {
     title: "Oyun başlatılamadı",
     text: "Pocket Forts yüklenirken bir sorun oluştu. Tekrar denemek için sayfayı yenile.",

@@ -39,6 +39,7 @@ import {
 import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth, watchStore } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
+import { showDrawFailed } from './ui/draw-failed.js';
 import { isPageZoomed, watchPageZoom } from './platform/page-zoom.js';
 import { initPWA } from './platform/pwa.js';
 import { isStandaloneMode } from './platform/pwa-core.js';
@@ -969,6 +970,7 @@ async function boot() {
     // with a dialog open: a grown-up fetching a backup to paste switches apps.
     canApplyUpdate: () => state !== 'game' && resultDelay < 0 && !(state === 'map' && mapOrigin === 'game') && !ui.modalType,
   });
+  canvas.addEventListener('paintfailed', (event) => showDrawFailed(event.detail));
   try {
     engine = new Engine(canvas, {
       onFrame: frame,

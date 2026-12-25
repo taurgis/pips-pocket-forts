@@ -347,6 +347,7 @@ export default {
     stalled: "恢复时间比预期更长。重新加载页面即可继续游玩。",
     reload: "重新加载",
   },
+  drawFailed: { title: '这里有些东西画不出来', text: '请给大人看看。' },
   bootError: {
     title: "无法启动游戏",
     text: "加载 Pocket Forts 时出错了。请重新加载页面再试一次。",

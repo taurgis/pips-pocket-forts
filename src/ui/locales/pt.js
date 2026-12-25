@@ -233,6 +233,7 @@ export default {
     stalled: "Isso está demorando mais do que o esperado. Recarregue a página para continuar.",
     reload: "Recarregar",
   },
+  drawFailed: { title: 'Algo não pode ser desenhado aqui', text: 'Mostre isto a um adulto.' },
   bootError: {
     title: "Não foi possível iniciar o jogo",
     text: "Algo deu errado ao carregar Pocket Forts. Recarregue a página para tentar novamente.",

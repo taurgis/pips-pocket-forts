@@ -228,6 +228,7 @@ export default {
     stalled: "予想より時間がかかっています。ページを再読み込みして再開してください。",
     reload: "再読み込み",
   },
+  drawFailed: { title: 'ここでは かけない ものが あります', text: 'おとなに みせてね。' },
   bootError: {
     title: "ゲームを開始できませんでした",
     text: "Pocket Forts の読み込み中に問題が発生しました。ページを再読み込みしてもう一度お試しください。",

@@ -247,6 +247,7 @@ export default {
     stalled: "Ci sta mettendo più del previsto. Ricarica la pagina per tornare in gioco.",
     reload: "Ricarica",
   },
+  drawFailed: { title: 'Qui c’è qualcosa che non si riesce a disegnare', text: 'Mostralo a un adulto.' },
   bootError: {
     title: "Impossibile avviare il gioco",
     text: "Qualcosa è andato storto durante il caricamento di Pocket Forts. Ricarica la pagina per riprovare.",

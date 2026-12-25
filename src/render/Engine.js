@@ -10,6 +10,7 @@ import {
 } from 'three';
 import { Backdrop } from './backdrop.js';
 import { installToonShading } from './materials.js';
+import { watchShaders } from './watch-shaders.js';
 
 // Must run before the first material compiles: every MeshStandardMaterial in the
 // game then uses the cheap soft-toy toon lighting model.
@@ -49,6 +50,8 @@ export class Engine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.info.autoReset = false;
+    // A renderer that a test hands in has no `debug`.
+    if (this.renderer.debug) watchShaders(this.renderer, canvas);
     this.postFX = null;
     this.scene = new Scene();
     this.envColor = '#b9e3d7';

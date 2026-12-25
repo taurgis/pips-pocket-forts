@@ -259,6 +259,7 @@ export default {
     stalled: "To trwa dłużej niż zwykle. Odśwież stronę, aby wrócić do gry.",
     reload: "Odśwież",
   },
+  drawFailed: { title: 'Czegoś nie można tu narysować', text: 'Pokaż to dorosłemu.' },
   bootError: {
     title: "Nie udało się uruchomić gry",
     text: "Coś poszło nie tak podczas ładowania Pocket Forts. Odśwież stronę, aby spróbować ponownie.",
