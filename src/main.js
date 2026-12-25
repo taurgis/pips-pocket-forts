@@ -312,6 +312,7 @@ function startLevel(index, custom = null) {
   board.setReducedMotion(calmMotion());
   attachBattleEvents(game);
   ui.showGame(level);
+  board.refitChrome();
   ui.updateHUD(game, isEnemy);
   input.enabled = true;
   audio.setTheme(themeForBiome(biomeForLevel(level).id));

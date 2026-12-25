@@ -258,7 +258,9 @@ Dependency-regels:
   zoom 0,55..3, pan met marge; aparte portrait-fit (`PORTRAIT_ASPECT` 0,82,
   `PORTRAIT_PITCH` 0,95) die het veilige gebied tussen de HUD-chrome als doel heeft;
   `GAME_CAMERA_POS`/`MENU_CAMERA_POS`; reset-tween 0,32 s. `labelFitExtents()` en
-  `measureSafeInsets()` voeren label- en chrome-marges in de fit.
+  `measureSafeInsets()` voeren label- en chrome-marges in de fit. Op een liggende telefoon
+  past het bord naast Pips ingevouwen kaartje (`refitChrome()` meet na het tonen van de
+  interface opnieuw; `tests/folded-card.test.js` loopt alle eilanden na).
 - **Dieren**: vijf vaste habitat↔dier-paren (treehouse/squirrel, cottage/hedgehog,
   fox-den/fox, rabbit-burrow/rabbit, owl-nest/owl). Gearticuleerde rigs dragen een
   `aPart`-attribuut; per-frame part-transformaties gaan via een float-`DataTexture` naar

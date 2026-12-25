@@ -2299,6 +2299,18 @@ export class BoardScene {
     return { minX, maxX, minY, maxY };
   }
 
+  // Pip's folded card and the sandglass above it stand in a bottom corner of a phone on its side.
+  insetFoldedCoach(insets) {
+    if (!this.isLowGameScreen()) return;
+    const card = document.querySelector?.('body.coach-folded .coach-card:not(.coach-hint)')?.getBoundingClientRect();
+    if (!card?.width) return;
+    if (card.left + card.width / 2 < this.width / 2) insets.left = Math.max(insets.left, card.right);
+    else insets.right = Math.max(insets.right, this.width - card.left);
+  }
+
+  // The interface is put up after the level loads: a phone on its side measures it again.
+  refitChrome() { if (this.level && this.isLowGameScreen()) this.fitCamera(); }
+
   // Safe area between the game chrome, in CSS pixels. All zero when the DOM is
   // unavailable (node tests) or the chrome has not been laid out yet.
   measureSafeInsets() {
@@ -2318,6 +2330,7 @@ export class BoardScene {
           insets.right = Math.max(0, this.width - controlsRect.left);
         }
       }
+      this.insetFoldedCoach(insets);
     } catch { /* Chrome not measurable: fall back to the full viewport. */ }
     return insets;
   }
