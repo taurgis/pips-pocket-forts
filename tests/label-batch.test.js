@@ -1439,7 +1439,10 @@ test('a smaller number drops the space between its sign and its digits', () => {
 });
 
 test('when one number does not fit, only that one is made small', () => {
-  const { viewport, camera, entries } = fullIsland(3, 5);
+  // Sixteen forts seen a little closer: exactly one has no room for a full number.
+  const { viewport, camera, entries } = fullIsland(4, 4);
+  camera.left *= 0.92; camera.right *= 0.92; camera.top *= 0.92; camera.bottom *= 0.92;
+  camera.updateProjectionMatrix();
   const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
   batch.sync(entries);
   const sizes = [...batch.layout.values()].map((l) => l.quadH);
