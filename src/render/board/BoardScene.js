@@ -79,6 +79,7 @@ export { LANDSCAPE_WIDTH, LANDSCAPE_DEPTH, PORTRAIT_WIDTH, PORTRAIT_DEPTH, MIN_H
 // and menu framing keep the legacy path byte-identical.
 const PORTRAIT_PITCH = 0.95; // ~54° elevation: tall projection, still readable 3D
 const PORTRAIT_PAD = 1.06; // breathing room around the fitted content
+const PHONE_WIDTH = 700; // the stylesheet's phone breakpoint
 const LOW_SCREEN_HEIGHT = 520; // a phone on its side: fit between the bars, look down more steeply
 const GAME_CAMERA_POS = Object.freeze({ x: 8, y: 18, z: 20 });
 const MENU_CAMERA_POS = Object.freeze({ x: 11, y: 15, z: 19 });
@@ -749,6 +750,7 @@ export class BoardScene {
     this.height = height;
     // LabelBatch hook: keep the atlas label fit in sync with the new viewport.
     this.fortBatch?.setViewport?.(width, height);
+    this.updateLabelVisibility();
     this.updateBalloonVisibility();
     if (!this.level) return;
     const changed = this.computePositions(width, height);
@@ -765,8 +767,15 @@ export class BoardScene {
     else this.fitCamera();
   }
 
+  // On a phone the numbers of the moving island on the start screen run through the title.
+  updateLabelVisibility() {
+    const small = this.width <= PHONE_WIDTH || this.height <= LOW_SCREEN_HEIGHT;
+    this.fortBatch?.labelBatch?.setEnabled(!(this.mode === 'menu' && small));
+  }
+
   setMode(mode) {
     this.mode = mode;
+    this.updateLabelVisibility();
     this.dragGroup.visible = false;
     this.updateBalloonVisibility();
     this.resetCamera();

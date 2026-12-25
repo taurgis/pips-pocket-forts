@@ -420,3 +420,18 @@ test('zoomBy without anchor coordinates preserves viewport-center zoom', () => {
   assert.ok(Math.abs(board.rig.zoom - 0.8) < 1e-9);
   board.dispose();
 });
+
+test('a phone’s start screen leaves the numbers out, so they do not run through the title', () => {
+  const { board } = makeBoard();
+  board.resize(375, 553);
+  board.setMode('menu');
+  assert.equal(board.fortBatch.labelBatch.mesh.visible, false, 'phone, start screen');
+  board.setMode('game');
+  assert.equal(board.fortBatch.labelBatch.mesh.visible, true, 'phone, island');
+  board.setMode('menu');
+  board.resize(1024, 768);
+  assert.equal(board.fortBatch.labelBatch.mesh.visible, true, 'iPad, start screen');
+  board.resize(667, 331);
+  assert.equal(board.fortBatch.labelBatch.mesh.visible, false, 'phone on its side');
+  board.dispose();
+});
