@@ -95,7 +95,9 @@ export const DEFAULT_OBSTACLE_PADDING_PX = 2;
 /** How many covered px² weigh as much as one px further from the own fort. */
 export const COVER_PX2_PER_PX = 20;
 /** A number stands at most this far (CSS px) from the edge of its own fort. */
-export const NEAR_LIMIT_PX = 32;
+export const NEAR_LIMIT_PX = 14;
+/** Another go with the numbers that found no such spot placed first. */
+const PLACE_ROUNDS = 8;
 /**
  * A number reads as its own fort's when every other fort is this many times
  * further from the middle of the number than its own. Where no such spot
@@ -109,6 +111,10 @@ export const CLEAR_RATIO = 1.4;
  */
 export const SIZE_STEPS = Object.freeze([1, 5 / 6, 2 / 3]);
 const SEARCH_STEP_PX = 4;
+// A ready-made spot is taken at once when it stands this well; else the best one is sought.
+const CLOSE_PX = 6;
+// How many px² of its own fort a number may hide for each px it would otherwise stand away.
+const ROOF_PX2_PER_PX = 8;
 // Smaller sizes drop the space between the owner sign and the number: the
 // transparent margin of the sign's atlas cell then lies over the plate's edge.
 const NARROW_GAP = -4 / TILE_H;
@@ -593,6 +599,24 @@ function simplifyLeaderPath(points) {
   return out;
 }
 
+function pointGapSq(x, y, r) {
+  const dx = Math.max(r.x - x, 0, x - r.x - r.w);
+  const dy = Math.max(r.y - y, 0, y - r.y - r.h);
+  return dx * dx + dy * dy;
+}
+
+/**
+ * How badly a number stands at its fort, in px: how far off, how much of the
+ * fort it hides, and how far it hangs off a corner instead of standing right
+ * above, below or beside it, where a child reads it at a glance.
+ */
+function standingCost(rect, body, ownRect) {
+  const dx = Math.abs(rect.x + rect.w / 2 - body.x - body.w / 2);
+  const dy = Math.abs(rect.y + rect.h / 2 - body.y - body.h / 2);
+  const corner = Math.min(Math.max(0, dx - rect.w / 2), Math.max(0, dy - rect.h / 2));
+  return rectGap(rect, body) + overlapArea(rect, ownRect) / ROOF_PX2_PER_PX + corner + Math.min(dx, dy) / 8;
+}
+
 export class LabelBatch {
   constructor(parent, options = {}) {
     this.capacity = options.capacity ?? 32;
@@ -987,7 +1011,7 @@ export class LabelBatch {
   _safeInsets(viewport) {
     const source = this._activeViewportSource;
     let supplied = this.safeInsetsProvider?.();
-    if (!supplied && source && typeof source.measureSafeInsets === 'function') supplied = source.measureSafeInsets();
+    if (!supplied && source && typeof source.measureSafeInsets === 'function') supplied = source.measureSafeInsets({ foldedCoach: false });
     if (!supplied) supplied = source?.safeInsets || this.safeInsets;
     // Standalone/proof pages have no BoardScene provider. Use the same chrome
     // ids as BoardScene when available, but keep Node and lab pages deterministic.
@@ -2248,7 +2272,9 @@ export class LabelBatch {
         };
       }).filter(Boolean);
       l.offscreen = !pointInside(l.targetScreen, cssW, cssH) || !pointInside(l.anchorScreen, cssW, cssH);
-      l.widthPx = l.width * pxX + (l.offscreen ? OFFSCREEN_INDICATOR_SLOT_PX : 0);
+      // Room for two digits whatever the number is, so no number moves as troops grow.
+      l.sparePx = l.glyphs.length < 2 && l.glyphs[0] !== 'cap' ? l.quadH * (DIGIT_W / TILE_H) * pxX : 0;
+      l.widthPx = l.width * pxX + l.sparePx + (l.offscreen ? OFFSCREEN_INDICATOR_SLOT_PX : 0);
       l.heightPx = l.quadH * pxY;
       l.screenSpace = true;
       l.bottomY = l.anchor.y;
@@ -2307,14 +2333,18 @@ export class LabelBatch {
     const reach = NEAR_LIMIT_PX;
     let best = null;
     let bestKey = Infinity;
-    for (let left = body.x - reach - w; left <= body.x + body.w + reach; left += SEARCH_STEP_PX) {
-      for (let top = body.y - reach - h; top <= body.y + body.h + reach; top += SEARCH_STEP_PX) {
+    // Steps counted from the middle of the fort, so a centred spot is among them.
+    const across = Math.ceil((reach + (w + body.w) / 2) / SEARCH_STEP_PX);
+    const down = Math.ceil((reach + (h + body.h) / 2) / SEARCH_STEP_PX);
+    for (let i = -across; i <= across; i++) {
+      for (let j = -down; j <= down; j++) {
+        const left = body.x + (body.w - w) / 2 + i * SEARCH_STEP_PX;
+        const top = body.y + (body.h - h) / 2 + j * SEARCH_STEP_PX;
         const rect = { x: clamp(left, bounds.minX, Math.max(bounds.minX, bounds.maxX - w)), y: clamp(top, bounds.minY, Math.max(bounds.minY, bounds.maxY - h)), w, h };
         const gap = rectGap(rect, body);
         if (gap > reach) continue;
-        const own = overlapArea(rect, ownRect);
-        const key = gap + own / COVER_PX2_PER_PX;
-        if (key >= bestKey || misleads(rect) || this._hasConflictPrepared(rect, others, prePlaced, id)) continue;
+        const key = standingCost(rect, body, ownRect);
+        if (key >= bestKey || this._hasConflictPrepared(rect, others, prePlaced, id) || misleads(rect)) continue;
         bestKey = key;
         // 'own-roof' also when it only touches the padding round its own fort.
         best = { rect, kind: this._hasConflictPrepared(rect, mine, [], id) ? 'own-roof' : 'near', stagger: 0, cost: key };
@@ -2324,12 +2354,31 @@ export class LabelBatch {
   }
 
   /**
-   * Stable greedy pass in id order. A number takes the cheapest free spot where
-   * it clearly reads as its own fort's: beside it, else partly over it. Else a
-   * spot at its fort with a short line; only then does it go further away, and
-   * at worst shares the least possible area.
+   * A number takes the free spot where it clearly reads as its own fort's:
+   * right above, below or beside it, else partly over it. Else a spot at its
+   * fort with a short line; only then does it go further away, and at worst
+   * shares the least possible area.
    */
   _placeGreedy(layouts, scene) {
+    // A number placed early can take the only spot beside a later one's fort:
+    // place those that came out badly first, and keep the best round.
+    let order = layouts.map((_, i) => i);
+    const missed = layouts.map(() => 0);
+    let best = null;
+    for (let round = 0, stale = 0; round < PLACE_ROUNDS && (stale < 2 || best.far.length || best.tightened); round++) {
+      const result = this._placeInOrder(layouts, scene, order);
+      // A number sent far away is worse than any number of short lines.
+      const worse = best && (result.far.length - best.far.length || result.tightened - best.tightened || result.bad.size - best.bad.size);
+      if (!best || worse < 0) { best = result; stale = 0; } else stale += 1;
+      if (!result.bad.size) break;
+      for (const i of result.bad) missed[i] += 1;
+      // The number that missed most often goes first, so two cannot keep swapping turns.
+      order = [...order].sort((a, b) => missed[b] - missed[a]);
+    }
+    return best;
+  }
+
+  _placeInOrder(layouts, scene, order) {
     const { bounds, obstacles, cssW, cssH } = scene;
     const preObstacles = this._prepareObstacleBounds(obstacles);
     const viewportRect = { x: 0, y: 0, w: cssW, h: cssH };
@@ -2339,7 +2388,9 @@ export class LabelBatch {
     const prePlaced = [];
     let candidateTests = 0;
     const far = [];
+    const bad = new Set();
     let unclear = 0;
+    let tightened = 0;
     const ownRects = layouts.map((l) => {
       const rect = obstacles.find((o) => o.id === l.entry.id)?.rect || null;
       return rect && intersects(rect, viewportRect) ? rect : null;
@@ -2349,7 +2400,7 @@ export class LabelBatch {
     // in deterministic cost order, stopping on the first zero-conflict match.
     // Stage 2 (lazy): expand Tier 3 (edge rails, corners, full-viewport grid)
     // only when nothing at the fort itself will do.
-    for (let i = 0; i < layouts.length; i++) {
+    for (const i of order) {
       const l = layouts[i];
       const ownRect = ownRects[i];
       const body = bodies[i];
@@ -2361,9 +2412,12 @@ export class LabelBatch {
       // Nearer to another fort than to its own reads as that fort's number.
       const nearer = (rect, ratio) => {
         if (!ownRect) return false;
-        const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2, w: 0, h: 0 };
-        const mine = rectGap(middle, body) * ratio;
-        return bodies.some((r, j) => j !== i && r && rectGap(middle, r) < mine);
+        // Squared distances: this runs for every spot tried, and Math.hypot is slow.
+        const x = rect.x + rect.w / 2;
+        const y = rect.y + rect.h / 2;
+        const mine = pointGapSq(x, y, body) * ratio * ratio;
+        for (let j = 0; j < bodies.length; j++) if (j !== i && bodies[j] && pointGapSq(x, y, bodies[j]) < mine) return true;
+        return false;
       };
       const misleads = (rect) => nearer(rect, 1);
       const unclearly = (rect) => nearer(rect, CLEAR_RATIO);
@@ -2374,18 +2428,26 @@ export class LabelBatch {
       const atFort = (candidate) => rectGap(candidate.rect, body) <= NEAR_LIMIT_PX && !misleads(candidate.rect);
       let chosen = null;
       if (ownRect) {
-        chosen = localCandidates.find((c) => atFort(c) && !unclearly(c.rect) && free(c))
+        chosen = localCandidates.find((c) => standingCost(c.rect, body, ownRect) <= CLOSE_PX && atFort(c) && !unclearly(c.rect) && free(c))
           || this._searchAtFort(state, preObstacles, prePlaced, l.entry.id, unclearly);
         if (!chosen) {
           const near = localCandidates.find((c) => atFort(c) && free(c))
             || this._searchAtFort(state, preObstacles, prePlaced, l.entry.id, misleads);
-          if (near) { chosen = { ...near, line: true }; unclear += 1; }
+          if (near) { chosen = { ...near, line: true }; unclear += 1; bad.add(i); }
+        }
+        // Tightly packed forts: give up the room for a second digit before going far.
+        if (!chosen && l.sparePx) {
+          const tight = { ...state, w: state.w - l.sparePx };
+          chosen = this._searchAtFort(tight, preObstacles, prePlaced, l.entry.id, unclearly)
+            || this._searchAtFort(tight, preObstacles, prePlaced, l.entry.id, misleads);
+          if (chosen) { tightened += 1; bad.add(i); }
         }
         if (chosen) chosen = { ...chosen, atFort: true };
       } else chosen = localCandidates.find(free) || null;
       let best = null;
       if (!chosen) {
         far.push(l.entry.id);
+        bad.add(i);
         const fullCandidates = this._ensureFullCandidates(state);
         domains[i] = fullCandidates;
         chosen = fullCandidates.find(free) || null;
@@ -2394,10 +2456,26 @@ export class LabelBatch {
         if (!chosen) best = this._leastCovering(fullCandidates, preObstacles, prePlaced, l.entry.id);
       }
       const picked = chosen || best || localCandidates[0];
+      // A fort more than half hidden by its number: try another order.
+      if (body && overlapArea(picked.rect, body) * 2 > body.w * body.h) { bad.add(i); unclear += 1; }
       placements[i] = picked;
       prePlaced.push(this._inflateLabelBound(l.entry.id, picked.rect));
     }
-    return { placements, prePlaced, preObstacles, candidateStates, domains, candidateTests, far, unclear };
+    return { placements, prePlaced, preObstacles, candidateStates, domains, candidateTests, far, unclear, tightened, bad };
+  }
+
+  /**
+   * A one-digit number sits in the middle of the room kept for two, moved only
+   * as far as needed to stay up against its fort.
+   */
+  static _drawnRect(l) {
+    const { rect } = l.placement;
+    if (!l.sparePx || rect.w <= l.widthPx - l.sparePx) return;
+    const body = l.bodyScreen;
+    const w = rect.w - l.sparePx;
+    const within = (v) => clamp(v, 0, l.sparePx);
+    const shift = body ? clamp(l.sparePx / 2, within(body.x - (rect.x + w)), within(body.x + body.w - rect.x)) : l.sparePx / 2;
+    l.placement.rect = { ...rect, x: rect.x + shift, w };
   }
 
   _resolveScreenSpace(layouts, obstacleSources, camera, viewport) {
@@ -2523,7 +2601,10 @@ export class LabelBatch {
     const cam = this._activeCamera;
     const viewport = this._activeViewport;
     const useScreen = this.placementMode === 'screen' && cam && viewport;
-    if (useScreen) this._resolveScreenSpace(layouts, sorted, cam, viewport);
+    if (useScreen) {
+      this._resolveScreenSpace(layouts, sorted, cam, viewport);
+      for (const l of layouts) LabelBatch._drawnRect(l);
+    }
     else { this._screenCache = null; this._resolveLegacy(layouts); }
 
     const context = useScreen ? this._viewProjector(cam, viewport.width, viewport.height) : null;

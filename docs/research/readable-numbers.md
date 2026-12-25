@@ -62,7 +62,7 @@ De label-eigenaar werkt eerst aan deze leesbaarheid en pas daarna aan precieze c
 2. Elk ander fort ligt minstens 1,4 keer zo ver van het midden van het getal als het eigen fort. Kan dat nergens, dan verbindt een kort lijntje het getal met zijn fort.
 3. De 24 px uit §3 blijft het doel. Waar getallen zo niet bij hun fort passen, wordt het hele eiland 20 px. Past er dan precies één niet, dan wordt alleen dat getal 16 px. Alleen als ook dat niet lukt, wordt het hele eiland 16 px. Kleiner dan 24 px laat ook de ruimte tussen teken en cijfers weg. De grootte ligt vast per eiland en scherm en verandert niet tijdens het spel.
 
-**Gemeten** over alle 200 eilanden in headless Chromium:
+**Gemeten** over alle 200 eilanden in headless Chromium (bij de eerste versie van deze regels, met 32 px):
 
 | Scherm | alles 24 px | alles 20 px | 20 px, één op 16 | alles 16 px |
 |---|---|---|---|---|
@@ -70,4 +70,25 @@ De label-eigenaar werkt eerst aan deze leesbaarheid en pas daarna aan precieze c
 | 375×553 | 97 | 60 | 31 | 12 |
 | 667×331 | 116 | 72 | 10 | 2 |
 
-Op deze drie schermen samen staan 9 van de 4419 getallen nog verder dan 32 px weg, omdat daar geen vrije plek is, en hebben 12 getallen een kort lijntje. Niet gemeten: echte apparaten en lezen door kinderen.
+## 7. Gewijzigd (2026-12-25): vlak tegen het eigen fort
+
+**Waargenomen:** binnen 32 px kon een getal nog los boven zijn fort zweven of schuin aan een hoek hangen, dichter bij een ander fort dan men op het oog verwacht. Bij het groeien van 9 naar 10 versprongen getallen.
+
+**Regels nu**, in plaats van de 32 px in §6.1:
+
+1. Een getal staat hooguit 14 CSS px van het gebouw van zijn fort en dichter bij dat fort dan bij elk ander.
+2. Het liefst recht boven, onder of naast het fort; een plek schuin aan een hoek telt als verder weg. Het eigen fort bedekken telt ook als verder weg.
+3. Elk getal krijgt de ruimte van twee cijfers. Zo blijft het staan als de troepen groeien. Alleen waar forten zo dicht op elkaar staan dat dit niet past, geeft het die extra ruimte op.
+4. Krijgt een getal geen goede plek, dan worden de getallen opnieuw geplaatst met dat getal eerst.
+5. Pips opgevouwen kaartje houdt alleen zijn eigen hoek vrij van getallen, niet meer de hele kolom erboven.
+
+**Gemeten** over alle 200 eilanden (`tests/fort-numbers.test.js` bewaakt regel 1 op vier telefoonmaten):
+
+| Scherm | alles 24 px | alles 20 px | 20 px, één op 16 | alles 16 px |
+|---|---|---|---|---|
+| 320×568 | 10 | 148 | 27 | 15 |
+| 375×667 | 143 | 56 | 1 | 0 |
+| 568×320 | 60 | 137 | 2 | 1 |
+| 667×375 | 160 | 40 | 0 | 0 |
+
+Geen getal staat verder dan 14 px weg (voorheen tot meer dan 32 px). Waar forten heel dicht op elkaar staan, bedekt het getal soms meer dan de helft van zijn eigen fort: op 320×568 bij 90 van de 1473 getallen (voorheen 46), op 568×320 bij 53 (voorheen 49). Niet gemeten: echte apparaten en lezen door kinderen.

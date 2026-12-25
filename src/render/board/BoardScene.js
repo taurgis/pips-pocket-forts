@@ -2312,8 +2312,9 @@ export class BoardScene {
   refitChrome() { if (this.level && this.isLowGameScreen()) this.fitCamera(); }
 
   // Safe area between the game chrome, in CSS pixels. All zero when the DOM is
-  // unavailable (node tests) or the chrome has not been laid out yet.
-  measureSafeInsets() {
+  // unavailable (node tests) or the chrome has not been laid out yet. The camera
+  // keeps the forts clear of Pip's folded card; the numbers only avoid the card itself.
+  measureSafeInsets({ foldedCoach = true } = {}) {
     const insets = { top: 0, right: 0, bottom: 0, left: 0 };
     if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return insets;
     try {
@@ -2330,7 +2331,7 @@ export class BoardScene {
           insets.right = Math.max(0, this.width - controlsRect.left);
         }
       }
-      this.insetFoldedCoach(insets);
+      if (foldedCoach) this.insetFoldedCoach(insets);
     } catch { /* Chrome not measurable: fall back to the full viewport. */ }
     return insets;
   }
