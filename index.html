@@ -65,6 +65,7 @@
       <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none"/></symbol>
       <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
       <symbol id="icon-back" viewBox="0 0 24 24"><path d="M19 12H6m5-6-6 6 6 6"/></symbol>
+      <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M6 9v11h4v-6h4v6h4V9"/></symbol>
       <symbol id="icon-map" viewBox="0 0 24 24"><path d="m3 6 5-2 8 3 5-2v13l-5 2-8-3-5 2zM8 4v13m8-10v13"/></symbol>
       <symbol id="icon-sound" viewBox="0 0 24 24"><path d="M5 10v4h3l4 4V6l-4 4zm10-1c1 1 1 5 0 6m2-8c2 2 2 8 0 10"/></symbol>
       <symbol id="icon-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
@@ -175,7 +176,8 @@
 
     <section id="level-select" class="screen level-select is-hidden" data-i18n-aria="menu.map" aria-label="Eilandenkaart">
       <div class="panel-shell">
-        <header class="panel-header"><button id="map-back" class="icon-button" type="button" data-i18n-aria="select.back" aria-label="Terug"><svg class="icon" data-icon="back" aria-hidden="true"><use href="#icon-back"/></svg></button><div><span class="eyebrow-simple">POCKET FORTS</span><h2 data-i18n="select.title">Kies een eiland</h2><p data-i18n="select.subtitle">Elk eiland is een nieuwe puzzel.</p></div><div class="panel-header-spacer"></div></header>
+        <header class="panel-header"><button id="map-back" class="icon-button" type="button" data-i18n-aria="select.back" aria-label="Terug"><svg class="icon" data-icon="back" aria-hidden="true"><use href="#icon-back"/></svg></button><div><span class="eyebrow-simple">POCKET FORTS</span><h2 data-i18n="select.title">Kies een eiland</h2></div><div class="panel-header-spacer"></div></header>
+        <p class="panel-subtitle" data-i18n="select.subtitle">Elk eiland is een nieuwe puzzel.</p>
         <div id="level-grid" class="level-grid"></div>
         <footer class="map-legend"><span><i class="legend-dot player"></i>Pip</span><span><svg class="icon small" aria-hidden="true"><use href="#icon-star"/></svg><span data-i18n="result.stars">Jouw sterren</span></span><span><svg class="icon small" aria-hidden="true"><use href="#icon-lock"/></svg><span id="map-progress"></span></span></footer>
       </div>

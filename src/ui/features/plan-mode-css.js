@@ -1,6 +1,7 @@
 /** Styles for think time / plan mode (JS string so Node tests can import the feature graph). */
 export const PLAN_CSS = `
 .pip-think { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: calc(170px + env(safe-area-inset-bottom)); width: 56px; height: 56px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.pip-think::after, .pip-paw::after { content: ''; position: absolute; inset: -6px -6px -12px -12px; }
 body.layout-left .pip-think { left: auto; right: max(14px, env(safe-area-inset-right)); }
 .pip-think.is-ready { display: flex; }
 .pip-think svg { width: 30px; height: 30px; }
@@ -22,6 +23,11 @@ body.layout-left .pip-think { left: auto; right: max(14px, env(safe-area-inset-r
 .pip-think-svg circle.is-sever { stroke: var(--coral); }
 .pip-think-svg:not(.is-calm) line { animation: pip-think-dash 1.2s linear infinite; }
 @keyframes pip-think-dash { to { stroke-dashoffset: -14; } }
+/* A phone held upright: in the strip above Pip's sentence, where no fort stands. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .pip-think { bottom: calc(var(--dock, 96px) + 6px); width: 48px; height: 48px; }
+  .pip-think svg { width: 26px; height: 26px; }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .pip-think { bottom: calc(74px + env(safe-area-inset-bottom)); width: 48px; height: 48px; }
   .pip-think svg { width: 26px; height: 26px; }

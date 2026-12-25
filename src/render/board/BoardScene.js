@@ -79,6 +79,8 @@ export { LANDSCAPE_WIDTH, LANDSCAPE_DEPTH, PORTRAIT_WIDTH, PORTRAIT_DEPTH, MIN_H
 // and menu framing keep the legacy path byte-identical.
 const PORTRAIT_PITCH = 0.95; // ~54° elevation: tall projection, still readable 3D
 const PORTRAIT_PAD = 1.06; // breathing room around the fitted content
+const PHONE_WIDTH = 700; // the stylesheet's phone breakpoint
+const LOW_SCREEN_HEIGHT = 520; // a phone on its side: fit between the bars, look down more steeply
 const GAME_CAMERA_POS = Object.freeze({ x: 8, y: 18, z: 20 });
 const MENU_CAMERA_POS = Object.freeze({ x: 11, y: 15, z: 19 });
 // Content contract for the portrait fit (conservative maxima, verified in-browser):
@@ -743,10 +745,12 @@ export class BoardScene {
   }
 
   resize(width, height) {
+    const wasLow = this.isLowGameScreen();
     this.width = width;
     this.height = height;
     // LabelBatch hook: keep the atlas label fit in sync with the new viewport.
     this.fortBatch?.setViewport?.(width, height);
+    this.updateLabelVisibility();
     this.updateBalloonVisibility();
     if (!this.level) return;
     const changed = this.computePositions(width, height);
@@ -759,11 +763,19 @@ export class BoardScene {
       // composition (plain resizes keep the player's camera via fitCamera).
       this.buildEnvironment();
       this.resetCamera();
-    } else this.fitCamera();
+    } else if (wasLow !== this.isLowGameScreen()) this.resetCamera(); // Another default pose.
+    else this.fitCamera();
+  }
+
+  // On a phone the numbers of the moving island on the start screen run through the title.
+  updateLabelVisibility() {
+    const small = this.width <= PHONE_WIDTH || this.height <= LOW_SCREEN_HEIGHT;
+    this.fortBatch?.labelBatch?.setEnabled(!(this.mode === 'menu' && small));
   }
 
   setMode(mode) {
     this.mode = mode;
+    this.updateLabelVisibility();
     this.dragGroup.visible = false;
     this.updateBalloonVisibility();
     this.resetCamera();
@@ -2151,6 +2163,8 @@ export class BoardScene {
     }
   }
 
+  isLowGameScreen() { return this.mode === 'game' && this.height <= LOW_SCREEN_HEIGHT && this.width / this.height >= PORTRAIT_ASPECT; }
+
   // Recomputes the fitted frustum for the default pose of the current mode.
   // The rig state is preserved so resizes keep the player's camera.
   computeBaseFit() {
@@ -2158,8 +2172,9 @@ export class BoardScene {
     const camera = this.engine.camera;
     const aspect = this.width / this.height;
     const portraitGame = this.mode === 'game' && aspect < PORTRAIT_ASPECT;
+    const fitBetweenBars = portraitGame || this.isLowGameScreen();
     if (this.mode === 'menu') camera.position.set(MENU_CAMERA_POS.x, MENU_CAMERA_POS.y, MENU_CAMERA_POS.z);
-    else if (portraitGame) {
+    else if (fitBetweenBars) {
       // Look straight down the island's long axis from a higher elevation so the
       // tall portrait safe area is filled instead of a wide letterbox. The distance
       // matches the landscape game pose so fog and shadows are unchanged.
@@ -2169,8 +2184,9 @@ export class BoardScene {
     camera.lookAt(this.baseTarget);
     camera.updateMatrixWorld();
     let minX, maxX, minY, maxY, viewWidth, viewHeight, centerX, centerY;
-    if (portraitGame) {
-      ({ minX, maxX, minY, maxY } = this.portraitContentBounds(camera));
+    if (fitBetweenBars) {
+      // On a low screen the rock under the island may hang behind the bars: the board gets its height.
+      ({ minX, maxX, minY, maxY } = this.portraitContentBounds(camera, portraitGame));
       const insets = this.measureSafeInsets();
       const safeW = Math.max(160, this.width - insets.left - insets.right);
       const safeH = Math.max(160, this.height - insets.top - insets.bottom);
@@ -2260,7 +2276,7 @@ export class BoardScene {
     return { minX: -hw, maxX: hw, minZ: -hd, maxZ: hd };
   }
 
-  portraitContentBounds(camera) {
+  portraitContentBounds(camera, withUnderside = true) {
     const bottomY = this.islandStats ? this.islandStats.bottomY : ISLAND_BOTTOM_Y;
     const labelExtents = this.labelFitExtents();
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -2272,7 +2288,7 @@ export class BoardScene {
       maxY = Math.max(maxY, this.cameraCorner.y + dy);
     };
     for (const point of this.islandFitPoints(0.35)) {
-      accumulate(point.x, bottomY, point.z);
+      if (withUnderside) accumulate(point.x, bottomY, point.z);
       accumulate(point.x, 0.2, point.z);
     }
     for (const position of this.positions.values()) {

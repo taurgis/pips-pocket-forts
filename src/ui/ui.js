@@ -319,6 +319,8 @@ export class UI {
     this.hideSoundInvite();
     document.body.dataset.screen = 'game';
     this.setLevel(level);
+    // After the first islands a phone on its side has no room for the sentence (styles.css).
+    document.body.classList.toggle('coach-folded', Number(level.id) > 3);
     this.setCoach('coach.drag');
   }
 
@@ -333,8 +335,9 @@ export class UI {
     // Open the map on the chapter holding the next playable level.
     const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
     this.activeChapter = chapterOf(currentIndex + 1);
-    this.renderLevelGrid();
-    focusScreen(this.elements['level-select'].querySelector('h2') || document.getElementById('map-back'));
+    // Scroll the next island into view; the focus still goes to the map's title, which is read aloud first.
+    this.renderLevelGrid({ focusCurrent: true });
+    focusScreen(this.elements['level-select'].querySelector('h2') || document.getElementById('map-back'), { preventScroll: true });
   }
 
   scrollBehavior() {
@@ -364,6 +367,7 @@ export class UI {
         onSelect: (tab) => {
           this.activeChapter = Number(tab.dataset.chapter);
           this.renderChapterPanel();
+          this.revealPanelStart();
         },
       });
     }
@@ -371,6 +375,12 @@ export class UI {
     this.syncChapterTabs();
     this.chapterTablist.sync(this.activeChapter - 1);
     this.renderChapterPanel({ focusCurrent });
+  }
+
+  // The row of worlds may be stuck at the top: a newly picked world then starts below it, not halfway.
+  revealPanelStart() {
+    const hidden = this.chapterTabsEl.getBoundingClientRect?.().bottom - this.chapterPanelEl.getBoundingClientRect?.().top;
+    if (hidden > 0) this.elements['level-select'].scrollTop -= hidden;
   }
 
   renderChapterPanel({ focusCurrent = false } = {}) {
@@ -1032,6 +1042,7 @@ export class UI {
     card.classList.toggle('corner-card', this.modalType === 'grownups');
     card.classList.toggle('gate-card', this.modalType === 'gate');
     card.classList.toggle('result-card', this.modalType === 'result');
+    card.classList.toggle('pause-card', this.modalType === 'pause');
     card.classList.toggle('lang-card', this.modalType === 'language');
     const close = `<button class="icon-button modal-close" type="button" data-modal-close aria-label="${t('common.close')}">${icon('close')}</button>`;
     if (this.modalType === 'how') {
@@ -1040,7 +1051,7 @@ export class UI {
       card.querySelector('#how-read').onclick = () => this.callbacks.onRead();
       if (!this.store.readAloud) card.querySelector('#how-read').classList.add('is-hidden');
     } else if (this.modalType === 'pause') {
-      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('pause.title')}</h2><p>${t('pause.subtitle')}</p><div class="modal-actions"><button id="pause-resume" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="pause-settings" class="secondary-button" type="button">${icon('settings')}${t('hud.settings')}</button><button id="pause-restart" class="secondary-button" type="button">${icon('restart')}${t('pause.restart')}</button><button id="pause-map" class="secondary-button" type="button">${icon('map')}${t('pause.map')}</button><button id="pause-menu" class="secondary-button" type="button">${t('pause.menu')}</button></div>`;
+      card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><h2 id="modal-title">${t('pause.title')}</h2><p>${t('pause.subtitle')}</p><div class="modal-actions"><button id="pause-resume" class="primary-button" type="button">${icon('play')}${t('pause.resume')}</button><button id="pause-settings" class="secondary-button" type="button">${icon('settings')}${t('hud.settings')}</button><button id="pause-restart" class="secondary-button" type="button">${icon('restart')}${t('pause.restart')}</button><button id="pause-map" class="secondary-button" type="button">${icon('map')}${t('pause.map')}</button><button id="pause-menu" class="secondary-button" type="button">${icon('home')}${t('pause.menu')}</button></div>`;
       card.querySelector('#pause-resume').onclick = () => this.closeModal();
       card.querySelector('#pause-settings').onclick = () => this.goto('settings', { back: { type: 'pause', data: {} } });
       card.querySelector('#pause-restart').onclick = () => this.callbacks.onRestart();
@@ -1395,7 +1406,8 @@ export class UI {
     const readHtml = this.store.readAloud ? `<button id="result-read" class="icon-button line-read" type="button" aria-label="${t('menu.read')}">${icon('sound')}</button>` : '';
     const statsHtml = `<div class="result-stats"><div class="result-stat"><small>${t('result.time')}</small><strong>${icon('clock', 'result-stat-icon')}${formatTime(data.time)}</strong></div><div class="result-stat"><small>${t('result.captures')}</small><strong>${FLAG_ICON}${data.captures}</strong></div></div>`;
     // `.result-rewards` is the compact strip that features fill (stickers, challenge medal, day stamp); empty = hidden.
-    card.innerHTML = `<div class="result-head">${pip(won ? 'modal-hero pip-cheer' : 'modal-hero pip-oops')}<div class="result-head-text"><span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p class="result-subtitle">${subtitle}${readHtml}</p></div></div>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}<div class="result-rewards"></div>${tipHtml}${statsHtml}${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions result-actions">${actions}</div>`;
+    // Two halves: one under the other, and side by side on a phone on its side so the buttons stay in view.
+    card.innerHTML = `<div class="result-col result-story"><div class="result-head">${pip(won ? 'modal-hero pip-cheer' : 'modal-hero pip-oops')}<div class="result-head-text"><span class="modal-kicker">${won ? '★ ★ ★' : 'Pip'}</span><h2 id="modal-title">${title}</h2><p class="result-subtitle">${subtitle}${readHtml}</p></div></div>${data.newBest ? `<div class="new-best">${t('result.newBest')}</div>` : ''}${won ? stars(data.stars) : ''}<div class="result-rewards"></div>${tipHtml}</div><div class="result-col result-do">${statsHtml}${note ? `<div class="ai-note">${pip()}<span>${note}</span></div>` : ''}${restHtml}<div class="modal-actions result-actions">${actions}</div></div>`;
     const on = (id, handler) => { const el = card.querySelector(id); if (el) el.onclick = handler; };
     on('#result-read', () => this.callbacks.onRead(`${title}. ${subtitle}`));
     on('#result-next', () => this.callbacks.onNext());

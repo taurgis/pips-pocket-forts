@@ -27,6 +27,7 @@ import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
 import { focusScreen } from './ui/focus-manager.js';
 import { watchButtons } from './ui/button-sound.js';
+import { watchBottomDock } from './ui/bottom-dock.js';
 import {
   createMenuDemoState,
   setMenuDemoPaused as applyMenuDemoPaused,
@@ -36,6 +37,7 @@ import {
 import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth, watchStore } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
+import { isPageZoomed, watchPageZoom } from './platform/page-zoom.js';
 import { initPWA } from './platform/pwa.js';
 import { isStandaloneMode } from './platform/pwa-core.js';
 import { createBackNavigation } from './platform/back-navigation.js';
@@ -783,7 +785,9 @@ function trackPlayTime(dt) {
 function frame(dt, elapsed) {
   quality.sample(dt);
   if (state === 'game' && game) {
-    if (!paused && !planFrozen && game.phase === 'playing') {
+    // Think-time, or a card to read first: the clock and the enemy wait.
+    const waiting = planFrozen || features.holdsTime();
+    if (!paused && !waiting && game.phase === 'playing') {
       accumulator += dt;
       let loops = 0;
       while (accumulator >= DT && loops < 6 && game.phase === 'playing') {
@@ -798,14 +802,14 @@ function frame(dt, elapsed) {
     }
     if (!paused && game.phase === 'playing') trackPlayTime(dt);
     finishRenderFrame(gameView, accumulator, DT);
-    gameView.renderArrived = !paused && !planFrozen && game.phase === 'playing';
+    gameView.renderArrived = !paused && !waiting && game.phase === 'playing';
     if (resultDelay >= 0) {
       resultDelay -= dt;
       if (resultDelay <= 0) showResult();
     }
     board.update(dt, elapsed, game, input.interaction, gameView);
     features.update(dt);
-    if (!paused && !planFrozen && game.phase === 'playing') {
+    if (!paused && !waiting && game.phase === 'playing') {
       if (game.streams.some((s) => s.owner === 'player')) idleWholeSeconds = 0;
       else {
         const before = Math.floor(idleWholeSeconds);
@@ -1056,10 +1060,13 @@ async function boot() {
   // so unlock audio there too or iOS may keep the context suspended.
   window.addEventListener('pointerup', () => { if (!store.muted) audio.ensure(); }, { passive: true });
   // iOS 15 Safari: a pinch that starts off the canvas (HUD, toasts) would zoom
-  // the page during a match; block page zoom only while playing.
+  // the page during a match; block page zoom only while playing. A page that is
+  // zoomed already keeps its pinch, to get out of it.
   for (const name of ['gesturestart', 'gesturechange']) {
-    document.addEventListener(name, (event) => { if (state === 'game') event.preventDefault(); }, { passive: false });
+    document.addEventListener(name, (event) => { if (state === 'game' && !isPageZoomed()) event.preventDefault(); }, { passive: false });
   }
+  watchPageZoom(window);
+  watchBottomDock(window);
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   // Hidden: save, and stop the reading voice on every screen (it would read on in another app).
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); stopGuide(); } if (document.hidden && state === 'game') pauseGame(); });

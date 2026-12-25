@@ -99,7 +99,7 @@ const nearArray = (actual, expected, eps = 1e-9) => actual.length === expected.l
 
 test('desktop and landscape game framing keeps the legacy pose and fits the island outline', () => {
   const { board, engine } = makeBoard();
-  for (const [w, h] of [[1280, 800], [844, 390], [1024, 768]]) {
+  for (const [w, h] of [[1280, 800], [1366, 650], [1024, 768]]) {
     board.resize(w, h);
     const camera = engine.camera;
     assert.ok(nearArray(camera.position.toArray(), [8, 18, 20]), `${w}x${h} keeps the legacy game pose`);
@@ -109,6 +109,21 @@ test('desktop and landscape game framing keeps the legacy pose and fits the isla
     assert.ok(Math.abs(board.baseView.centerX - expected.centerX) < 1e-9, `${w}x${h} centerX`);
     assert.ok(Math.abs(board.baseView.centerY - expected.centerY) < 1e-9, `${w}x${h} centerY`);
   }
+  board.dispose();
+});
+
+test('on a phone on its side the island is fitted between the bars, seen from higher up', () => {
+  const { board, engine } = makeBoard();
+  board.resize(1024, 768);
+  for (const [w, h] of [[667, 331], [568, 320]]) {
+    board.resize(w, h);
+    const camera = engine.camera;
+    assert.ok(Math.abs(camera.position.x) < 1e-9, `${w}x${h} looks along the island`);
+    const pitch = Math.atan2(camera.position.y - 0.35, camera.position.z);
+    assert.ok(pitch > 0.9, `${w}x${h} steeper than the legacy pose: ${pitch.toFixed(2)}`);
+  }
+  board.resize(1024, 768);
+  assert.ok(nearArray(engine.camera.position.toArray(), [8, 18, 20], 1e-6), 'a tall screen gets the legacy pose back');
   board.dispose();
 });
 
@@ -403,5 +418,20 @@ test('zoomBy without anchor coordinates preserves viewport-center zoom', () => {
   assert.equal(board.rig.panX, panX, 'viewport-center zoom-out does not alter panX');
   assert.equal(board.rig.panZ, panZ, 'viewport-center zoom-out does not alter panZ');
   assert.ok(Math.abs(board.rig.zoom - 0.8) < 1e-9);
+  board.dispose();
+});
+
+test('a phone’s start screen leaves the numbers out, so they do not run through the title', () => {
+  const { board } = makeBoard();
+  board.resize(375, 553);
+  board.setMode('menu');
+  assert.equal(board.fortBatch.labelBatch.mesh.visible, false, 'phone, start screen');
+  board.setMode('game');
+  assert.equal(board.fortBatch.labelBatch.mesh.visible, true, 'phone, island');
+  board.setMode('menu');
+  board.resize(1024, 768);
+  assert.equal(board.fortBatch.labelBatch.mesh.visible, true, 'iPad, start screen');
+  board.resize(667, 331);
+  assert.equal(board.fortBatch.labelBatch.mesh.visible, false, 'phone on its side');
   board.dispose();
 });

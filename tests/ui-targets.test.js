@@ -253,3 +253,19 @@ test('feature CSS files and JS-embedded CSS strings use :root tokens with no sys
     assert.doesNotMatch(clean, RAW_THEME_HEX, `${name} must use :root tokens instead of raw theme hex colors`);
   }
 });
+
+test('the touch area of the small floating buttons is larger than their look', () => {
+  for (const [sheet, selector] of [[css, '.hud-button::after'], [css, '.camera-button::after'], [css, '.coach-card .icon-button::after'], [css, '.modal-close::after'], [GOALS_CSS, '.pip-goal-badge::after'], [PLAN_CSS, '.pip-think::after'], [PLAN_CSS, '.pip-paw::after'], [READ_LINE_CSS, '.line-read-btn::after'], [css, '.topbar-actions .icon-button::after']]) {
+    const line = sheet.split('\n').find((l) => l.includes(selector) && l.includes('{'));
+    assert.ok(line, selector);
+    assert.match(line, /position: absolute; inset: -\d+px/, selector);
+  }
+});
+
+test('Pip’s sentence and the start screen’s small words are large enough to read', () => {
+  for (const [selector, floor] of [['.coach-card p', 14], ['.brand span', 12], ['.eyebrow', 12], ['.eyebrow-simple', 12], ['.feature-row', 12]]) {
+    const sizes = rulesFor(selector).flatMap((rule) => pxValues(rule.body, 'font-size'));
+    assert.ok(sizes.length > 0, selector);
+    assert.ok(Math.min(...sizes) >= floor, `${selector} goes down to ${Math.min(...sizes)}px`);
+  }
+});

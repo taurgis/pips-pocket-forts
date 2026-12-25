@@ -16,6 +16,7 @@ Part of the [research index](../research.md). Marking: **[S#]** = sourced fact �
 
 - We exceed every minimum above: **64px minimum targets, 88px primary actions**, ≥ 12px spacing, **24px forgiving hit-slop** around drag targets, nothing interactive within 8px of a screen edge. A 7-year-old's motor control is closer to the "dexterity limitations" case than to adult precision. [S9]
 - Fort touch targets on the 3D board get a visible dashed ring + "Tap!" affordance on first run (see concept art `reference/mobile-loop.svg`).
+- Since 2026-12-25: the small floating buttons keep their look and take touches on a larger area, the strip up to the screen edge included (`::after` rules, guarded by `tests/ui-targets.test.js`). Pip’s sentence is 15px on phones.
 
 ## 2. One-finger drag + tap alternative
 

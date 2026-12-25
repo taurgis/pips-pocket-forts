@@ -14,7 +14,7 @@ cannot read yet), never takes anything away, never punishes (no red "failed" sta
 - Types: `rescue` (first fort you capture is a named grey fort, marked on the map with a dashed ring), `noloss`,
   `use` (capture a fort over a bridge / tunnel / by balloon), `timer` (generous: 60 % of the star par, 1.5–4 min),
   `home` (home fort never below 2–5 troops). Rarer types get two tickets in the draw.
-- Shown as: icon card at level start (self-dismisses after 5 s, tap closes), a 48 px HUD badge with live progress
+- Shown as: icon card at level start (self-dismisses after 5 s, a tap on it or on the board closes it; since 2026-12-25 the clock and the enemy wait while it is up, because it covered the board while they played), a 48 px HUD badge with live progress
   (check mark when on track, a dashed grey badge when missed, countdown or garrison number for timer/home; tap re-opens the card),
   and on the win screen a medal row ("Challenge done!") or a calm dashed hint ("maybe next time"). Lost battles show nothing.
 - Reward: a separate **challenge medal** in `store.medals` (`{levelId: true}`), sanitised and migrated (old saves load as `{}`;

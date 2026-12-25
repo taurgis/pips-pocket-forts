@@ -1,6 +1,7 @@
 /** Styles for Pip's challenge (CSS string so Node tests can import the feature graph). */
 export const GOALS_CSS = `
 .pip-goal-badge { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(96px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 4px; min-width: 48px; height: 48px; padding: 0 10px 0 6px; border: 3px solid var(--ink); border-radius: 99px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font: 850 14px/1 var(--display); color: var(--ink); cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.pip-goal-badge::after { content: ''; position: absolute; inset: -9px; }
 body.layout-left .pip-goal-badge { left: auto; right: max(10px, env(safe-area-inset-right)); }
 .pip-goal-badge[hidden], .pip-goal-card[hidden], .pip-goal-ring[hidden] { display: none; }
 .pip-goal-badge[data-state='failed'] { opacity: .6; border-style: dashed; }
@@ -31,6 +32,11 @@ body.layout-left .pip-goal-badge { left: auto; right: max(10px, env(safe-area-in
 @media (max-width: 480px) {
   .pip-goal-card .pip-goal-icon { width: 52px; height: 52px; }
   .pip-goal-text strong { font-size: 15px; }
+}
+/* On the narrowest phones the island card stacks the two teams and reaches
+   about 125px down: the clock goes beneath it. */
+@media (max-width: 340px) and (orientation: portrait) {
+  .pip-goal-badge { top: calc(132px + env(safe-area-inset-top)); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .pip-goal-badge { top: calc(64px + env(safe-area-inset-top)); }

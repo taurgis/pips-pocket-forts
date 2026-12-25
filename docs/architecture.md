@@ -272,6 +272,8 @@ Dependency-regels:
   kleur); cap-label default `MAX` (identiek in NL/FR/DE/EN). Met een camera + viewport is
   placement een deterministische schermruimte-plaatser met leaders/indicatoren en
   collision-statistieken; zonder camera blijft een wereldruimte-fallback voor Node/tools.
+  Een getal staat bij het gebouw van zijn eigen fort, of krijgt een kort lijntje; op volle
+  eilanden wordt de cijfergrootte kleiner (`docs/research/readable-numbers.md` §6).
   `FortBatch` is eigenaar van de instantie; `BoardScene` zet de live
   camera-/viewport-providers. Zie Open werk voor de status van de precieze ankers.
 - **Biomes en weather**: 12 `BIOME_IDS`; weather is **alleen cosmetisch** (raakt nooit

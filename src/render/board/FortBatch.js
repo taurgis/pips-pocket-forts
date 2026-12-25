@@ -546,6 +546,8 @@ export class FortBatch {
         // so cross-fort occlusion is avoided rather than only own-fort overlap.
         habitat.structure.getMatrixAt(state.habitatIndex, this._m4);
         const obstacle = this._box.copy(habitat.structure.geometry.boundingBox).applyMatrix4(this._m4);
+        // The building alone: what a number is read at, without flag and pole.
+        const body = { min: obstacle.min.toArray(), max: obstacle.max.toArray() };
         this.flag.getMatrixAt(i, this._m4);
         obstacle.union(this._box2.copy(this.flag.geometry.boundingBox).applyMatrix4(this._m4));
         this.pole.getMatrixAt(i, this._m4);
@@ -559,6 +561,7 @@ export class FortBatch {
           owner: tower.owner,
           visible: true,
           obstacle: { min: obstacle.min.toArray(), max: obstacle.max.toArray() },
+          body,
         });
         if (this.preciseAnchors) {
           // Record for the post-loop cache-checked anchor pass (reused slots,

@@ -226,3 +226,10 @@ test('short landscape viewports separate side controls and keep all targets >= 4
     }
   }
 });
+
+test('the challenge clock stands under the island card on the narrowest phones', () => {
+  // At 320 wide the two team chips stack and the card ends about 125px down.
+  const rule = parseRules(GOALS_CSS).find((r) => r.selector === '.pip-goal-badge' && r.media.some((m) => m.includes('max-width: 340px')));
+  assert.ok(rule, '.pip-goal-badge has a narrow-phone rule');
+  assert.ok(Number(rule.body.match(/top:\s*calc\((\d+)px/)[1]) >= 128);
+});

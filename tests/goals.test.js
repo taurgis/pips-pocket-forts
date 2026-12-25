@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { LEVELS } from '../src/levels/index.js';
 import {
   assignGoal, createGoalTracker, awardMedal, eligibleTypes, FIRST_GOAL_LEVEL, GOAL_SALT, GOAL_TYPES, USE_KINDS,
@@ -150,4 +151,53 @@ test('feature messages exist in nl, fr, de and en for every goal caption', async
   }
   setLocale('nl');
   assert.equal(seenText.size, 4, 'each locale has its own title');
+});
+
+/** Just enough DOM for the challenge card. */
+function fakeElement() {
+  const classes = new Set();
+  const listeners = new Map();
+  return {
+    hidden: false, style: {}, dataset: {},
+    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) },
+    append() {}, appendChild() {}, remove() {}, setAttribute() {},
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    removeEventListener: (type) => listeners.delete(type),
+    fire: (type) => listeners.get(type)?.({}),
+  };
+}
+
+test('the main loop holds the clock and the enemy while a card is up', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /const waiting = planFrozen \|\| features\.holdsTime\(\);/);
+  assert.match(main, /if \(!paused && !waiting && game\.phase === 'playing'\) \{\s*accumulator \+= dt;/);
+});
+
+test('the game waits while the challenge card is up, and a touch on the board takes it away', async () => {
+  const before = globalThis.document;
+  const canvas = fakeElement();
+  globalThis.document = {
+    documentElement: { lang: '' }, title: '', head: fakeElement(),
+    createElement: () => fakeElement(),
+    getElementById: (id) => (id === 'game-canvas' ? canvas : null),
+  };
+  try {
+    const { createFeature } = await import('../src/ui/features/goals.js');
+    const game = { time: 0, phase: 'playing', towers: [], streams: [] };
+    const feature = createFeature({
+      t: (key) => key, layer: fakeElement(), store: {}, save() {}, getGame: () => game,
+      fortScreen: () => ({ x: 0, y: 0, visible: false }), calmMotion: () => true,
+    });
+    const level = LEVELS.find((l) => assignGoal(l)?.type === 'timer');
+    assert.equal(feature.holdsTime(), false, 'nothing to read before a level');
+    feature.onEvent('levelStart', { level, game });
+    assert.equal(feature.holdsTime(), true);
+    canvas.fire('pointerdown');
+    assert.equal(feature.holdsTime(), false, 'the first touch on the board');
+    feature.onEvent('levelStart', { level, game });
+    feature.update(6);
+    assert.equal(feature.holdsTime(), false, 'or by itself after five seconds');
+  } finally {
+    globalThis.document = before;
+  }
 });
