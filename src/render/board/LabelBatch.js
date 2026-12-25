@@ -94,6 +94,25 @@ export const DEFAULT_LABEL_GAP_PX = 4;
 export const DEFAULT_OBSTACLE_PADDING_PX = 2;
 /** How many covered px² weigh as much as one px further from the own fort. */
 export const COVER_PX2_PER_PX = 20;
+/** A number stands at most this far (CSS px) from the edge of its own fort. */
+export const NEAR_LIMIT_PX = 32;
+/**
+ * A number reads as its own fort's when every other fort is this many times
+ * further from the middle of the number than its own. Where no such spot
+ * exists, a short line ties the number to its fort.
+ */
+export const CLEAR_RATIO = 1.4;
+/**
+ * Number sizes, as a share of targetDigitPx. The second is for islands where a
+ * number cannot be read at its own fort at full size; the last one only where
+ * the numbers do not all fit at their forts otherwise.
+ */
+export const SIZE_STEPS = Object.freeze([1, 5 / 6, 2 / 3]);
+const SEARCH_STEP_PX = 4;
+// Smaller sizes drop the space between the owner sign and the number: the
+// transparent margin of the sign's atlas cell then lies over the plate's edge.
+const NARROW_GAP = -4 / TILE_H;
+const SHORT_LINE_INSET_PX = 6;
 // Conservative geometry rail for Float32 vertex attributes and rasterization.
 // This is additional safe-area space, never a collision/metric tolerance.
 export const DEFAULT_RASTER_MARGIN_PX = 1;
@@ -127,8 +146,8 @@ export const REFERENCE_PX_PER_WORLD = 23.66;
 // Screen-space labels are clamped in CSS pixels; getCameraFitExtents() exposes
 // the live values and the proof documents the optional BoardScene fit hook.
 export const FORT_TOP_Y = 3.91;
-// Floating game chrome inside the label safe area (pip-think: plan-mode hourglass button).
-const UI_OBSTACLE_SELECTOR = '.pip-think.is-ready, [data-label-obstacle]';
+// Floating game chrome inside the label safe area: the hourglass, the challenge badge, and Pip in his corner.
+export const UI_OBSTACLE_SELECTOR = '.pip-think.is-ready, .pip-goal-badge:not([hidden]), body.coach-folded .coach-card, [data-label-obstacle]';
 export const LABEL_ANCHOR_Y = 10.0;
 export const LABEL_HALF_W = 2.1;
 export const LABEL_VIEW_H = 1.25;
@@ -410,6 +429,11 @@ function overlapArea(a, b) {
   const x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
   const y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   return x * y;
+}
+
+/** Shortest distance between two rectangles; 0 when they touch or overlap. */
+function rectGap(a, b) {
+  return Math.hypot(Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), 0), Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h), 0));
 }
 
 function intersects(a, b) {
@@ -821,10 +845,10 @@ export class LabelBatch {
     return REFERENCE_PX_PER_WORLD;
   }
 
-  fitQuadHeight() {
+  fitQuadHeight(targetPx = null) {
     const pxPerWorld = this.pxPerWorld();
     if (!(pxPerWorld > 0)) { this.fitClamped = true; return this.minQuadH; }
-    const needed = this._targetDigitPxNow() / (this.digitCapFraction * pxPerWorld);
+    const needed = (targetPx ?? this._targetDigitPxNow()) / (this.digitCapFraction * pxPerWorld);
     this.fitClamped = needed < this.minQuadH || needed > this.maxQuadH;
     return Math.min(this.maxQuadH, Math.max(this.minQuadH, needed));
   }
@@ -837,6 +861,57 @@ export class LabelBatch {
     if (troops >= this.capAt) return ['cap'];
     const text = String(Math.max(0, Math.min(99, Math.floor(troops))));
     return text.split('').map((ch) => `digit:${ch}`);
+  }
+
+  /** World-space measures of one number: owner chip, gap and plate. */
+  _layoutFor(entry, quadH, glyphs, narrow = false) {
+    const chipW = quadH * (CHIP_W / TILE_H);
+    // Gap between the owner chip and the number plate; digits themselves have
+    // ZERO inter-digit gap (fixed tabular cells touch on one continuous plate).
+    const gap = quadH * (narrow ? NARROW_GAP : 0.05);
+    const glyphWs = glyphs.map((g) => quadH * ((g === 'cap' ? MAX_W : DIGIT_W) / TILE_H));
+    const numberW = glyphWs.reduce((a, w) => a + w, 0);
+    const isCap = glyphs[0] === 'cap';
+    const plateKey = isCap ? 'plate:max' : `plate:${glyphs.length}`;
+    const plateW = quadH * (((isCap ? MAX_W : DIGIT_W * glyphs.length) + PLATE_PAD_X * 2) / TILE_H);
+    const plateH = quadH * (PLATE_H / TILE_H);
+    const width = chipW + gap + plateW;
+    return { entry, glyphs, quadH, chipW, gap, glyphWs, numberW, plateKey, plateW, plateH, width, stagger: 0, screenSpace: false };
+  }
+
+  /**
+   * The number size for this island: full size when every number can be read
+   * at its own fort, else one step smaller if that reads better, and the
+   * smallest only when the numbers do not fit at their forts otherwise. Chosen
+   * once per scene (island, screen, camera), with room for two digits
+   * everywhere, so a number never changes size while troops grow.
+   */
+  _sizeForScene(entries, camera, viewport) {
+    const full = this._targetDigitPxNow();
+    camera.updateMatrixWorld?.();
+    const insets = this._safeInsets(viewport);
+    const round = (v) => Math.round(v * 100) / 100;
+    const shown = entries.filter((e) => e.visible !== false);
+    const key = [
+      full, viewport.width, viewport.height, insets.left, insets.right, insets.top, insets.bottom,
+      ...camera.projectionMatrix.elements.map(round), ...camera.matrixWorldInverse.elements.map(round),
+      ...this._uiObstacles(viewport).flatMap((r) => [r.x, r.y, r.w, r.h]),
+      ...shown.flatMap((e) => [e.id, round(e.x), round(e.z)]),
+    ].join(',');
+    if (key === this._sizeKey) return this._sizePx;
+    let best = null;
+    for (const step of SIZE_STEPS.slice(0, -1)) {
+      const px = full * step;
+      const quadH = this.fitQuadHeight(px);
+      const layouts = shown.map((e) => this._layoutFor(e, quadH, e.troops >= this.capAt ? ['cap'] : ['digit:8', 'digit:8'], step < 1));
+      const { allNear, unclear } = this._placeGreedy(layouts, this._prepareScene(layouts, entries, camera, viewport));
+      if (!allNear || (best && unclear >= best.unclear)) continue;
+      best = { px, unclear };
+      if (!unclear) break;
+    }
+    this._sizeKey = key;
+    this._sizePx = best ? best.px : full * SIZE_STEPS[SIZE_STEPS.length - 1];
+    return this._sizePx;
   }
 
   _acquireSlot(id) {
@@ -1522,7 +1597,14 @@ export class LabelBatch {
     return this._compareCosts(this._leaderRouteCost(candidate, otherLeaders), this._leaderRouteCost(direct, otherLeaders)) < 0 ? candidate : direct;
   }
 
-  _makeLeader(l, viewport, bounds, layouts = [], obstacles = [], anchor = null, otherLeaders = [], forceRouting = false) {
+  /** A number that reads at its own fort needs no line, or only a short one. */
+  _makeLeader(...args) {
+    const [l, , , layouts = [], obstacles = []] = args;
+    if (!l.placement.atFort || l.placement.offscreen) return this._makeLongLeader(...args);
+    return l.placement.line ? this._makeShortLeader(l, layouts, obstacles) : null;
+  }
+
+  _makeLongLeader(l, viewport, bounds, layouts = [], obstacles = [], anchor = null, otherLeaders = [], forceRouting = false) {
     this._leaderRouteEvaluations += 1;
     const rect = l.placement.rect;
     const primaryTarget = l.targetScreen;
@@ -1586,6 +1668,27 @@ export class LabelBatch {
     const chosen = this._compareCosts(this._leaderRouteCost(routed, otherLeaders), directCost) < 0 ? routed : direct;
     if (chosen === direct && direct.unresolved) return { ...direct, routing: 'direct-fallback' };
     return chosen;
+  }
+
+  /** A short straight line from a number into the nearest side of its own fort. */
+  _makeShortLeader(l, layouts, obstacles) {
+    const own = l.bodyScreen || obstacles.find((obstacle) => obstacle.id === l.entry.id)?.rect;
+    if (!own) return null;
+    const rect = l.placement.rect;
+    const center = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+    const near = { x: clamp(center.x, own.x, own.x + own.w), y: clamp(center.y, own.y, own.y + own.h) };
+    const inward = { x: own.x + own.w / 2 - near.x, y: own.y + own.h / 2 - near.y };
+    const step = Math.min(1, SHORT_LINE_INSET_PX / (Math.hypot(inward.x, inward.y) || 1));
+    const end = { x: near.x + inward.x * step, y: near.y + inward.y * step };
+    const start = this._rectEdge(rect, end);
+    const lengthPx = Math.hypot(end.x - start.x, end.y - start.y);
+    if (lengthPx < 4) return null;
+    return this._finalizeLeader({
+      originalTarget: { ...l.targetScreen }, target: { ...l.targetScreen }, alternateAnchor: false,
+      anchorSource: 'own-fort', anchorConfidence: 0, anchorDistancePx: 0,
+      start, end, points: [start, end], offscreen: false, indicator: false, lengthPx,
+      direction: { x: (end.x - start.x) / lengthPx, y: (end.y - start.y) / lengthPx },
+    }, l, layouts, obstacles, 'short');
   }
 
   _leaderAnchorCandidates(l, viewport, bounds, layouts, obstacles) {
@@ -1962,14 +2065,16 @@ export class LabelBatch {
       if (!saved) return false;
       const rect = saved.placement.rect;
       if (rect.x < bounds.minX || rect.y < bounds.minY || rect.x + rect.w > bounds.maxX || rect.y + rect.h > bounds.maxY) return false;
-      if (this._conflict(rect, obstacles, placed, l.entry.id).hits > 0) return false;
+      const solid = saved.placement.candidate === 'own-roof' ? obstacles.filter((o) => o.id !== l.entry.id) : obstacles;
+      if (this._conflict(rect, solid, placed, l.entry.id).hits > 0) return false;
       recovered.push(saved);
       placed.push({ id: l.entry.id, rect });
     }
     // Strict raw-AABB audit as well as the padded validation above.
     for (let i = 0; i < recovered.length; i++) {
       const rect = recovered[i].placement.rect;
-      for (const obstacle of obstacles) if (overlapArea(rect, obstacle.rect) > 0) return false;
+      const own = recovered[i].placement.candidate === 'own-roof' ? layouts[i].entry.id : null;
+      for (const obstacle of obstacles) if (obstacle.id !== own && overlapArea(rect, obstacle.rect) > 0) return false;
       for (let j = i + 1; j < recovered.length; j++) if (overlapArea(rect, recovered[j].placement.rect) > 0) return false;
     }
     let indicatorCount = 0;
@@ -2057,7 +2162,8 @@ export class LabelBatch {
     // (a) Relocation: nearest strictly conflict-free candidate nearer than current.
     for (let i = 0; i < layouts.length; i += 1) {
       const current = placements[i];
-      if (!current) continue;
+      // A number that stands at its own fort stays: greedy chose it for that.
+      if (!current || current.atFort) continue;
       const currentDistance = distance(i, current.rect);
       if (expandDomain && currentDistance > this.leaderThreshold) {
         domains[i] = expandDomain(i);
@@ -2089,6 +2195,7 @@ export class LabelBatch {
         const b = placements[j];
         if (!a || !b) continue;
         if (Math.abs(a.rect.w - b.rect.w) > 1e-9 || Math.abs(a.rect.h - b.rect.h) > 1e-9) continue;
+        if (a.atFort || b.atFort) continue;
         const before = distance(i, a.rect) + distance(j, b.rect);
         const after = distance(i, b.rect) + distance(j, a.rect);
         if (after >= before - 1e-9) continue;
@@ -2107,7 +2214,8 @@ export class LabelBatch {
     }
   }
 
-  _resolveScreenSpace(layouts, obstacleSources, camera, viewport) {
+  /** Screen anchors, safe bounds and everything a number must keep clear of. */
+  _prepareScene(layouts, obstacleSources, camera, viewport) {
     const cssW = viewport.width;
     const cssH = viewport.height;
     const pxY = LabelBatch.pxPerWorld(camera, cssH);
@@ -2154,7 +2262,8 @@ export class LabelBatch {
     }
     const ui = this._uiObstacles(viewport);
     ui.forEach((rect, index) => obstacles.push({ id: `__ui:${index}`, rect }));
-    const cacheKey = this._screenCacheKey(layouts, camera, viewport, bounds, insets, ui);
+    // Where each building itself stands on screen: a number reads at that.
+    for (const l of layouts) l.bodyScreen = l.entry.body ? this._projectBox(l.entry.body, project) : null;
     // Silhouette-top screen anchor. Under a tilted camera a fort's union-AABB
     // projects its far-top corner ABOVE the anchor point projection (measured on
     // real levels: 7-16px), so the fixed world clearance cannot keep the natural
@@ -2175,8 +2284,45 @@ export class LabelBatch {
         if (raisedY < l.anchorScreen.y) l.anchorScreen = { ...l.anchorScreen, y: raisedY };
       }
     }
-    if (this._restoreScreenCache(layouts, obstacles, cacheKey, bounds, insets, clamped, viewport)) return;
-    this.cacheStats.misses += 1;
+    return { bounds, insets, clamped, obstacles, ui, cssW, cssH };
+  }
+
+  /**
+   * Every spot within reach of the own fort, a few px apart: the free one that
+   * is nearest to the building and hides least of it. It may cover a bit of its
+   * own roof or flag, but shares nothing with numbers, buttons or other forts.
+   */
+  _searchAtFort(state, preObstacles, prePlaced, id, misleads) {
+    const { w, h, ownRect, body, bounds } = state;
+    const others = preObstacles.filter((o) => o.id !== id);
+    const mine = preObstacles.filter((o) => o.id === id);
+    const reach = NEAR_LIMIT_PX;
+    let best = null;
+    let bestKey = Infinity;
+    for (let left = body.x - reach - w; left <= body.x + body.w + reach; left += SEARCH_STEP_PX) {
+      for (let top = body.y - reach - h; top <= body.y + body.h + reach; top += SEARCH_STEP_PX) {
+        const rect = { x: clamp(left, bounds.minX, Math.max(bounds.minX, bounds.maxX - w)), y: clamp(top, bounds.minY, Math.max(bounds.minY, bounds.maxY - h)), w, h };
+        const gap = rectGap(rect, body);
+        if (gap > reach) continue;
+        const own = overlapArea(rect, ownRect);
+        const key = gap + own / COVER_PX2_PER_PX;
+        if (key >= bestKey || misleads(rect) || this._hasConflictPrepared(rect, others, prePlaced, id)) continue;
+        bestKey = key;
+        // 'own-roof' also when it only touches the padding round its own fort.
+        best = { rect, kind: this._hasConflictPrepared(rect, mine, [], id) ? 'own-roof' : 'near', stagger: 0, cost: key };
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Stable greedy pass in id order. A number takes the cheapest free spot where
+   * it clearly reads as its own fort's: beside it, else partly over it. Else a
+   * spot at its fort with a short line; only then does it go further away, and
+   * at worst shares the least possible area.
+   */
+  _placeGreedy(layouts, scene) {
+    const { bounds, obstacles, cssW, cssH } = scene;
     const preObstacles = this._prepareObstacleBounds(obstacles);
     const viewportRect = { x: 0, y: 0, w: cssW, h: cssH };
     const candidateStates = new Array(layouts.length);
@@ -2184,50 +2330,57 @@ export class LabelBatch {
     const placements = new Array(layouts.length).fill(null);
     const prePlaced = [];
     let candidateTests = 0;
-    const ensureFullDomain = (index) => {
-      const state = candidateStates[index];
-      const fullCandidates = this._ensureFullCandidates(state);
-      const obstacleFree = fullCandidates.filter((candidate) => !this._hasConflictPrepared(candidate.rect, preObstacles, []));
-      const domain = obstacleFree.length ? obstacleFree : fullCandidates;
-      domains[index] = domain;
-      return domain;
-    };
-    // Greedy deterministic pass in stable id order.
+    let allNear = true;
+    let unclear = 0;
+    const ownRects = layouts.map((l) => {
+      const rect = obstacles.find((o) => o.id === l.entry.id)?.rect || null;
+      return rect && intersects(rect, viewportRect) ? rect : null;
+    });
+    const bodies = layouts.map((l, i) => ownRects[i] && (l.bodyScreen || ownRects[i]));
     // Stage 1: generate and test only Tier 1 + Tier 2 (<= 40 local/ring candidates)
     // in deterministic cost order, stopping on the first zero-conflict match.
     // Stage 2 (lazy): expand Tier 3 (edge rails, corners, full-viewport grid)
-    // only when Tier 1 + Tier 2 yield no zero-conflict placement.
+    // only when nothing at the fort itself will do.
     for (let i = 0; i < layouts.length; i++) {
       const l = layouts[i];
-      const rawOwnRect = obstacles.find((o) => o.id === l.entry.id)?.rect || null;
-      const ownRect = rawOwnRect && intersects(rawOwnRect, viewportRect) ? rawOwnRect : null;
+      const ownRect = ownRects[i];
+      const body = bodies[i];
       const state = this._createCandidateState(l, l.anchorScreen, bounds, ownRect);
+      state.body = body;
       candidateStates[i] = state;
       const localCandidates = this._ensureLocalCandidates(state);
       domains[i] = localCandidates;
-      let chosen = null;
-      for (let c = 0; c < localCandidates.length; c += 1) {
-        const candidate = localCandidates[c];
+      // Nearer to another fort than to its own reads as that fort's number.
+      const nearer = (rect, ratio) => {
+        if (!ownRect) return false;
+        const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2, w: 0, h: 0 };
+        const mine = rectGap(middle, body) * ratio;
+        return bodies.some((r, j) => j !== i && r && rectGap(middle, r) < mine);
+      };
+      const misleads = (rect) => nearer(rect, 1);
+      const unclearly = (rect) => nearer(rect, CLEAR_RATIO);
+      const free = (candidate) => {
         candidateTests += 1;
-        if (!this._hasConflictPrepared(candidate.rect, preObstacles, prePlaced, l.entry.id)) {
-          chosen = candidate;
-          break;
+        return !this._hasConflictPrepared(candidate.rect, preObstacles, prePlaced, l.entry.id);
+      };
+      const atFort = (candidate) => rectGap(candidate.rect, body) <= NEAR_LIMIT_PX && !misleads(candidate.rect);
+      let chosen = null;
+      if (ownRect) {
+        chosen = localCandidates.find((c) => atFort(c) && !unclearly(c.rect) && free(c))
+          || this._searchAtFort(state, preObstacles, prePlaced, l.entry.id, unclearly);
+        if (!chosen) {
+          const near = localCandidates.find((c) => atFort(c) && free(c))
+            || this._searchAtFort(state, preObstacles, prePlaced, l.entry.id, misleads);
+          if (near) { chosen = { ...near, line: true }; unclear += 1; }
         }
-      }
+        if (chosen) chosen = { ...chosen, atFort: true };
+      } else chosen = localCandidates.find(free) || null;
       let best = null;
       if (!chosen) {
-        const localSet = new Set(localCandidates);
+        allNear = false;
         const fullCandidates = this._ensureFullCandidates(state);
         domains[i] = fullCandidates;
-        for (let c = 0; c < fullCandidates.length; c += 1) {
-          const candidate = fullCandidates[c];
-          if (localSet.has(candidate)) continue;
-          candidateTests += 1;
-          if (!this._hasConflictPrepared(candidate.rect, preObstacles, prePlaced, l.entry.id)) {
-            chosen = candidate;
-            break;
-          }
-        }
+        chosen = fullCandidates.find(free) || null;
         // No free spot (small screens): cover scenery or a fort rather than
         // another number, which would make both unreadable.
         if (!chosen) best = this._leastCovering(fullCandidates, preObstacles, prePlaced, l.entry.id);
@@ -2236,10 +2389,31 @@ export class LabelBatch {
       placements[i] = picked;
       prePlaced.push(this._inflateLabelBound(l.entry.id, picked.rect));
     }
+    return { placements, prePlaced, preObstacles, candidateStates, domains, candidateTests, allNear, unclear };
+  }
+
+  _resolveScreenSpace(layouts, obstacleSources, camera, viewport) {
+    const scene = this._prepareScene(layouts, obstacleSources, camera, viewport);
+    const { bounds, insets, clamped, obstacles, ui, cssW, cssH } = scene;
+    const cacheKey = this._screenCacheKey(layouts, camera, viewport, bounds, insets, ui);
+    if (this._restoreScreenCache(layouts, obstacles, cacheKey, bounds, insets, clamped, viewport)) return;
+    this.cacheStats.misses += 1;
+    const { placements, preObstacles, candidateStates, domains, candidateTests } = this._placeGreedy(layouts, scene);
+    const prePlaced = placements.map((p, index) => this._inflateLabelBound(layouts[index].entry.id, p.rect));
+    const ensureFullDomain = (index) => {
+      const state = candidateStates[index];
+      const fullCandidates = this._ensureFullCandidates(state);
+      const obstacleFree = fullCandidates.filter((candidate) => !this._hasConflictPrepared(candidate.rect, preObstacles, []));
+      const domain = obstacleFree.length ? obstacleFree : fullCandidates;
+      domains[index] = domain;
+      return domain;
+    };
+    // A number on its own roof is there on purpose: that is no conflict.
+    const obstaclesFor = (list, index) => (placements[index].kind === 'own-roof' ? list.filter((o) => o.id !== layouts[index].entry.id) : list);
     const conflictCount = () => {
       let count = 0;
       for (let i = 0; i < layouts.length; i++) {
-        if (this._hasConflictPrepared(placements[i].rect, preObstacles, prePlaced, layouts[i].entry.id)) count += 1;
+        if (this._hasConflictPrepared(placements[i].rect, obstaclesFor(preObstacles, i), prePlaced, layouts[i].entry.id)) count += 1;
       }
       return count;
     };
@@ -2261,6 +2435,7 @@ export class LabelBatch {
       const offscreen = !pointInside(l.targetScreen, cssW, cssH) || !pointInside(l.anchorScreen, cssW, cssH);
       l.placement = {
         rect: { ...candidate.rect }, candidate: candidate.kind, cost: candidate.cost,
+        atFort: Boolean(candidate.atFort), line: Boolean(candidate.line),
         stagger: candidate.stagger, offscreen, indicator: offscreen,
       };
       l.stagger = candidate.stagger || 0;
@@ -2280,7 +2455,7 @@ export class LabelBatch {
       const rect = l.placement.rect;
       const area = rect.w * rect.h;
       let hit = false;
-      for (const obstacle of obstacles) {
+      for (const obstacle of obstaclesFor(obstacles, i)) {
         const fraction = overlapArea(rect, obstacle.rect) / area;
         obstacleOverlapMax = Math.max(obstacleOverlapMax, fraction);
         if (fraction > 0) hit = true;
@@ -2315,6 +2490,13 @@ export class LabelBatch {
     if (!this.enabled) return;
     this.quadH = this.fitQuadHeight();
     const sorted = [...entries].sort((a, b) => String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
+    const camera = this._activeCamera;
+    let narrow = false;
+    if (this.placementMode === 'screen' && camera && this._activeViewport) {
+      const px = this._sizeForScene(sorted, camera, this._activeViewport);
+      narrow = px < this._targetDigitPxNow();
+      this.quadH = this.fitQuadHeight(px);
+    }
     const seen = new Set();
     const layouts = [];
     for (const entry of sorted) {
@@ -2322,20 +2504,7 @@ export class LabelBatch {
       if (entry.visible === false) continue;
       const slot = this._acquireSlot(entry.id);
       if (!slot) continue;
-      const glyphs = this._glyphsFor(entry.troops);
-      const quadH = this.quadH;
-      const chipW = quadH * (CHIP_W / TILE_H);
-      // Gap between the owner chip and the number plate; digits themselves have
-      // ZERO inter-digit gap (fixed tabular cells touch on one continuous plate).
-      const gap = quadH * 0.05;
-      const glyphWs = glyphs.map((g) => quadH * ((g === 'cap' ? MAX_W : DIGIT_W) / TILE_H));
-      const numberW = glyphWs.reduce((a, w) => a + w, 0);
-      const isCap = glyphs[0] === 'cap';
-      const plateKey = isCap ? 'plate:max' : `plate:${glyphs.length}`;
-      const plateW = quadH * (((isCap ? MAX_W : DIGIT_W * glyphs.length) + PLATE_PAD_X * 2) / TILE_H);
-      const plateH = quadH * (PLATE_H / TILE_H);
-      const width = chipW + gap + plateW;
-      layouts.push({ entry, slot, glyphs, quadH, chipW, gap, glyphWs, numberW, plateKey, plateW, plateH, width, stagger: 0, screenSpace: false });
+      layouts.push({ slot, ...this._layoutFor(entry, this.quadH, this._glyphsFor(entry.troops), narrow) });
     }
     let releasedAny = false;
     for (const id of [...this.slots.keys()]) {
@@ -2458,7 +2627,7 @@ export class LabelBatch {
         anchorCandidatesScreen: (l.anchorCandidatesScreen || []).map((candidate) => ({ ...candidate })),
         placement: l.placement ? {
           candidate: l.placement.candidate, offscreen: l.placement.offscreen,
-          indicator: l.placement.indicator, cost: l.placement.cost,
+          indicator: l.placement.indicator, cost: l.placement.cost, line: Boolean(l.placement.line),
         } : null,
         leader: l.leader ? {
           start: { ...l.leader.start }, end: { ...l.leader.end },

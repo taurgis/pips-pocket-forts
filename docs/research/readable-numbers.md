@@ -51,3 +51,23 @@ Secundaire game-blogs zijn niet gebruikt als norm voor harde eisen. De bovenstaa
 ## 5. Relatie met andere werkstromen
 
 De label-eigenaar werkt eerst aan deze leesbaarheid en pas daarna aan precieze component-hull anchors. De dieren- en spacing-eigenaar moet bovendien zorgen dat diertjes **overal op volle grootte** blijven, ook bij aankomst en bij het passeren van een andere hut; verkleinen is geen geaccepteerd middel om aantallen of dieren leesbaar te maken.
+
+## 6. Gewijzigd (2026-12-25): elk getal bij zijn eigen fort
+
+**Waargenomen:** op smalle telefoons stonden getallen op volle grootte vaak ver van hun fort of dichter bij een ander fort, zodat ze bij het verkeerde fort gelezen werden.
+
+**Regels nu** (`LabelBatch.js`):
+
+1. Een getal staat hooguit 32 CSS px van het gebouw van zijn fort (vlag en mast tellen niet mee). Het mag een stuk van zijn eigen dak of vlag bedekken.
+2. Elk ander fort ligt minstens 1,4 keer zo ver van het midden van het getal als het eigen fort. Kan dat nergens, dan verbindt een kort lijntje het getal met zijn fort.
+3. De 24 px uit §3 blijft het doel. Waar getallen zo niet bij hun fort passen, wordt het hele eiland 20 px, en alleen als dat ook niet lukt 16 px. Kleiner dan 24 px laat ook de ruimte tussen teken en cijfers weg. De grootte ligt vast per eiland en scherm en verandert niet tijdens het spel.
+
+**Gemeten** over alle 200 eilanden in headless Chromium (eilanden met 24 / 20 / 16 px):
+
+| Scherm | 24 px | 20 px | 16 px |
+|---|---|---|---|
+| 320×568 | 44 | 74 | 82 |
+| 375×553 | 97 | 60 | 43 |
+| 667×331 | 116 | 72 | 12 |
+
+Op deze drie schermen samen staan 9 van de 4419 getallen nog verder dan 32 px weg, omdat daar geen vrije plek is, en hebben 8 getallen een kort lijntje. Niet gemeten: echte apparaten en lezen door kinderen.

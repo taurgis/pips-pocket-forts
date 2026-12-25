@@ -25,7 +25,7 @@ const {
   ATLAS_W, ATLAS_H, TILE_H, CHIP_W, DIGIT_W, MAX_W, LEADER_W, ARROW_W, DOT_W, UV_INSET, DIGIT_CAP_FRACTION,
   DIGIT_FONT_PX, CAP_FONT_PX, PLATE_PAD_X, PLATE_H, PLATE_RADIUS, PLATE_BORDER, PLATE_CELLS,
   REFERENCE_PX_PER_WORLD, INK, HALO, OFFSCREEN_INDICATOR_SLOT_PX,
-  FORT_TOP_Y, LABEL_ANCHOR_Y, LABEL_HALF_W, LABEL_VIEW_H, LABEL_CAMERA_CONTRACT,
+  FORT_TOP_Y, LABEL_ANCHOR_Y, LABEL_HALF_W, LABEL_VIEW_H, LABEL_CAMERA_CONTRACT, CLEAR_RATIO, NEAR_LIMIT_PX, SIZE_STEPS, UI_OBSTACLE_SELECTOR,
 } = await import('../src/render/board/LabelBatch.js');
 
 function makeBatch(options = {}) {
@@ -1317,4 +1317,123 @@ test('fallback placement covers a fort before another number, and avoids buttons
   assert.equal(pick([underButton, onFort]), onFort, 'a fort is covered rather than hiding under a button');
   assert.equal(pick([onNumber, underButton]), underButton, 'a button is still better than a shared number');
   batch.dispose();
+});
+
+// --- Numbers stay at their own fort (touch audit: on a 320px phone they stood
+// all over the island, tied to their forts by long crossing lines). ----------
+
+/** A full island on the smallest phone: rows of forts close together. */
+function fullIsland(columns, rows) {
+  const viewport = { width: 320, height: 568 };
+  const camera = new THREE.OrthographicCamera(-6.4, 6.4, 11.36, -11.36, 0.1, 120);
+  camera.position.set(0, 20, 14);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const entries = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < columns; c += 1) {
+      const x = (c - (columns - 1) / 2) * 3 + (r % 2) * 0.9;
+      const z = (r - (rows - 1) / 2) * 3.6;
+      entries.push(entry(`f${r}${c}`, { x, z, anchorY: 2.4, troops: 8, obstacle: { min: [x - 0.8, 0, z - 0.8], max: [x + 0.8, 2.4, z + 0.8] } }));
+    }
+  }
+  return { viewport, camera, entries };
+}
+
+/** Per label: how far its number stands from the edge of its own fort, in px. */
+function distancesToOwnFort(batch, camera, viewport, entries) {
+  const project = batch._projector(camera, viewport.width, viewport.height);
+  return batch.measure(camera, viewport.width, viewport.height).labels.map((label) => {
+    const fort = batch._projectBox(entries.find((e) => e.id === label.id).obstacle, project);
+    const r = label.rect;
+    return Math.hypot(Math.max(fort.x - (r.x + r.w), r.x - (fort.x + fort.w), 0), Math.max(fort.y - (r.y + r.h), r.y - (fort.y + fort.h), 0));
+  });
+}
+
+test('on a full island on a small phone every number stands at its own fort', () => {
+  for (const [columns, rows] of [[3, 4], [4, 4], [4, 5]]) {
+    const { viewport, camera, entries } = fullIsland(columns, rows);
+    const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+    batch.sync(entries);
+    const far = distancesToOwnFort(batch, camera, viewport, entries);
+    assert.equal(far.length, entries.length, 'no number hidden');
+    assert.ok(Math.max(...far) <= NEAR_LIMIT_PX + 1, `${columns}x${rows}: furthest number ${Math.max(...far).toFixed(0)}px from its fort`);
+    assert.equal(batch.collisionStats.labelOverlapMax, 0, `${columns}x${rows}: no number over another`);
+    batch.dispose();
+  }
+});
+
+test('numbers keep the full size where they fit, and shrink by steps on a full island, never below two thirds', () => {
+  const digits = (columns, rows) => {
+    const { viewport, camera, entries } = fullIsland(columns, rows);
+    const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+    batch.sync(entries);
+    const size = batch.quadH;
+    // Troops grow to two digits during play: the size must not change.
+    batch.sync(entries.map((e) => ({ ...e, troops: 40 })));
+    assert.equal(batch.quadH, size);
+    batch.dispose();
+    return size;
+  };
+  const roomy = digits(2, 2);
+  const full = digits(4, 5);
+  assert.ok(full < roomy, 'smaller on a full island');
+  assert.ok(full >= roomy * SIZE_STEPS.at(-1) - 1e-9, 'not below the last step');
+});
+
+test('a number on the roof of its own fort does not make every frame place all numbers again', () => {
+  const { viewport, camera, entries } = fullIsland(4, 5);
+  const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+  batch.sync(entries);
+  assert.ok([...batch.layout.values()].some((l) => l.placement.candidate === 'own-roof'), 'the scene covers a roof');
+  assert.equal(batch.collisionStats.unresolved, 0);
+  const misses = batch.cacheStats.misses;
+  batch.sync(entries);
+  assert.equal(batch.cacheStats.misses, misses);
+  batch.dispose();
+});
+
+test('numbers keep clear of the challenge badge and of Pip in his corner', () => {
+  for (const selector of ['.pip-think.is-ready', '.pip-goal-badge:not([hidden])', 'body.coach-folded .coach-card']) {
+    assert.ok(UI_OBSTACLE_SELECTOR.split(', ').includes(selector), selector);
+  }
+});
+
+test('every number reads at its own fort, or a short line ties it to it', () => {
+  for (const [columns, rows] of [[3, 4], [4, 4], [4, 5]]) {
+    const { viewport, camera, entries } = fullIsland(columns, rows);
+    const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+    batch.sync(entries);
+    const project = batch._projector(camera, viewport.width, viewport.height);
+    const forts = entries.map((e) => ({ id: e.id, rect: batch._projectBox(e.obstacle, project) }));
+    const gap = (p, r) => Math.hypot(Math.max(r.x - p.x, p.x - r.x - r.w, 0), Math.max(r.y - p.y, p.y - r.y - r.h, 0));
+    let lines = 0;
+    for (const [id, l] of batch.layout) {
+      const { rect } = l.placement;
+      const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+      const own = gap(middle, forts.find((f) => f.id === id).rect);
+      const clear = forts.every((f) => f.id === id || gap(middle, f.rect) >= own * CLEAR_RATIO - 1e-6);
+      if (clear) continue;
+      lines += 1;
+      assert.ok(l.leader, `${columns}x${rows} ${id}: a number that could be another fort's has a line`);
+      assert.ok(l.leader.lengthPx <= NEAR_LIMIT_PX + 8, `${columns}x${rows} ${id}: the line is short (${l.leader.lengthPx.toFixed(0)}px)`);
+    }
+    assert.equal(batch.collisionStats.leaderUnresolved, 0, `${columns}x${rows}: ${lines} lines, none over another number or fort`);
+    batch.dispose();
+  }
+});
+
+test('a smaller number drops the space between its sign and its digits', () => {
+  const small = fullIsland(4, 5);
+  const roomy = fullIsland(2, 2);
+  const gapOf = ({ viewport, camera, entries }) => {
+    const { batch } = makeBatch({ cameraProvider: () => camera, viewportProvider: () => viewport });
+    batch.sync(entries);
+    const [l] = batch.layout.values();
+    const share = l.gap / l.quadH;
+    batch.dispose();
+    return share;
+  };
+  assert.ok(gapOf(roomy) > 0, 'a gap at full size');
+  assert.ok(gapOf(small) <= 0, 'none when smaller');
 });
