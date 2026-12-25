@@ -367,6 +367,7 @@ export class UI {
         onSelect: (tab) => {
           this.activeChapter = Number(tab.dataset.chapter);
           this.renderChapterPanel();
+          this.revealPanelStart();
         },
       });
     }
@@ -374,6 +375,12 @@ export class UI {
     this.syncChapterTabs();
     this.chapterTablist.sync(this.activeChapter - 1);
     this.renderChapterPanel({ focusCurrent });
+  }
+
+  // The row of worlds may be stuck at the top: a newly picked world then starts below it, not halfway.
+  revealPanelStart() {
+    const hidden = this.chapterTabsEl.getBoundingClientRect?.().bottom - this.chapterPanelEl.getBoundingClientRect?.().top;
+    if (hidden > 0) this.elements['level-select'].scrollTop -= hidden;
   }
 
   renderChapterPanel({ focusCurrent = false } = {}) {

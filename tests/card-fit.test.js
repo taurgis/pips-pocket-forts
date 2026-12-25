@@ -40,6 +40,20 @@ test('the island map opens scrolled to the next island, with the focus on its ti
   assert.match(open, /this\.renderLevelGrid\(\{ focusCurrent: true \}\);\s*focusScreen\([^\n]*'h2'[^\n]*\{ preventScroll: true \}\);/);
 });
 
+test('the way back stays on the island map, however far down it has opened', () => {
+  const html = read('../index.html');
+  const header = html.split('\n').find((line) => line.includes('class="panel-header"'));
+  assert.match(header, /id="map-back"/);
+  assert.doesNotMatch(header, /select\.subtitle/, 'only one low row stays');
+  assert.match(css, /\n\.panel-header \{ position: sticky; top: var\(--safe-top\); [^}]*background: #/);
+  assert.match(css, /\n\.level-select \{[^}]*scroll-padding-top: calc\(var\(--safe-top\) \+ var\(--map-bar\)/);
+});
+
+test('on a tall screen the row of worlds stays too, and a picked world starts below it', () => {
+  assert.match(rulesFor('min-height: 700px'), /\.chapter-tabs \{ position: sticky; top: calc\(var\(--safe-top\) \+ var\(--map-bar\)\)/);
+  assert.match(ui, /this\.renderChapterPanel\(\);\s*this\.revealPanelStart\(\);/);
+});
+
 test('every button on the pause card has a picture, on every phone: a child who cannot read can choose', () => {
   const ui = readFileSync(new URL('../src/ui/ui.js', import.meta.url), 'utf8');
   const card = ui.split('\n').find((line) => line.includes('id="pause-resume"'));
