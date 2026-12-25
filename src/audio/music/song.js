@@ -17,6 +17,7 @@
 
 import { hashSeed, mulberry32, triad, suspended, scaleNote, nearestScaleIndex } from './theory.js';
 import { phraseAt, ROLES, BARS_PER_PHRASE } from './lines.js';
+import { express } from './express.js';
 
 // The band per phrase of four bars, in step with ROLES; chords are always there. `lead`: 1 the first
 // instrument, 2 the second, 3 the first with a bell an octave up, 4 bells.
@@ -148,11 +149,12 @@ function openBar(phraseCtx, bar) {
 }
 
 /** The tune, with a grace note now and then, a bell an octave up or thirds under it. */
-function sing({ theme, part, name, up, base, rng, melody, chordOf, put }) {
+function sing({ theme, part, name, up, base, rng, s, melody, inTune, chordOf, put }) {
   const { band } = theme.song;
+  const each = express(melody, { song: theme.song, from: inTune * s, rootOf: (step) => chordOf(step)[0] });
   melody.forEach(([step, midi, length], k) => {
-    const dur = Math.max(1.4, length * (length <= 2 ? 0.94 : 0.98));
-    const velocity = (part.lead === 4 ? 0.8 : 0.9) * accent(step) * (1 + (midi - up - 74) * 0.006);
+    const dur = Math.max(1.1, length * each[k].hold);
+    const velocity = (part.lead === 4 ? 0.8 : 0.9) * accent(step) * each[k].gain;
     if (part.grace && dur >= 3 && step % 4 === 0 && rng() < 0.3) {
       // A grace note from the step above, not where it would rub against the chord.
       const above = scaleNote('major', base, nearestScaleIndex('major', base, midi) + 1);

@@ -5,13 +5,14 @@
 // MusicEngine plays them on instruments computed in the browser, and this class
 // owns the AudioContext, the mix graph, generated reverb, adaptive
 // intensity/tension, SFX and the voice-guide bus:
-//   musicIn -> glue -> music -> duck -> body -> lowpass --\
-//                                \-> reverb -> lowpass ---> master -> compressor -> limiter
+//   musicIn -> glue -> music -> duck -> body -> deep -> lowpass --\
+//                                \-> highpass -> reverb -> lowpass ---> master -> compressor -> limiter
 //   effects (and Pip) -----------------------------------/
 //                       \-> lowpass -> reverb
 // Songs play into musicIn, where a gentle compressor holds the struck notes
 // together before the player's volume; `body` takes a little mud out of the low
-// middle. The lowpass is open for the music and closes while a voice speaks.
+// middle and `deep` gives the bass some weight; the echo gets no bass. The
+// lowpass is open for the music and closes while a voice speaks.
 //
 // Voice > SFX > music: music ducks under the read-aloud guide (setDucked) and
 // dips briefly under prominent SFX. No microphone, no network, no sample
@@ -57,7 +58,7 @@ export function volumeGain(step) {
   return v * v * v;
 }
 /** Where the music's lowpass stands: open, or dull while paused or under the voice guide. */
-export const MUSIC_CUTOFF_HZ = 9500;
+export const MUSIC_CUTOFF_HZ = 12000;
 /** The effects' echo keeps the dull top it had when the whole music was that dull. */
 const SFX_ECHO_HZ = 2000;
 /** How long one scheduler tick may spend on building notes (ms); less while a battle is drawn. */
@@ -237,6 +238,8 @@ export class AudioManager {
     const musicIn = ctx.createGain();
     const glue = ctx.createDynamicsCompressor();
     const body = ctx.createBiquadFilter();
+    const deep = ctx.createBiquadFilter();
+    const sendTone = ctx.createBiquadFilter();
     const musicFilter = ctx.createBiquadFilter();
     const reverbSend = ctx.createGain();
     const compressor = ctx.createDynamicsCompressor();
@@ -245,22 +248,31 @@ export class AudioManager {
     const reverb = createReverb(ctx, { seconds: 1.5, seed: 11, later });
     master.gain.value = MASTER_GAIN;
     sfx.gain.value = SFX_BUS_GAIN * volumeGain(this.volumes.sfx);
-    sfxSend.gain.value = 0.1;
+    // More into the room than before, which now gives back less: the echo of the effects stays as loud.
+    sfxSend.gain.value = 0.125;
     sfxTone.type = 'lowpass';
     sfxTone.frequency.value = SFX_ECHO_HZ;
     sfxTone.Q.value = 0.35;
     voiceGain.gain.value = VOICE_GAIN;
     reverbSend.gain.value = 0.3;
-    reverb.output.gain.value = 0.9;
+    reverb.output.gain.value = 0.72;
     glue.threshold.value = -26;
     glue.knee.value = 14;
     glue.ratio.value = 3;
     glue.attack.value = 0.006;
     glue.release.value = 0.16;
+    // Measured against finished tracks of this kind of music: less around 250 Hz, more under 120.
     body.type = 'peaking';
-    body.frequency.value = 330;
+    body.frequency.value = 250;
     body.Q.value = 0.8;
-    body.gain.value = -2;
+    body.gain.value = -4;
+    deep.type = 'lowshelf';
+    deep.frequency.value = 120;
+    deep.gain.value = 5;
+    // The echo of a bass only makes a room dull.
+    sendTone.type = 'highpass';
+    sendTone.frequency.value = 220;
+    sendTone.Q.value = 0.5;
     musicFilter.type = 'lowpass';
     musicFilter.frequency.value = MUSIC_CUTOFF_HZ;
     musicFilter.Q.value = 0.35;
@@ -279,8 +291,10 @@ export class AudioManager {
     glue.connect(music);
     music.connect(duck);
     duck.connect(body);
-    body.connect(musicFilter);
-    duck.connect(reverbSend);
+    body.connect(deep);
+    deep.connect(musicFilter);
+    duck.connect(sendTone);
+    sendTone.connect(reverbSend);
     reverbSend.connect(reverb.input);
     reverb.output.connect(musicFilter);
     musicFilter.connect(master);
