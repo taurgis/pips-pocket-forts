@@ -241,6 +241,9 @@ test('production build emits a rich, language-neutral manifest and excludes scre
     const swSource = readFileSync(swPath, 'utf8');
     const entries = parseWorkboxManifest(swSource, 'https://example.test/pips-pocket-forts/');
     assert.ok(entries.length > 0, 'Workbox precache manifest should not be empty');
+    // Without it the first page asks the network for what it has not loaded yet, a language for one, until it is
+    // opened again.
+    assert.match(swSource, /\.clientsClaim\(\)/, 'the first worker takes the page that brought it');
     assert.deepEqual(findDuplicateWorkboxEntries(entries), [], 'Workbox precache must have zero duplicate entries');
     const screenshotEntries = entries.filter((e) => e.path.includes('screenshots/'));
     assert.deepEqual(screenshotEntries, [], 'Workbox precache must exclude all screenshots/');
