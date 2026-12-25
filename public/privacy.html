@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
   <meta charset="utf-8">
+  <meta name="google" content="notranslate" id="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy · Pip’s Pocket Forts</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
@@ -464,7 +465,7 @@
   </section>
   </main>
   <script>
-  /* Show one language: the one in the address (#nl), else the browser's, else English. Without script all show. */
+  /* Show one language: the one in the address (#nl), else one of the device, else English. Without script all show. */
   (function () {
     var main = document.getElementsByTagName('main')[0];
     var links = document.getElementsByTagName('nav')[0].getElementsByTagName('a');
@@ -477,8 +478,25 @@
       }
       return null;
     }
+    // The first of the device's languages that the page speaks, as the game picks it.
+    function device() {
+      var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+      var i, id;
+      for (i = 0; i < list.length; i++) {
+        id = find(list[i]);
+        if (id) return id;
+      }
+      return null;
+    }
     function show() {
-      var id = find(location.hash.slice(1)) || find(navigator.language) || 'en';
+      var own = find(location.hash.slice(1)) || device();
+      var id = own || 'en';
+      // The page asks not to be translated. Somebody who reads none of its languages gets English, and may.
+      var meta = document.getElementById('notranslate');
+      if (!own && meta) {
+        meta.parentNode.removeChild(meta);
+        document.documentElement.setAttribute('translate', 'yes');
+      }
       var sections = main.getElementsByTagName('section');
       var i, on;
       main.className = 'one';

@@ -64,6 +64,12 @@ first, so there is no English flash) and closes the sheet.
 `ar-EG` → `ar`; unknown → next preference; nothing → Dutch (the original default). Saved choice beats
 detection (`store.locale` + `localeChosen`).
 
+The privacy page and `public/unsupported.js` follow the same order of the device's languages.
+Every page says `translate="no"` and has `<meta name="google" content="notranslate">`: the game has its
+own languages, and a browser that translates it garbles them (Chrome made a theatre play of "Play").
+The privacy page takes that back only for somebody who reads none of its languages. New pages and new
+games follow this rule.
+
 ## 4. RTL (Arabic)
 
 * `<html dir="rtl" lang="ar">` set by `setLocale()` ([W3C: structural markup and RTL](https://www.w3.org/International/questions/qa-html-dir)).
