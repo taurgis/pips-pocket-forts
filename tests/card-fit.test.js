@@ -39,3 +39,12 @@ test('the island map opens scrolled to the next island, with the focus on its ti
   const open = ui.slice(ui.indexOf('  showLevelSelect() {'), ui.indexOf('  scrollBehavior() {'));
   assert.match(open, /this\.renderLevelGrid\(\{ focusCurrent: true \}\);\s*focusScreen\([^\n]*'h2'[^\n]*\{ preventScroll: true \}\);/);
 });
+
+test('every button on the pause card has a picture, on every phone: a child who cannot read can choose', () => {
+  const ui = readFileSync(new URL('../src/ui/ui.js', import.meta.url), 'utf8');
+  const card = ui.split('\n').find((line) => line.includes('id="pause-resume"'));
+  const buttons = card.match(/<button id="pause-[a-z]+"[^>]*>\$\{[a-z]+\(/g) ?? [];
+  assert.equal(card.match(/<button id="pause-/g).length, 5);
+  assert.equal(buttons.filter((b) => b.endsWith('${icon(')).length, 5);
+  assert.doesNotMatch(css, /\.secondary-button \.icon \{[^}]*display: none/);
+});

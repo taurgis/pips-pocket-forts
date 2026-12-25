@@ -261,6 +261,7 @@ body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto;
 .feature-dialog.is-calm .modal-card { animation: none; }
 .modal-hero { width: 88px; height: 88px; display: block; margin: -4px auto 4px; }
 .modal-kicker { display: block; color: var(--teal-dark); font-size: 12px; font-weight: 900; letter-spacing: 2px; text-align: center; text-transform: uppercase; }
+.modal-kicker .icon { margin-inline-end: 8px; vertical-align: middle; }
 .modal-card h2 { margin: 7px 0 10px; padding: 0 20px; font-family: var(--display); font-size: 36px; font-weight: 850; letter-spacing: -1.2px; line-height: 1.05; text-align: center; }
 .modal-card > p { margin: 0 auto 18px; color: var(--ink-soft); font-size: 14px; font-weight: 650; line-height: 1.5; text-align: center; }
 .modal-actions { display: grid; gap: 12px; margin-top: 22px; }
@@ -492,9 +493,8 @@ body.calm-motion .how-arrow { display: block; }
   .menu-copy { top: calc(136px + max(0px, var(--safe-top) - 12px)); }
   .menu h1 { font-size: 41px; }
   .menu-copy > p { font-size: 13px; }
-  .secondary-button .icon { display: none; }
   .mission-pill { max-width: 180px; }
-  .mission-pill strong { font-size: 12px; }
+  .mission-pill strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; font-size: 12px; line-height: 1.15; }
   .score-chip { gap: 3px; padding: 1px 5px 1px 4px; }
   .score-label { font-size: 12px; }
   .hud-button { width: 46px; height: 46px; }
@@ -531,7 +531,7 @@ body.calm-motion .how-arrow { display: block; }
   .optional-hud { display: none; }
   .mission-pill { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-width: 220px; max-width: min(360px, 52vw); width: auto; padding: 5px 12px 6px; border-radius: 14px; text-align: start; }
   .mission-pill small { display: none; }
-  .mission-pill strong { margin-top: 0; font-size: 14px; line-height: 1.2; }
+  .mission-pill strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; margin-top: 0; font-size: 14px; line-height: 1.15; }
   .score-row { gap: 6px; margin-top: 0; }
   .score-chip { gap: 4px; padding: 1px 7px 1px 5px; font-size: 12px; }
   .score-chip .legend-dot { width: 8px; height: 8px; }
@@ -1110,6 +1110,12 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
   .map-card > .icon { margin-left: 0; }
   /* The star total sits on the card's edge and leaves its room to the name. */
   .menu-stars-badge { position: absolute; top: -11px; right: 12px; }
+}
+/* The narrowest phones: picture above word, so that neither button is squeezed. */
+@media (max-width: 360px) {
+  .menu-actions .secondary-button { flex-direction: column; gap: 2px; padding: 6px 9px; font-size: 12px; }
+  .menu-actions .secondary-button .icon { display: block; }
+  .result-card .result-secondary .secondary-button { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 13px; }
 }
 
 /* 320x568: the headline and both buttons stay above the map card, also in the longest language. */
