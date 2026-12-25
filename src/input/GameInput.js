@@ -224,6 +224,11 @@ export class GameInput {
       if (event.button !== 0) return;
     } else {
       if (this.pointers.size >= 2) return;
+      // A hand resting on the board is forgotten: the new finger drags.
+      if (this.restsBeside(event)) {
+        this.pointers.clear();
+        this.gesture = null;
+      }
       // A second touch finger starts a two-finger camera gesture, unless a fort
       // stream drag is in progress: a stream drag is never stolen by the camera.
       if (this.pointers.size === 1 && !this.pointers.has(event.pointerId)) {
@@ -284,6 +289,20 @@ export class GameInput {
       if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
     }
+  }
+
+  /**
+   * True when the one finger already down has not moved, holds no fort of yours,
+   * and the new one lands on a fort of yours: the first is a resting palm.
+   */
+  restsBeside(event) {
+    const first = this.gesture;
+    if (this.pointers.size !== 1 || this.pointers.has(event.pointerId)) return false;
+    if (!first || first.moved || (first.type !== 'pan' && first.type !== 'hold')) return false;
+    const game = this.getGame();
+    if (!game) return false;
+    const id = this.hit(event) ?? this.nearFort(event, (t) => t.owner === 'player');
+    return Boolean(id) && towerById(game, id)?.owner === 'player';
   }
 
   startTwoFinger() {

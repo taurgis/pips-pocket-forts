@@ -798,3 +798,27 @@ test('on a zoomed page two fingers are left to the browser, so they can zoom out
   globalThis.window.visualViewport.scale = 1;
   assert.equal(canvas.dispatch('touchmove', { touches: [{}, {}] }).defaultPrevented, true);
 });
+
+test('a resting palm does not block a drag: the second finger on your own fort drags from there', () => {
+  const game = streamGame();
+  // The palm lands on empty ground (no hit), the finger on fort a.
+  const { input, canvas, board } = setup({ hits: [null, 'a', 'a'], game });
+  canvas.dispatch('pointerdown', touch(11, 'pointerdown', 20, 400));
+  assert.equal(input.gesture?.type, 'pan');
+  canvas.dispatch('pointerdown', touch(12, 'pointerdown', 100, 100));
+  assert.equal(input.gesture?.type, 'stream');
+  assert.equal(input.gesture.from, 'a');
+  assert.equal(input.gesture.pointerId, 12);
+  // The palm wriggles and lifts: the drag goes on, the camera stays.
+  canvas.dispatch('pointermove', touch(11, 'pointermove', 60, 420));
+  canvas.dispatch('pointerup', touch(11, 'pointerup', 60, 420));
+  assert.equal(input.gesture?.pointerId, 12);
+  assert.equal(board.calls.panByScreen.length, 0);
+});
+
+test('two fingers on empty ground still make a camera gesture', () => {
+  const { input, canvas } = setup({ hits: [], game: streamGame() });
+  canvas.dispatch('pointerdown', touch(11, 'pointerdown', 20, 400));
+  canvas.dispatch('pointerdown', touch(12, 'pointerdown', 200, 400));
+  assert.equal(input.gesture?.type, 'two');
+});
