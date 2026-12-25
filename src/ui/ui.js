@@ -19,6 +19,7 @@ import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
 import { enlivenPips, reactPip, restPip, talkPip } from './pip-figure.js';
 import { focusScreen, bindTablist } from './focus-manager.js';
+import { createSettle } from './settle.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
 export const RESTART_HOLD_MS = 800;
@@ -46,6 +47,7 @@ export class UI {
     this.store = store;
     this.callbacks = callbacks;
     this.backNav = backNav;
+    this.settle = createSettle(globalThis.document);
     this.modalStack = [];
     this.modalType = null;
     this.modalData = null;
@@ -939,6 +941,7 @@ export class UI {
   showSettings() { this.openModal('settings'); }
   showResult(data) {
     this.openModal('result', data);
+    this.settle.come(this.elements['modal-card'], () => this.modalType === 'result');
     this.callbacks.onPipSay?.(t(data.won ? 'result.winSubtitle' : 'result.loseSubtitle'), data.won ? 'cheer' : 'calm');
   }
   showInstallGuide() { this.openModal('install-guide'); }
