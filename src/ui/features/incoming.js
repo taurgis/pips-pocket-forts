@@ -195,6 +195,8 @@ export function createFeature(ctx) {
     update(dt) {
       const game = ctx.getGame();
       if (!game) return;
+      // Nothing to warn about once the battle is decided: the island is for the forts.
+      if (game.phase === 'won' || game.phase === 'lost') { reset(); return; }
       clock += dt;
       sinceScan += dt;
       if (sinceScan >= SCAN_EVERY) {

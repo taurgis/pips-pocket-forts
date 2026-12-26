@@ -36,6 +36,7 @@ import { buildRoadNetwork } from './road-curves.js';
 import { applyRiverBridges } from './road-grade.js';
 import { hillPalette, tunnelSites } from './tunnel-hill.js';
 import { BalloonFortBatch } from './BalloonFort.js';
+import { createCheer, cheerOrder } from './cheer.js';
 import {
   createTreeFoliageTexture,
   disposeTextureCache,
@@ -360,6 +361,7 @@ export class BoardScene {
     engine.scene.add(this.root);
     this.below = new BelowLayer(engine);
     this.positions = new Map();
+    this.cheering = createCheer((towerId) => this.hop(towerId));
     this.width = 1;
     this.height = 1;
     this.worldWidth = LANDSCAPE_WIDTH;
@@ -590,6 +592,7 @@ export class BoardScene {
   }
 
   clearLevel() {
+    this.cheering.clear();
     this.dragGroup.visible = false;
     this.camTween = null;
     if (!this.levelRoot) return;
@@ -1950,6 +1953,7 @@ export class BoardScene {
     this.pathBatch.sync(this.linkObjects, game.streams, this.positions, elapsed, this.reducedMotion);
     this.cadetBatch.sync(game.groups, this.positions, elapsed, view);
     this.balloonFlights?.sync(game.groups, this.positions, elapsed, view, game.streams);
+    this.cheering.update(dt);
     this.effects.update(dt);
     this.updateShockwaves(dt);
     this.updateClouds(elapsed);
@@ -2087,8 +2091,16 @@ export class BoardScene {
     sw.color.set('#f6c94c');
   }
 
-  celebrate() {
-    if (!this.reducedMotion && this.effects) this.effects.confetti(new THREE.Vector3(0, 0, 0), 160);
+  /** The win: confetti, and the child's forts cheer one by one from where it was decided. */
+  celebrate(towers = [], fromId = null) {
+    if (this.reducedMotion) return;
+    this.effects?.confetti(new THREE.Vector3(0, 0, 0), 160);
+    this.cheering.start(cheerOrder(towers, this.positions, fromId));
+  }
+
+  /** One fort of that row: its house springs up in a burst with a gold ring. */
+  hop(towerId) {
+    this.tierUp(towerId, 3);
   }
 
   /**
