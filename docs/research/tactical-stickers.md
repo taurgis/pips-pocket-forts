@@ -13,14 +13,14 @@ Old saves are **not** converted: `store.stickers` starts empty (beaten islands n
   Badges read as *informational feedback* ("you did something clever") support competence; badges felt as controlling or forced do not [R2][R3].
   So: no quotas, no "collect all" pressure, no timers/streaks/daily bonuses, no loss, no randomness, no ranking.
 - **Competence feedback tied to skill moments**, not to finishing. A sticker says *what* you did (icon + one sentence); finishing an island earns none.
-- **Autonomy.** Nothing is required for progress; stickers never gate levels or stars. The pop-up is calm, never blocks a tap, fade-only in calm motion.
+- **Autonomy.** Nothing is required for progress; stickers never gate levels or stars. The notice in battle is calm, never blocks a tap, fade-only in calm motion.
 - **Pre-readers.** Every locked sticker shows a small emoji recipe (🌉➡️🏰) plus a very short sentence; read-aloud is available through the existing line reader on the result card text.
 - **Honest limits.** Evidence for 7-year-olds specifically is thin; most badge studies are university or online-learning contexts [R2]. Treat as design intent until playtests (R10).
 
 ## The 28 feats (pure tracker, no DOM)
 `createStickerTracker(game, onFeat)` subscribes to the simulation events (`capture`, `send`, `stream`, `clash`, `tierUp`, `aiIntent`, `win`)
 and `tick(game)` looks at the board at most every 0.1 simulated seconds. It uses only `game.time` (deterministic, no randomness).
-Each feat fires once per battle; `store.stickers[feat]` counts how many battles (shown as ★N, never as pressure). First time = pop + result list; repeats count silently.
+Each feat fires once per battle; `store.stickers[feat]` counts how many battles (shown as ★N, never as pressure). First time = a flying sticker + the result list; repeats count silently.
 
 Pages: **First steps** (first, tier2, clash, juggler, helper, neutralSweep, kingdom) · **Roads and sky** (bridge, tunnel, balloon, takeBalloon, explorer) ·
 **Clever attacks** (twin, chain, double, pincer, justEnough, snipe, giant, rainbow) · **Brave defence** (rescue, hold, tier3, stopBig, lastFort) ·
@@ -42,8 +42,10 @@ flawless = win, no fort lost, ≥3 captures; quickWin = win ≤75 s with ≥3 ca
 Each feat has its own prop/pose (flag, bridge, balloon, crown, shield, trophy, stopwatch …); frame shape + colour by page. Locked = grey silhouette of the animal, dashed frame, emoji recipe.
 
 ## Where it shows
-In battle: pop next to the fort (`ctx.fortScreen`), one element reused, one at a time, queue for the rest, 3.2 s, `pointer-events: none`. Result screen: "New stickers!" row, tap opens the album on that sticker.
+In battle (`album-flight.js`): the sticker alone, 52 px, appears above the fort (`ctx.fortScreen`) and flies into a book that shows in the top corner for about 2.5 s; one at a time, queue for the rest, `pointer-events: none`. Calm motion: no flight, it fades in on the book. A screen reader still hears which sticker it is. When the last fort falls, whatever is under way goes and the forts cheer one by one (`render/board/cheer.js`); the card shows the stickers. Result screen: "New stickers!" row, tap opens the album on that sticker.
 Menu: existing album button. Reset progress clears `stickers`; export/import include it.
+
+*Changed after a review of touch and pace (finding "notices wait").* Until then a new sticker was a card with words next to the fort, 3.2 s long. In the first battle five came within 25 seconds, each across the top of the island where the fighting was, so the reward got in the way.
 
 ## Bot oracle (`node tools/sticker-rates.mjs [stride] [profiles]`)
 All 200 islands × 6 profiles (rush, aggressive, defensive, careful, kid, casual) = 1200 runs; 28/28 feats earned by at least one bot. Per-feat share of runs:

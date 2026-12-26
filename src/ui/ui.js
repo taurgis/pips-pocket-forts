@@ -735,6 +735,13 @@ export class UI {
     }, duration);
   }
 
+  /** Take the notice away at once. */
+  hideToast() {
+    clearTimeout(this.toastTimer);
+    this.elements.toast.classList.remove('show');
+    this.elements.toast.classList.add('is-hidden');
+  }
+
   /**
    * Show the "new version" banner. It is only visible on the menu/map screens
    * (CSS), so a child is never interrupted in the middle of a level.

@@ -35,14 +35,40 @@
 .pa-detail-art { width: 72px; height: 72px; }
 }
 
-/* In-battle pop: calm, one at a time, never blocks a tap. */
-.pa-pop { position: absolute; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border: 3px solid var(--ink); border-radius: 20px; background: var(--warm-card); box-shadow: 0 4px 0 var(--ink); color: var(--ink); opacity: 0; transform: translateY(8px) scale(.94); transition: opacity .3s ease, transform .35s cubic-bezier(.2,.9,.3,1.2); pointer-events: none; }
-.pa-pop[hidden] { display: none; }
-.pa-pop.is-in { opacity: 1; transform: none; }
-.pa-pop-art { flex: none; width: 52px; height: 52px; }
-.pa-pop-copy { min-width: 0; }
-.pa-pop-copy strong { display: block; font-family: var(--display); font-size: 17px; font-weight: 850; line-height: 1.1; }
-.pa-pop-copy small { display: block; font-family: var(--body); font-size: 12px; font-weight: 800; color: var(--ink-soft); line-height: 1.25; }
+/* A new sticker in battle: small, from its fort into Pip's book in a corner.
+   Nothing here takes a tap and nothing is written over the island. */
+.pa-badge { position: absolute; z-index: 1; right: max(18px, env(safe-area-inset-right)); top: calc(96px + env(safe-area-inset-top)); display: grid; place-items: center; width: 60px; height: 60px; border: 3px solid var(--ink); border-radius: 18px; background: var(--warm-card); box-shadow: 0 4px 0 var(--ink); color: var(--ink); opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+.pa-badge[hidden], .pa-fly[hidden] { display: none; }
+.pa-badge.is-on { opacity: 1; }
+.pa-badge .icon { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: opacity .2s ease; }
+.pa-badge .icon path:last-child { fill: currentColor; stroke-width: 1; }
+/* The sticker takes the book's place in the slot. */
+.pa-badge.is-full .icon { opacity: 0; }
+.pa-badge.is-full { animation: pa-book-take .3s ease-out; }
+.pa-fly { position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+.pa-fly.is-on { opacity: 1; }
+.pa-fly-art { width: 52px; height: 52px; margin: -26px 0 0 -26px; transform: scale(.4); transition: transform .3s cubic-bezier(.2,.9,.3,1.6); }
+.pa-fly.is-on .pa-fly-art { transform: none; }
+.pa-fly.is-flying { transition: opacity .25s ease, transform .65s cubic-bezier(.45,0,.55,1); }
+.pa-fly.is-flying .pa-fly-lift { transition: transform .65s cubic-bezier(.3,-.35,.6,1); }
+.pa-fly.is-calm .pa-fly-art { transform: none; transition: none; }
+.pa-badge.is-calm { animation: none; }
+.pa-badge.is-calm .icon { transition: none; }
+@keyframes pa-book-take { 50% { transform: scale(1.16); } }
+body.layout-left .pa-badge { right: auto; left: max(18px, env(safe-area-inset-left)); }
+@media (max-width: 560px) {
+  .pa-badge { right: max(10px, env(safe-area-inset-right)); }
+  body.layout-left .pa-badge { left: max(10px, env(safe-area-inset-left)); }
+}
+/* The island card reaches further down on the narrowest phones. */
+@media (max-width: 340px) and (orientation: portrait) {
+  .pa-badge { top: calc(132px + env(safe-area-inset-top)); }
+}
+/* A phone on its side: the camera button has that corner, the challenge clock the other. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pa-badge { right: auto; left: max(10px, env(safe-area-inset-left)); top: calc(120px + env(safe-area-inset-top)); }
+  body.layout-left .pa-badge { left: auto; right: max(10px, env(safe-area-inset-right)); }
+}
 
 /* Result screen: stickers earned in this battle. */
 .pa-results { margin: 0 0 14px; padding: 8px 12px 10px; border: 3px solid var(--ink); border-radius: 20px; background: var(--warm-card); text-align: center; }
@@ -55,4 +81,3 @@
   .pa-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .pa-head h2 { font-size: 23px; }
 }
-body.calm-motion .pa-pop { transform: none; transition: opacity .3s ease; }

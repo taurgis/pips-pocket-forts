@@ -117,6 +117,7 @@ let battleStats = { captures: 0, towersLost: 0 };
 /** The child has sent animals in this battle: leaving it now would lose something. */
 let battlePlayed = false;
 let captureStreak = 0;
+let lastTakenId = null; // the fort the child took last: where the win is cheered from
 // Grown-ups corner bookkeeping (session only): kind lose screen + play-time tick.
 const lossCounts = new Map();
 let easierLevelId = null;
@@ -300,6 +301,7 @@ function startLevel(index, custom = null) {
   battlePlayed = false;
   captureStreak = 0;
   lastCaptureTime = -10;
+  lastTakenId = null;
   tierToastCooldown = new Map();
   lastComebackTime = -30;
   accumulator = 0;
@@ -363,6 +365,7 @@ function attachBattleEvents(battle) {
     if (lostByPlayer) battleStats.towersLost++;
     board.capture(event.tower.id, event.by);
     if (byPlayer) {
+      lastTakenId = event.tower.id;
       idleSeconds = 0;
       idleHintShown = false;
       captureStreak = battle.time - lastCaptureTime <= 7.5 ? captureStreak + 1 : 1;
@@ -455,7 +458,8 @@ function finishBattle(won) {
     }
     audio.win();
     audio.setMood('celebrate');
-    board.celebrate();
+    ui.hideToast(); // no notice over the last fort: this second is for the forts
+    board.celebrate(game.towers, lastTakenId);
   } else {
     audio.lose();
     audio.setMood('menu');

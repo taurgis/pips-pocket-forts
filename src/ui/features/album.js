@@ -8,8 +8,9 @@
  *
  * - `levelStart`: a tracker starts listening to the battle's events.
  * - `update`: the tracker looks at the board a few times per second; a new
- *   sticker pops up calmly next to the fort where it happened (one at a time,
- *   the rest queue up; fade-only in calm motion). The pop never blocks taps.
+ *   sticker flies small from the fort where it happened into Pip's book in a
+ *   corner (`album-flight.js`): no words over the fight. It never blocks taps.
+ *   When the battle ends, any sticker still under way is left to the card.
  * - `levelEnd`: new stickers of that battle are listed on the result screen;
  *   tapping one opens the album on it.
  * - `menu`: a small album button is injected into the existing menu top bar
@@ -22,13 +23,13 @@ import {
   pagesFor, groupOfPage, pageOfFeat, featsOnPage, ownedFeats, stickerFor, stickerSvg, HINT_ICONS,
 } from './album-art.js';
 import { openFeatureDialog } from './dialog-shell.js';
+import { createStickerFlight } from './album-flight.js';
 import { MESSAGES } from './album-text.js';
 
 export { MESSAGES };
 
 registerFeatureMessages('album', MESSAGES);
 
-const POP_SECONDS = 3.2;
 /** Most sticker thumbnails the result card shows; the rest become one "+N" button. */
 export const RESULT_STICKER_MAX = 3;
 
@@ -65,10 +66,15 @@ export function createFeature(ctx) {
   let selected = '';
   let menuButton = null;
   let fresh = []; // new stickers earned in the current battle
-  const queue = [];
-  let pop = null;
-  let popLeft = 0;
-  let popId = '';
+  let held = false; // paused: a sticker under way waits
+  const flight = createStickerFlight({
+    layer: ctx.layer,
+    fortScreen: ctx.fortScreen,
+    calmMotion: ctx.calmMotion,
+    bookIcon: BOOK_ICON,
+    art: (id) => stickerSvg(id),
+    label: (id) => `${text('newSticker')} ${animalName(id)}: ${featText(id)}`,
+  });
 
   // ----- album dialog ------------------------------------------------------
   /** What the chosen sticker says, or how to earn it: the line the speaker button reads. */
@@ -210,50 +216,13 @@ export function createFeature(ctx) {
     refreshMenuButton();
   }
 
-  // ----- in-battle pop ------------------------------------------------------
-  function ensurePop() {
-    if (pop?.isConnected) return pop;
-    if (!ctx.layer) return null;
-    pop = document.createElement('div');
-    pop.className = 'pa-pop';
-    pop.setAttribute('role', 'status');
-    pop.hidden = true;
-    ctx.layer.appendChild(pop);
-    return pop;
-  }
-
-  function showNextPop() {
-    const next = queue.shift();
-    const el = ensurePop();
-    if (!next || !el) return;
-    el.innerHTML = `<span class="pa-pop-art">${stickerSvg(next.id)}</span><span class="pa-pop-copy"><strong>${text('newSticker')}</strong><small>${animalName(next.id)} · ${featText(next.id)}</small></span>`;
-    popId = next.id;
-    el.hidden = false;
-    el.classList.remove('is-in');
-    const width = Math.min(300, window.innerWidth - 16);
-    const spot = next.towerId && ctx.fortScreen ? ctx.fortScreen(next.towerId) : null;
-    const x = spot && spot.visible ? spot.x : window.innerWidth / 2;
-    const y = spot && spot.visible ? spot.y - 150 : 96;
-    el.style.width = `${width}px`;
-    el.style.left = `${Math.round(Math.min(window.innerWidth - width - 8, Math.max(8, x - width / 2)))}px`;
-    el.style.top = `${Math.round(Math.min(window.innerHeight - 120, Math.max(72, y)))}px`;
-    void el.offsetWidth; // restart the CSS transition
-    el.classList.add('is-in');
-    popLeft = POP_SECONDS;
-  }
-
-  function hidePop() {
-    popLeft = 0;
-    popId = '';
-    if (pop) { pop.hidden = true; pop.classList.remove('is-in'); }
-  }
-
+  // ----- in battle ----------------------------------------------------------
   function onFeat(id, towerId) {
     const isNew = recordFeat(ctx.store, id);
     ctx.save();
     if (!isNew) return; // repeats only count up, silently
     fresh.push(id);
-    queue.push({ id, towerId });
+    flight.add(id, towerId);
   }
 
   // ----- result screen --------------------------------------------------------
@@ -299,37 +268,32 @@ export function createFeature(ctx) {
   function onEvent(name, payload) {
     if (name === 'menu') {
       tracker = null;
-      hidePop();
+      flight.clear();
       ensureMenuButton();
     } else if (name === 'levelStart') {
       fresh = [];
-      queue.length = 0;
-      hidePop();
+      held = false;
+      flight.clear();
       tracker = payload?.game ? createStickerTracker(payload.game, onFeat) : null;
     } else if (name === 'levelEnd') {
-      queue.length = 0;
-      hidePop();
+      flight.clear();
       showResultList();
+    } else if (name === 'pause') {
+      held = true;
+    } else if (name === 'resume') {
+      held = false;
     } else if (name === 'locale') {
       refreshMenuButton();
       refreshOverlayLocale();
-      if (pop && !pop.hidden && popId) {
-        const copy = pop.querySelector('.pa-pop-copy');
-        if (copy) copy.innerHTML = `<strong>${text('newSticker')}</strong><small>${animalName(popId)} · ${featText(popId)}</small>`;
-      }
     }
   }
 
   function update(dt) {
-    if (tracker) {
-      const game = ctx.getGame();
-      if (game) tracker.tick(game);
-    }
-    if (popLeft > 0) {
-      popLeft -= dt;
-      if (popLeft <= 0) hidePop();
-    }
-    if (popLeft <= 0 && queue.length) showNextPop();
+    const game = tracker ? ctx.getGame() : null;
+    if (game) tracker.tick(game);
+    // The last fort has fallen: the island is for the forts now, the card shows the stickers.
+    if (game && game.phase !== 'playing' && flight.busy) flight.clear();
+    else if (!held) flight.update(dt);
   }
 
   ensureMenuButton();
@@ -340,7 +304,7 @@ export function createFeature(ctx) {
     dispose() {
       closeAlbum();
       menuButton?.remove();
-      pop?.remove();
+      flight.dispose();
     },
   };
 }
