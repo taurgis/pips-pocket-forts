@@ -69,6 +69,8 @@ export function createFeature(ctx) {
   const hand = el('gh-hand', PAW);
   const caption = el('gh-caption', `${PAW}<span></span>`);
   const captionText = caption.querySelector('span');
+  // Said aloud by a screen reader, as the coach's box that it stands in for is.
+  captionText.setAttribute('aria-live', 'polite');
   for (const decorative of [arrow, ringFrom, ringTo, handPos]) decorative.setAttribute('aria-hidden', 'true');
   caption.hidden = true;
   handPos.appendChild(hand);

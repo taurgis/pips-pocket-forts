@@ -174,7 +174,7 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 .chapter-tab.active .chapter-tab-meta { color: rgba(255,255,255,.9); opacity: 1; }
 .chapter-tab.locked { border-color: #82918e; background: #edeae1; color: #5e6b69; box-shadow: 0 2px 0 #82918e; }
 .chapter-tab.locked .chapter-tab-biome { opacity: .45; filter: saturate(.45); }
-.chapter-tab.locked .chapter-tab-meta { padding-inline-start: 20px; }
+.chapter-tab.locked .chapter-tab-meta { padding-inline-start: 20px; opacity: 1; }
 .chapter-tab.locked.active { border-color: var(--ink); background: #5a6d70; color: #fff; box-shadow: 0 3px 0 var(--ink); }
 .chapter-tab.locked.active .chapter-tab-biome { opacity: .8; filter: saturate(.75); }
 .chapter-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 2px 0; }
