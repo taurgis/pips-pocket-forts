@@ -20,6 +20,16 @@ export const HINT_PAW_CSS = `
   .pip-paw { right: auto; left: calc(max(14px, env(safe-area-inset-left)) + 60px); bottom: calc(var(--dock, 96px) + 6px); width: 48px; height: 48px; font-size: 24px; }
   body.layout-left .pip-paw { left: auto; right: calc(max(14px, env(safe-area-inset-right)) + 60px); }
 }
+/* A tablet on its side under the browser's bars: the camera column covers the paw's usual place, so it
+   sits in the corner under the column, or beside it where Pip's sentence reaches the corner. */
+@media (min-width: 701px) and (min-height: 521px) and (max-height: 800px) {
+  .pip-paw { right: calc(max(14px, env(safe-area-inset-right)) + 83px); }
+  body.layout-left .pip-paw { right: auto; left: calc(max(14px, env(safe-area-inset-left)) + 83px); }
+}
+@media (min-width: 780px) and (min-height: 521px) and (max-height: 800px) {
+  .pip-paw { right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
+  body.layout-left .pip-paw { left: max(14px, env(safe-area-inset-left)); }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .pip-paw { bottom: calc(74px + env(safe-area-inset-bottom)); width: 48px; height: 48px; font-size: 24px; }
 }
