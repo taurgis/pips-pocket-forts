@@ -63,8 +63,8 @@ src/ui/features/pip-motion-css.js  hoe die delen bewegen, naar een echte vos (do
 src/ui/i18n.js + src/locales/  t()-dictionary NL/FR/DE/EN (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
 src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore)
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop
-src/audio/read-aloud.js           LineReader: voorlezen per regel via speechSynthesis (apparaatstem, geen opnames)
-src/audio/pip-voice.js            Pip-stem: procedurele syllabe-piepjes op de SFX-bus (AudioManager.pipSay)
+src/audio/pip-voice.js            Pip-stem uit pips-engine, hier zachter en met tellers (AudioManager.pipSay)
+node_modules/pips-engine/src/audio/ gedeeld met de andere Pip-spellen: voorlezen (createReader), Pips stem, instrumenten, stemmen, galm, frasen, expressie, sequencer, klokbewaking
 src/levels/index.js               LEVELS = 120 levels (ids 1..40 handgetuned + 41..120 uit levels-extra.js), hoofdstuk-/familiemetadata
 src/levels/generated-levels.js         deterministische geseede generator voor ids 41..120 (hoofdstukken 3..6)
 src/core/simulation.js          pure simulatie — geen DOM, geen three, geen imports uit andere gamemodules
@@ -300,7 +300,7 @@ Dependency-regels:
   `menu`/`battle`/`celebrate` gequantiseerd op maatlijnen, scheduler met 50 ms interval en
   250 ms lookahead. SFX: `click/drag/send/capture/lost/win/lose`. Pip praat met procedurele
   piepjes (`pipSay`, `pip-voice.js`); voorlezen per regel loopt via `speechSynthesis`
-  (`read-aloud.js`) met muziek-ducking; mute wordt bewaard in de store;
+  (`createReader` uit pips-engine) met muziek-ducking; mute wordt bewaard in de store;
   `record(seconds)` bestaat voor audio-proofs. Pure helpers zijn Node-testbaar.
   *Gewijzigd (2026-12-22):* de score is nu de set thema's in `src/audio/music/`. Startscherm,
   weide en sneeuw spelen een uitgeschreven melodie (uit AI-muziek, zie

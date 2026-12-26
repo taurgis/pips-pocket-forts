@@ -29,6 +29,8 @@ src/audio/sfx.js              sfxPlan(name, theme, rng, opts) -> in-key note/who
 src/audio/AudioManager.js     context, graph, timers, mood/theme, adaptive smoothing, SFX playback, offline render
 ```
 
+Changed 2026-12-26: `sequencer.js`, `reverb.js` and the files for instruments, partials, phrases and expression are no longer copies here. They come from the shared engine, `pips-engine/audio/music/`, and so does `voices.js`; the local `voices.js` only adds the kick drum, and `theory.js` takes the seeded chance and the note pitch from there. Rendered sound before and after is the same.
+
 - **Themes**: menu, meadow (meadow, sunrise), beach (coast), forest (forest, rain), snow (winter), night, desert, volcano (boss), crystal (crystal, neon), candy, victory. `themeForBiome()` maps every biome id; `main.js` calls `audio.setTheme(themeForBiome(biomeForLevel(level).id))` when a level starts.
 - **Moods stay**: `menu` -> menu theme, `battle` -> the level theme, `celebrate` -> victory theme. Theme changes apply on the next bar line with a crossfade (new bus fades in 0.6 s, old bus out 1.8 s, then it is disconnected).
 - **Adaptive**: `audio.updateBattle(towers, streams)` runs at the HUD cadence (about 6 Hz). Intensity rises with the player's open streams, share of the board, clashes (`audio.clash()` adds decaying energy) and a near-win bonus; it is smoothed slowly (up 0.12/s, down 0.05/s), so layers fade over seconds. Losing (player behind) lowers energy a little and raises tension up to a 0.6 layer weight. Calm motion (`store.reducedMotion` / prefers-reduced-motion) caps intensity at 0.45 and removes the tension layer (`audio.setCalm`).

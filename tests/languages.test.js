@@ -11,7 +11,7 @@ const i18n = await import('../src/ui/i18n.js');
 const { LOCALES, LOCALE_IDS, matchLocale } = await import('../src/ui/locale-list.js');
 const { numberWords } = await import('../src/ui/number-words.js');
 const { challengeWords } = await import('../src/ui/parental-gate.js');
-const { pickVoice } = await import('../src/audio/read-aloud.js');
+const { pickVoice } = await import('pips-engine/audio/read-aloud.js');
 const picker = await import('../src/ui/language-picker.js');
 
 const LAZY = LOCALE_IDS.filter((id) => !['nl', 'fr', 'de', 'en'].includes(id));

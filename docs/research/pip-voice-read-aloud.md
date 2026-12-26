@@ -2,6 +2,8 @@
 
 Roadmap item R13 in [improvement-roadmap-2026-12.md](improvement-roadmap-2026-12.md): a voice-like response from Pip without licensed TTS, and a read-aloud for every line of text (many players are pre-readers).
 
+Changed 2026-12-26: the voice and the reader come from the shared engine (`pips-engine/audio/pip-voice.js` and `read-aloud.js`). `src/audio/pip-voice.js` keeps what is Forts' own: the softer peak and the counts for `getStats()`. The game reads through `createReader`; `src/audio/read-aloud.js` is gone. The sections below describe the same behaviour.
+
 ## 1. Pip's chirp voice (`src/audio/pip-voice.js`)
 
 Procedural "animalese": short syllable blips, no samples, no licence questions.
