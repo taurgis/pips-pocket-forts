@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { THEMES } from '../src/audio/music/themes.js';
 import { composeBar, STEPS_PER_BAR } from '../src/audio/music/composer.js';
-import { phraseAt, phraseOf, ROLES } from '../src/audio/music/lines.js';
+import { phraseAt, phraseOf, ROLES } from 'pips-engine/audio/music/lines.js';
 import { layerWeights } from '../src/audio/music/adaptive.js';
 import { MusicEngine } from '../src/audio/music/engine.js';
-import { stepSecondsFor } from '../src/audio/music/sequencer.js';
+import { stepSecondsFor } from 'pips-engine/audio/music/sequencer.js';
 import { fakeAudioContext } from './helpers/fake-audio-context.js';
 
 const songs = Object.values(THEMES).filter((theme) => theme.song);

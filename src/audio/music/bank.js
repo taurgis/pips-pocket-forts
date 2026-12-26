@@ -4,7 +4,7 @@
 // One buffer serves the four semitones around its pitch (never shifted by more
 // than two, which Safari's plain resampling would make dull).
 
-import { noteJob } from './instruments.js';
+import { noteJob } from 'pips-engine/audio/music/instruments.js';
 import { songRanges } from './song.js';
 
 /** Semitones between two built notes. */

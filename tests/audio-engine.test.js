@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createSequencer, advanceSequencer, stepSecondsFor, VoiceBudget, LOOKAHEAD_S, SCHEDULER_INTERVAL_MS, RESYNC_AFTER_S,
-} from '../src/audio/music/sequencer.js';
-import { createReverb, generateImpulse } from '../src/audio/music/reverb.js';
+} from 'pips-engine/audio/music/sequencer.js';
+import { createReverb, generateImpulse } from 'pips-engine/audio/music/reverb.js';
 import { THEMES, THEME_IDS } from '../src/audio/music/themes.js';
 import { SCALES, mulberry32 } from '../src/audio/music/theory.js';
 import { harmonyTonic } from '../src/audio/music/composer.js';

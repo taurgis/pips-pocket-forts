@@ -1,12 +1,12 @@
 // The built instruments: the same everywhere, small enough, and built a little at a time.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INSTRUMENTS, noteJob, renderNote } from '../src/audio/music/instruments.js';
+import { INSTRUMENTS, noteJob, renderNote } from 'pips-engine/audio/music/instruments.js';
 import { createBank, notesFor, INSTRUMENT_OF, isHard } from '../src/audio/music/bank.js';
 import { THEMES, THEME_IDS } from '../src/audio/music/themes.js';
 import { composeBar } from '../src/audio/music/composer.js';
 import { MusicEngine } from '../src/audio/music/engine.js';
-import { stepSecondsFor } from '../src/audio/music/sequencer.js';
+import { stepSecondsFor } from 'pips-engine/audio/music/sequencer.js';
 import { fakeAudioContext } from './helpers/fake-audio-context.js';
 
 const MB = 1e6;

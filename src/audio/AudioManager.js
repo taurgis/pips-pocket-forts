@@ -24,12 +24,13 @@
 
 import { THEMES } from './music/themes.js';
 import { MusicEngine } from './music/engine.js';
-import { createReverb } from './music/reverb.js';
+import { createReverb } from 'pips-engine/audio/music/reverb.js';
 import { playVoice, playWhoosh, playPop, playGlide, soundingLength } from './music/voices.js';
 import { battleTargets, countOwners, countPlayerStreams, smoothToward } from './music/adaptive.js';
 import {
   createSequencer, advanceSequencer, VoiceBudget, SCHEDULER_INTERVAL_MS, LOOKAHEAD_S,
-} from './music/sequencer.js';
+} from 'pips-engine/audio/music/sequencer.js';
+import { createClockWatch } from 'pips-engine/audio/clock-watch.js';
 import { hashSeed, mulberry32, midiToFrequency } from './music/theory.js';
 import { sfxPlan } from './sfx.js';
 import { PipVoiceGate, planPipLine, playPipPlan } from './pip-voice.js';
@@ -65,9 +66,6 @@ const SFX_ECHO_HZ = 2000;
 const BUILD_MS = Object.freeze({ menu: 5, battle: 2, celebrate: 5 });
 /** A silence longer than this starts a theme with a tune again at its first bar. */
 const RESTART_AFTER_MS = 2000;
-/** A running clock that has not moved for this long is stuck; after a try, wait before the next. */
-const STALL_MS = 1000;
-const STALL_RETRY_MS = 5000;
 /** How long a line of Pip is kept for a context that is still waking. */
 const LINE_WAIT_MS = 1000;
 /** Effects that tell what happened: Pip waits for them to end, at most this long. */
@@ -196,9 +194,12 @@ export class AudioManager {
     this._targetTension = 0;
     this._clashEnergy = 0;
     this._lastBattleAt = 0;
-    this._clockTime = null;
-    this._clockMovedAt = 0;
-    this._shakenAt = 0;
+    // iOS can come back saying "running" while the clock stands still; the watch wakes it.
+    this._clock = createClockWatch(
+      () => Date.now(),
+      () => !this.muted && !this._isHidden(),
+      () => this.context?.resume?.()?.catch?.(() => {}),
+    );
     this._tellingUntil = 0;
     this._waitingLine = null;
     this._lastSfxAt = Object.create(null);
@@ -316,6 +317,7 @@ export class AudioManager {
   _startScheduler() {
     if (!this.context || this.muted || this._isHidden() || this.musicTimer != null) return;
     if (typeof window === 'undefined' || !window.setInterval) return;
+    this._clock.begin();
     // Timer jitter is absorbed by scheduling 250 ms ahead on the audio clock.
     this.musicTimer = window.setInterval(() => this.scheduler(), SCHEDULER_INTERVAL_MS);
   }
@@ -527,25 +529,10 @@ export class AudioManager {
     }
   }
 
-  /** iOS can come back saying "running" while the clock stands still (WebKit 263627). */
-  _watchClock() {
-    const now = Date.now();
-    const ctx = this.context;
-    const audible = () => !this.muted && !this._isHidden();
-    if (ctx.state !== 'running' || !audible() || ctx.currentTime !== this._clockTime) {
-      this._clockTime = ctx.currentTime;
-      this._clockMovedAt = now;
-      return;
-    }
-    if (now - this._clockMovedAt < STALL_MS || now - this._shakenAt < STALL_RETRY_MS) return;
-    this._shakenAt = now;
-    ctx.suspend?.()?.then(() => { if (this.context === ctx && audible()) ctx.resume?.()?.catch?.(() => {}); })?.catch?.(() => {});
-  }
-
   scheduler() {
     if (!this.context || !this._graph || !this.engine) return;
     this._graph.fillRoom?.();
-    this._watchClock();
+    this._clock.look(this.context);
     this._smoothLevels(SCHEDULER_INTERVAL_MS / 1000);
     const o = this._seqOptions;
     o.hidden = document.hidden;

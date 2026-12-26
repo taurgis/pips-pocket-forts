@@ -2,37 +2,13 @@
 // No Web Audio and no unseeded randomness: every function is deterministic in its inputs,
 // so `node --test` can verify scales, chords, motifs and seed behaviour.
 
-/** FNV-1a over numbers/strings -> unsigned 32-bit seed. */
-export function hashSeed(...parts) {
-  let h = 0x811c9dc5;
-  for (const part of parts) {
-    const text = String(part);
-    for (let i = 0; i < text.length; i++) {
-      h ^= text.charCodeAt(i);
-      h = Math.imul(h, 0x01000193);
-    }
-    h ^= 0x2f;
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
-/** mulberry32: tiny, fast, good-enough PRNG. Returns a () => [0,1) function. */
-export function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function next() {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// The seeded chance and the pitch of a note are the shared engine's; the scales, chords and motifs
+// of the islands' own themes are here.
+export { hashSeed, mulberry32, midiToFrequency } from 'pips-engine/audio/music/theory.js';
 
 export const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 export const chance = (rng, p) => rng() < p;
 export const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
-export const midiToFrequency = (note) => 440 * 2 ** ((note - 69) / 12);
 
 /** Semitone offsets from the tonic. All are "kid-friendly": no minor-second clusters over the tonic. */
 export const SCALES = Object.freeze({

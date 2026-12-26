@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   planPipLine, pipMoodFor, PipVoiceGate, playPipPlan, contourSemitones, MAX_SYLLABLES, MIN_GAP_S,
 } from '../src/audio/pip-voice.js';
-import { pickVoice, LineReader, READ_RATE, watchdogDelayMs } from '../src/audio/read-aloud.js';
+import { pickVoice, LineReader, READ_RATE, watchdogDelayMs } from 'pips-engine/audio/read-aloud.js';
 import { AudioManager } from '../src/audio/AudioManager.js';
 
 const freqs = (plan) => plan.syllables.map((s) => s.freq);
