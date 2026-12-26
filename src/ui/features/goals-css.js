@@ -3,6 +3,10 @@ export const GOALS_CSS = `
 .pip-goal-badge { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(96px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 4px; min-width: 48px; height: 48px; padding: 0 10px 0 6px; border: 3px solid var(--ink); border-radius: 99px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font: 850 14px/1 var(--display); color: var(--ink); cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .pip-goal-badge::after { content: ''; position: absolute; inset: -9px; }
 body.layout-left .pip-goal-badge { left: auto; right: max(10px, env(safe-area-inset-right)); }
+/* The island card reaches further down on a phone held upright. */
+@media (max-width: 420px) and (orientation: portrait) {
+  .pip-goal-badge { top: calc(110px + env(safe-area-inset-top)); }
+}
 .pip-goal-badge[hidden], .pip-goal-card[hidden], .pip-goal-ring[hidden] { display: none; }
 .pip-goal-badge[data-state='failed'] { opacity: .6; border-style: dashed; }
 .pip-goal-badge[data-state='ok'] { border-color: var(--status-success); }

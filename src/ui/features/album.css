@@ -60,6 +60,11 @@ body.layout-left .pa-badge { right: auto; left: max(18px, env(safe-area-inset-le
   .pa-badge { right: max(10px, env(safe-area-inset-right)); }
   body.layout-left .pa-badge { left: max(10px, env(safe-area-inset-left)); }
 }
+/* A low wide screen: the camera column reaches up to the book, so the book sits beside it. */
+@media (min-width: 701px) and (min-height: 521px) and (max-height: 700px) {
+  .pa-badge { right: calc(max(14px, env(safe-area-inset-right)) + 83px); }
+  body.layout-left .pa-badge { right: auto; left: calc(max(14px, env(safe-area-inset-left)) + 83px); }
+}
 /* The island card reaches further down on the narrowest phones. */
 @media (max-width: 340px) and (orientation: portrait) {
   .pa-badge { top: calc(132px + env(safe-area-inset-top)); }
