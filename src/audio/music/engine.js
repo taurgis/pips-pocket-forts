@@ -11,10 +11,10 @@
 import { THEMES } from './themes.js';
 import { composeBar, STEPS_PER_BAR } from './composer.js';
 import { layerWeights } from './adaptive.js';
-import { stepSecondsFor, VoiceBudget } from './sequencer.js';
+import { stepSecondsFor, VoiceBudget } from 'pips-engine/audio/music/sequencer.js';
 import { playVoice, soundingLength } from './voices.js';
 import { createBank, INSTRUMENT_OF, isHard } from './bank.js';
-import { padApart } from './instruments.js';
+import { padApart } from 'pips-engine/audio/music/instruments.js';
 import { hashSeed, mulberry32, midiToFrequency } from './theory.js';
 
 const MUSIC_VOICE_CAP = 20;

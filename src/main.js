@@ -44,7 +44,7 @@ import { isPageZoomed, watchPageZoom } from './platform/page-zoom.js';
 import { initPWA } from './platform/pwa.js';
 import { isStandaloneMode } from './platform/pwa-core.js';
 import { createBackNavigation } from './platform/back-navigation.js';
-import { LineReader } from './audio/read-aloud.js';
+import { createReader } from 'pips-engine/audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
 import { initLaunchRouting } from './platform/launch-routing.js';
 import { crashReportsAvailable, setCrashReports, watchForCrashes } from './platform/crash-reports.js';
@@ -70,10 +70,10 @@ let saveLocked = false;
 setLocale(store.locale || detectBrowserLocale());
 const audio = new AudioManager(store.muted);
 audio.setVolumes(store.volumes);
-const reader = new LineReader();
+const reader = createReader({ getLocale, isEnabled: () => true });
 let localeRequest = 0;
 /** Read-aloud is offered only when the device has a voice for the current language. */
-const syncReadAloud = () => ui?.setReadAvailable(reader.canSpeak(getLocale()));
+const syncReadAloud = () => ui?.setReadAvailable(reader.canSpeak());
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const calmMotion = () => store.reducedMotion || motionQuery.matches;
 
@@ -145,7 +145,7 @@ function save() {
   }
   return false;
 }
-function stopGuide() { reader.cancel(); audio.setDucked(false); }
+function stopGuide() { reader.stop(); audio.setDucked(false); }
 
 // Keep the attract screen in daylight: a dark biome fights the light menu copy
 // and makes the first impression unnecessarily harsh for young children.
@@ -583,7 +583,7 @@ function readGuide(line) {
     audio.setDucked(false);
     ui.showToast(t('toast.speech'));
   };
-  if (!reader.speak(text, getLocale(), { onEnd: () => audio.setDucked(false), onUnavailable })) {
+  if (!reader.speak(text, { onEnd: () => audio.setDucked(false), onUnavailable })) {
     onUnavailable();
   }
 }
@@ -968,7 +968,7 @@ async function boot() {
   watchStore(() => store, adoptSave);
   ui.setDemoPaused(menuDemo.paused);
   syncReadAloud();
-  reader.onVoicesChanged(() => { syncReadAloud(); ui.refresh(); });
+  reader.onVoices(() => { syncReadAloud(); ui.refresh(); });
   initPWA({
     onInstall: (handler) => ui.setInstallHandler(handler),
     onIOSInstall: () => ui.showInstallGuide(),

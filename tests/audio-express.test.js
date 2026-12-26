@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THEMES } from '../src/audio/music/themes.js';
-import { express, tensionAt } from '../src/audio/music/express.js';
-import { padApart, renderNote } from '../src/audio/music/instruments.js';
-import { bodyGain } from '../src/audio/music/partials.js';
+import { express, tensionAt } from 'pips-engine/audio/music/express.js';
+import { padApart, renderNote } from 'pips-engine/audio/music/instruments.js';
+import { bodyGain } from 'pips-engine/audio/music/partials.js';
 import { MusicEngine } from '../src/audio/music/engine.js';
-import { createReverb } from '../src/audio/music/reverb.js';
+import { createReverb } from 'pips-engine/audio/music/reverb.js';
 import { midiToFrequency } from '../src/audio/music/theory.js';
 import { fakeAudioContext } from './helpers/fake-audio-context.js';
 

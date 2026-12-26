@@ -16,8 +16,8 @@
 // same file in both games.
 
 import { hashSeed, mulberry32, triad, suspended, scaleNote, nearestScaleIndex } from './theory.js';
-import { phraseAt, ROLES, BARS_PER_PHRASE } from './lines.js';
-import { express } from './express.js';
+import { phraseAt, ROLES, BARS_PER_PHRASE } from 'pips-engine/audio/music/lines.js';
+import { express } from 'pips-engine/audio/music/express.js';
 
 // The band per phrase of four bars, in step with ROLES; chords are always there. `lead`: 1 the first
 // instrument, 2 the second, 3 the first with a bell an octave up, 4 bells.
