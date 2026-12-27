@@ -14,6 +14,7 @@ research, the design and the measured effect. Code: `src/core/adaptive-ai.js`, `
 | --- | --- | --- |
 | Start troops, ch 3-6 | player 72/68/64/60 (+second start 26..20) vs enemy 9-12 (+index) | player 20/18/18/19 (second start 12) vs enemy 11/11/12/13 (+index) |
 | Start troops, ch 7-10 | player 66-82 | ch3-6 ladder, player -2, enemy +3/+3/+2/+3 (breather: player +6, enemy -2) |
+| Start places, ch 3, 6, 7, 10 (2026-12-27) | | a lone computer fort no longer starts next door to the player: [smarter-opponent.md](smarter-opponent.md) E3 |
 | Ch 1-2 (ids 1-40) | player 40-56 vs enemy 4-18 | unchanged (tutorial); AI is gentler via chapter ramp |
 | Think cadence | `aiCadence x 1.14` seconds (ch3 ~10 s, ch10 ~7 s) | `aiCadence x 0.45 x scale` (ch3 ~4.6 s, ch6 ~3 s, ch7-10 ~2.5-3.5 s) |
 | Enemy regrowth | 2.35 / 2.25 / 2.18 ... 1.98 s per troop (player 2.0) | 2.35 / 2.25 / 2.12 in ch1-3, then exactly 2.0 (parity) |
