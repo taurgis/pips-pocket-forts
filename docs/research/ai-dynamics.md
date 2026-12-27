@@ -4,6 +4,9 @@ Owner request: the computer felt handicapped (tiny start counts, slow thinking).
 research, the design and the measured effect. Code: `src/core/adaptive-ai.js`, `ai-forecast.js`, `ai-personality.js`,
 `player-model.js`. Bench: `node tools/ai-bench.mjs`, perf: `node tools/ai-perf.mjs`.
 
+> **2026-12-27:** measured again in [smarter-opponent.md](smarter-opponent.md). A higher skill, also "Tactician", turned out
+> not to make this opponent stronger. A successor that plays its plans out first has been tried and has a build plan there.
+
 ## Audit of handicaps (before)
 | Handicap | Before | Now |
 | --- | --- | --- |

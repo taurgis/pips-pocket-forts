@@ -48,6 +48,7 @@ Every statement is marked as either:
 | [audio-music-glowup.md](research/audio-music-glowup.md) | Procedurele adaptieve muziek en SFX voor kinderen |
 | [daily-island.md](research/daily-island.md) | Eiland van de dag (R17): deterministisch per lokale datum, voortgangsband, bot-oracle + gebakken salts, 7-dagen-kalender zonder streaks |
 | [ai-dynamics.md](research/ai-dynamics.md) | Slimmere AI: forecasting, utility, persoonlijkheden, eerlijke DDA, startaantallen |
+| [smarter-opponent.md](research/smarter-opponent.md) | Tegenstander die plannen eerst vooruit speelt: online onderzoek, duels oud tegen nieuw, bouwplan E1-E3 |
 | [pip-voice-read-aloud.md](research/pip-voice-read-aloud.md) | Pip-stem (procedurele "animalese"-piepjes), voorlezen per regel met `speechSynthesis` op iOS 15, licentie van `say`-mp3's, mp3's verwijderd |
 | [settings-ux.md](research/settings-ux.md) | Instellingen-glow-up: groeperen, master–detail vs. tabs, touch targets, kinder-instellingen (icon-first) en ouderhoek-patronen (Screen Time, Family Link, Nintendo) |
 | [result-screen.md](research/result-screen.md) | Resultaatscherm-glow-up: compacte kaart (max 480 px, ≤ 80% hoogte), sterren na elkaar, beloningsstrook (max 3 stickers + "+N", medaille, dagstempel), één primaire knop, bottom sheet op gsm, geen dark patterns, rustige beweging |
