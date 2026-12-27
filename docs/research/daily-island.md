@@ -46,11 +46,14 @@ streaks or FOMO. Status: implemented (pure level generator, menu button, 7-day s
 
 Roads and troops are sane by construction, but the bots decide. `tools/daily-oracle.mjs` simulates every
 (day, band) pair with all six profiles (campaign parity recipe: dt 1/60, `seed = id*1009`, skill 30) and requires
-**>= 3 winning profiles including a slow one (kid or casual)**. Pairs that fail are re-rolled with salt 1, 2, 3, ...
+**>= 3 winning profiles including a slow one (kid or casual)**, against the opponent that plays at that band and, where
+that is the look-ahead one (`src/core/opponent.js`, band 3 and higher), also against the gentler one of "Relaxed".
+Pairs that fail are re-rolled with salt 1, 2, 3, ...
 (`mix(dayIndex, 7 + salt*131)`), and the salts are baked into `src/levels/daily-salts.js` (key `"dayIndex:band"`).
 Runtime generation is a pure table lookup, no oracle and no clock. Re-run
-`node tools/daily-oracle.mjs --days 3653 --write` when the generator or balance changes (about 4-5 minutes); dates
-outside the baked range (2026-01-01 .. 2035-12-31) still get a valid island but without the oracle guarantee.
+`node tools/daily-oracle.mjs --days 1826 --write` when the generator, the balance or an opponent changes (uses every
+processor core; about an hour on four cores); dates outside the baked range (2026-01-01 .. 2030-12-31) still get a valid island but
+without the oracle guarantee.
 
 ## Results
 
@@ -93,7 +96,7 @@ when `dailyLevel` is set; restart/easier-try pass `dailyLevel` so a retry replay
 - Bots are not children: >= 3 of 6 profiles winning is a floor, not a fun guarantee. Needs real playtests (R10).
 - 8 mirror/rotation transforms limit raw layout variety; biome + family + troop numbers carry most of the day-to-day
   difference.
-- Dates after 2035 are unverified by the oracle.
+- Dates after 2030 are unverified by the oracle.
 
 ## Update 2026-12-21: neutrals first
 
@@ -112,3 +115,9 @@ side second start. Enemies are now 3–4 roads away. Budgets were retuned (bands
 oracle re-baked `daily-salts.js` for 2026–2030 (10,956 pairs, 21% re-rolled,
 all pass ≥3 profiles incl. a slow one). `tests/daily.test.js` guards the
 start distance.
+
+## Update 2026-12-27: a smarter opponent from band 3
+
+The look-ahead opponent ([smarter-opponent.md](smarter-opponent.md)) plays the island of the day for a child who has
+reached island 41 and is doing fine. The oracle now asks for a pass against both opponents, and `daily-salts.js` was
+re-baked for 2026–2030 (10,956 pairs, 31% re-rolled; before this change 21%).

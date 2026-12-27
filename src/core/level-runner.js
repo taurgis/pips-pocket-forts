@@ -9,7 +9,8 @@ import {
   createGame, toggleStream, hasStream, step, on,
   PLAYER, NEUTRAL, isEnemy,
 } from './simulation.js';
-import { createAdaptiveAI, stepAdaptiveAI } from './adaptive-ai.js';
+import { createAdaptiveAI } from './adaptive-ai.js';
+import { stepOpponent } from './opponent.js';
 import { createPlayerModel, getDifficulty } from './player-model.js';
 
 export const PROFILES = Object.freeze(['rush', 'aggressive', 'defensive', 'careful', 'kid', 'casual']);
@@ -298,7 +299,7 @@ export function simulateLevel(level, options = {}) {
 
     // Keep the same order as the live game: simulation, then the legal stream AI.
     step(game, dt);
-    stepAdaptiveAI(game, ai, dt, difficulty);
+    stepOpponent(game, ai, dt, difficulty);
     steps++;
     if (typeof options.onStep === 'function') options.onStep(game);
     maxGroups = Math.max(maxGroups, game.groups.length);

@@ -32,6 +32,9 @@ Result: 180/180 achievable (seeds 2 and 4). Mix: timer 66, noloss 53, home 48, r
 Findings that shaped eligibility: a bridge/tunnel behind the enemy is unreachable (the battle ends when the last enemy fort falls),
 so `use bridge|tunnel` requires the link to start at a player fort; balloon goals need >= 3 non-player forts.
 
+**2026-12-27, smarter opponent** ([smarter-opponent.md](smarter-opponent.md)): islands 182 and 188 got a new salt, because
+the bots could no longer meet their goals. Result with two seeds: 180/180.
+
 ## Honest limits
 - Bots are not children: "achievable" means a plausible policy can do it, not that it is fun. Needs the R10 playtest.
 - `timer` and `home` are very easy for the best bot profile; they are deliberately generous. Tune from play data.

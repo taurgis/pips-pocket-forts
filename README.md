@@ -94,7 +94,7 @@ See [CLI parity and flags](docs/reference/cli-parity-flags.md) and `npm run orac
 ## Project Structure
 
 - `src/main.js` — App bootstrap, screens, and live frame loop.
-- `src/core/simulation.js` — Pure simulation rules; `adaptive-ai.js` and `player-model.js` — fair adaptive opponent and AI director.
+- `src/core/simulation.js` — Pure simulation rules; `adaptive-ai.js`, `ai-lookahead.js` and `player-model.js` — fair adaptive opponents (`opponent.js` picks one) and AI director.
 - `src/core/level-runner.js` — Shared headless simulation core for CLI and oracle verification.
 - `src/render/board/BoardScene.js`, `FortBatch.js`, `CadetBatch.js`, `ArticulatedCadetBatch.js`, `PathBatch.js`, `LabelBatch.js` — Three.js scene, instanced rendering, curved cobblestone roads, and HUD labels.
 - `src/render/biomes/biome-variants.js`, `biome-geometry.js`, `animal-variants.js`, `animal-rig.js`, `animal-motion.js` — Biomes, landmarks, animal rigs, and doorway/gait animation.

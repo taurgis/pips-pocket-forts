@@ -69,6 +69,8 @@ src/levels/index.js               LEVELS = 120 levels (ids 1..40 handgetuned + 4
 src/levels/generated-levels.js         deterministische geseede generator voor ids 41..120 (hoofdstukken 3..6)
 src/core/simulation.js          pure simulatie — geen DOM, geen three, geen imports uit andere gamemodules
 src/core/adaptive-ai.js     utility-based, stream-legale AI; enige writer is engine.toggleStream
+src/core/opponent.js        kiest de tegenstander: adaptive-ai of ai-lookahead
+src/core/ai-lookahead.js    tegenstander die plannen eerst vooruit speelt (met ai-plans.js en ai-playout.js)
 src/core/player-model.js    serialiseerbaar speler-skillmodel (skill 0..100) → AI-moeilijkheidsparameters
 src/core/level-runner.js    gedeelde headless runner (profiles, simulateLevel, evaluateLevelGates) voor CLI + oracle + tests
 src/render/render-interpolation.js  presentatie-only interpolatiemodule (fase 1; zie Open werk)
@@ -151,7 +153,7 @@ Dependency-regels:
 - Live loop (`src/main.js` `frame()`): per render-frame `quality.sample(dt)`; tijdens
   `state === 'game'` en niet-gepauzeerd loopt de accumulator `while (accumulator >= DT &&
   loops < 6 && game.phase === 'playing')` met per tick **`step(game, DT)` gevolgd door
-  `stepAdaptiveAI(game, ai, DT, difficulty)`**; bij 6 loops wordt de rest gedropt
+  `stepOpponent(game, ai, DT, difficulty)`** (`core/opponent.js`); bij 6 loops wordt de rest gedropt
   (`accumulator = 0`). HUD ververst elke 0,15 s; `board.update(dt, elapsed, game,
   input.interaction)` draait altijd (ook gepauzeerd). Resultaat-modal volgt na
   `resultDelay` (1,25 s bij winst, 0,85 s bij verlies).
@@ -221,6 +223,15 @@ Dependency-regels:
 
 - `src/core/adaptive-ai.js`: utility-based en **stream-legale** tegenstander — de enige
   game-state-writer is `engine.toggleStream`. Deterministisch via een geseede xorshift32.
+- `src/core/ai-lookahead.js` (met `ai-plans.js` en `ai-playout.js`): tegenstander die per kleur
+  de zinvolle plannen 20 s vooruit speelt op een kopie van het eiland met de echte regels, en
+  de beste stand kiest. Eén proefpot per spelstap (alle kleuren samen), zodat een oude iPad
+  zijn beeldsnelheid houdt. Zelfde beloftes: alleen `toggleStream`, geen extra troepen,
+  aankondiging vóór een aanval op de speler, geseede toeval. Zie
+  `docs/research/smarter-opponent.md`.
+- `src/core/opponent.js` kiest (`stepOpponent`): de vooruitkijker vanaf hoofdstuk 3 (eiland 41)
+  en vanaf skill 25, niet na twee of meer verliezen op rij (Auto); het eiland van de dag kijkt
+  hoe ver het kind in de campagne is. Anders speelt `adaptive-ai.js`.
 - Moeilijkheid komt uit `src/core/player-model.js`: een serialiseerbaar skillmodel
   (0..100, default 30) dat na elk gevecht bijwerkt (`updatePlayerModel`: winst omhoog,
   verlies zacht omlaag) en via `getDifficulty(model, mode)` de parameters
@@ -392,7 +403,7 @@ frictiemetrieken zijn proxy's, geen plezier-/frustratiemeting.
 2. Simulatiemodules importeren geen DOM/three/presentatie; presentatie muteert nooit
    simulatiestate; `main.js` is de enige compositieraad.
 3. Live loop en oracle delen stapgrootte (**dt = 1/60**), volgorde (`step` →
-   `stepAdaptiveAI`) en seed-formule (`level.id * 1009 + battles * 97`).
+   `stepOpponent`) en seed-formule (`level.id * 1009 + battles * 97`).
 4. Determinisme: geen `Math.random`/wall-clock in simulatie, AI of levelgeneratie;
    cosmetische RNG is geseed.
 5. De AI krijgt nooit extra troepen of regelwijzigingen; moeilijkheid is alleen

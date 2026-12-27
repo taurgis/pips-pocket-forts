@@ -116,6 +116,8 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
   (`cadenceScale`/`noise`/`coordination`/`prediction`); modi `auto`/`relaxed`/`tactician`
   zijn instelbaar. Per vijandkleur: verdedigen → aanvallen → versterken, met een
   actie-budget en seeded ruis. Nooit extra troepen of regelwijzigingen.
+  Vanaf eiland 41 speelt voor een kind dat het goed doet een tegenstander die plannen eerst
+  vooruit speelt (`src/core/ai-lookahead.js`, zie `research/smarter-opponent.md`).
 - **Bediening**: sleep van blauw fort naar buur (of tik-tik); dezelfde lijn opnieuw =
   stoppen. Toetsenbord: pijltjes + Enter/Space voor doelen, Escape voor pauze, WASD/QE/
   +/−/R voor de camera; camera-knoppen op scherm; twee-vinger-camera pas na een bewuste

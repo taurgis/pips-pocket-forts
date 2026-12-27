@@ -4,6 +4,11 @@ Owner request: the computer felt handicapped (tiny start counts, slow thinking).
 research, the design and the measured effect. Code: `src/core/adaptive-ai.js`, `ai-forecast.js`, `ai-personality.js`,
 `player-model.js`. Bench: `node tools/ai-bench.mjs`, perf: `node tools/ai-perf.mjs`.
 
+> **2026-12-27:** measured again in [smarter-opponent.md](smarter-opponent.md). A higher skill, also "Tactician", turned out
+> not to make this opponent stronger. From island 41 a successor that plays its plans out first now plays
+> (`src/core/opponent.js`). The opponent described here still plays islands 1-40, "Relaxed", a child who has just lost a
+> few times in a row and the menu demo.
+
 ## Audit of handicaps (before)
 | Handicap | Before | Now |
 | --- | --- | --- |

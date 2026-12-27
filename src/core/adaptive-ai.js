@@ -89,8 +89,8 @@ export function createAdaptiveAI(options) {
   };
 }
 
-// Xorshift32: tiny, serializable, and reproducible across browsers and Node.
-function random(ai) {
+/** Xorshift32: tiny, serializable, and reproducible across browsers and Node. */
+export function random(ai) {
   let x = (ai.rngState >>> 0) || 0x9e3779b9;
   x ^= x << 13;
   x ^= x >>> 17;
@@ -582,7 +582,9 @@ function planAttacks(context, ai, diff, persona, budget, actions, chokepoints) {
     if (plan.picks.length > budget - used) continue;
     if (plan.picks.some((entry) => usedSources.has(entry.source.id))) continue;
     if (shouldTelegraph(context, ai, owner, plan)) {
-      scheduleIntent(game, ai, owner, plan);
+      queueIntent(game, ai, {
+        owner, target: plan.target.id, sources: plan.picks.map((entry) => entry.source.id), strength: plan.result.cost,
+      });
       used += plan.picks.length;
     } else {
       for (const entry of plan.picks) {
@@ -615,13 +617,14 @@ function shouldTelegraph(context, ai, owner, plan) {
   return false;
 }
 
-function scheduleIntent(game, ai, owner, plan) {
+/** Announce an attack now; its streams open `INTENT_DELAY` seconds later (see `ai.pending`). */
+export function queueIntent(game, ai, { owner, target, sources, strength }) {
   const intent = {
     phase: 'gathering',
     owner,
-    target: plan.target.id,
-    sources: plan.picks.map((entry) => entry.source.id),
-    strength: Math.round(plan.result.cost),
+    target,
+    sources,
+    strength: Math.round(strength),
     startedAt: ai.clock,
     executeAt: ai.clock + INTENT_DELAY,
     expireAt: ai.clock + INTENT_DELAY + INTENT_LINGER,
@@ -631,7 +634,8 @@ function scheduleIntent(game, ai, owner, plan) {
   emit(game, 'aiIntent', publicIntent(intent, INTENT_DELAY));
 }
 
-function publicIntent(intent, delay) {
+/** The `aiIntent` payload the UI and the sticker book read. */
+export function publicIntent(intent, delay) {
   return {
     phase: intent.phase,
     owner: intent.owner,
@@ -749,15 +753,11 @@ function actionsForDecision(game, ai, difficulty, director, ramp) {
 }
 
 /**
- * Advance AI time and return actions performed: [{from,to,owner,action:'opened'|'severed'}].
+ * Advance the AI's clock and think timer (both opponents). `ai.timer >= 1` means a think is due.
  * Think interval is level.aiCadence * 0.45 * difficulty.cadenceScale * director.cadenceMul
- * (bounded 0.25..30 s). Allocation-free on frames that do not think.
- * Announced attacks (`ai.intent`, event `aiIntent`) open their streams ~1.5 s after the announcement.
+ * (bounded 0.25..30 s).
  */
-export function stepAdaptiveAI(game, ai, dt, difficulty) {
-  if (!game || !ai || game.phase !== 'playing') return EMPTY;
-  const elapsed = finiteOr(dt, 0);
-  if (elapsed <= 0) return EMPTY;
+export function tickClock(game, ai, elapsed, difficulty) {
   const director = computeDirectorState(game, ai);
   const scale = clamp(finiteOr(difficulty && difficulty.cadenceScale, 1), 0.5, 1.5);
   const rawCadence = finiteOr(game.level && game.level.aiCadence, DEFAULT_CADENCE);
@@ -772,6 +772,19 @@ export function stepAdaptiveAI(game, ai, dt, difficulty) {
   if (!ai.personas) ai.personas = {};
   if (!Object.prototype.hasOwnProperty.call(ai, 'owners')) ai.owners = null;
   if (ai.intent && ai.clock >= ai.intent.expireAt) ai.intent = null;
+  return { director, ramp };
+}
+
+/**
+ * Advance AI time and return actions performed: [{from,to,owner,action:'opened'|'severed'}].
+ * Think pace: see `tickClock`.
+ * Announced attacks (`ai.intent`, event `aiIntent`) open their streams ~1.5 s after the announcement.
+ */
+export function stepAdaptiveAI(game, ai, dt, difficulty) {
+  if (!game || !ai || game.phase !== 'playing') return EMPTY;
+  const elapsed = finiteOr(dt, 0);
+  if (elapsed <= 0) return EMPTY;
+  const { director, ramp } = tickClock(game, ai, elapsed, difficulty);
 
   let actions = EMPTY;
   if (ai.pending.length && ai.clock >= ai.pending[0].executeAt) {

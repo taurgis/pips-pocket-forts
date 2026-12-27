@@ -16,6 +16,7 @@ import { createTouchMarks } from 'pips-engine/feel/touch.js';
 import { LEVEL_COUNT, ORIGINAL_LEVELS, getLevel } from './levels/catalog.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
+import { stepOpponent } from './core/opponent.js';
 import { policy as runPlayerBot } from './core/level-runner.js';
 import { updatePlayerModel, getDifficulty, shouldUpdatePlayerModel } from './core/player-model.js';
 import { Engine } from './render/Engine.js';
@@ -810,7 +811,7 @@ function frame(dt, elapsed) {
       while (accumulator >= DT && loops < 6 && game.phase === 'playing') {
         snapshotRenderView(gameView, game.groups);
         step(game, DT);
-        stepAdaptiveAI(game, ai, DT, difficulty);
+        stepOpponent(game, ai, DT, difficulty);
         collectArrivals(gameView);
         accumulator -= DT;
         loops++;
@@ -1157,7 +1158,7 @@ async function boot() {
       const steps = Math.min(20000, Math.ceil(seconds / DT));
       for (let i = 0; i < steps && game.phase === 'playing'; i++) {
         step(game, DT);
-        stepAdaptiveAI(game, ai, DT, difficulty);
+        stepOpponent(game, ai, DT, difficulty);
       }
       resetRenderView(gameView);
     },
