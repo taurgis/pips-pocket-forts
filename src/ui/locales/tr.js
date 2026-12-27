@@ -235,6 +235,7 @@ export default {
     text: "Pocket Forts yüklenirken bir sorun oluştu. Tekrar denemek için sayfayı yenile.",
     reload: "Yenile",
   },
+  turn: { ask: 'Telefonunu dik tut.' },
   loading: 'Adan hazırlanıyor…',
   common: { close: 'Kapat', back: 'Geri', on: 'Açık', off: 'Kapalı' },
   features: {

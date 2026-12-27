@@ -241,6 +241,7 @@ export default {
     text: "Pocket Forts를 불러오는 중 문제가 발생했어요. 페이지를 새로고침해 다시 시도해 주세요.",
     reload: "새로고침",
   },
+  turn: { ask: '휴대폰을 세로로 돌려 주세요.' },
   loading: '섬을 만들고 있어요…',
   common: { close: '닫기', back: '뒤로', on: '켬', off: '끔' },
   features: {

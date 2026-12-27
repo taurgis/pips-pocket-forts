@@ -235,6 +235,7 @@ export default {
     text: "Pocket Forts の読み込み中に問題が発生しました。ページを再読み込みしてもう一度お試しください。",
     reload: "再読み込み",
   },
+  turn: { ask: 'スマホを たてに してね。' },
   loading: 'しまをつくっているよ…',
   common: { close: 'とじる', back: 'もどる', on: 'オン', off: 'オフ' },
   features: {

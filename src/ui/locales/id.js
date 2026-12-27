@@ -242,6 +242,7 @@ export default {
     text: "Terjadi kesalahan saat memuat Pocket Forts. Muat ulang halaman untuk mencoba lagi.",
     reload: "Muat ulang",
   },
+  turn: { ask: 'Tegakkan ponselmu.' },
   loading: 'Membangun pulaumu…',
   common: { close: 'Tutup', back: 'Kembali', on: 'Nyala', off: 'Mati' },
   features: {

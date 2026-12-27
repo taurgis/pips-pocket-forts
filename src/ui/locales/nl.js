@@ -188,5 +188,6 @@ export const nl = {
   recovery: { title: 'Je eiland wordt hersteld…', text: 'Een klein momentje! Je voortgang is veilig bewaard.', stalled: 'Dit duurt langer dan verwacht. Laad de pagina opnieuw om verder te spelen.', reload: 'Opnieuw laden' },
   drawFailed: { title: 'Hier kan iets niet getekend worden', text: 'Laat dit aan een grote mens zien.' },
   bootError: { title: 'Het starten is niet gelukt', text: 'Er ging iets mis bij het laden van Pocket Forts. Laad de pagina opnieuw om het nog eens te proberen.', reload: 'Opnieuw laden' },
+  turn: { ask: 'Draai je telefoon rechtop.' },
   loading: 'Je eiland wordt gebouwd…', common: { close: 'Sluiten', back: 'Terug', on: 'Aan', off: 'Uit' },
 };

@@ -30,6 +30,8 @@ import { UI } from './ui/ui.js';
 import { focusScreen } from './ui/focus-manager.js';
 import { watchButtons } from './ui/button-sound.js';
 import { watchBottomDock } from './ui/bottom-dock.js';
+import './ui/turn.css';
+import { watchTurn } from './ui/turn.js';
 import { guardGhostTaps } from './ui/ghost-taps.js';
 import { countSlidTaps } from './ui/slid-taps.js';
 import {
@@ -1091,6 +1093,16 @@ async function boot() {
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   // Hidden: save, and stop the reading voice on every screen (it would read on in another app).
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); stopGuide(); } if (document.hidden && state === 'game') pauseGame(); });
+  // On a phone on its side the game waits: a battle in the pause menu, the island standing still.
+  const aloud = () => store.readAloud && !store.muted;
+  watchTurn({
+    reader: { speak: (text) => aloud() && reader.speak(text), canSpeak: () => aloud() && reader.canSpeak(), stop: stopGuide },
+    hold(held) {
+      if (!held) { engine?.resume('turned'); return; }
+      if (state === 'game') pauseGame();
+      engine?.suspend('turned');
+    },
+  });
   motionQuery.addEventListener('change', () => { applyMotion(); ui.refresh(); });
   window.addEventListener('pagehide', () => { stopGuide(); audio.setPaused(true); });
   // Back from the back/forward cache: undo that pause unless this screen is paused itself.
