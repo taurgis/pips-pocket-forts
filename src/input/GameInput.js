@@ -30,7 +30,7 @@ const KEY_ZOOM_FACTOR = 1.18;
  * Fort gestures always win over camera gestures so streams never move the camera.
  */
 export class GameInput {
-  constructor({ canvas, engine, board, getGame, onAction, onInvalid, onSelection, onPause, interceptAttempt, onNotYours }) {
+  constructor({ canvas, engine, board, getGame, onAction, onInvalid, onSelection, onPause, interceptAttempt, onNotYours, onNothing }) {
     this.canvas = canvas;
     this.engine = engine;
     this.board = board;
@@ -39,6 +39,8 @@ export class GameInput {
     this.onInvalid = onInvalid || (() => {});
     this.onSelection = onSelection || (() => {});
     this.onPause = onPause || (() => {});
+    // A press that nothing on the board will answer, at its place in the window.
+    this.onNothing = onNothing || (() => {});
     // A drag that starts on a fort that is not blue (yet): friendly hint, never a pan.
     this.onNotYours = onNotYours || (() => {});
     // Optional: lets "think time" queue a move instead of opening the stream now.
@@ -202,7 +204,10 @@ export class GameInput {
   }
 
   pointerDown(event) {
-    if (!this.enabled || !this.playing()) return;
+    if (!this.enabled || !this.playing()) {
+      if (!event.button) this.onNothing(event.clientX, event.clientY);
+      return;
+    }
     const touch = event.pointerType !== 'mouse';
 
     if (!touch) {
@@ -282,12 +287,15 @@ export class GameInput {
       this.gesture = { type: 'hold', id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false, slop: touch ? TOUCH_PAN_THRESHOLD : DRAG_THRESHOLD };
       if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
+      // With a fort selected, the tap answers by letting it go.
+      if (!this.selectedId) this.onNothing(event.clientX, event.clientY);
     } else {
       // Empty ground: a press candidate that pans on drag and deselects on tap.
       // No preventDefault here so clicking the canvas still focuses it (keyboard controls).
       this.gesture = { type: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, slop: touch ? TOUCH_PAN_THRESHOLD : PAN_THRESHOLD };
       if (touch) this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       this.capture(event.pointerId);
+      if (!this.selectedId) this.onNothing(event.clientX, event.clientY);
     }
   }
 

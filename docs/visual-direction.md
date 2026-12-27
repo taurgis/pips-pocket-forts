@@ -90,6 +90,8 @@ Safe-area aware: HUD sits below `env(safe-area-inset-top)`, action bar above `en
 
 Landscape and tablet: same composition, board widens, HUD pills move to top corners, action bar becomes a right-side rail.
 
+A phone on its side is not played on since the turn screen (`src/ui/turn.js`): it asks to hold the phone upright, and a battle waits in the pause menu. A phone is a touch screen with a short side under 600 px (`src/platform/sideways.js`); tablets and computers keep both ways up.
+
 ## 6. Motion
 
 Wind-up-toy physics: springy, slightly overshooting, never floaty-linear.

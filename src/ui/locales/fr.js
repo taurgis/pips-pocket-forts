@@ -188,5 +188,6 @@ export const fr = {
   recovery: { title: 'Restauration de ton île…', text: 'Un petit instant ! Ta progression est en sécurité.', stalled: 'Cela prend plus de temps que prévu. Recharge la page pour reprendre.', reload: 'Recharger' },
   drawFailed: { title: 'Quelque chose ne peut pas être dessiné ici', text: 'Montre ceci à un adulte.' },
   bootError: { title: 'Impossible de démarrer le jeu', text: 'Un problème est survenu lors du chargement de Pocket Forts. Recharge la page pour réessayer.', reload: 'Recharger' },
+  turn: { ask: 'Remets ton téléphone debout.' },
   loading: 'Ton île se construit…', common: { close: 'Fermer', back: 'Retour', on: 'Activé', off: 'Désactivé' },
 };
