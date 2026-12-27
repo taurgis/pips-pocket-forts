@@ -254,6 +254,7 @@ export default {
     text: "Qualcosa è andato storto durante il caricamento di Pocket Forts. Ricarica la pagina per riprovare.",
     reload: "Ricarica",
   },
+  turn: { ask: 'Gira il telefono in verticale.' },
   loading: 'Sto costruendo la tua isola…',
   common: { close: 'Chiudi', back: 'Indietro', on: 'Sì', off: 'No' },
   features: {

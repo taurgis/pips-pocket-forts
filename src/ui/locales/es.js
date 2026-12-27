@@ -360,6 +360,7 @@ export default {
     text: "Algo salió mal al cargar Pocket Forts. Recarga la página para intentarlo de nuevo.",
     reload: "Recargar",
   },
+  turn: { ask: 'Pon el teléfono en vertical.' },
   loading: 'Construyendo tu isla…',
   common: {
     close: 'Cerrar',

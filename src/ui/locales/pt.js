@@ -240,6 +240,7 @@ export default {
     text: "Algo deu errado ao carregar Pocket Forts. Recarregue a página para tentar novamente.",
     reload: "Recarregar",
   },
+  turn: { ask: 'Deixe o celular em pé.' },
   loading: 'Construindo sua ilha…',
   common: { close: 'Fechar', back: 'Voltar', on: 'Ligado', off: 'Desligado' },
   features: {

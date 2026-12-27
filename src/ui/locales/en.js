@@ -157,5 +157,6 @@ export const en = {
   recovery: { title: 'Restoring your island…', text: 'Just a moment! Your progress is safe.', stalled: 'This is taking longer than expected. Reload to jump right back in.', reload: 'Reload' },
   drawFailed: { title: 'Something cannot be drawn here', text: 'Please show this to a grown-up.' },
   bootError: { title: 'Couldn’t start the game', text: 'Something went wrong while loading Pocket Forts. Reload the page to try again.', reload: 'Reload' },
+  turn: { ask: 'Turn your phone upright.' },
   loading: 'Building your island…', common: { close: 'Close', back: 'Back', on: 'On', off: 'Off' },
 };
