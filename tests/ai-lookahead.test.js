@@ -151,10 +151,19 @@ test('look-ahead: listing plans never opens a line both ways between own forts',
 });
 
 test('slips and the imagined player follow the skill', () => {
-  assert.deepEqual(mindFor(30), { slip: 0.6 - 0.65 * 0.3, replyAfter: 6 });
+  const { reply, quiet, sibling } = DEFAULTS;
+  assert.deepEqual(mindFor(30), { slip: 0.6 - 0.65 * 0.3, replyAfter: 6, reply, quiet, sibling });
   assert.ok(mindFor(90).slip < 0.02);
   assert.equal(mindFor(90).replyAfter, 3);
   assert.equal(mindFor(100).slip, 0);
+});
+
+test('a child who keeps winning meets an opponent that also judges better', () => {
+  const { reply, quiet, sibling } = DEFAULTS;
+  assert.deepEqual([mindFor(45).reply, mindFor(45).quiet, mindFor(45).sibling], [reply, quiet, sibling]);
+  assert.ok(mindFor(60).quiet > quiet && mindFor(60).quiet < mindFor(75).quiet);
+  assert.deepEqual([mindFor(90).reply, mindFor(90).quiet, mindFor(90).sibling], [0.7, 0.3, 0.25]);
+  assert.deepEqual(mindFor(100), { ...mindFor(90), slip: 0, replyAfter: 3 });
 });
 
 test('which opponent plays: the look-ahead one from island 41 for a child who is doing fine', () => {

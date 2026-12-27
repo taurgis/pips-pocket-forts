@@ -25,6 +25,9 @@ export const MASTER_DEFAULT_SEED = 2026;
 const MASTER_PLAYER_DELTA = [-2, -2, -2, -2];
 const MASTER_ENEMY_DELTA = [3, 3, 2, 3];
 const MASTER_MIN_START = 12;
+// Two islands no bot, or hardly one, could win against the sharpest opponent ("Tactician"): the
+// player gets a few more troops, the computer a few less.
+const MASTER_HELP = { 138: { player: 0, enemy: -2 }, 195: { player: 2, enemy: -2 } };
 export const MASTER_START_ID = 121;
 export const MASTER_COUNT = 80;
 
@@ -118,9 +121,9 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
       if (tower.owner === 'player' && tower.id === 'p') {
         // Master chapters keep the fair-start ladder from generated-levels.js;
         // only the sawtooth breathers get a small head start.
-        troops = Math.max(MASTER_MIN_START, troops + MASTER_PLAYER_DELTA[chapter - 7] + (isBreather ? 6 : 0));
+        troops = Math.max(MASTER_MIN_START, troops + MASTER_PLAYER_DELTA[chapter - 7] + (isBreather ? 6 : 0)) + (MASTER_HELP[id]?.player || 0);
       } else if (tower.owner !== 'neutral' && tower.owner !== 'player') {
-        troops = Math.max(8, troops + MASTER_ENEMY_DELTA[chapter - 7] - (isBreather ? 2 : 0));
+        troops = Math.max(8, troops + MASTER_ENEMY_DELTA[chapter - 7] - (isBreather ? 2 : 0) + (MASTER_HELP[id]?.enemy || 0));
       }
       return { ...tower, troops };
     });

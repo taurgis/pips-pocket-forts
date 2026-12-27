@@ -2,7 +2,7 @@
 
 Part of the [research index](../research.md). Follows [ai-dynamics.md](ai-dynamics.md), which describes the opponent
 that was there before. Researched and measured on 2026-12-27 on commit `c0e02a5`. Status: **E1, E2 and E3 are built and on**
-(sections 6 and 7).
+(sections 6 and 7); section 8 made it sharper for a child who keeps winning.
 Chosen by the owner on 2026-12-27: the opponent **grows along with the child** (islands 1-40 and "Relaxed" stay as they
 are, after that smarter, with more mistakes for beginners).
 Sections 1-5 are the research and the plan as written before building. The trial code of that time is in
@@ -232,7 +232,46 @@ heaviest moment is not heavier. Not measured on a real iPad.
 - The challenges of many of these islands changed kind (more "rescue", fewer "no loss"), because the layout decides
   what can be asked. Medals that were earned stay.
 
-## 8. Do it again
+## 8. Sharper for a child who keeps winning (2026-12-27)
+
+The owner: the win rate may be lower, as long as it is not too frustrating for children. Who keeps winning reaches skill
+60 by island 41 (the cap of the first two chapters) and goes on to 90 and more, so that is where it counts.
+
+**What the research says**, as far as it goes: in an online maths game (ages about 9-14) easier play held children
+longer ([Lomas et al. 2013](https://www.stat.cmu.edu/~brian/463-663/project-part-one/Optimizing%20Challenge.pdf)); children of
+5-10 setting up a game "for fun" mostly chose it harder than "to win"
+([Chu et al. 2025](https://alisongopnik.com/Papers_Alison/Chu%20et%20al%20Fun%20isnt%20easy.pdf)). Neither gives a win
+rate for a seven-year-old, so the step is small.
+
+**What changed.** Above skill 45 the opponent also judges better, in full at skill 90 (`mindFor` in `ai-lookahead.js`):
+the play-out against a player who strikes back counts 0.7 instead of 0.5 (0.3 instead of 0.05 while the player is
+quiet), and other computer colours doing well bother it less (0.25 instead of 0.5). Fewer slips, faster thinking and
+looking further made little difference, or hit a slow child hardest.
+
+**Kept gentle:** up to skill 45 nothing changed, so a first visit, "Relaxed" and the island of the day's check are as they
+were; after two losses in a row (Auto) the old opponent is back. On the master islands 138 and 195 no bot, or hardly one,
+could still win at "Tactician": the computer starts there with two troops less, and on 195 the player with two more.
+
+Bot players, all of islands 41-200:
+
+| Skill of the child | Before | Now | A bot that looks around first: before | Now |
+| --- | --- | --- | --- | --- |
+| 30 (start) | 90% | 90% | 92% | 92% |
+| 60 | 87% | 83% | 90% | 85% |
+| 75 | 89% | 85% | | |
+| 90 (Tactician) | 87% | 81% | 87% | 86% |
+
+| Chapter, skill 90 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 100% | 100% | 93% | 80% | 82% | 84% | 88% | 68% |
+| Now | 100% | 90% | 86% | 83% | 68% | 81% | 87% | 58% |
+
+- Chapter 10 is the sharpest: a bot loses four games in ten there at "Tactician".
+- Every campaign island still has a bot that wins at skill 90. At skill 60 one island (108) has none with its usual seed,
+  and several with other seeds.
+- Going further is possible (about 73%), but then chapter 10 drops under half.
+
+## 9. Do it again
 ```bash
 cd docs/reference/smarter-opponent
 node built.mjs old 41 200 30               # the opponent that was there before
