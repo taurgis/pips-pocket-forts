@@ -13,16 +13,34 @@
 import { toggleStream, towerById, hasStream, linkKind, emit, ENEMY_OWNERS, PLAYER } from './simulation.js';
 import { tickClock, random, queueIntent, publicIntent } from './adaptive-ai.js';
 import { createBoard, copyBoard } from './ai-playout.js';
-import { think } from './ai-plans.js';
+import { think, DEFAULTS } from './ai-plans.js';
 
 /** Stopping a line that was drawn less than this ago looks like dithering and costs points. */
 const YOUNG_SECONDS = 5;
+/** Up to this skill the opponent judges as `DEFAULTS` say; from `KEEN_FULL` it judges as `KEEN` says. */
+const KEEN_FROM = 45;
+const KEEN_FULL = 90;
+const KEEN = Object.freeze({ reply: 0.7, quiet: 0.3, sibling: 0.25 });
 const EMPTY = Object.freeze([]);
 
-/** Slips and the imagined quickness of the player follow the same skill as the thinking pace. */
+/**
+ * How the opponent thinks at a skill. Slips and the imagined quickness of the player follow the same
+ * skill as the thinking pace. Above `KEEN_FROM` the child keeps winning, so it also judges better: it
+ * guards its own forts more, and minds it less when another computer colour does well. In full from
+ * `KEEN_FULL` ("Tactician").
+ */
 export function mindFor(skill) {
-  const t = Math.min(1, Math.max(0, (Number.isFinite(skill) ? skill : 30) / 100));
-  return { slip: Math.max(0, 0.6 - 0.65 * t), replyAfter: Math.round(7 - 4 * t) };
+  const points = Math.min(100, Math.max(0, Number.isFinite(skill) ? skill : 30));
+  const t = points / 100;
+  const keen = Math.min(1, Math.max(0, (points - KEEN_FROM) / (KEEN_FULL - KEEN_FROM)));
+  const toward = (from, to) => from + (to - from) * keen;
+  return {
+    slip: Math.max(0, 0.6 - 0.65 * t),
+    replyAfter: Math.round(7 - 4 * t),
+    reply: toward(DEFAULTS.reply, KEEN.reply),
+    quiet: toward(DEFAULTS.quiet, KEEN.quiet),
+    sibling: toward(DEFAULTS.sibling, KEEN.sibling),
+  };
 }
 
 function createMind() {
