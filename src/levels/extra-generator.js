@@ -44,6 +44,10 @@ export const DEFAULT_SEED = 54;
 // strategy variation. This is initial level data, never a simulation mutation.
 const SINGLE_ENEMY_IDS = new Set([101, 105, 107, 109, 110, 111, 112, 114, 116, 117, 118, 119]);
 
+// Outcome-calibrated like the list above: on these ids the two-or-more-colour islands left only one
+// patient way to win against the opponent that looks ahead, so the first fort starts with 2 more.
+const EXTRA_HELP_IDS = new Set([95, 99, 104, 108, 115]);
+
 // Candidate normalized positions for the optional second start. The level id
 // rotates the deterministic search order; every candidate must pass the same
 // geometry validator as the base layout before it is accepted.
@@ -322,6 +326,7 @@ function makePlan(spec) {
   return {
     tier,
     enemyColors,
+    help: EXTRA_HELP_IDS.has(spec.id) ? 2 : 0,
     // The base plan keeps the alternating late-game schedule. A separate,
     // validated route pass below adds a second start to multi-enemy layouts,
     // including early ones; single-enemy early layouts retain one start.
@@ -338,7 +343,7 @@ const SECOND_START = [12, 12, 12, 12];
 const ENEMY_BASE = [11, 11, 12, 13];
 
 function troopsFor(plan, node) {
-  if (node.role === 'p') return PLAYER_START[plan.tier];
+  if (node.role === 'p') return PLAYER_START[plan.tier] + plan.help;
   if (node.role === 'q') return SECOND_START[plan.tier];
   // Neutral tail reserves start stronger than 3 so the adaptive AI cannot snowball
   // them into 99-troop enemy fortresses that stall single-stream (kid/casual/careful)
