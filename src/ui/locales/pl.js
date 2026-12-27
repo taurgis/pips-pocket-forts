@@ -266,6 +266,7 @@ export default {
     text: "Coś poszło nie tak podczas ładowania Pocket Forts. Odśwież stronę, aby spróbować ponownie.",
     reload: "Odśwież",
   },
+  turn: { ask: 'Obróć telefon pionowo.' },
   loading: 'Budujemy twoją wyspę…',
   common: { close: 'Zamknij', back: 'Wstecz', on: 'Wł.', off: 'Wył.' },
   features: {

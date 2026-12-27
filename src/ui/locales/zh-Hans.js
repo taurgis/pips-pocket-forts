@@ -354,6 +354,7 @@ export default {
     text: "加载 Pocket Forts 时出错了。请重新加载页面再试一次。",
     reload: "重新加载",
   },
+  turn: { ask: '把手机竖过来吧。' },
   loading: '正在建造你的小岛…',
   common: {
     close: '关闭',
