@@ -11,6 +11,8 @@ import './polyfills.js';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
 import './styles.css';
+import 'pips-engine/feel/touch.css';
+import { createTouchMarks } from 'pips-engine/feel/touch.js';
 import { LEVEL_COUNT, ORIGINAL_LEVELS, getLevel } from './levels/catalog.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
@@ -1029,6 +1031,7 @@ async function boot() {
   });
   quality.setSuspended(engine.isSuspended);
   board = new BoardScene(engine, quality.preset, particleBudget);
+  const marks = createTouchMarks({ sound: () => audio.tick(), calm: calmMotion });
   input = new GameInput({
     canvas,
     engine,
@@ -1051,6 +1054,7 @@ async function boot() {
       features.emit('select', { towerId: selected || null });
     },
     onPause: pauseGame,
+    onNothing: (x, y) => { marks.ring(x, y); marks.tick(); },
     interceptAttempt: (from, to) => (planIntercept ? planIntercept(from, to) : null),
   });
   features = createFeatureHub({

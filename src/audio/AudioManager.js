@@ -610,6 +610,7 @@ export class AudioManager {
   }
 
   click() { this._sfx('click'); }
+  tick() { this._sfx('tick', { minGap: 0.09 }); }
   drag() { this._sfx('drag'); }
   send(kind = 'road') { this._sfx('send', { opts: { kind }, minGap: kind === 'air' ? 0.8 : 0.16 }); }
   capture(streak = 1) { this._sfx('capture', { opts: { streak }, dip: streak >= 3 ? 0.5 : 0.65 }); }

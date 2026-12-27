@@ -5,6 +5,7 @@
 // browser or WebGL is needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { OrthographicCamera, Vector3 } from 'three';
 import { GameInput } from '../src/input/GameInput.js';
 import { createGame, PLAYER, NEUTRAL, ENEMY } from '../src/core/simulation.js';
@@ -49,7 +50,7 @@ function makeBoard(hitQueue = []) {
   };
 }
 
-function setup({ hits = [], game } = {}) {
+function setup({ hits = [], game, onNothing } = {}) {
   const canvas = makeCanvas();
   const board = makeBoard(hits);
   const current = game || { phase: 'playing', towers: [], links: [], streams: [], groups: [] };
@@ -58,6 +59,7 @@ function setup({ hits = [], game } = {}) {
     engine: { camera: new OrthographicCamera(-5, 5, 5, -5, 0.1, 100) },
     board,
     getGame: () => current,
+    onNothing,
   });
   input.enabled = true;
   return { input, canvas, board, game: current };
@@ -821,4 +823,35 @@ test('two fingers on empty ground still make a camera gesture', () => {
   canvas.dispatch('pointerdown', touch(11, 'pointerdown', 20, 400));
   canvas.dispatch('pointerdown', touch(12, 'pointerdown', 200, 400));
   assert.equal(input.gesture?.type, 'two');
+});
+
+// --- A touch that nothing answers ------------------------------------------
+
+function pressed(hits, { game = streamGame(), selected, event = touch(1, 'pointerdown', 100, 100), enabled = true } = {}) {
+  const at = [];
+  const { canvas, input } = setup({ hits, game, onNothing: (x, y) => at.push([x, y]) });
+  input.enabled = enabled;
+  if (selected) input.selectedId = selected;
+  canvas.dispatch('pointerdown', event);
+  return at;
+}
+
+test('a touch that nothing on the board answers is told, with its place', () => {
+  assert.deepEqual(pressed([]), [[100, 100]], 'empty ground');
+  assert.deepEqual(pressed(['dummy']), [[100, 100]], 'a fort that is not yours, nothing selected');
+  assert.deepEqual(pressed([], { enabled: false }), [[100, 100]], 'the board is not being played');
+});
+
+test('a touch with an answer of its own is not', () => {
+  assert.deepEqual(pressed(['a']), [], 'your own fort is selected');
+  assert.deepEqual(pressed([], { selected: 'a' }), [], 'empty ground lets the selection go');
+  assert.deepEqual(pressed(['b'], { selected: 'a' }), [], 'the second tap opens a stream');
+  assert.deepEqual(pressed([], { event: rightDrag('pointerdown', 100, 100) }), [], 'the camera is turned');
+});
+
+test('the calm rules that stop every animation leave the ring its fade', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const everything = css.split('\n').filter((line) => /\*[^{]*\{[^}]*animation-duration:[^}]*!important/.test(line));
+  assert.equal(everything.length, 2, 'the system setting and the switch');
+  for (const line of everything) assert.match(line, /\*:where\(:not\(\.pip-ring\)\)/);
 });

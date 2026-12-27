@@ -604,10 +604,11 @@ body.calm-motion .how-arrow { display: block; }
   .setting-row { padding: 10px 0; }
 }
 
+/* The answer to a touch only fades, so it keeps its time when calm (pips-engine feel/touch.css). */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  *:where(:not(.pip-ring)), *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-body.calm-motion *, body.calm-motion *::before, body.calm-motion *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+body.calm-motion *:where(:not(.pip-ring)), body.calm-motion *::before, body.calm-motion *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 
 /* Compat fallback (optie C): getoond door de klassieke ES5-bootstrap in
    public/unsupported.js wanneer de browser onder de floor zit
