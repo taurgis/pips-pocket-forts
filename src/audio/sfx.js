@@ -9,7 +9,7 @@ import { scaleNote } from './music/theory.js';
 import { harmonyTonic } from './music/composer.js';
 
 export const SFX_NAMES = Object.freeze([
-  'click', 'drag', 'send', 'capture', 'clash', 'tierUp', 'lost', 'win', 'lose', 'liftoff', 'landing', 'tunnel', 'bridge', 'medal',
+  'click', 'drag', 'send', 'capture', 'clash', 'tierUp', 'lost', 'win', 'lose', 'liftoff', 'landing', 'tunnel', 'bridge', 'medal', 'tick',
 ]);
 
 /** Note `index` of the theme's melody scale in the SFX register (C5..C7 depending on the key). */
@@ -108,6 +108,9 @@ export function sfxPlan(name, theme, rng, opts = {}) {
     case 'bridge':
       // Two wooden planks: "tok-tok" with slightly different pitches.
       return [note('tick', 0, 0, 0.04, 0.4, rng), note('marimba', k(1, -1), 0, 0.1, 0.3, rng), note('marimba', k(3, -1), 0.07, 0.1, 0.26, rng)];
+    case 'tick':
+      // The answer to a touch that does nothing else: shorter and softer than a button.
+      return [note('marimba', k(5), 0, 0.04, 0.14, rng), note('tick', 0, 0, 0.02, 0.14, rng)];
     default:
       return [];
   }
