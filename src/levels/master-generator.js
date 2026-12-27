@@ -13,6 +13,7 @@
  */
 
 import { generateExtraLevels, DEFAULT_SEED } from './extra-generator.js';
+import { moveEnemyBack } from './start-places.js';
 import { linkKey } from '../core/simulation.js';
 import { EN_LEVEL_NAMES } from './level-names.js';
 
@@ -24,9 +25,6 @@ export const MASTER_DEFAULT_SEED = 2026;
 const MASTER_PLAYER_DELTA = [-2, -2, -2, -2];
 const MASTER_ENEMY_DELTA = [3, 3, 2, 3];
 const MASTER_MIN_START = 12;
-// Two islands the look-ahead opponent made too hard: no bot won them any more. Like
-// EXTRA_HELP_IDS in extra-generator.js, the player starts with a few more troops there.
-const MASTER_HELP = { 185: 3, 197: 3 };
 export const MASTER_START_ID = 121;
 export const MASTER_COUNT = 80;
 
@@ -99,7 +97,8 @@ function pickBalloonFort(level) {
  * @returns {Array<Object>} Plain JSON-serializable level definitions.
  */
 export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
-  const baseLevels = generateExtraLevels(seed || DEFAULT_SEED);
+  // The layouts before the computer's fort moves back: chapters 7 and 10 move it themselves.
+  const baseLevels = generateExtraLevels(seed || DEFAULT_SEED, { startPlaces: false });
   const master = [];
 
   for (let i = 0; i < MASTER_COUNT; i++) {
@@ -119,14 +118,15 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
       if (tower.owner === 'player' && tower.id === 'p') {
         // Master chapters keep the fair-start ladder from generated-levels.js;
         // only the sawtooth breathers get a small head start.
-        troops = Math.max(MASTER_MIN_START, troops + MASTER_PLAYER_DELTA[chapter - 7] + (isBreather ? 6 : 0)) + (MASTER_HELP[id] || 0);
+        troops = Math.max(MASTER_MIN_START, troops + MASTER_PLAYER_DELTA[chapter - 7] + (isBreather ? 6 : 0));
       } else if (tower.owner !== 'neutral' && tower.owner !== 'player') {
         troops = Math.max(8, troops + MASTER_ENEMY_DELTA[chapter - 7] - (isBreather ? 2 : 0));
       }
       return { ...tower, troops };
     });
 
-    const links = source.links.map(([a, b]) => [a, b]);
+    const placed = moveEnemyBack({ id, aiStyle: source.aiStyle, towers, links: source.links }, chapter);
+    const links = placed.links.map(([a, b]) => [a, b]);
     const level = {
       id,
       name: EN_LEVEL_NAMES[id] || `Master Island ${id}`,
@@ -135,7 +135,7 @@ export function generateMasterLevels(seed = MASTER_DEFAULT_SEED) {
       variant,
       family: source.family,
       aiStyle: source.aiStyle,
-      towers,
+      towers: placed.towers,
       links,
       linkKinds: {},
       balloonIds: [],

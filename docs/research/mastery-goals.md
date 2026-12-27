@@ -28,12 +28,14 @@ cannot read yet), never takes anything away, never punishes (no red "failed" sta
 a goal counts when a run **wins and meets it in the same battle**. For `rescue` and `use` the oracle also tries goal-aware
 openers (open the first stream at the grey fort / over the bridge / take the balloon fort, then drop troops), which is what a
 child who reads the icon would do. Goals no profile could reach were re-rolled with a deterministic salt (`GOAL_SALT`, 12 levels).
-Result: 180/180 achievable (seeds 2 and 4). Mix: timer 66, noloss 53, home 48, rescue 9, use 4.
+Result: 180/180 achievable (seeds 2 and 4). Mix (since the start places of 2026-12-27): timer 64, noloss 40, home 40, rescue 28,
+use 8.
 Findings that shaped eligibility: a bridge/tunnel behind the enemy is unreachable (the battle ends when the last enemy fort falls),
 so `use bridge|tunnel` requires the link to start at a player fort; balloon goals need >= 3 non-player forts.
 
 **2026-12-27, smarter opponent** ([smarter-opponent.md](smarter-opponent.md)): islands 182 and 188 got a new salt, because
-the bots could no longer meet their goals. Result with two seeds: 180/180.
+the bots could no longer meet their goals, and so did 161, which was already out of their reach before. Result with two
+seeds: 180/180.
 
 ## Honest limits
 - Bots are not children: "achievable" means a plausible policy can do it, not that it is fun. Needs the R10 playtest.

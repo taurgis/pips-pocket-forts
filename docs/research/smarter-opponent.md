@@ -1,8 +1,8 @@
 # A smarter opponent that plays to win
 
 Part of the [research index](../research.md). Follows [ai-dynamics.md](ai-dynamics.md), which describes the opponent
-that was there before. Researched and measured on 2026-12-27 on commit `c0e02a5`. Status: **E1 and E2 are built and on**
-(section 6); E3 is not.
+that was there before. Researched and measured on 2026-12-27 on commit `c0e02a5`. Status: **E1, E2 and E3 are built and on**
+(sections 6 and 7).
 Chosen by the owner on 2026-12-27: the opponent **grows along with the child** (islands 1-40 and "Relaxed" stay as they
 are, after that smarter, with more mistakes for beginners).
 Sections 1-5 are the research and the plan as written before building. The trial code of that time is in
@@ -120,7 +120,7 @@ What these numbers do not say: bots are not children. Whether it feels smarter a
 - Play islands 45, 105, 145 and 185 yourself, at 375x667 and 1024x768. Look at the frame rate with the CPU slowed down.
 - Update `ai-dynamics.md`, `architecture.md` (AI section) and this file.
 
-### E3. Start positions (separate; the owner asked for it on 2026-12-27, not built yet)
+### E3. Start positions (separate; the owner asked for it on 2026-12-27, built: section 7)
 On the 60 islands of section 1 no opponent can make a game of it. Five extra enemy troops in chapter 3 made the games
 about one and a half to two times as long (20-29 s became 25-64 s) and the bots still won all of them. In chapter 7 the same five were far too many (15-90% won), so
 each chapter needs its own number. Weaker neutral forts next to the enemy did little in chapter 3.
@@ -140,8 +140,7 @@ Differences with the plan:
   above zero, so every line in the head ran 20% slow.
 - **Five islands (95, 99, 104, 108, 115) give the player two more troops.** With the new opponent they had fewer than
   two bots left that win without rushing, which the level tests do not allow. Islands 175, 179, 184, 188 and 195 are
-  made from them and get the same. The master islands 185 and 197 give three more: no bot, or hardly one, won them
-  any more (`MASTER_HELP`).
+  made from them and get the same. (E3 moved the start of 185, which then needs no extra troops any more; 197 keeps its three.)
 - **Two challenges got a new re-roll** (islands 182 and 188): the bots could no longer meet them. All 180 are within
   reach of a bot again (`tools/verify-goals.mjs --seeds 2`).
 - **The island of the day was re-baked.** A layout now has to pass against both opponents (`tools/daily-oracle.mjs`).
@@ -165,8 +164,8 @@ Per chapter, now:
 | Skill 30, the bot first looks around for 25 s | 100% | 100% | 99% | 71% | **48%** | 99% | 99% | 78% |
 
 - The aim for skill 30 holds: no chapter below 65%. Chapter 10 is under the hoped-for 85%, and chapter 3 is still
-  too easy (see E3).
-- **A slow child has a hard time in chapter 7:** there the computer starts next door and has time to come over. The same
+  too easy (E3 changed that, section 7).
+- **A slow child had a hard time in chapter 7** (until E3): there the computer starts next door and has time to come over. The same
   bots won 86% of chapter 7 against the old opponent. After two losses in a row (Auto) the old opponent is back.
 - "Tactician" is only a little harder than skill 30. The plan hoped for a clearer step.
 - Games without an end after the bots' time limit appear in chapter 7 at skill 90 (29 of 120), nearly only with the
@@ -179,7 +178,61 @@ Per chapter, now:
   islands 45, 105, 145, 185 and 200) took at most 3.1 ms, and the worst 14 ms, the same worst case as with the old
   opponent.
 
-## 7. Do it again
+## 7. E3: the start positions (2026-12-27)
+
+On the islands of chapters 3, 6, 7 and 10 where the computer has a single fort next door to the player, that fort now
+swaps places with the nearest grey fort two roads away (`src/levels/start-places.js`). Roads and places stay the same,
+so there is one grey fort of 3 troops in between. 59 of the 60 islands; 197 stays as it was.
+
+| Chapter | Computer's fort | Player's first fort |
+| --- | --- | --- |
+| 3 | -5 | +15 |
+| 6 | -5 | +14 |
+| 7 | -3 | +21 |
+| 10 | -10 | up to 27 |
+
+The computer keeps at least 8 troops (10 in the `defense` style), as the level rules ask. Islands 49 and 52 give the
+player two more: without that, fewer than two bots won without rushing.
+
+**The old iPad's drawing budget** (40 draw calls on the low tier, `tests/biome-integration.test.js`) shaped chapter 10. A
+fort with 28 troops or more wears its third upgrade, which costs a few draw calls. So in chapter 10 the player starts with
+27, and the computer is weaker instead. Island 197 would then hardly be won, so it keeps its computer next door and three
+extra troops. In chapters 3, 6 and 7 the player does start with an upgraded fort: 11 islands now draw 41-45 calls at the
+start (2 did before). During a battle 50 islands went over 40 already once the player's fort had grown, up to 47, so the
+heaviest moment is not heavier. Not measured on a real iPad.
+
+**What was tried first** (bot players on the 60 islands):
+
+- Only more troops for the computer: chapter 3 got longer and stayed a walkover, chapter 7 became far too hard.
+- The computer as far away as possible, the grey forts first, or a second fort behind it: games without an end, or far
+  too hard.
+- The swap with the old troop numbers: much too hard. The player needs a clearly bigger start, because the grey fort in
+  between costs troops and the computer now has a back.
+
+**Measured with E1 to E3 together**, all of islands 41-200, 960 games per cell:
+
+| Skill of the child | Bots win, before all this | With E1-E2 | With E1-E3 | Chosen on the card |
+| --- | --- | --- | --- | --- |
+| 30 (start) | 97.6% | 89.9% | 89.6% | 91% |
+| 60 | 95.9% | 89.0% | 86.8% | 87% |
+| 90 (Tactician) | 96.1% | 85.9% | 86.8% | 84% |
+| 30, the bot first looks around for 25 s | 96.8% | 86.9% | 92.1% | |
+
+| Chapter | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Skill 30 | 94% | 95% | 95% | 85% | 95% | 89% | 89% | 74% |
+| Skill 90 | 100% | 100% | 93% | 80% | 82% | 84% | 88% | 68% |
+| Skill 30, looks around first | 99% | 100% | 99% | 84% | 70% | 99% | 99% | 86% |
+
+- A slow child is much better off: chapter 7 went from 48% to 70%, chapter 6 from 71% to 84%.
+- Games without an end are gone from chapter 7 at skill 30, and nearly from chapter 10 (3 of 120, before 19).
+- "Tactician" is not harder than skill 60.
+- One slow bot (`kid`) at exactly skill 60 loses nearly all of chapter 3, and wins all of it at skill 45 and 75. It
+  looks like the bot's fixed rhythm falling in step with the computer's; worth watching with a child.
+- The challenges of many of these islands changed kind (more "rescue", fewer "no loss"), because the layout decides
+  what can be asked. Medals that were earned stay.
+
+## 8. Do it again
 ```bash
 cd docs/reference/smarter-opponent
 node built.mjs old 41 200 30               # the opponent that was there before

@@ -731,9 +731,11 @@ test('parity: cached topology and reused per-faction context match baseline mult
   // PR #57 (troop-weighted director) and the any-stream anti-rush; 200
   // re-recorded after PR #56 (broadened telegraphs, deferred budget & underFire).
   // Re-record the same way (uncached code) whenever AI behaviour changes on purpose.
+  // 190 was re-recorded on 2026-12-27 because its start places moved (start-places.js); the AI
+  // did not change, and the digests of 170 and 200 still hold.
   const expected = {
     170: { hash: '7fb0ae5a2ed471a4a03a434ebe136b43a169f187e1098164188646dbb77d56ef', rngState: 2282443386, decisions: 29 },
-    190: { hash: '33134ca89f08655286946d5e665c4ad96ba325c78035a3a34a281a01f2925194', rngState: 2357037142, decisions: 35 },
+    190: { hash: '5943f26cf128cdb380a2712de8fff564513d60166abfff38dbbde6f76f626633', rngState: 3937544044, decisions: 36 },
     200: { hash: 'ea7d4bd4bfd6c3b1d230eb619d5d7e16c45ad4d52a5a1d2c8be4dc4e06b72e78', rngState: 1000153953, decisions: 33 },
   };
   for (const [idStr, baseline] of Object.entries(expected)) {

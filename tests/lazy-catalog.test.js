@@ -27,8 +27,8 @@ function runWithGeneratorSpy(script) {
           : Buffer.from(result.source).toString('utf8');
         if (url.endsWith('/src/levels/extra-generator.js')) {
           result.source = text.replace(
-            'export function generateExtraLevels(seed = DEFAULT_SEED) {',
-            'export function generateExtraLevels(seed = DEFAULT_SEED) { globalThis.__genCounts.extra++;',
+            'export function generateExtraLevels(seed = DEFAULT_SEED, { startPlaces = true } = {}) {',
+            'export function generateExtraLevels(seed = DEFAULT_SEED, { startPlaces = true } = {}) { globalThis.__genCounts.extra++;',
           );
         } else if (url.endsWith('/src/levels/master-generator.js')) {
           result.source = text.replace(

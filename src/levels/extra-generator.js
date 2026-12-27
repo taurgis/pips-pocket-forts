@@ -42,6 +42,8 @@ export const DEFAULT_SEED = 54;
 // holdout matrices. Keeping one enemy on this small robustness class preserves
 // a legal slow route; all other multi-enemy layouts retain their color and
 // strategy variation. This is initial level data, never a simulation mutation.
+import { moveEnemyBack } from './start-places.js';
+
 const SINGLE_ENEMY_IDS = new Set([101, 105, 107, 109, 110, 111, 112, 114, 116, 117, 118, 119]);
 
 // Outcome-calibrated like the list above: on these ids the two-or-more-colour islands left only one
@@ -461,7 +463,7 @@ function clarify(level) {
  * Generate ids 41..120 deterministically from seed. No engine, AI, DOM, clock,
  * network or mutable module state is consulted during generation.
  */
-export function generateExtraLevels(seed = DEFAULT_SEED) {
+export function generateExtraLevels(seed = DEFAULT_SEED, { startPlaces = true } = {}) {
   const rng = makeRng(seed);
   const levels = [];
   for (let chapter = 3; chapter <= 6; chapter++) {
@@ -469,13 +471,14 @@ export function generateExtraLevels(seed = DEFAULT_SEED) {
     const styles = dealStyles(rng, chapter);
     for (let variant = 1; variant <= 20; variant++) {
       const id = 41 + (chapter - 3) * 20 + (variant - 1);
-      levels.push(clarify(addMultiEnemyRoutes(buildLevel(rng, {
+      const built = clarify(addMultiEnemyRoutes(buildLevel(rng, {
         id,
         chapter,
         variant,
         family: families[variant - 1],
         aiStyle: styles[variant - 1],
-      }))));
+      })));
+      levels.push(startPlaces ? moveEnemyBack(built, built.chapter) : built);
     }
   }
   return levels;
