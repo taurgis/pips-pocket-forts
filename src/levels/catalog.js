@@ -23,6 +23,7 @@ import {
   EXTRA_AI_STYLES,
 } from './extra-generator.js';
 import { generateMasterLevels, MASTER_DEFAULT_SEED } from './master-generator.js';
+import { withEarlyChallenge } from './early-islands.js';
 
 const RAW_ORIGINAL_LEVELS = [
   {
@@ -834,7 +835,7 @@ function withOpeningMove(level) {
 }
 
 function withCampaignMetadata(level) {
-  level = withOpeningMove(level);
+  level = withEarlyChallenge(withOpeningMove(level));
   const chapter = chapterOf(level.id);
   const variant = variantOf(level.id);
   const meta = ORIGINAL_META[level.id];
