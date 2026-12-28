@@ -68,6 +68,7 @@ node_modules/pips-engine/src/audio/ gedeeld met de andere Pip-spellen: voorlezen
 src/levels/index.js               LEVELS = 120 levels (ids 1..40 handgetuned + 41..120 uit levels-extra.js), hoofdstuk-/familiemetadata
 src/levels/generated-levels.js         deterministische geseede generator voor ids 41..120 (hoofdstukken 3..6)
 src/levels/start-places.js             zet een eenzaam computerfort dat naast de speler begon een weg verder (hoofdstuk 3, 6, 7, 10)
+src/levels/early-islands.js            van eiland 11: de vooruitkijker en wat meer troepen voor de computer
 src/core/simulation.js          pure simulatie — geen DOM, geen three, geen imports uit andere gamemodules
 src/core/adaptive-ai.js     utility-based, stream-legale AI; enige writer is engine.toggleStream
 src/core/opponent.js        kiest de tegenstander: adaptive-ai of ai-lookahead
@@ -230,7 +231,7 @@ Dependency-regels:
   zijn beeldsnelheid houdt. Zelfde beloftes: alleen `toggleStream`, geen extra troepen,
   aankondiging vóór een aanval op de speler, geseede toeval. Zie
   `docs/research/smarter-opponent.md`.
-- `src/core/opponent.js` kiest (`stepOpponent`): de vooruitkijker vanaf hoofdstuk 3 (eiland 41)
+- `src/core/opponent.js` kiest (`stepOpponent`): de vooruitkijker vanaf eiland 11 (vanaf 41 op elk eiland; daaronder volgens `levels/early-islands.js`)
   en vanaf skill 25, niet na twee of meer verliezen op rij (Auto); het eiland van de dag kijkt
   hoe ver het kind in de campagne is. Anders speelt `adaptive-ai.js`.
 - Moeilijkheid komt uit `src/core/player-model.js`: een serialiseerbaar skillmodel

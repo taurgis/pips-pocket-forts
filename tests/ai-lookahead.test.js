@@ -166,10 +166,13 @@ test('a child who keeps winning meets an opponent that also judges better', () =
   assert.deepEqual(mindFor(100), { ...mindFor(90), slip: 0, replyAfter: 3 });
 });
 
-test('which opponent plays: the look-ahead one from island 41 for a child who is doing fine', () => {
+test('which opponent plays: the look-ahead one from island 11 for a child who is doing fine', () => {
   const skilled = (skill, streak = 0, mode = 'auto') => getDifficulty(createPlayerModel({ skill, streak }), mode);
   const island = (id) => LEVELS[id - 1];
-  assert.equal(usesLookahead(island(40), skilled(60)), false);
+  assert.equal(usesLookahead(island(10), skilled(60)), false);
+  assert.equal(usesLookahead(island(11), skilled(30)), true);
+  assert.equal(usesLookahead(island(11), skilled(60, -2)), false);
+  assert.equal(usesLookahead(island(40), skilled(60)), false, 'an early island that keeps the old one');
   assert.equal(usesLookahead(island(41), skilled(30)), true);
   assert.equal(usesLookahead(island(200), skilled(90)), true);
   assert.equal(usesLookahead(island(41), skilled(30, 0, 'tactician')), true);

@@ -6,6 +6,7 @@ import {
   chapterOf, variantOf, difficultyFor, levelsOfChapter, OPENING_ENEMY_MARGIN,
 } from '../src/levels/index.js';
 import { EXTRA_LEVELS } from '../src/levels/generated-levels.js';
+import { withEarlyChallenge } from '../src/levels/early-islands.js';
 import { isEnemy } from '../src/core/simulation.js';
 
 // Reference snapshot of levels 1..40 (id, name, aiCadence, towers, links).
@@ -118,9 +119,10 @@ test('original levels 1..40 match the campaign-balance reference data', () => {
     assert.equal(level.id, reference.id);
     assert.equal(level.name, reference.name, `level ${reference.id} name changed`);
     assert.equal(level.aiCadence, reference.aiCadence, `level ${reference.id} aiCadence changed`);
-    // Only change allowed: computer forts get a first move (strongest neutral
-    // neighbour + OPENING_ENEMY_MARGIN); everything else is verbatim.
-    const expected = reference.towers.map((tower) => {
+    // Only changes allowed: computer forts get a first move (strongest neutral
+    // neighbour + OPENING_ENEMY_MARGIN) and, on most islands from 11, a few more
+    // troops (early-islands.js); everything else is verbatim.
+    const opening = reference.towers.map((tower) => {
       if (tower.owner === 'player' || tower.owner === 'neutral') return tower;
       let strongest = 0;
       for (const [a, b] of reference.links) {
@@ -130,6 +132,7 @@ test('original levels 1..40 match the campaign-balance reference data', () => {
       }
       return { ...tower, troops: Math.max(tower.troops, strongest + OPENING_ENEMY_MARGIN) };
     });
+    const expected = withEarlyChallenge({ id: reference.id, towers: opening }).towers;
     assert.deepEqual(level.towers, expected, `level ${reference.id} towers changed`);
     assert.deepEqual(level.links, reference.links, `level ${reference.id} links changed`);
     // Metadata was added, not baked into the reference snapshot.
@@ -153,4 +156,17 @@ test('extra levels 41..120 keep generator data and metadata, gaining only diffic
     assert.equal(level.difficulty, difficultyFor(extra.chapter, extra.variant),
       `level ${extra.id} difficulty should come from the shared band table`);
   }
+});
+
+test('islands 1-10 are as they were; from 11 the computer looks ahead and never starts with less', () => {
+  const computer = (level) => level.towers.filter((tower) => isEnemy(tower.owner));
+  for (const level of LEVELS.slice(0, 40)) {
+    const before = ORIGINAL_REFERENCE[level.id - 1];
+    if (level.id <= 10) assert.ok(!level.lookahead, `level ${level.id} stays gentle`);
+    for (const tower of computer(level)) {
+      const was = before.towers.find((t) => t.id === tower.id).troops;
+      assert.ok(tower.troops >= was, `level ${level.id} took troops from the computer`);
+    }
+  }
+  assert.ok(LEVELS.slice(10, 40).filter((level) => level.lookahead).length >= 20);
 });

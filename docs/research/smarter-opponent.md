@@ -2,9 +2,9 @@
 
 Part of the [research index](../research.md). Follows [ai-dynamics.md](ai-dynamics.md), which describes the opponent
 that was there before. Researched and measured on 2026-12-27 on commit `c0e02a5`. Status: **E1, E2 and E3 are built and on**
-(sections 6 and 7); section 8 made it sharper for a child who keeps winning.
+(sections 6 and 7); section 8 made it sharper for a child who keeps winning, section 9 switched it on from island 11.
 Chosen by the owner on 2026-12-27: the opponent **grows along with the child** (islands 1-40 and "Relaxed" stay as they
-are, after that smarter, with more mistakes for beginners).
+are, after that smarter, with more mistakes for beginners; section 9 moved that start to island 11).
 Sections 1-5 are the research and the plan as written before building. The trial code of that time is in
 [`docs/reference/smarter-opponent/`](../reference/smarter-opponent/); the game does not use it.
 
@@ -271,7 +271,38 @@ Bot players, all of islands 41-200:
   and several with other seeds.
 - Going further is possible (about 73%), but then chapter 10 drops under half.
 
-## 9. Do it again
+## 9. A computer that does something on the early islands (2026-12-28)
+
+The owner asked whether the computer gets too few troops on the earlier islands to do anything. Measured with the six
+bot players, three seeds each, the skill of a child who keeps winning (30, rising to 60):
+
+- On islands 1-40 the computer started with about 8 troops a fort, against 56 for the child. It attacked the player in
+  only 8-31% of games and took a fort in 0-13%. No bot ever lost on islands 1-20.
+- **More troops alone did little**: with the old computer, +8 a fort gave attacks in 10-38% of games, and mostly made
+  games longer. **The look-ahead computer** with the same troops attacked in 89-98%.
+- From island 41 it was already on and attacked in 90-100% of games. More troops there make it too hard at once: with 1
+  or 2 more, a slow bot loses many islands. So chapter 3 stays as it is.
+
+**What changed** (`src/levels/early-islands.js`): islands 11-40 get the look-ahead computer and a few more troops, at
+most 6 a fort up to island 20 and 8 after it, chosen island by island: each had to keep at least 15 of 18 bot games (or
+as many as before), two bots that win without rushing on every seed, and no much longer games. On islands 28, 29, 32,
+34, 36, 37 and 40 the look-ahead computer made games drag or too hard, so they stay as they were. Islands 1-10 teach the
+game and stay as they were. This replaces the earlier choice to leave islands 1-40 alone.
+
+| Islands (skill 30) | Attacks on the player a game: before | Now | Bots win: before | Now | Slow bots win: before | Now |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11-20 | 0.4 | 2.8 | 98% | 96% | 95% | 87% |
+| 21-30 | 0.4 | 1.8 | 98% | 97% | 93% | 90% |
+| 31-40 | 0.5 | 2.1 | 93% | 92% | 88% | 83% |
+
+With the skill of a child who keeps winning (45 to 60) bots win 96%, 93% and 82% of these three bands (before: 100%,
+96%, 84%).
+
+- "Relaxed" and a child who lost twice in a row keep the old computer. The extra troops belong to the island, so they
+  get those too.
+- **Not checked:** a real child or iPad. Bots react faster and never get bored.
+
+## 10. Do it again
 ```bash
 cd docs/reference/smarter-opponent
 node built.mjs old 41 200 30               # the opponent that was there before
