@@ -302,12 +302,12 @@ const RAW_ORIGINAL_LEVELS = [
       { id: 'n3', x: 0.84, y: 0.70, owner: 'neutral', troops: 4 },
       { id: 'n4', x: 0.88, y: 0.42, owner: 'neutral', troops: 5 },
       { id: 'n5', x: 0.70, y: 0.20, owner: 'neutral', troops: 4 },
-      { id: 'n6', x: 0.40, y: 0.24, owner: 'neutral', troops: 4 },
-      { id: 'e1', x: 0.16, y: 0.48, owner: 'enemy', troops: 2 },
+      { id: 'n6', x: 0.16, y: 0.48, owner: 'neutral', troops: 4 },
+      { id: 'e1', x: 0.40, y: 0.24, owner: 'enemy', troops: 2 },
     ],
     links: [
-      ['p1', 'n1'], ['p1', 'e1'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'n5'],
-      ['n5', 'n6'], ['n6', 'e1'],
+      ['p1', 'n1'], ['p1', 'n6'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'n5'],
+      ['n5', 'e1'], ['e1', 'n6'],
     ],
   },
   {

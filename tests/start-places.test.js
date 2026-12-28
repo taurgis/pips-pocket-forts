@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS } from '../src/levels/index.js';
+import { dailyIsland } from '../src/levels/daily.js';
 import { isEnemy, PLAYER, NEUTRAL } from '../src/core/simulation.js';
 import { moveEnemyBack } from '../src/levels/start-places.js';
 
-/** Chapters where a lone computer fort used to start next door to the player. */
-const MOVED_CHAPTERS = [3, 6, 7, 10];
+/** The first island on which the player starts with two forts facing two computer colours. */
+const FIRST_TWO_FRONTS = 55;
 
 const enemiesOf = (level) => level.towers.filter((tower) => isEnemy(tower.owner));
 const nextDoor = (level) => {
@@ -14,11 +15,28 @@ const nextDoor = (level) => {
   return level.links.some(([a, b]) => (mine.has(a) && theirs.has(b)) || (mine.has(b) && theirs.has(a)));
 };
 
-test('in chapters 3, 6, 7 and 10 a lone computer fort never starts next door to the player', () => {
-  const lone = LEVELS.filter((level) => MOVED_CHAPTERS.includes(level.chapter) && enemiesOf(level).length === 1);
-  assert.ok(lone.length >= 60, `only ${lone.length} islands with one computer fort`);
-  // 197 is the one exception (see start-places.js).
-  assert.deepEqual(lone.filter(nextDoor).map((level) => level.id), [197]);
+test('a lone computer fort never starts next door to the player', () => {
+  const lone = LEVELS.filter((level) => enemiesOf(level).length === 1);
+  assert.ok(lone.length >= 90, `only ${lone.length} islands with one computer fort`);
+  assert.deepEqual(lone.filter(nextDoor).map((level) => level.id), []);
+});
+
+test('next door only on two-front islands: two player forts against two or more computer colours', () => {
+  for (const level of LEVELS.filter(nextDoor)) {
+    const starts = level.towers.filter((tower) => tower.owner === PLAYER);
+    const colours = new Set(enemiesOf(level).map((tower) => tower.owner));
+    assert.ok(level.id >= FIRST_TWO_FRONTS, `island ${level.id}: too early to start next to the computer`);
+    assert.ok(starts.length >= 2 && colours.size >= 2, `island ${level.id}: starts next to the computer`);
+  }
+});
+
+test('the island of the day never starts next door to the computer', () => {
+  for (let day = 0; day < 120; day++) {
+    for (const unlocked of [1, 21, 41, 61, 81, 101]) {
+      const date = new Date(2027, 0, 1 + day);
+      assert.equal(nextDoor(dailyIsland(date, unlocked)), false, `${date.toDateString()}, island ${unlocked} reached`);
+    }
+  }
 });
 
 test('moving back swaps two forts and leaves roads and places as they were', () => {

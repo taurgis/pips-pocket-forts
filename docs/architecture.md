@@ -78,7 +78,7 @@ node_modules/pips-engine/src/          verder gedeeld: de som voor volwassenen (
                                        (ui/update/update.css)
 src/levels/index.js               LEVELS = 120 levels (ids 1..40 handgetuned + 41..120 uit levels-extra.js), hoofdstuk-/familiemetadata
 src/levels/generated-levels.js         deterministische geseede generator voor ids 41..120 (hoofdstukken 3..6)
-src/levels/start-places.js             zet een eenzaam computerfort dat naast de speler begon een weg verder (hoofdstuk 3, 6, 7, 10)
+src/levels/start-places.js             zet een eenzaam computerfort dat naast de speler begon een weg verder (hoofdstuk 3, 6, 7, 10; eiland 17 staat zo in `catalog.js`)
 src/levels/early-islands.js            van eiland 11: de vooruitkijker en wat meer troepen voor de computer
 src/core/simulation.js          pure simulatie — geen DOM, geen three, geen imports uit andere gamemodules
 src/core/adaptive-ai.js     utility-based, stream-legale AI; enige writer is engine.toggleStream
