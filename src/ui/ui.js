@@ -7,9 +7,8 @@
 import { applyTranslations, getLocale, levelName, levelShortName, t, formatTime, localeDir } from './i18n.js';
 import { languageEntryHtml, languageGridHtml, bindLanguageGrid, endonym } from './language-picker.js';
 import {
-  LEVEL_COUNT, CHAPTER_SIZE, CHAPTER_COUNT, chapterOf, levelsOfChapter, getLevel,
+  LEVEL_COUNT, CHAPTER_SIZE, CHAPTER_COUNT, chapterOf,
 } from '../levels/catalog.js';
-import { biomeForLevel } from '../render/biomes/biome-variants.js';
 import { exportSave, importSaveDetailed, getStorageHealth } from '../platform/store.js';
 import { LIMIT_CHOICES, BREAK_CHOICES, EXTRA_MINUTES, minutesToday } from '../platform/play-limits.js';
 import {
@@ -20,6 +19,7 @@ import { howAnimation } from './how-anim.js';
 import { enlivenPips, reactPip, restPip, talkPip } from './pip-figure.js';
 import { focusScreen, bindTablist } from './focus-manager.js';
 import { createSettle } from './settle.js';
+import { createIslandMap } from './map/island-map.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
 export const RESTART_HOLD_MS = 800;
@@ -54,10 +54,6 @@ export class UI {
     this.lastFocus = null;
     this.toastTimer = null;
     this.coachKey = 'coach.drag';
-    this.activeChapter = null;
-    this.chapterTabsEl = null;
-    this.chapterPanelEl = null;
-    this.chapterTablist = null;
     this.activeLevel = null;
     this.fortsLeftCount = null;
     this.elements = {};
@@ -79,7 +75,7 @@ export class UI {
       'play-subtitle', 'menu-level-name', 'menu-level-number',
       'hud-level-number', 'hud-level-name', 'coach-text',
       'forts-left', 'toast', 'capture-vignette', 'install-button',
-      'map-progress', 'loading', 'unsupported', 'update-banner', 'update-button',
+      'loading', 'unsupported', 'update-banner', 'update-button',
       'context-recovery', 'recovery-title', 'recovery-text', 'recovery-progress',
       'recovery-actions', 'recovery-reload', 'boot-error', 'boot-error-reload',
     ];
@@ -87,6 +83,14 @@ export class UI {
       this.elements[id] = document.getElementById(id);
     }
     enlivenPips(document);
+    this.map = createIslandMap({
+      field: this.elements['level-grid'],
+      title: this.elements['level-select'].querySelector('h2'),
+      store,
+      onLevel: (index) => this.unlessLost('island', () => this.callbacks.onSelectLevel(index)),
+      onPart: (close) => this.backNav?.push('islands', close),
+      behavior: () => this.scrollBehavior(),
+    });
     this.bind();
     this.refresh();
   }
@@ -96,7 +100,7 @@ export class UI {
     on('play-button', 'click', () => this.callbacks.onPlay());
     on('how-button', 'click', () => this.showHow());
     on('open-map', 'click', () => this.callbacks.onMap('menu'));
-    on('map-back', 'click', () => this.callbacks.onMapBack());
+    on('map-back', 'click', () => { if (!this.map.back()) this.callbacks.onMapBack(); });
     on('pause-button', 'click', () => this.callbacks.onPause());
     this.bindRestartHold(document.getElementById('restart-button'));
     on('camera-toggle', 'click', () => {
@@ -256,7 +260,7 @@ export class UI {
       }
     }
     if (!this.elements.menu.classList.contains('is-hidden')) this.updateMenu();
-    if (!this.elements['level-select'].classList.contains('is-hidden')) this.renderLevelGrid();
+    if (!this.elements['level-select'].classList.contains('is-hidden')) this.map.render();
     if (this.modalType) this.renderModal(false);
   }
 
@@ -334,11 +338,8 @@ export class UI {
     this.elements['level-select'].classList.remove('is-hidden');
     this.hideSoundInvite();
     document.body.dataset.screen = 'map';
-    // Open the map on the chapter holding the next playable level.
-    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
-    this.activeChapter = chapterOf(currentIndex + 1);
-    // Scroll the next island into view; the focus still goes to the map's title, which is read aloud first.
-    this.renderLevelGrid({ focusCurrent: true });
+    // The island where the child is comes into view; the focus still goes to the map's title, which is read aloud first.
+    this.map.show();
     focusScreen(this.elements['level-select'].querySelector('h2') || document.getElementById('map-back'), { preventScroll: true });
   }
 
@@ -347,235 +348,6 @@ export class UI {
       || document.body?.classList?.contains('calm-motion')
       || deviceAsksCalm();
     return reduced ? 'auto' : 'smooth';
-  }
-
-  renderLevelGrid({ focusCurrent = false } = {}) {
-    const grid = this.elements['level-grid'];
-    grid.style.display = 'block';
-    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
-    const currentLevel = getLevel(currentIndex + 1);
-    const currentChapter = chapterOf(currentLevel.id);
-    if (!this.activeChapter) this.activeChapter = currentChapter;
-
-    if (!this.chapterTabsEl || !grid.contains(this.chapterTabsEl) || !this.chapterPanelEl || !grid.contains(this.chapterPanelEl)) {
-      this.chapterTablist?.destroy();
-      grid.replaceChildren();
-      this.chapterTabsEl = this.renderChapterTabs();
-      this.chapterPanelEl = document.createElement('div');
-      this.chapterPanelEl.id = 'chapter-panel';
-      this.chapterPanelEl.setAttribute('role', 'tabpanel');
-      grid.append(this.chapterTabsEl, this.chapterPanelEl);
-      this.chapterTablist = bindTablist(this.chapterTabsEl, {
-        onSelect: (tab) => {
-          this.activeChapter = Number(tab.dataset.chapter);
-          this.renderChapterPanel();
-          this.revealPanelStart();
-        },
-      });
-    }
-
-    this.syncChapterTabs();
-    this.chapterTablist.sync(this.activeChapter - 1);
-    this.renderChapterPanel({ focusCurrent });
-  }
-
-  // The row of worlds may be stuck at the top: a newly picked world then starts below it, not halfway.
-  revealPanelStart() {
-    const hidden = this.chapterTabsEl.getBoundingClientRect?.().bottom - this.chapterPanelEl.getBoundingClientRect?.().top;
-    if (hidden > 0) this.elements['level-select'].scrollTop -= hidden;
-  }
-
-  renderChapterPanel({ focusCurrent = false } = {}) {
-    if (!this.chapterPanelEl) return;
-    const currentIndex = Math.min(this.store.unlocked, LEVEL_COUNT) - 1;
-    const currentLevel = getLevel(currentIndex + 1);
-    const currentChapter = chapterOf(currentLevel.id);
-    const chapter = this.activeChapter || currentChapter;
-    const levels = levelsOfChapter(chapter);
-
-    this.chapterPanelEl.setAttribute('aria-labelledby', `chapter-tab-${chapter}`);
-    this.chapterPanelEl.replaceChildren();
-
-    const header = document.createElement('div');
-    header.className = 'chapter-header';
-    const headingGroup = document.createElement('div');
-    headingGroup.className = 'chapter-heading-group';
-    const title = document.createElement('h3');
-    title.className = 'chapter-title';
-    title.textContent = `${chapter}. ${t(`chapters.${chapter}`)}`;
-    const range = document.createElement('span');
-    range.className = 'chapter-range';
-    range.textContent = t('select.chapterRange', { first: levels[0].id, last: levels[levels.length - 1].id });
-    headingGroup.append(title, range);
-    header.append(headingGroup);
-
-    if (chapter !== currentChapter) {
-      const jump = document.createElement('button');
-      jump.type = 'button';
-      jump.className = 'jump-current-button';
-      const num = String(currentLevel.id).padStart(2, '0');
-      jump.innerHTML = `<span>${t('select.jumpToCurrent', { number: num })}</span>${icon('arrow', 'small')}`;
-      jump.addEventListener('click', () => {
-        this.activeChapter = currentChapter;
-        this.renderLevelGrid({ focusCurrent: true });
-      });
-      header.append(jump);
-    }
-
-    const chapterGrid = document.createElement('div');
-    chapterGrid.className = 'level-grid';
-    for (const level of levels) chapterGrid.append(this.renderLevelButton(level, currentIndex));
-
-    this.chapterPanelEl.append(header, chapterGrid);
-    this.elements['map-progress'].textContent = `${this.store.beaten.length} / ${LEVEL_COUNT}`;
-
-    const behavior = this.scrollBehavior();
-    const activeTab = this.chapterTabsEl?.querySelector('.chapter-tab.active');
-    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
-      activeTab.scrollIntoView({ behavior, inline: 'center', block: 'nearest' });
-    }
-    if (focusCurrent) {
-      const currentTile = chapterGrid.querySelector('.level-button.current');
-      if (currentTile) {
-        if (typeof currentTile.scrollIntoView === 'function') {
-          currentTile.scrollIntoView({ behavior, block: 'center', inline: 'nearest' });
-        }
-        if (typeof currentTile.focus === 'function') {
-          currentTile.focus({ preventScroll: true });
-        }
-      }
-    }
-  }
-
-  // Horizontally scrollable biome-themed chapter pills; locked chapters remain selectable for preview.
-  renderChapterTabs() {
-    const tabs = document.createElement('div');
-    tabs.className = 'chapter-tabs';
-    tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', t('select.title'));
-    for (let chapter = 1; chapter <= CHAPTER_COUNT; chapter++) {
-      const levels = levelsOfChapter(chapter);
-      const done = levels.filter((level) => this.store.beaten.includes(level.id)).length;
-      const earnedStars = levels.reduce((sum, level) => sum + Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0)), 0);
-      const chapterLocked = levels.every((level) => level.id > this.store.unlocked);
-      const active = chapter === this.activeChapter;
-      const biome = biomeForLevel(levels[0]);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.id = `chapter-tab-${chapter}`;
-      button.dataset.chapter = String(chapter);
-      button.className = `chapter-tab${active ? ' active' : ''}${chapterLocked ? ' locked' : ''}`;
-      button.setAttribute('role', 'tab');
-      button.setAttribute('aria-selected', String(active));
-      button.setAttribute('aria-controls', 'chapter-panel');
-      button.setAttribute('tabindex', active ? '0' : '-1');
-
-      const accent = document.createElement('span');
-      accent.className = 'chapter-tab-biome';
-      accent.setAttribute('aria-hidden', 'true');
-      accent.style.background = `linear-gradient(90deg, ${biome.grass}, ${biome.sky})`;
-      button.append(accent);
-
-      const titleRow = document.createElement('span');
-      titleRow.className = 'chapter-tab-title';
-      if (chapterLocked) titleRow.insertAdjacentHTML('beforeend', icon('lock', 'chapter-tab-lock'));
-      const label = document.createElement('span');
-      label.textContent = `${chapter}. ${t(`chapters.${chapter}`)}`;
-      titleRow.append(label);
-      button.append(titleRow);
-
-      const progress = document.createElement('small');
-      progress.className = 'chapter-tab-meta';
-      progress.textContent = earnedStars > 0 ? `${done}/${levels.length} · ★${earnedStars}` : `${done}/${levels.length}`;
-      // Extra context for screen readers AFTER the visible text, so the
-      // accessible name still starts with what is on screen (WCAG 2.5.3).
-      const sr = document.createElement('span');
-      sr.className = 'sr-only';
-      const starText = earnedStars > 0 ? `, ${t('select.stars', { count: earnedStars })}` : '';
-      const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
-      sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
-      button.append(progress, sr);
-      tabs.append(button);
-    }
-    return tabs;
-  }
-
-  syncChapterTabs() {
-    if (!this.chapterTabsEl) return;
-    this.chapterTabsEl.setAttribute('aria-label', t('select.title'));
-    for (const button of this.chapterTabsEl.querySelectorAll('[role="tab"]')) {
-      const chapter = Number(button.dataset.chapter);
-      const levels = levelsOfChapter(chapter);
-      const done = levels.filter((level) => this.store.beaten.includes(level.id)).length;
-      const earnedStars = levels.reduce((sum, level) => sum + Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0)), 0);
-      const chapterLocked = levels.every((level) => level.id > this.store.unlocked);
-      button.classList.toggle('locked', chapterLocked);
-      const titleRow = button.querySelector('.chapter-tab-title');
-      if (titleRow) {
-        const lockEl = titleRow.querySelector('.chapter-tab-lock');
-        if (chapterLocked && !lockEl) titleRow.insertAdjacentHTML('afterbegin', icon('lock', 'chapter-tab-lock'));
-        else if (!chapterLocked && lockEl) lockEl.remove();
-        const label = titleRow.querySelector('span');
-        if (label) label.textContent = `${chapter}. ${t(`chapters.${chapter}`)}`;
-      }
-      const progress = button.querySelector('.chapter-tab-meta');
-      if (progress) progress.textContent = earnedStars > 0 ? `${done}/${levels.length} · ★${earnedStars}` : `${done}/${levels.length}`;
-      const sr = button.querySelector('.sr-only');
-      if (sr) {
-        const starText = earnedStars > 0 ? `, ${t('select.stars', { count: earnedStars })}` : '';
-        const lockedText = chapterLocked ? `, ${t('select.chapterLocked')}` : '';
-        sr.textContent = ` — ${t('select.chapterTab', { number: chapter, name: t(`chapters.${chapter}`) })}${starText}${lockedText}`;
-      }
-    }
-  }
-
-  renderLevelButton(level, currentIndex) {
-    // LEVELS is ordered by id 1..200, so the global index is id - 1.
-    const index = level.id - 1;
-    const locked = index + 1 > this.store.unlocked;
-    const done = this.store.beaten.includes(level.id);
-    const current = index === currentIndex;
-    const count = Math.max(0, Math.min(3, Number(this.store.stars[level.id]) || 0));
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `level-button${locked ? ' locked' : ''}${done ? ' done' : ''}${current && !locked ? ' current' : ''}`;
-    button.disabled = locked;
-    if (!locked) {
-      const biome = biomeForLevel(level);
-      const strip = document.createElement('span');
-      strip.className = 'level-biome-strip';
-      strip.setAttribute('aria-hidden', 'true');
-      strip.style.background = `linear-gradient(90deg, ${biome.grass}, ${biome.sky})`;
-      button.append(strip);
-    }
-    if (current && !locked) {
-      const badge = document.createElement('span');
-      badge.className = 'current-badge';
-      badge.textContent = t('select.current');
-      button.append(badge);
-    }
-    const number = document.createElement('span');
-    number.className = 'level-index';
-    number.textContent = locked ? '' : String(level.id).padStart(2, '0');
-    button.append(number);
-    if (locked) button.insertAdjacentHTML('beforeend', icon('lock', 'lock-icon'));
-    const name = document.createElement('span');
-    name.className = 'level-name';
-    name.textContent = levelName(level.id);
-    button.append(name);
-    const starRow = document.createElement('span');
-    starRow.className = 'level-stars';
-    starRow.innerHTML = [1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('');
-    button.append(starRow);
-    const sr = document.createElement('span');
-    sr.className = 'sr-only';
-    const status = locked
-      ? `${level.id} — ${t('select.locked', { number: index })}`
-      : `${done ? ` — ${t('select.completed')}` : ''} — ${t('select.stars', { count })}`;
-    sr.textContent = status;
-    button.append(sr);
-    if (!locked) button.addEventListener('click', () => this.unlessLost('island', () => this.callbacks.onSelectLevel(index)));
-    return button;
   }
 
   setLevel(level) {

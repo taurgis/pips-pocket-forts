@@ -24,22 +24,6 @@ test('parental gate digit buttons use native visible digits while icon keys keep
   assert.ok(!gate.includes('numberWords('), 'digit keys must not override visible numerals with spelled-out words');
 });
 
-test('chapter tabs and level buttons use .sr-only instead of overriding aria-label', () => {
-  const tabsStart = ui.indexOf('renderChapterTabs() {');
-  const tabsEnd = ui.indexOf('renderLevelButton(level, currentIndex) {');
-  const tabs = ui.slice(tabsStart, tabsEnd);
-  assert.ok(!tabs.includes("button.setAttribute('aria-label'"), 'chapter tabs must not override visible text with aria-label');
-  assert.match(tabs, /className = 'sr-only'/);
-  assert.match(tabs, /select\.chapterTab/);
-
-  const levelEnd = ui.indexOf('setLevel(level) {');
-  const levelBtn = ui.slice(tabsEnd, levelEnd);
-  assert.ok(!levelBtn.includes("button.setAttribute('aria-label'"), 'level buttons must not override visible text with aria-label');
-  assert.match(levelBtn, /className = 'sr-only'/);
-  assert.match(levelBtn, /select\.completed/);
-  assert.match(levelBtn, /select\.locked/);
-});
-
 test('daily island buttons rely on native visible text while desktop icon button keeps aria-label', () => {
   // Day buttons are rendered in renderSheet() (re-rendered on a language change, PR #32).
   const sheetStart = daily.indexOf('function renderSheet() {');

@@ -1,0 +1,43 @@
+/* Made by `npm run map` of pips-engine; run it again instead of editing.
+ * The pictures of this game's places, for pips-engine/ui/walk/walk.css. */
+.walk-at--meadow { --walk-shape: 960 / 720; --walk-ground: #97d0c7; --walk-sky: #b9e3d7; --walk-behind: #b9e3d7; }
+.walk-at--meadow::before { background-image: url('./meadow.webp'); }
+.walk-at--forest { --walk-shape: 960 / 720; --walk-ground: #91be99; --walk-sky: #b8d8c0; --walk-behind: #b8d8c0; }
+.walk-at--forest::before { background-image: url('./forest.webp'); }
+.walk-at--coast { --walk-shape: 960 / 720; --walk-ground: #81c1cb; --walk-sky: #bfe3ea; --walk-behind: #bfe3ea; }
+.walk-at--coast::before { background-image: url('./coast.webp'); }
+.walk-at--night { --walk-shape: 960 / 720; --walk-ground: #263d56; --walk-sky: #263550; --walk-behind: #263550; }
+.walk-at--night::before { background-image: url('./night.webp'); }
+.walk-at--desert { --walk-shape: 960 / 720; --walk-ground: #e9c793; --walk-sky: #f5d9a8; --walk-behind: #f5d9a8; }
+.walk-at--desert::before { background-image: url('./desert.webp'); }
+.walk-at--crystal { --walk-shape: 960 / 720; --walk-ground: #322c57; --walk-sky: #2e2a4a; --walk-behind: #2e2a4a; }
+.walk-at--crystal::before { background-image: url('./crystal.webp'); }
+.walk-at--rain { --walk-shape: 960 / 720; --walk-ground: #8aa2b4; --walk-sky: #aebfd4; --walk-behind: #aebfd4; }
+.walk-at--rain::before { background-image: url('./rain.webp'); }
+.walk-at--winter { --walk-shape: 960 / 720; --walk-ground: #98b5d6; --walk-sky: #dfe9f5; --walk-behind: #dfe9f5; }
+.walk-at--winter::before { background-image: url('./winter.webp'); }
+.walk-at--candy { --walk-shape: 960 / 720; --walk-ground: #eec2e2; --walk-sky: #f5d9f0; --walk-behind: #f5d9f0; }
+.walk-at--candy::before { background-image: url('./candy.webp'); }
+.walk-at--boss { --walk-shape: 960 / 720; --walk-ground: #42232c; --walk-sky: #3d1f2e; --walk-behind: #3d1f2e; }
+.walk-at--boss::before { background-image: url('./boss.webp'); }
+.walk-is--island-1 { --walk-shape: 400 / 192; background-image: url('./island-1.webp'); }
+.walk-is--island-13 { --walk-shape: 400 / 269; background-image: url('./island-13.webp'); }
+.walk-is--island-21 { --walk-shape: 400 / 308; background-image: url('./island-21.webp'); }
+.walk-is--island-33 { --walk-shape: 400 / 288; background-image: url('./island-33.webp'); }
+.walk-is--island-47 { --walk-shape: 400 / 251; background-image: url('./island-47.webp'); }
+.walk-is--island-59 { --walk-shape: 400 / 248; background-image: url('./island-59.webp'); }
+.walk-is--island-65 { --walk-shape: 400 / 273; background-image: url('./island-65.webp'); }
+.walk-is--island-77 { --walk-shape: 400 / 264; background-image: url('./island-77.webp'); }
+.walk-is--island-82 { --walk-shape: 400 / 302; background-image: url('./island-82.webp'); }
+.walk-is--island-94 { --walk-shape: 400 / 292; background-image: url('./island-94.webp'); }
+.walk-is--island-108 { --walk-shape: 400 / 272; background-image: url('./island-108.webp'); }
+.walk-is--island-120 { --walk-shape: 400 / 271; background-image: url('./island-120.webp'); }
+.walk-is--island-123 { --walk-shape: 400 / 203; background-image: url('./island-123.webp'); }
+.walk-is--island-135 { --walk-shape: 400 / 261; background-image: url('./island-135.webp'); }
+.walk-is--island-148 { --walk-shape: 400 / 251; background-image: url('./island-148.webp'); }
+.walk-is--island-160 { --walk-shape: 400 / 241; background-image: url('./island-160.webp'); }
+.walk-is--island-164 { --walk-shape: 400 / 254; background-image: url('./island-164.webp'); }
+.walk-is--island-176 { --walk-shape: 400 / 261; background-image: url('./island-176.webp'); }
+.walk-is--island-187 { --walk-shape: 400 / 240; background-image: url('./island-187.webp'); }
+.walk-is--island-199 { --walk-shape: 400 / 234; background-image: url('./island-199.webp'); }
+.walk-is--cloud { --walk-shape: 300 / 177; background-image: url('./cloud.webp'); }

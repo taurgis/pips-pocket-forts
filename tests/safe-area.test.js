@@ -1,12 +1,12 @@
 // Static regression guards for safe-area CSS tokens and standalone PWA touch hygiene.
-// Parses src/styles.css, src/ui/features/album.css, and src/ui/features/daily.css so
+// Parses src/styles.css, src/ui/map/map.css, src/ui/features/album.css, and src/ui/features/daily.css so
 // responsive breakpoints cannot silently overwrite safe-area padding or offsets with raw pixels.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const stylesCss = read('../src/styles.css');
+const stylesCss = `${read('../src/styles.css')}\n${read('../src/ui/map/map.css')}`;
 const albumCss = read('../src/ui/features/album.css');
 const dailyCss = read('../src/ui/features/daily.css');
 const indexHtml = read('../index.html');
@@ -132,13 +132,14 @@ test(':root defines --safe-top, --safe-right, --safe-bottom, and --safe-left bac
   }
 });
 
-test('no rule in src/styles.css overwrites protected safe-area padding or offsets with raw pixel values', () => {
+test('no rule in src/styles.css or map.css overwrites protected safe-area padding or offsets with raw pixel values', () => {
   // Map of selector -> { paddingEdges, offsetEdges } that must always honor safe-area tokens when declared.
   const protectedSelectors = {
     '.modal': { paddingEdges: ['top', 'right', 'bottom', 'left'], offsetEdges: [] },
     '.menu-topbar': { paddingEdges: ['top', 'right', 'left'], offsetEdges: [] },
     '.menu-dock': { paddingEdges: [], offsetEdges: ['right', 'bottom', 'left'] },
-    '.panel-shell': { paddingEdges: ['top', 'right', 'bottom', 'left'], offsetEdges: [] },
+    '.panel-header': { paddingEdges: ['top', 'right', 'left'], offsetEdges: [] },
+    '.map-part': { paddingEdges: ['right', 'bottom', 'left'], offsetEdges: [] },
     '.game-hud': { paddingEdges: ['top', 'right', 'left'], offsetEdges: [] },
     '.game-bottom': { paddingEdges: ['right', 'bottom', 'left'], offsetEdges: [] },
     '.forts-left': { paddingEdges: [], offsetEdges: ['right', 'bottom'] },
@@ -200,7 +201,8 @@ test('base and mobile edge containers cover their required safe-area edges', () 
 
   checkBasePadding('.modal', ['top', 'right', 'bottom', 'left']);
   checkBasePadding('.menu-topbar', ['top', 'right', 'left']);
-  checkBasePadding('.panel-shell', ['top', 'right', 'bottom', 'left']);
+  checkBasePadding('.panel-header', ['top', 'right', 'left']);
+  checkBasePadding('.map-part', ['right', 'bottom', 'left']);
   checkBasePadding('.game-hud', ['top', 'right', 'left']);
   checkBasePadding('.game-bottom', ['right', 'bottom', 'left']);
 

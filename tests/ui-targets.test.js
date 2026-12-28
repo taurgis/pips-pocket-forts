@@ -13,7 +13,7 @@ import { EMOTES_CSS } from '../src/ui/features/emotes-css.js';
 import { INCOMING_CSS } from '../src/ui/features/incoming-css.js';
 import { READ_LINE_CSS } from '../src/ui/features/read-line.js';
 
-const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const css = ['../src/styles.css', '../src/ui/map/map.css'].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
 
 // Minimal line-based parser: this stylesheet writes one rule per line and
 // wraps media queries in blocks closed by a lone `}` line.
@@ -61,6 +61,16 @@ test('no interactive target drops below the 44px WCAG 2.5.5 floor in any media q
     for (const { px, prop, media } of sizes) {
       assert.ok(px >= 44, `${selector} ${prop} is ${px}px (>= 44 required)${media.length ? ` in ${media.join(' / ')}` : ''}`);
     }
+  }
+});
+
+test('an island on the map is at least 88px on every screen, and its sign can be read', () => {
+  const isles = allSizes('.map-way', ['--isle']);
+  assert.ok(isles.length >= 3, 'phone, small phone and tablet');
+  for (const { px, media } of isles) assert.ok(px * 0.76 >= 88, `--isle ${px}px${media.length ? ` in ${media.join(' / ')}` : ''}`);
+  assert.match(rulesFor('.map-stop')[0].body, /width: var\(--isle\); height: calc\(var\(--isle\) \* \.76\)/);
+  for (const selector of ['.map-sign', '.map-name', '.map-part-range']) {
+    for (const { px } of allSizes(selector, ['font-size'])) assert.ok(px >= 16, `${selector} ${px}px`);
   }
 });
 
@@ -263,7 +273,7 @@ test('the touch area of the small floating buttons is larger than their look', (
 });
 
 test('Pip’s sentence and the start screen’s small words are large enough to read', () => {
-  for (const [selector, floor] of [['.coach-card p', 14], ['.brand span', 12], ['.eyebrow', 12], ['.eyebrow-simple', 12], ['.feature-row', 12]]) {
+  for (const [selector, floor] of [['.coach-card p', 14], ['.brand span', 12], ['.eyebrow', 12], ['.feature-row', 12]]) {
     const sizes = rulesFor(selector).flatMap((rule) => pxValues(rule.body, 'font-size'));
     assert.ok(sizes.length > 0, selector);
     assert.ok(Math.min(...sizes) >= floor, `${selector} goes down to ${Math.min(...sizes)}px`);

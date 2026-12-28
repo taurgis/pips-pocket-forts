@@ -72,10 +72,10 @@ export default {
     diamond: '다이아몬드', grid: '바둑판', pincer: '집게', maze: '미로', crown: '왕관', snake: '뱀',
   },
   select: {
-    title: '섬을 골라요', subtitle: '섬마다 새로운 퍼즐이에요.', back: '뒤로',
+    title: '섬을 골라요', back: '뒤로',
     locked: '먼저 {number}번 섬을 끝내요', completed: '완료', current: '다음 차례',
-    stars: '별 {count}개', chapterRange: '{first}–{last}번 섬', chapterTab: '{number}장: {name}',
-    difficulty: '난이도 {level}/{max}', jumpToCurrent: '다음 차례 #{number}', chapterLocked: '잠김',
+    stars: '별 {count}개', chapterRange: '{first}–{last}번 섬',
+    difficulty: '난이도 {level}/{max}',
   },
   hud: {
     island: '{number}번 섬', pause: '일시 정지', soundOn: '소리 켜짐', soundOff: '소리 꺼짐',

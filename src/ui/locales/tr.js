@@ -76,10 +76,8 @@ export default {
     diamond: 'Elmas', grid: 'Izgara', pincer: 'Kıskaç', maze: 'Labirent', crown: 'Taç', snake: 'Yılan',
   },
   select: {
-    title: 'Bir ada seç', subtitle: 'Her ada yeni bir bulmaca.', back: 'Geri', locked: 'Önce Ada {number} bitmeli',
-    completed: 'Bitti', current: 'Sıradaki', stars: '{count} yıldız', chapterRange: 'Adalar {first}–{last}',
-    chapterTab: 'Bölüm {number}: {name}', difficulty: 'Zorluk {level} / {max}',
-    jumpToCurrent: 'Sıradaki #{number}', chapterLocked: 'Kilitli',
+    title: 'Bir ada seç', back: 'Geri', locked: 'Önce Ada {number} bitmeli',
+    completed: 'Bitti', current: 'Sıradaki', stars: '{count} yıldız', chapterRange: 'Adalar {first}–{last}', difficulty: 'Zorluk {level} / {max}',
   },
   hud: {
     island: 'ADA {number}', pause: 'Duraklat', soundOn: 'Ses açık', soundOff: 'Ses kapalı', settings: 'Ayarlar',

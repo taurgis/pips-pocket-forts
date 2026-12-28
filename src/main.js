@@ -11,6 +11,8 @@ import './polyfills.js';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
 import './styles.css';
+import './ui/map/places/places.css';
+import './ui/map/map.css';
 import 'pips-engine/feel/touch.css';
 import { createTouchMarks } from 'pips-engine/feel/touch.js';
 import { LEVEL_COUNT, ORIGINAL_LEVELS, getLevel } from './levels/catalog.js';

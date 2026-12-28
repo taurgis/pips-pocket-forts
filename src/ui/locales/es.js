@@ -84,17 +84,13 @@ export default {
   },
   select: {
     title: 'Elige una isla',
-    subtitle: 'Cada isla es un nuevo rompecabezas.',
     back: 'Atrás',
     locked: 'Primero termina la isla {number}',
     completed: 'Terminada',
     current: 'La siguiente',
     stars: { one: '{count} estrella', many: '{count} estrellas', other: '{count} estrellas' },
     chapterRange: 'Islas {first}–{last}',
-    chapterTab: 'Capítulo {number}: {name}',
     difficulty: 'Dificultad {level} de {max}',
-    jumpToCurrent: 'La siguiente #{number}',
-    chapterLocked: 'Bloqueado',
   },
   hud: {
     island: 'ISLA {number}',

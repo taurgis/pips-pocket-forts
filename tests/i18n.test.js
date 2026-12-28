@@ -104,9 +104,6 @@ test('chapter, family and difficulty labels exist and interpolate in every local
     const range = t('select.chapterRange', { first: 1, last: 20 });
     assert.match(range, /1/);
     assert.match(range, /20/);
-    const tab = t('select.chapterTab', { number: 3, name: t('chapters.3') });
-    assert.match(tab, /3/);
-    assert.ok(tab.includes(t('chapters.3')), `${locale} chapter tab includes the chapter name`);
     const difficulty = t('select.difficulty', { level: 7, max: DIFFICULTY_MAX });
     assert.match(difficulty, /7/);
     assert.match(difficulty, new RegExp(String(DIFFICULTY_MAX)));

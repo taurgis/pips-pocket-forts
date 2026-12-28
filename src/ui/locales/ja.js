@@ -77,10 +77,10 @@ export default {
     diamond: 'ダイヤ', grid: 'ごばん', pincer: 'はさみうち', maze: 'めいろ', crown: '王かん', snake: 'ヘビ',
   },
   select: {
-    title: 'しまをえらんでね', subtitle: 'どのしまも、あたらしいパズルだよ。', back: 'もどる',
+    title: 'しまをえらんでね', back: 'もどる',
     locked: 'さきに しま{number}をクリアしてね', completed: 'クリア', current: 'つぎはここ',
-    stars: '星{count}こ', chapterRange: 'しま{first}〜{last}', chapterTab: 'チャプター{number}：{name}',
-    difficulty: 'むずかしさ {level}／{max}', jumpToCurrent: 'つぎはここ #{number}', chapterLocked: 'ロック中',
+    stars: '星{count}こ', chapterRange: 'しま{first}〜{last}',
+    difficulty: 'むずかしさ {level}／{max}',
   },
   hud: {
     island: 'しま{number}', pause: 'ポーズ', soundOn: '音あり', soundOff: '音なし', settings: 'せってい',

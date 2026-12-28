@@ -77,11 +77,10 @@ export default {
     diamond: 'Diamante', grid: 'Griglia', pincer: 'Pinza', maze: 'Labirinto', crown: 'Corona', snake: 'Serpente',
   },
   select: {
-    title: 'Scegli un’isola', subtitle: 'Ogni isola è un nuovo rompicapo.', back: 'Indietro',
+    title: 'Scegli un’isola', back: 'Indietro',
     locked: 'Prima finisci l’isola {number}', completed: 'Finita', current: 'Prossima',
     stars: { one: '{count} stella', many: '{count} stelle', other: '{count} stelle' },
-    chapterRange: 'Isole {first}–{last}', chapterTab: 'Capitolo {number}: {name}', difficulty: 'Difficoltà {level} su {max}',
-    jumpToCurrent: 'Prossima #{number}', chapterLocked: 'Bloccato',
+    chapterRange: 'Isole {first}–{last}', difficulty: 'Difficoltà {level} su {max}',
   },
   hud: {
     island: 'ISOLA {number}', pause: 'Pausa', soundOn: 'Audio sì', soundOff: 'Audio no', settings: 'Impostazioni',

@@ -73,10 +73,9 @@ export default {
     diamond: 'हीरा', grid: 'चौखाना', pincer: 'चिमटा', maze: 'भूलभुलैया', crown: 'ताज', snake: 'साँप',
   },
   select: {
-    title: 'एक टापू चुनो', subtitle: 'हर टापू एक नई पहेली है।', back: 'वापस', locked: 'पहले टापू {number} पूरा करो',
+    title: 'एक टापू चुनो', back: 'वापस', locked: 'पहले टापू {number} पूरा करो',
     completed: 'पूरा हुआ', current: 'अगला', stars: { one: '{count} तारा', other: '{count} तारे' },
-    chapterRange: 'टापू {first}–{last}', chapterTab: 'अध्याय {number}: {name}', difficulty: 'मुश्किल: {max} में से {level}',
-    jumpToCurrent: 'अगला #{number}', chapterLocked: 'बंद',
+    chapterRange: 'टापू {first}–{last}', difficulty: 'मुश्किल: {max} में से {level}',
   },
   hud: {
     island: 'टापू {number}', pause: 'रोको', soundOn: 'आवाज़ चालू', soundOff: 'आवाज़ बंद', settings: 'सेटिंग्स',

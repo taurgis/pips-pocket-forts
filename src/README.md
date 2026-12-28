@@ -12,7 +12,7 @@ Start reading at **`main.js`**: it boots the game, wires every part together and
 | `render/animals/` | The marching animals: rig, motion, instanced batches and path spacing. | Yes |
 | `render/biomes/` | Island styles, props and decorations per chapter. | Yes |
 | `input/` | Touch, mouse and keyboard handling (`GameInput.js`). A press that nothing answers is told (`onNothing`), and gets a ring and a soft tick (`pips-engine/feel/touch`); the calm rules of `styles.css` leave the ring its fade. | Reads the scene |
-| `ui/` | The HTML menus/HUD (`ui.js`), translations (`i18n.js`, `locales/`). Taps: a slid one still counts (`slid-taps.js`), a quick one on what has just changed is dropped (`ghost-taps.js`), and the result card waits for a pause (`settle.js`). | No |
+| `ui/` | The HTML menus/HUD (`ui.js`), translations (`i18n.js`, `locales/`). Taps: a slid one still counts (`slid-taps.js`), a quick one on what has just changed is dropped (`ghost-taps.js`), and the result card waits for a pause (`settle.js`). `map/` is the island map: a bridge past twenty islands of ten levels. Its pictures are made with `npm run map` of `pips-engine`, not by hand. | No |
 | `audio/` | Procedural themed music (`music/`; three themes with a written tune, instruments computed into buffers), adaptive layers, SFX, mix graph, Pip's chirp voice (`pip-voice.js`) and per-line read-aloud via `speechSynthesis` (`read-aloud.js`). See `docs/research/audio-music-glowup.md`. | No |
 | `platform/` | Browser services: save games (`store.js`), PWA/offline (`pwa.js`), debug hooks. | No |
 

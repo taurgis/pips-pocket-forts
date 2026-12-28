@@ -82,17 +82,13 @@ export default {
   },
   select: {
     title: '选一座小岛',
-    subtitle: '每座小岛都是一道新谜题。',
     back: '返回',
     locked: '先完成第{number}岛',
     completed: '已完成',
     current: '下一个',
     stars: '{count}颗星',
     chapterRange: '第{first}–{last}岛',
-    chapterTab: '第{number}章：{name}',
     difficulty: '难度{level}/{max}',
-    jumpToCurrent: '下一个 #{number}',
-    chapterLocked: '未解锁',
   },
   hud: {
     island: '第{number}岛',
