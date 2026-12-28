@@ -733,10 +733,12 @@ test('parity: cached topology and reused per-faction context match baseline mult
   // Re-record the same way (uncached code) whenever AI behaviour changes on purpose.
   // 190 was re-recorded on 2026-12-27 because its start places moved (start-places.js); the AI
   // did not change, and the digests of 170 and 200 still hold.
+  // On 2026-12-28 the two-front islands got a calm start (next-door.js), which moves the digests of
+  // 170 and 200. With CALM_SECONDS at 0 the old digests still held.
   const expected = {
     170: { hash: '7fb0ae5a2ed471a4a03a434ebe136b43a169f187e1098164188646dbb77d56ef', rngState: 2282443386, decisions: 29 },
     190: { hash: '5943f26cf128cdb380a2712de8fff564513d60166abfff38dbbde6f76f626633', rngState: 3937544044, decisions: 36 },
-    200: { hash: 'ea7d4bd4bfd6c3b1d230eb619d5d7e16c45ad4d52a5a1d2c8be4dc4e06b72e78', rngState: 1000153953, decisions: 33 },
+    200: { hash: '58a370cdf4ae3e4073e3a4d3b32f7c5e575c831f34c3895667c40cbf2881423b', rngState: 3186436043, decisions: 33 },
   };
   for (const [idStr, baseline] of Object.entries(expected)) {
     const levelId = Number(idStr);

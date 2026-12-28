@@ -83,6 +83,7 @@ src/levels/early-islands.js            van eiland 11: de vooruitkijker en wat me
 src/core/simulation.js          pure simulatie — geen DOM, geen three, geen imports uit andere gamemodules
 src/core/adaptive-ai.js     utility-based, stream-legale AI; enige writer is engine.toggleStream
 src/core/opponent.js        kiest de tegenstander: adaptive-ai of ai-lookahead
+src/core/next-door.js         twee fronten: de computer valt de speler de eerste 12 s niet aan
 src/core/ai-lookahead.js    tegenstander die plannen eerst vooruit speelt (met ai-plans.js en ai-playout.js)
 src/core/player-model.js    serialiseerbaar speler-skillmodel (skill 0..100) → AI-moeilijkheidsparameters
 src/core/level-runner.js    gedeelde headless runner (profiles, simulateLevel, evaluateLevelGates) voor CLI + oracle + tests
@@ -242,6 +243,7 @@ Dependency-regels:
   zijn beeldsnelheid houdt. Zelfde beloftes: alleen `toggleStream`, geen extra troepen,
   aankondiging vóór een aanval op de speler, geseede toeval. Zie
   `docs/research/smarter-opponent.md`.
+- Waar aan het begin een weg van een fort van de speler naar een computerfort loopt (de eilanden met twee fronten), valt de computer de speler de eerste 12 s niet aan (`core/next-door.js`).
 - `src/core/opponent.js` kiest (`stepOpponent`): de vooruitkijker vanaf eiland 11 (vanaf 41 op elk eiland; daaronder volgens `levels/early-islands.js`)
   en vanaf skill 25, niet na twee of meer verliezen op rij (Auto). Hij denkt en handelt 1,3 keer zo
   vaak als het tempo van de moeilijkheid (`PACE`, niet op het eiland van de dag); het eiland van de dag kijkt

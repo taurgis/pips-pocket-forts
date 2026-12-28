@@ -34,6 +34,7 @@ export function plansFor(game, owner, cfg) {
   if (lines.length) plans.push({ kind: 'stop-all', cut: lines.map((s) => [s.from, s.to]), open: [], delay: 0 });
   if (lines.length > 1) for (const s of lines) plans.push({ kind: 'stop', cut: [[s.from, s.to]], open: [], delay: 0 });
   for (const target of game.towers) {
+    if (cfg.spare && target.owner === PLAYER) continue; // a calm start: next-door.js
     const own = target.owner === owner;
     const sources = mine.filter((s) => s.id !== target.id && s.troops >= 2 && canReach(game, s.id, target.id)
       && !hasStream(game, s.id, target.id) && !(own && hasStream(game, target.id, s.id)));
