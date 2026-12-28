@@ -25,9 +25,12 @@ export const MASTER_DEFAULT_SEED = 2026;
 const MASTER_PLAYER_DELTA = [-2, -2, -2, -2];
 const MASTER_ENEMY_DELTA = [3, 3, 2, 3];
 const MASTER_MIN_START = 12;
-// Two islands no bot, or hardly one, could win against the sharpest opponent ("Tactician"): the
+// Islands no bot, or hardly one, could win against the sharpest opponent ("Tactician"): the
 // player gets a few more troops, the computer a few less.
-const MASTER_HELP = { 138: { player: 0, enemy: -2 }, 195: { player: 2, enemy: -2 } };
+const MASTER_HELP = {
+  138: { player: 0, enemy: -2 }, 140: { player: 2, enemy: -2 },
+  165: { player: 2, enemy: -2 }, 195: { player: 2, enemy: -2 },
+};
 export const MASTER_START_ID = 121;
 export const MASTER_COUNT = 80;
 

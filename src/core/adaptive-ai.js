@@ -757,13 +757,13 @@ function actionsForDecision(game, ai, difficulty, director, ramp) {
  * Think interval is level.aiCadence * 0.45 * difficulty.cadenceScale * director.cadenceMul
  * (bounded 0.25..30 s).
  */
-export function tickClock(game, ai, elapsed, difficulty) {
+export function tickClock(game, ai, elapsed, difficulty, pace = 1) {
   const director = computeDirectorState(game, ai);
   const scale = clamp(finiteOr(difficulty && difficulty.cadenceScale, 1), 0.5, 1.5);
   const rawCadence = finiteOr(game.level && game.level.aiCadence, DEFAULT_CADENCE);
   const baseCadence = (rawCadence > 0 ? clamp(rawCadence, 0.25, 30) : DEFAULT_CADENCE) * THINK_PER_CADENCE;
   const ramp = chapterRamp(game.level && game.level.chapter);
-  const cadence = clamp(baseCadence * scale * director.cadenceMul * ramp.cadenceMul, 0.25, 30);
+  const cadence = clamp((baseCadence * scale * director.cadenceMul * ramp.cadenceMul) / pace, 0.25, 30);
 
   const step = Math.min(elapsed, MAX_DT);
   ai.timer = Math.max(0, finiteOr(ai.timer, 0)) + step / cadence;

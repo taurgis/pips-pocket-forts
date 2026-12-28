@@ -2,7 +2,7 @@
 
 Part of the [research index](../research.md). Follows [ai-dynamics.md](ai-dynamics.md), which describes the opponent
 that was there before. Researched and measured on 2026-12-27 on commit `c0e02a5`. Status: **E1, E2 and E3 are built and on**
-(sections 6 and 7); section 8 made it sharper for a child who keeps winning, section 9 switched it on from island 11.
+(sections 6 and 7); section 8 made it sharper for a child who keeps winning, section 9 switched it on from island 11, section 10 made it quicker.
 Chosen by the owner on 2026-12-27: the opponent **grows along with the child** (islands 1-40 and "Relaxed" stay as they
 are, after that smarter, with more mistakes for beginners; section 9 moved that start to island 11).
 Sections 1-5 are the research and the plan as written before building. The trial code of that time is in
@@ -302,7 +302,38 @@ With the skill of a child who keeps winning (45 to 60) bots win 96%, 93% and 82%
   get those too.
 - **Not checked:** a real child or iPad. Bots react faster and never get bored.
 
-## 10. Do it again
+## 10. About 30% more challenge: a quicker computer (2026-12-28)
+
+The owner: it may be 30% more challenging. Tried on every second island from 11, with the six bot players:
+
+| Tried | What happened |
+| --- | --- |
+| Fewer slips | almost nothing: above skill 60 it hardly slips |
+| Forts regrow 15% or 30% faster | far too hard: bots won 40-83% |
+| 30% more troops at the start | too hard on the late islands (55% won), and early games dragged |
+| **Thinking and acting 30% more often** | the mildest: more forts change hands, bots still mostly win |
+
+So the look-ahead computer now thinks and acts 1.3 times as often (`PACE` in `ai-lookahead.js`). The warning before an
+attack is as long as before. The old computer (islands 1-10 and a few up to 40, "Relaxed", after two losses in a row)
+and the island of the day, whose layouts were checked at the old pace, are unchanged.
+
+Bot players on all of islands 11-200, the skill of a child who keeps winning, one game per bot and island:
+
+| Islands | Bots win: before | Now | Slow bots win: before | Now | Forts a bot loses a game: before | Now |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11-40 | 91% | 90% | 77% | 78% | 0.18 | 0.26 |
+| 41-120 | 92% | 87% | 88% | 75% | 0.20 | 0.34 |
+| 121-200 | 76% | 70% | 68% | 68% | 0.58 | 0.59 |
+
+Over all of them the bots fail to win about 30% more often (15% of games before, 20% now).
+
+To keep every island winnable, also at "Tactician": island 115 gives the player two more troops than before (and so
+does the master island made from it), islands 140 and 165 the player two more and the computer two less, and on island
+187 the grey fort in between holds 5.
+
+**Not checked:** a real child or iPad.
+
+## 11. Do it again
 ```bash
 cd docs/reference/smarter-opponent
 node built.mjs old 41 200 30               # the opponent that was there before

@@ -21,6 +21,12 @@ const YOUNG_SECONDS = 5;
 const KEEN_FROM = 45;
 const KEEN_FULL = 90;
 const KEEN = Object.freeze({ reply: 0.7, quiet: 0.3, sibling: 0.25 });
+/**
+ * How much more often this opponent thinks and acts than the difficulty's pace (the owner asked for
+ * about 30% more challenge). The warning before an attack is as long as before. Not on the island of
+ * the day: its layouts were checked at the old pace (tools/daily-oracle.mjs).
+ */
+export const PACE = 1.3;
 const EMPTY = Object.freeze([]);
 
 /**
@@ -155,7 +161,7 @@ function nextTurn(game, ai, skill) {
  */
 export function stepLookaheadAI(game, ai, dt, difficulty) {
   if (!game || !ai || game.phase !== 'playing' || !(dt > 0)) return EMPTY;
-  tickClock(game, ai, dt, difficulty);
+  tickClock(game, ai, dt, difficulty, game.level?.daily ? 1 : PACE);
   const mind = ai.mind || (ai.mind = createMind());
 
   const actions = [];
