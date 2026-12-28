@@ -1,7 +1,10 @@
 name: Deploy to GitHub Pages
 
+# A pull request runs the checks, a push to main also publishes.
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -10,8 +13,9 @@ permissions:
   pages: write
   id-token: write
 
+# One publish at a time. A pull request publishes nothing, so it does not wait for one.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('checks-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -53,16 +57,48 @@ jobs:
         run: npm run lint:licenses
 
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+  # The built game in a real browser: a battle starts and runs without an error, in
+  # Chromium and in WebKit, the engine of Safari (tests/e2e/smoke.mjs).
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Build production PWA
+        run: npm run build
+
+      - name: Play a battle in Chromium
+        run: npm run e2e
+
+      - name: Play a battle in WebKit
+        run: npm run e2e -- webkit
+
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, browser]
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
