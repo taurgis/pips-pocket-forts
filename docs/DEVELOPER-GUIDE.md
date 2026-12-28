@@ -127,6 +127,14 @@ Also keep these repository conventions in mind:
 
 The repository includes `.github/workflows/deploy.yml`, which automatically builds, tests, lints, and deploys `dist/` to **GitHub Pages** on every push to `main`.
 
+The same checks run on every pull request to `main`, without publishing. A second job plays the start of a battle in Chromium and in WebKit, the engine of Safari (`tests/e2e/smoke.mjs`): no error, no request to another server, ten seconds of play. A push to `main` publishes only when both jobs are green. To run it here:
+
+```bash
+npm run build
+npm run e2e                 # Chromium (PIP_CHROMIUM=... for another one)
+npm run e2e -- webkit       # needs `npx playwright install webkit`
+```
+
 To enable it once on GitHub:
 1. Open **Settings → Pages** in the repository.
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
