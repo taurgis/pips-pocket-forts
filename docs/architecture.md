@@ -71,7 +71,8 @@ src/audio/pip-voice.js            Pip-stem uit pips-engine, hier zachter en met 
 node_modules/pips-engine/src/audio/ gedeeld met de andere Pip-spellen: voorlezen (createReader), Pips stem, instrumenten, stemmen, galm, frasen, expressie, sequencer, klokbewaking
 node_modules/pips-engine/src/          verder gedeeld: de som voor volwassenen (ui/base/parental-gate), getallen in woorden en de talenlijst (i18n/),
                                        de bewaking van tikken (ui/base/slid-taps en ghost-taps), telefoon op zijn kant (platform/sideways),
-                                       de ring onder de vinger (feel/touch)
+                                       de ring onder de vinger (feel/touch) en het uiterlijk van de balk voor een nieuwe versie
+                                       (ui/update/update.css)
 src/levels/index.js               LEVELS = 120 levels (ids 1..40 handgetuned + 41..120 uit levels-extra.js), hoofdstuk-/familiemetadata
 src/levels/generated-levels.js         deterministische geseede generator voor ids 41..120 (hoofdstukken 3..6)
 src/levels/start-places.js             zet een eenzaam computerfort dat naast de speler begon een weg verder (hoofdstuk 3, 6, 7, 10)
