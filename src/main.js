@@ -12,6 +12,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
 // Before styles.css: what the game says of the update banner there wins.
 import 'pips-engine/ui/update/update.css';
+import './ui/pip/pip.css';
 import './styles.css';
 import './ui/map/places/places.css';
 import './ui/map/map.css';
@@ -32,6 +33,7 @@ import { biomeForLevel } from './render/biomes/biome-variants.js';
 import { BoardScene } from './render/board/BoardScene.js';
 import { GameInput } from './input/GameInput.js';
 import { UI } from './ui/ui.js';
+import { syncPips } from './ui/pip/pip-figure.js';
 import { focusScreen } from './ui/focus-manager.js';
 import { watchButtons } from './ui/button-sound.js';
 import { watchBottomDock } from './ui/bottom-dock.js';
@@ -231,6 +233,7 @@ function applyMotion() {
   document.body.classList.toggle('calm-motion', calm);
   board?.setReducedMotion(calm);
   audio.setCalm(calm);
+  syncPips();
   syncDemoPauseUI(syncMenuDemoCalmMotion(menuDemo, calm));
   if (engine?.isSuspended && (state !== 'menu' || !menuDemo.paused)) {
     engine.renderOnce();

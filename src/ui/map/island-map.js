@@ -12,7 +12,7 @@
 import { CHAPTER_COUNT, CHAPTER_SIZE, chapterOf, getLevel, LEVEL_COUNT } from '../../levels/catalog.js';
 import { focusScreen } from '../focus-manager.js';
 import { levelName, t } from '../i18n.js';
-import { enlivenPips } from '../pip-figure.js';
+import { enlivenPips, pipHtml } from '../pip/pip-figure.js';
 import { islandSketch } from './island-sketch.js';
 import { ISLANDS, LANDS } from './lands.js';
 
@@ -110,7 +110,7 @@ export function createIslandMap({ field, title, store, onLevel, onPart = () => (
       const pip = el('span', `map-pip map-pip--${across(part) < 50 ? 'right' : 'left'}`);
       pip.style.left = left;
       pip.setAttribute('aria-hidden', 'true');
-      pip.innerHTML = '<svg class="pip-avatar"><use href="#pip-fox"/></svg>';
+      pip.innerHTML = pipHtml();
       node.append(pip);
     }
     return node;

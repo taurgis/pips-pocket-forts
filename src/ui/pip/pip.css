@@ -1,0 +1,17 @@
+/* Pip on the screens (pip-figure.js). The box is as large as he sits; his picture and his canvas are
+   half as large again, all round, as room for his ears, his tail and a leap (ROOM in pip-scene.js). */
+.pip-avatar { position: relative; display: block; flex: none; width: 112px; height: 112px; }
+.pip-avatar.small { width: 60px; height: 60px; }
+/* The floor under him. */
+.pip-avatar::before { content: ''; position: absolute; left: 12%; bottom: -2%; width: 80%; height: 11%; border-radius: 50%; background: rgba(23, 63, 69, .13); }
+.pip-avatar > img, .pip-avatar > canvas { position: absolute; top: -25%; left: -25%; width: 150%; height: 150%; max-width: none; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.pip-avatar.has-live > img, .pip-avatar.has-strip > img { visibility: hidden; }
+
+/* The strip beside the line of text: a window, and the pictures sliding past it. */
+.pip-strip { position: absolute; overflow: hidden; pointer-events: none; }
+.pip-strip-along { position: absolute; top: 0; left: 0; display: block; will-change: transform; }
+.pip-strip-along img { display: block; width: 100%; height: 100%; will-change: transform; }
+
+/* Calm motion: one still pose per mood. */
+body.calm-motion .pip-avatar > img { visibility: visible; }
+body.calm-motion .pip-strip, body.calm-motion .pip-avatar > canvas { display: none; }
