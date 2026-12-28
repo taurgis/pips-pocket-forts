@@ -1,6 +1,6 @@
 /**
  * The built game in a real browser: it comes up, a battle starts and runs for a
- * while, without an error and without asking another host. Run after a build:
+ * while, Pip is alive on a card, without an error and without asking another host. Run after a build:
  * `npm run e2e` (Chromium), `npm run e2e -- webkit` (the engine of Safari).
  */
 import assert from 'node:assert/strict';
@@ -35,8 +35,14 @@ try {
     for (const hidden of ['#unsupported', '#boot-error', '#draw-failed', '#context-recovery']) {
       assert.ok(!await page.isVisible(hidden), `${hidden} is showing`);
     }
+    assert.equal(await page.locator('.coach-card .has-strip .pip-strip').count(), 1, 'Pip moves beside the line of text');
+    // The battle stands still: Pip on the card is the living 3D fox, on a canvas of his own.
+    await page.click('#pause-button');
+    await page.waitForSelector('.modal-hero.has-live canvas', { state: 'visible', timeout: 30_000 });
+    await page.click('#pause-resume');
+    await page.waitForSelector('.pip-avatar canvas', { state: 'detached' });
     assert.deepEqual(problems, []);
-    console.log(`${engine} ${viewport.width}x${viewport.height}: a battle runs without an error`);
+    console.log(`${engine} ${viewport.width}x${viewport.height}: a battle and a card run without an error`);
     await page.close();
   }
 } finally {

@@ -59,6 +59,21 @@ void RE_IndirectSpecular_Toon( const in vec3 radiance, const in vec3 irradiance,
 `;
 
 let installed = false;
+/** Three.js' own light, from before the toon one. */
+const plainLight = ShaderChunk.lights_physical_pars_fragment;
+
+export const boardLight = {
+  /**
+   * Runs `make` with Three.js' own light in place, for a figure on a canvas of its own that brings another
+   * light (ui/pip/pip-scene.js), and puts the board's back.
+   * @template T @param {() => T} make @returns {T}
+   */
+  aside(make) {
+    const board = ShaderChunk.lights_physical_pars_fragment;
+    ShaderChunk.lights_physical_pars_fragment = plainLight;
+    try { return make(); } finally { ShaderChunk.lights_physical_pars_fragment = board; }
+  },
+};
 
 /** Idempotently replaces the PBR direct/indirect lighting functions with the toon model. */
 export function installToonShading() {
