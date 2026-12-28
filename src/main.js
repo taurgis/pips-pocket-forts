@@ -10,6 +10,8 @@ import { createFeatureHub } from './ui/features/index.js';
 import './polyfills.js';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/manrope';
+// Before styles.css: what the game says of the update banner there wins.
+import 'pips-engine/ui/update/update.css';
 import './styles.css';
 import './ui/map/places/places.css';
 import './ui/map/map.css';

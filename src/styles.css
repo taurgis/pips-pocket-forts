@@ -549,12 +549,11 @@ body.calm-motion *:where(:not(.pip-ring)), body.calm-motion *::before, body.calm
   #install-button { position: absolute; top: max(12px, var(--safe-top)); right: max(12px, var(--safe-right)); }
 }
 
-/* "New version" banner (src/platform/pwa.js → ui.showUpdate). Only shown on
-   the menu and island map so it never interrupts a level. */
-.update-banner { position: fixed; z-index: 40; left: 50%; bottom: max(16px, var(--safe-bottom)); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; color: var(--ink); background: #fff8e6; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); font-weight: 800; font-size: 14px; }
-.update-banner > .icon { width: 22px; height: 22px; flex: none; color: var(--coral); }
-.update-banner > span { flex: 1; }
-.update-button { flex: none; min-height: 44px; padding: 0 16px; color: #fff; background: var(--teal-dark, #11808f); border: 2px solid var(--ink); border-radius: 12px; font-weight: 900; font-size: 14px; }
+/* "New version" banner (src/platform/pwa.js → ui.showUpdate), drawn by
+   pips-engine/ui/update/update.css as in the other Pip games. Only shown on the
+   menu and island map so it never interrupts a level. Here it lies over the
+   dialogs, and its letters are a size smaller. */
+.update-banner { --update-z: 40; --update-size: 14px; --update-bg: #fff8e6; --update-button: var(--teal-dark); }
 body[data-screen='game'] .update-banner { display: none; }
 .crash-prompt { bottom: calc(max(16px, var(--safe-bottom)) + 70px); }
 .crash-prompt .crash-close { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink); border-radius: 12px; }
