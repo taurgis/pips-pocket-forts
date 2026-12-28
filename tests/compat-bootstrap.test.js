@@ -238,7 +238,7 @@ test('a module bundle that fails to download shows the load error instead of an 
 
 test('the load error screen uses the same words as the locale files, in all languages', async () => {
   const table = new Function(`return (${BOOTSTRAP.match(/var LOAD_ERRORS = (\{[\s\S]*?\n {2}\});/)[1]});`)();
-  const { LOCALE_IDS } = await import('../src/ui/locale-list.js');
+  const { LOCALE_IDS } = await import('pips-engine/i18n/locale-list.js');
   assert.deepEqual(Object.keys(table).sort(), [...LOCALE_IDS].sort());
   for (const id of LOCALE_IDS) {
     const { bootError } = Object.values(await import(`../src/ui/locales/${id}.js`))[0];

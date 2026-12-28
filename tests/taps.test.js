@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSettle, LATEST_MS, QUIET_MS } from '../src/ui/settle.js';
-import { guardGhostTaps } from '../src/ui/ghost-taps.js';
-import { countSlidTaps } from '../src/ui/slid-taps.js';
+import { guardGhostTaps } from 'pips-engine/ui/base/ghost-taps.js';
+import { countSlidTaps } from 'pips-engine/ui/base/slid-taps.js';
 
 /** A finger and a clock: `tap` says whether a tap on the card would count. */
 function setupCard() {

@@ -3,7 +3,7 @@
  * upright. Nothing is lost: what was on the screen is there again when it is turned back.
  */
 
-import { isSideways } from '../platform/sideways.js';
+import { isSideways } from 'pips-engine/platform/sideways.js';
 import { t } from './i18n.js';
 
 /** iOS can give the new size of the page a moment after it says that the phone turned. */

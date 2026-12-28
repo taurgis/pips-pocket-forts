@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { detectBrowserLocale, setLocale } from '../src/ui/i18n.js';
-import { LOCALE_IDS } from '../src/ui/locale-list.js';
+import { LOCALE_IDS } from 'pips-engine/i18n/locale-list.js';
 import { loadStore } from '../src/platform/store.js';
 
 const read = (file) => readFileSync(join(import.meta.dirname, '..', file), 'utf8');

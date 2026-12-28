@@ -13,7 +13,7 @@
 
 import { ORIGINAL_LEVELS } from '../levels/catalog.js';
 import { EN_LEVEL_NAMES } from '../levels/level-names.js';
-import { LOCALES, LOCALE_IDS, matchLocale } from './locale-list.js';
+import { LOCALES, LOCALE_IDS, matchLocale } from 'pips-engine/i18n/locale-list.js';
 
 /** The four original locales whose feature copy is supplied by `registerFeatureMessages`. */
 const FEATURE_LOCALES = ['nl', 'fr', 'de', 'en'];

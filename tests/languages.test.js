@@ -8,9 +8,9 @@ import { loadEnglishTree, compareTrees, leafKeys, readPath, isPluralLeaf } from 
 
 const english = await loadEnglishTree();
 const i18n = await import('../src/ui/i18n.js');
-const { LOCALES, LOCALE_IDS, matchLocale } = await import('../src/ui/locale-list.js');
-const { numberWords } = await import('../src/ui/number-words.js');
-const { challengeWords } = await import('../src/ui/parental-gate.js');
+const { LOCALES, LOCALE_IDS, matchLocale } = await import('pips-engine/i18n/locale-list.js');
+const { numberWords } = await import('pips-engine/i18n/number-words.js');
+const { challengeWords } = await import('pips-engine/ui/base/parental-gate.js');
 const { pickVoice } = await import('pips-engine/audio/read-aloud.js');
 const picker = await import('../src/ui/language-picker.js');
 

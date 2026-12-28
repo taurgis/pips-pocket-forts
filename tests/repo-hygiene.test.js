@@ -109,7 +109,7 @@ test('public/THIRD_PARTY_NOTICES.txt attributes all seven bundled third-party co
 });
 
 test('about.licencesText aligns with bundled notices across all locales', async () => {
-  const { LOCALE_IDS } = await import('../src/ui/locale-list.js');
+  const { LOCALE_IDS } = await import('pips-engine/i18n/locale-list.js');
   const bundled = new Set(['nl', 'fr', 'de', 'en']);
   const requiredCredits = ['Three.js', 'Vite', 'Workbox', 'Bricolage Grotesque', 'Manrope'];
 
