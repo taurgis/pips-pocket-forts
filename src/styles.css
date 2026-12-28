@@ -145,67 +145,6 @@ body[data-screen='map'] .scene-shade { background: rgba(247,242,232,.82); }
 .feature-row { display: flex; align-items: center; gap: 20px; color: var(--ink-soft); font-size: 12px; font-weight: 800; }
 .feature-row > span { display: inline-flex; align-items: center; gap: 6px; }
 
-/* Island map */
-.level-select { --map-bar: 78px; overflow-y: auto; scroll-padding-top: calc(var(--safe-top) + var(--map-bar) + 6px); background: rgba(247,242,232,.96); pointer-events: auto; }
-.panel-shell { width: min(1100px, 100%); min-height: 100%; margin: 0 auto; padding: max(26px, var(--safe-top)) max(26px, var(--safe-right)) max(36px, var(--safe-bottom)) max(26px, var(--safe-left)); }
-/* The way back stays: the map opens scrolled down at the next island. */
-.panel-header { position: sticky; top: var(--safe-top); z-index: 3; min-height: var(--map-bar); display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; text-align: center; background: #f7f2e8; }
-.panel-header::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--safe-top); background: inherit; }
-.panel-header h2 { margin: 2px 0 0; font-family: var(--display); font-size: 44px; font-weight: 850; letter-spacing: -1.5px; line-height: 1; }
-.panel-subtitle { margin: 0; text-align: center; color: var(--ink-soft); font-size: 14px; font-weight: 650; }
-.eyebrow-simple { color: var(--teal-dark); font-size: 12px; font-weight: 900; letter-spacing: 2px; }
-.level-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
-.level-button { position: relative; min-width: 0; min-height: 112px; padding: 16px 8px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 3px solid var(--ink); border-radius: 18px; background: var(--paper); box-shadow: inset 0 3px 0 rgba(255,255,255,.72), 0 5px 0 var(--ink); transition: transform .16s cubic-bezier(.22,1.28,.36,1), box-shadow .16s ease; }
-.level-biome-strip { position: absolute; top: 0; right: 0; left: 0; height: 8px; border-radius: 15px 15px 0 0; border-bottom: 1.5px solid rgba(23,63,69,.18); }
-.chapter-tabs { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 10px; margin-top: 18px; padding: 4px 2px 8px; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none; }
-.chapter-tabs::-webkit-scrollbar { display: none; }
-/* Where there is height for it, the row of worlds stays under the way back. */
-@media (min-height: 700px) {
-  .chapter-tabs { position: sticky; top: calc(var(--safe-top) + var(--map-bar)); z-index: 2; background: #f7f2e8; }
-}
-.chapter-tab { position: relative; flex: 0 0 auto; min-width: 148px; min-height: 56px; padding: 11px 14px 9px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 3px; border: 2.5px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 3px 0 var(--ink); text-align: start; transition: transform .14s cubic-bezier(.22,1.28,.36,1), box-shadow .14s ease, background .14s ease; }
-.chapter-tab-biome { position: absolute; top: 0; right: 0; left: 0; height: 6px; border-bottom: 1px solid rgba(23,63,69,.14); }
-.chapter-tab-title { display: inline-flex; align-items: center; gap: 6px; font-family: var(--display); font-size: 14px; font-weight: 850; line-height: 1.15; white-space: nowrap; }
-.chapter-tab-lock { width: 14px; height: 14px; flex: none; stroke-width: 2.3; }
-.chapter-tab-meta { display: block; font-size: 11px; font-weight: 800; opacity: .82; line-height: 1.15; white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) {
-  .chapter-tab:hover { transform: translateY(-2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 5px 0 var(--ink); }
-}
-.chapter-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.chapter-tab.active { background: var(--teal-dark); color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,.24), 0 3px 0 var(--ink); }
-.chapter-tab.active .chapter-tab-meta { color: rgba(255,255,255,.9); opacity: 1; }
-.chapter-tab.locked { border-color: #82918e; background: #edeae1; color: #5e6b69; box-shadow: 0 2px 0 #82918e; }
-.chapter-tab.locked .chapter-tab-biome { opacity: .45; filter: saturate(.45); }
-.chapter-tab.locked .chapter-tab-meta { padding-inline-start: 20px; opacity: 1; }
-.chapter-tab.locked.active { border-color: var(--ink); background: #5a6d70; color: #fff; box-shadow: 0 3px 0 var(--ink); }
-.chapter-tab.locked.active .chapter-tab-biome { opacity: .8; filter: saturate(.75); }
-.chapter-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 2px 0; }
-.chapter-heading-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
-.chapter-title { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 850; line-height: 1.15; }
-.chapter-range { font-size: 12px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
-.jump-current-button { flex: none; min-height: 44px; padding: 6px 13px; display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--teal-dark); border-radius: 99px; background: var(--paper); color: var(--teal-dark); font-size: 12px; font-weight: 850; white-space: nowrap; box-shadow: 0 2px 0 rgba(8,127,149,.22); transition: transform .14s ease, background .14s ease; }
-.jump-current-button .icon { width: 15px; height: 15px; stroke-width: 2.6; }
-@media (hover: hover) and (pointer: fine) {
-  .jump-current-button:hover { background: #e8f7f5; transform: translateY(-1px); }
-}
-.jump-current-button:active { transform: translateY(1px); }
-@media (hover: hover) and (pointer: fine) {
-  .level-button:not(:disabled):hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 8px 0 var(--ink); }
-}
-.level-button:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
-.level-button .level-index { font-family: var(--display); font-size: 26px; font-weight: 850; line-height: 1; }
-.level-button .level-name { width: 100%; overflow: hidden; overflow-wrap: break-word; word-break: break-word; -webkit-hyphens: auto; hyphens: auto; font-size: 12px; font-weight: 800; line-height: 1.25; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.level-button .level-family { color: var(--ink-soft); font-size: 12px; font-weight: 800; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.level-button.done { background: #e1f3e9; }
-.level-button.current { border-color: var(--teal-dark); background: #dff5f2; box-shadow: 0 5px 0 var(--teal-dark); }
-.level-button.locked { border-color: #82918e; color: #677573; background: #edeae1; box-shadow: 0 3px 0 #82918e; }
-.level-button .level-stars { min-height: 16px; display: flex; align-items: center; justify-content: center; gap: 2px; }
-.level-stars .icon { width: 14px; height: 14px; stroke-width: 1.8; }
-.level-stars .earned { color: #d99b20; fill: var(--yellow); }
-.level-button .lock-icon { width: 22px; height: 22px; }
-.current-badge { position: absolute; top: -10px; left: 50%; padding: 3px 8px; transform: translateX(-50%); border: 2px solid var(--ink); border-radius: 99px; color: #fff; background: var(--teal-dark); font-size: 12px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; }
-.map-legend { margin-top: 28px; display: flex; align-items: center; justify-content: center; gap: 26px; color: var(--ink-soft); font-size: 12px; font-weight: 800; }
-.map-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .legend-dot { width: 12px; height: 12px; display: inline-block; flex: none; border: 2px solid var(--ink); border-radius: 50%; background: var(--neutral); }
 .legend-dot.player { background: var(--teal); border-radius: 50%; }
 .legend-dot.enemy { background: var(--coral); border-radius: 2px; transform: rotate(45deg); }
@@ -409,7 +348,6 @@ body.calm-motion .how-arrow { display: block; }
   .pip-greeting { display: none; }
   .menu-copy { width: min(580px, 52vw); }
   .menu-dock { width: min(520px, 50vw); }
-  .level-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .labeled span { display: none; }
   .icon-button.labeled { width: 50px; padding: 0; }
 }
@@ -447,19 +385,6 @@ body.calm-motion .how-arrow { display: block; }
   .menu-stars-badge { padding: 3px 8px; font-size: 12px; }
   .level-dots { margin: 11px 3px 9px; }
   .feature-row { justify-content: center; gap: 14px; font-size: 12px; }
-  .panel-shell { padding: max(16px, var(--safe-top)) max(14px, var(--safe-right)) max(24px, var(--safe-bottom)) max(14px, var(--safe-left)); }
-  .level-select { --map-bar: 64px; }
-  .panel-header { grid-template-columns: 50px 1fr 50px; }
-  .panel-header .eyebrow-simple { display: none; }
-  .panel-header h2 { margin: 0; font-size: 24px; letter-spacing: -.5px; }
-  .panel-subtitle { font-size: 12px; }
-  .level-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-  .chapter-tab { min-width: 144px; min-height: 54px; padding: 10px 13px 8px; }
-  .chapter-tab-title { font-size: 13px; }
-  .chapter-title { font-size: 19px; }
-  .level-button { min-height: 116px; padding: 16px 7px 10px; }
-  .level-button .level-name { font-size: 12px; }
-  .map-legend { flex-wrap: wrap; gap: 12px 20px; }
   .game-hud { padding: max(10px, var(--safe-top)) max(10px, var(--safe-right)) 0 max(10px, var(--safe-left)); grid-template-columns: auto 1fr auto; gap: 8px; }
   .hud-group { gap: 8px; }
   .hud-button { width: 50px; height: 50px; border-radius: 14px; }
@@ -568,9 +493,6 @@ body.calm-motion .how-arrow { display: block; }
   .coach-card p { margin: 0 8px; font-size: 15px; line-height: 1.25; }
   .coach-card .icon-button { width: 44px; height: 44px; }
   .forts-left { position: absolute; right: max(12px, var(--safe-right)); bottom: max(8px, var(--safe-bottom)); margin: 0; padding: 6px 11px; font-size: 12px; }
-  .level-select { --map-bar: 64px; }
-  .panel-header h2 { margin: 0; font-size: 24px; letter-spacing: -.5px; }
-  .panel-header .eyebrow-simple { display: none; }
 }
 
 /* A very low phone (568x320): a smaller headline, so that both buttons stay on screen in every language. */
@@ -1033,7 +955,6 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
   .result-card .result-stat small { letter-spacing: 0; }
   .tile-row--3 .tile-switch { padding-inline: 3px; }
   .tile-row--3 .tile-label { font-size: 12px; }
-  .level-button { padding-inline: 3px; }
 }
 
 /* Korean breaks between words, not between the syllables of one word. It has to win from the

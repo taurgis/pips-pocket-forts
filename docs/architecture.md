@@ -56,7 +56,11 @@ Productie is een immutable `dist/` die je naar een statische HTTPS-host uploadt.
 
 ```
 src/main.js                 boot, screen-state (menu | map | game), frame-loop, bedrading; enige compositieraad
-src/ui/ui.js                   DOM-chrome: menu, levelgrid met hoofdstuk-tabbladen, HUD, modals (pause/settings/result/how), toasts
+src/ui/ui.js                   DOM-chrome: menu, HUD, modals (pause/settings/result/how), toasts
+src/ui/map/island-map.js        de eilandenkaart: een brug langs twintig eilanden van tien levels, Pip waar het kind is, daarachter de tien levels van een eiland
+src/ui/map/island-sketch.js     een level als tekeningetje (kust, forten en wegen uit de leveldata, zelfde kustlijn als op het bord)
+src/ui/map/lands.js             welk land onder welk hoofdstuk ligt en welk level als eiland op de kaart staat
+src/ui/map/places/              GEMAAKT, niet met de hand wijzigen: plaatjes van landen en eilanden (zie "De eilandenkaart")
 src/ui/button-sound.js             één zacht geluid op elke knop zonder eigen geluid (niet op de oudersom)
 src/ui/pip-figure.js            Pip in delen: kopieert <symbol id="pip-fox"> uit index.html in elke Pip op de pagina en zet zijn stemming (data-pip)
 src/ui/features/pip-motion-css.js  hoe die delen bewegen, naar een echte vos (docs/research/fox-motion.md); alleen transform/opacity, stil bij calm-motion
@@ -323,6 +327,24 @@ Dependency-regels:
   *Gewijzigd (2026-12-25):* dezelfde melodieën klinken rijker: een klankkast om elke snaar,
   zachtere tonen zijn doffer, speelregels (`express.js`), een brede pad, een drogere kamer en
   een andere mix. Details en metingen: `docs/research/sound.md`.
+
+### De eilandenkaart
+
+De kaart is één weg over zee, van onder naar boven: twintig eilanden van tien levels, elk een
+echt level uit die tien (`ISLANDS` in `src/ui/map/lands.js`), boven het land van hun hoofdstuk
+(`LANDS`, gezien van bovenaf). Een houten brug loopt tot waar het kind is, daarna stippels. Pip
+zit bij het eiland waar het kind verder speelt. Een eiland verderop is bleek en ligt onder een
+wolk; er staat geen slot en geen getal bij. Een tik op een eiland opent de tien levels ervan, elk
+met een tekeningetje van zijn eigen kust, forten en wegen (`island-sketch.js`).
+
+- De kaart tekent niets met WebGL. Landen, eilanden en de wolk zijn WebP-plaatjes die
+  `npm run map -- <deze map>` van `pips-engine` met de code van het spel zelf maakt
+  (`tools/map-scenes.js` zegt wat). Draai dat opnieuw en commit de uitkomst als een van die
+  levels, een land, een fort of de look verandert. Samen hoogstens 500 KB; ze staan in de
+  precache, dus de kaart werkt offline.
+- Kleur is nooit het enige teken: klaar is een geel bord met een vinkje, verderop is een wolk
+  en een stippelweg, het huidige eiland heeft Pip.
+- Tot 2026-12-28 was dit een raster met een tabblad per hoofdstuk.
 
 ## PWA en offline
 

@@ -98,7 +98,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2,txt}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webp,woff2,txt}'],
         // iOS launch images, install icons and store screenshots are only fetched at install time.
         globIgnores: ['**/node_modules/**/*', '**/splash/**', '**/icons/**', '**/screenshots/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,

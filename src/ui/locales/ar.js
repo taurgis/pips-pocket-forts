@@ -81,11 +81,10 @@ export default {
     diamond: 'ماسة', grid: 'مربّعات', pincer: 'كمّاشة', maze: 'متاهة', crown: 'تاج', snake: 'ثعبان',
   },
   select: {
-    title: 'أيّ جزيرة اليوم؟', subtitle: 'كل جزيرة لغز جديد.', back: 'رجوع',
+    title: 'أيّ جزيرة اليوم؟', back: 'رجوع',
     locked: 'تُفتح بعد إنهاء الجزيرة {number}', completed: 'مكتملة', current: 'التالية',
     stars: { zero: 'لا نجوم', one: 'نجمة واحدة', two: 'نجمتان', few: '{count} نجوم', many: '{count} نجمة', other: '{count} نجمة' },
-    chapterRange: 'الجزر {first}–{last}', chapterTab: 'الفصل {number}: {name}', difficulty: 'الصعوبة {level} من {max}',
-    jumpToCurrent: 'التالية #{number}', chapterLocked: 'مقفل',
+    chapterRange: 'الجزر {first}–{last}', difficulty: 'الصعوبة {level} من {max}',
   },
   hud: {
     island: 'الجزيرة {number}', pause: 'إيقاف مؤقت', soundOn: 'الصوت يعمل', soundOff: 'الصوت مطفأ',

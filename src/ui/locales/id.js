@@ -67,11 +67,10 @@ export default {
     diamond: 'Berlian', grid: 'Petak', pincer: 'Capit', maze: 'Labirin', crown: 'Mahkota', snake: 'Ular',
   },
   select: {
-    title: 'Pilih pulau', subtitle: 'Setiap pulau adalah teka-teki baru.', back: 'Kembali',
+    title: 'Pilih pulau', back: 'Kembali',
     locked: 'Selesaikan dulu pulau {number}', completed: 'Selesai', current: 'Berikutnya',
     stars: '{count} bintang',
-    chapterRange: 'Pulau {first}–{last}', chapterTab: 'Bab {number}: {name}', difficulty: 'Kesulitan {level} dari {max}',
-    jumpToCurrent: 'Berikutnya #{number}', chapterLocked: 'Terkunci',
+    chapterRange: 'Pulau {first}–{last}', difficulty: 'Kesulitan {level} dari {max}',
   },
   hud: {
     island: 'PULAU {number}', pause: 'Jeda', soundOn: 'Suara nyala', soundOff: 'Suara mati', settings: 'Pengaturan',

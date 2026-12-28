@@ -79,11 +79,10 @@ export default {
     diamond: 'Diamante', grid: 'Grade', pincer: 'Pinça', maze: 'Labirinto', crown: 'Coroa', snake: 'Cobra',
   },
   select: {
-    title: 'Escolha uma ilha', subtitle: 'Cada ilha é um novo quebra-cabeça.', back: 'Voltar',
+    title: 'Escolha uma ilha', back: 'Voltar',
     locked: 'Termine a ilha {number} primeiro', completed: 'Concluída', current: 'A seguir',
     stars: { one: '{count} estrela', many: '{count} estrelas', other: '{count} estrelas' },
-    chapterRange: 'Ilhas {first}–{last}', chapterTab: 'Capítulo {number}: {name}', difficulty: 'Dificuldade {level} de {max}',
-    jumpToCurrent: 'A seguir #{number}', chapterLocked: 'Bloqueado',
+    chapterRange: 'Ilhas {first}–{last}', difficulty: 'Dificuldade {level} de {max}',
   },
   hud: {
     island: 'ILHA {number}', pause: 'Pausar', soundOn: 'Som ligado', soundOff: 'Som desligado', settings: 'Configurações',

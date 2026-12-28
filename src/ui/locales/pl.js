@@ -77,11 +77,10 @@ export default {
     diamond: 'Diament', grid: 'Siatka', pincer: 'Szczypce', maze: 'Labirynt', crown: 'Korona', snake: 'Wąż',
   },
   select: {
-    title: 'Wybierz wyspę', subtitle: 'Każda wyspa to nowa zagadka.', back: 'Wstecz',
+    title: 'Wybierz wyspę', back: 'Wstecz',
     locked: 'Najpierw ukończ wyspę {number}', completed: 'Ukończona', current: 'Następna',
     stars: { one: '{count} gwiazdka', few: '{count} gwiazdki', many: '{count} gwiazdek', other: '{count} gwiazdki' },
-    chapterRange: 'Wyspy {first}–{last}', chapterTab: 'Rozdział {number}: {name}', difficulty: 'Trudność {level} z {max}',
-    jumpToCurrent: 'Następna #{number}', chapterLocked: 'Zablokowany',
+    chapterRange: 'Wyspy {first}–{last}', difficulty: 'Trudność {level} z {max}',
   },
   hud: {
     island: 'WYSPA {number}', pause: 'Pauza', soundOn: 'Dźwięk włączony', soundOff: 'Dźwięk wyłączony',

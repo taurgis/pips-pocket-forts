@@ -1,0 +1,123 @@
+/* The island map: the journey over the lands of the ten chapters, and the ten islands of one stop. */
+
+.level-select { --head: 78px; display: flex; flex-direction: column; background: var(--cream); pointer-events: auto; }
+.panel-header { position: relative; z-index: 3; flex: none; min-height: calc(var(--head) + var(--safe-top)); padding: var(--safe-top) max(16px, var(--safe-right)) 0 max(16px, var(--safe-left)); display: grid; grid-template-columns: 60px minmax(0, 1fr) 60px; align-items: center; text-align: center; border-bottom: 3px solid var(--ink); background: var(--cream); }
+.panel-header h2 { margin: 0; font-family: var(--display); font-size: 36px; font-weight: 850; letter-spacing: -.5px; line-height: 1.05; }
+.map-field { position: relative; flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* Upward: the first chapter at the bottom. */
+.map-way { --row: 178px; --gate: 84px; --isle: 196px; --lift: 110px; position: relative; display: flex; flex-direction: column-reverse; min-height: 100%; overflow: hidden; }
+.map-chapter { position: relative; display: flex; flex: none; flex-direction: column-reverse; align-items: center; }
+/* The land far below, seen from as high as in the game. It goes over into the next one. */
+.map-chapter::before { content: ''; position: absolute; z-index: var(--under); top: calc(-1 * var(--lift)); right: 0; bottom: 0; left: 0; background-position: center; background-size: cover; -webkit-mask-image: linear-gradient(transparent, #000 var(--lift)); mask-image: linear-gradient(transparent, #000 var(--lift)); pointer-events: none; }
+.map-chapter:last-child { flex-grow: 1; padding-top: 40px; }
+.map-chapter:last-child::before { top: 0; -webkit-mask-image: none; mask-image: none; }
+/* Clouds drift where one land ends and the next begins. */
+.map-chapter:not(:last-child)::after { content: ''; position: absolute; z-index: 12; top: calc(var(--gate) * -.5 - 62px); right: 0; left: 0; height: 124px; background: url('./places/cloud.webp') -34px 44px / 124px auto no-repeat, url('./places/cloud.webp') calc(100% + 40px) -6px / 148px auto no-repeat; pointer-events: none; }
+
+.map-row, .map-gate { position: relative; flex: none; width: 100%; max-width: 860px; }
+.map-row { height: var(--row); }
+.map-gate { display: flex; align-items: center; justify-content: center; height: var(--gate); }
+.map-name { position: relative; z-index: 22; max-width: 70%; margin: 0; padding: 7px 16px 8px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); font-family: var(--display); font-size: 17px; font-weight: 850; line-height: 1.1; text-align: center; }
+
+/* The bridge of the game, from island to island: rope, and planks with gaps. */
+.map-bridge { position: absolute; z-index: 20; right: 0; bottom: 50%; left: 0; height: var(--row); pointer-events: none; }
+.map-bridge--far { height: calc(var(--row) + var(--gate)); }
+.map-bridge--first { top: 50%; bottom: auto; height: calc((var(--row) + var(--gate)) / 2); }
+.map-bridge svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.map-bridge path { fill: none; }
+.map-edge { stroke: var(--ink); stroke-width: 28px; }
+.map-rope { stroke: #a86a35; stroke-width: 22px; }
+.map-planks { stroke: #f0b35f; stroke-width: 22px; stroke-dasharray: 9 3; }
+.map-dots-edge { stroke: var(--ink); stroke-width: 15px; stroke-linecap: round; stroke-dasharray: .1 26; }
+.map-dots { stroke: var(--paper); stroke-width: 9px; stroke-linecap: round; stroke-dasharray: .1 26; }
+
+/* A stop: a real island of those ten, with a sign. All of it can be tapped. */
+.map-stop, .map-ahead { position: absolute; z-index: 21; top: 50%; width: var(--isle); height: calc(var(--isle) * .76); margin: calc(var(--isle) * -.38) 0 0 calc(var(--isle) * -.5); padding: 0; border: 0; background: none; }
+.map-stop { transition: transform .16s cubic-bezier(.22,1.28,.36,1); }
+.map-stop:active { transform: scale(.95); }
+.map-isle { position: relative; display: block; width: 100%; height: 100%; background-position: center; background-repeat: no-repeat; background-size: contain; pointer-events: none; }
+/* It hangs high over the land: its shade lies far down. */
+.map-stop::before, .map-ahead::before { content: ''; position: absolute; top: 34%; right: -4%; bottom: -16%; left: 6%; background: radial-gradient(closest-side, rgba(12, 40, 56, .42), rgba(12, 40, 56, .3) 60%, transparent); }
+.map-sign { position: absolute; bottom: -12px; left: 50%; display: flex; align-items: center; gap: 6px; padding: 4px 10px 5px; transform: translateX(-50%); border: 3px solid var(--ink); border-radius: 13px; background: var(--paper); box-shadow: 0 4px 0 var(--ink); font-family: var(--display); font-size: 18px; font-weight: 850; line-height: 1.15; white-space: nowrap; }
+.map-stars { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; }
+.map-stars .icon { width: 17px; height: 17px; color: var(--ink); fill: var(--yellow); stroke-width: 1.8; }
+.is-done .map-sign { background: var(--yellow); }
+.is-done .map-stars .icon { fill: var(--paper); }
+.map-check { width: 18px; height: 18px; stroke-width: 4; }
+.is-here .map-sign { border-width: 4px; font-size: 21px; }
+/* Not there yet: under a cloud, without a sign. */
+.map-ahead .map-isle { opacity: .62; }
+.map-ahead::after { content: ''; position: absolute; right: -6%; bottom: -8%; width: 76%; height: 62%; background: url('./places/cloud.webp') center / contain no-repeat; }
+/* Pip waits where the child is. */
+.map-pip { position: absolute; z-index: 23; top: 50%; pointer-events: none; }
+.map-pip .pip-avatar { width: 84px; height: 84px; }
+.map-pip--right { margin-left: calc(var(--isle) * .34); }
+.map-pip--left { margin-left: calc(var(--isle) * -.34 - 84px); transform: scaleX(-1); }
+
+/* The ten islands of a stop, over the same land. */
+.map-part { position: relative; min-height: 100%; padding: 16px max(14px, var(--safe-right)) max(24px, var(--safe-bottom)) max(14px, var(--safe-left)); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.map-part::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-position: center; background-size: cover; }
+.map-part-range { position: relative; margin: 0; padding: 4px 14px 5px; border: 3px solid var(--ink); border-radius: 13px; background: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 850; }
+.level-grid { position: relative; width: 100%; max-width: 900px; margin-top: 20px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 14px; }
+.level-button { position: relative; min-width: 0; min-height: 150px; padding: 10px 6px 9px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; border: 3px solid var(--ink); border-radius: 18px; background: var(--paper); box-shadow: inset 0 3px 0 rgba(255,255,255,.72), 0 5px 0 var(--ink); transition: transform .16s cubic-bezier(.22,1.28,.36,1), box-shadow .16s ease; }
+.level-button:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.level-picture { position: relative; display: block; width: 100%; height: 88px; }
+.level-isle { display: block; width: 100%; height: 100%; overflow: visible; }
+.level-button .level-index { font-family: var(--display); font-size: 26px; font-weight: 850; line-height: 1; }
+.level-button .level-name { width: 100%; overflow: hidden; overflow-wrap: break-word; word-break: break-word; -webkit-hyphens: auto; hyphens: auto; font-size: 13px; font-weight: 800; line-height: 1.2; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.level-button.done { background: #e1f3e9; }
+.level-button.current { border-color: var(--teal-dark); background: #dff5f2; box-shadow: 0 5px 0 var(--teal-dark); }
+.level-button.locked { border-color: #82918e; color: #5e6b69; background: #edeae1; box-shadow: 0 3px 0 #82918e; }
+.level-button.locked .level-isle { opacity: .32; }
+.level-button .level-stars { min-height: 16px; margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 2px; }
+.level-stars .icon { width: 16px; height: 16px; stroke-width: 1.8; }
+.level-stars .earned { color: #d99b20; fill: var(--yellow); }
+.level-button .lock-icon { position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+.current-badge { position: absolute; z-index: 1; top: -13px; left: 50%; padding: 3px 8px; transform: translateX(-50%); border: 2px solid var(--ink); border-radius: 99px; color: #fff; background: var(--teal-dark); font-size: 12px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; }
+
+@media (hover: hover) and (pointer: fine) {
+  .map-stop:hover { transform: scale(1.04); }
+  .level-button:not(:disabled):hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 8px 0 var(--ink); }
+}
+
+@media (max-width: 700px) {
+  .level-select { --head: 68px; }
+  .panel-header { grid-template-columns: 50px minmax(0, 1fr) 50px; }
+  .panel-header h2 { font-size: 24px; }
+  .level-grid { max-width: 420px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px; }
+  .map-part { padding-top: 10px; }
+  .level-grid { margin-top: 18px; }
+  .level-button { min-height: 116px; padding: 7px 5px 6px; gap: 1px; }
+  .level-picture { height: 54px; }
+  /* Under its badge. */
+  .level-button.current .level-picture { height: 47px; margin-top: 7px; }
+  .level-button .level-index { font-size: 22px; }
+  .level-button .level-name { font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .map-way { --isle: 168px; --row: 160px; }
+  .level-button { padding-right: 3px; padding-left: 3px; }
+}
+
+/* A tablet has room for larger islands. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .map-way { --row: 250px; --gate: 104px; --isle: 290px; --lift: 150px; }
+  .map-chapter:not(:last-child)::after { top: calc(var(--gate) * -.5 - 90px); height: 200px; background-position: 4% 70px, 97% 0; background-size: 210px auto, 250px auto; }
+  .map-edge { stroke-width: 38px; }
+  .map-rope, .map-planks { stroke-width: 31px; }
+  .map-planks { stroke-dasharray: 12 4; }
+  .map-dots-edge { stroke-width: 20px; stroke-dasharray: .1 36; }
+  .map-dots { stroke-width: 13px; stroke-dasharray: .1 36; }
+  .map-name { font-size: 23px; }
+  .map-sign { font-size: 24px; padding: 5px 14px 6px; }
+  .map-stars { font-size: 20px; }
+  .map-stars .icon, .map-check { width: 23px; height: 23px; }
+  .is-here .map-sign { font-size: 28px; }
+  .map-pip .pip-avatar { width: 124px; height: 124px; }
+  .map-pip--left { margin-left: calc(var(--isle) * -.34 - 124px); }
+  .level-button { min-height: 200px; padding: 14px 8px 11px; }
+  .level-picture { height: 112px; }
+  .level-button .level-index { font-size: 30px; }
+  .level-stars .icon { width: 20px; height: 20px; }
+}

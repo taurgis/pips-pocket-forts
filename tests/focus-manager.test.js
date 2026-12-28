@@ -191,16 +191,15 @@ test('bindTablist manages roving tabindex, aria-selected, arrow keys, Home/End, 
   assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
 });
 
-test('in-place update guards: chapter tabs, grown-ups corner, and sticker album slots', () => {
+test('in-place update guards: island map, grown-ups corner, and sticker album slots', () => {
   const ui = readFileSync(new URL('../src/ui/ui.js', import.meta.url), 'utf8');
   const album = readFileSync(new URL('../src/ui/features/album.js', import.meta.url), 'utf8');
+  const map = readFileSync(new URL('../src/ui/map/island-map.js', import.meta.url), 'utf8');
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 
-  // Island Map keeps tablist mounted and updates panel in place
-  assert.match(ui, /renderChapterPanel\(\)/);
-  assert.match(ui, /id = 'chapter-panel'/);
-  assert.match(ui, /tabs\.setAttribute\('role', 'tablist'\)/);
-  assert.match(ui, /button\.setAttribute\('role', 'tab'\)/);
+  // The island map hands the focus on when one screen of it makes way for the other
+  assert.match(map, /focusScreen\(title/);
+  assert.match(map, /focusScreen\(button/);
 
   // Screen focus handoff in ui.js and main.js
   assert.match(ui, /focusScreen\(target\)/);

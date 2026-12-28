@@ -72,11 +72,10 @@ export default {
     diamond: 'Алмаз', grid: 'Сетка', pincer: 'Клешни', maze: 'Лабиринт', crown: 'Корона', snake: 'Змейка',
   },
   select: {
-    title: 'Выбери остров', subtitle: 'Каждый остров — новая загадка.', back: 'Назад',
+    title: 'Выбери остров', back: 'Назад',
     locked: 'Сначала пройди остров {number}', completed: 'Пройден', current: 'Следующий',
     stars: { one: '{count} звезда', few: '{count} звезды', many: '{count} звёзд', other: '{count} звезды' },
-    chapterRange: 'Острова {first}–{last}', chapterTab: 'Глава {number}: {name}', difficulty: 'Сложность {level} из {max}',
-    jumpToCurrent: 'Следующий #{number}', chapterLocked: 'Закрыто',
+    chapterRange: 'Острова {first}–{last}', difficulty: 'Сложность {level} из {max}',
   },
   hud: {
     island: 'ОСТРОВ {number}', pause: 'Пауза', soundOn: 'Звук вкл.', soundOff: 'Звук выкл.', settings: 'Настройки',
