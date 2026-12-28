@@ -26,11 +26,11 @@ const MIN_DEFENSE_TROOPS = 10;
 /**
  * Islands that need their own nudge. On 49 and 52 fewer than two bots still won without rushing,
  * so the player gets a little more.
- * Island 197 stays as it was: with the start capped as in the rest of chapter 10, hardly a bot won it
- * after the move. It keeps three extra troops instead.
  * On 187 the grey fort in between holds 5: with 3, no bot could win against "Tactician".
+ * On 197 the player's only road leads to the grey fort in between, and the computer gets every fort
+ * behind it: it holds 16, or hardly a bot wins.
  */
-const OWN = { 49: { player: 2 }, 52: { player: 2 }, 187: { between: 5 }, 197: { player: 3, stay: true } };
+const OWN = { 49: { player: 2 }, 52: { player: 2 }, 187: { between: 5 }, 197: { between: 16 } };
 
 /** Road hops from the nearest player fort, per fort id. */
 function hopsFromPlayer(level) {
@@ -61,7 +61,6 @@ export function moveEnemyBack(level, chapter) {
   if (hops.get(enemy.id) !== 1) return level;
   const start = level.towers.find((t) => t.owner === PLAYER);
   const own = OWN[level.id] || {};
-  if (own.stay) return { ...level, towers: level.towers.map((t) => (t === start ? { ...t, troops: t.troops + own.player } : t)) };
   const fromStart = (t) => Math.hypot(t.x - start.x, t.y - start.y);
   const [to] = level.towers
     .filter((t) => t.owner === NEUTRAL && hops.get(t.id) > 1)

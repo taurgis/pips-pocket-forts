@@ -182,7 +182,7 @@ Per chapter, now:
 
 On the islands of chapters 3, 6, 7 and 10 where the computer has a single fort next door to the player, that fort now
 swaps places with the nearest grey fort two roads away (`src/levels/start-places.js`). Roads and places stay the same,
-so there is one grey fort of 3 troops in between. 59 of the 60 islands; 197 stays as it was.
+so there is one grey fort of 3 troops in between. 59 of the 60 islands; 197 stays as it was. (197 was moved after all on 2026-12-28, section 11.)
 
 | Chapter | Computer's fort | Player's first fort |
 | --- | --- | --- |
@@ -333,7 +333,48 @@ does the master island made from it), islands 140 and 165 the player two more an
 
 **Not checked:** a real child or iPad.
 
-## 11. Do it again
+## 11. Nobody starts next to a lone computer fort (2026-12-28)
+
+The owner: on island 17 you start next to the enemy. It had been so since the island was made; it started to matter when
+the computer got the look-ahead and more troops there (sections 9 and 10).
+
+**Measured on all 200 islands** (a road from a player's first fort to a computer fort):
+
+- **One computer fort:** only islands 17 and 197. Both are changed.
+- **Two or more computer colours:** 100 islands, all with a second player fort that is given a road to the computer on
+  purpose (`addMultiEnemyRoutes` in `extra-generator.js`, two fronts). They stay. On them the computer first attacks
+  after about 6 s (87% of games within 10 s), on the other islands from 41 after about 18 s.
+- **Island of the day:** never (two years of dates, all progress bands).
+
+**What changed.** On both islands the computer's fort swaps places with a grey fort further along. Roads and places stay
+the same.
+
+- **17** (`catalog.js`): the computer trades places with the next grey fort along the ring. Same troops.
+- **197** (`start-places.js`): the same swap as on 59 other islands, with 16 troops in the grey fort between. With 3, as
+  elsewhere, hardly a bot wins: the computer has every fort behind it.
+
+Bot players, six seeds; "waits" is a child that looks around for 25 s first:
+
+| Island | Skill | Bots win: before | Now | Slow bots win: before | Now | First attack: before | Now |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 17 | 30 | 94% | 100% | 83% | 100% | 19 s | 32 s |
+| 17 | 60 | 92% | 94% | 75% | 83% | 21 s | 45 s |
+| 17 | 90 | 97% | 100% | 92% | 100% | 36 s | 36 s |
+| 17 | 30, waits | 100% | 100% | 100% | 100% | 25 s | 39 s |
+| 197 | 30 | 89% | 72% | 100% | 75% | 9 s | 47 s |
+| 197 | 60 | 89% | 75% | 100% | 67% | 5 s | 31 s |
+| 197 | 90 | 67% | 67% | 100% | 50% | 5 s | 39 s |
+| 197 | 30, waits | 61% | 97% | 58% | 92% | 16 s | 59 s |
+
+Games on 17 last about half as long again. On 197 a slow child who starts at once has a harder time, and one who looks
+first a much easier one.
+
+`tests/start-places.test.js` now holds it for every island and for the island of the day: next door only with two player
+forts against two or more computer colours, and never before island 55.
+
+**Not checked:** a real child or iPad.
+
+## 12. Do it again
 ```bash
 cd docs/reference/smarter-opponent
 node built.mjs old 41 200 30               # the opponent that was there before
