@@ -16,7 +16,7 @@ import {
 } from 'pips-engine/ui/base/parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
-import { enlivenPips, reactPip, restPip, talkPip } from './pip-figure.js';
+import { enlivenPips, pipHtml as pip, reactPip, restPip, talkPip } from './pip/pip-figure.js';
 import { focusScreen, bindTablist } from './focus-manager.js';
 import { createSettle } from './settle.js';
 import { createIslandMap } from './map/island-map.js';
@@ -28,7 +28,6 @@ const cap = (text) => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice
 
 // `data-icon` lets CSS mirror direction-implying icons (arrow/back) in right-to-left languages.
 const icon = (name, className = '') => `<svg class="icon ${className}" data-icon="${name}" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
-const pip = (className = '') => `<svg class="pip-avatar ${className}" aria-hidden="true"><use href="#pip-fox"/></svg>`;
 /** Small flag for the "forts taken" stat, so pre-readers see a picture next to the number. */
 const FLAG_ICON = '<svg class="icon result-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>';
 const stars = (count, className = '') => `<div class="result-stars ${className}" aria-label="${t('result.stars')}: ${count}">${[1, 2, 3].map((value) => icon('star', value <= count ? 'earned' : '')).join('')}</div>`;
@@ -493,8 +492,8 @@ export class UI {
     clearTimeout(this.toastTimer);
     toast.textContent = text;
     if (tone === 'success' || tone === 'lost') this.callbacks.onPipSay?.(text, tone === 'success' ? 'cheer' : 'calm'); // Pip's own cheers
-    if (tone === 'success') reactPip(this.coachPip(), 'cheer', 2600);
-    else if (tone === 'lost') reactPip(this.coachPip(), 'oops', 3200);
+    if (tone === 'success') reactPip(this.coachPip(), 'cheer');
+    else if (tone === 'lost') reactPip(this.coachPip(), 'oops');
     toast.classList.remove('toast--capture', 'toast--lost', 'toast--success');
     if (tone === 'capture') toast.classList.add('toast--capture');
     else if (tone === 'lost') toast.classList.add('toast--lost');

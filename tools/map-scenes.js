@@ -19,7 +19,7 @@ export const map = {
   folder: 'src/ui/map/places',
   places: [...new Set(LANDS)],
   wide: 960,
-  // Pip is the game's own drawing.
+  // The map itself shows him, alive (src/ui/pip/).
   pip: false,
   budget: 500,
   things: Object.fromEntries([...ISLANDS.map((id) => [`island-${id}`, 400]), ['cloud', 300]]),

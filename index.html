@@ -106,32 +106,6 @@
         <path d="M32 13V5m0 1 12 4-12 4" fill="#ff6f61" stroke="#173f45" stroke-width="3" stroke-linejoin="round"/>
         <path d="M28 49V38a4 4 0 0 1 8 0v11" fill="#173f45"/>
       </symbol>
-      <!-- Pip, drawn once. In parts, so that src/ui/pip-figure.js can copy him into the page and the
-           CSS can move each part by itself. No ids inside: there are several copies at a time. -->
-      <symbol id="pip-fox" viewBox="0 0 120 120">
-        <ellipse class="pip-floor" cx="60" cy="115" rx="31" ry="4" fill="#173f45" opacity=".14"/>
-        <g class="pip-all">
-          <g class="pip-hind"><path d="M38 72c0-36 44-36 44 0z" fill="#e87b3c" stroke="#173f45" stroke-width="4"/><g class="pip-tail"><g class="pip-wag"><path d="M83 87c25 2 31-17 20-28 2 14-9 15-17 12" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linecap="round"/></g></g></g>
-          <g class="pip-body"><path d="M35 70c-7 11-8 24 0 32q4 6 12 6h32q6 0 9-5c6-10 5-25-5-34z" fill="#e87b3c" stroke="#173f45" stroke-width="4"/></g>
-          <g class="pip-neck"><g class="pip-head">
-            <g class="pip-ear pip-ear-l"><path d="M28 42 25 12l24 17" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/><path d="m30 25 3 14 10-8z" fill="#173f45"/></g>
-            <g class="pip-ear pip-ear-r"><path d="M71 29 95 12 92 42" fill="#e87b3c" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/><path d="m90 25-3 14-10-8z" fill="#173f45"/></g>
-            <path d="M27 47c0-19 15-29 33-29s33 10 33 29v15c0 20-15 31-33 31S27 82 27 62z" fill="#f29a4a" stroke="#173f45" stroke-width="4"/>
-            <path d="M30 60c8-2 15-8 19-17 4 8 9 12 14 12s10-4 14-12c4 9 11 15 17 17 0 18-11 29-29 29S30 78 30 60z" fill="#fff3d6"/>
-            <g class="pip-look">
-              <g class="pip-eyes"><circle cx="45" cy="52" r="4.5" fill="#173f45"/><circle cx="75" cy="52" r="4.5" fill="#173f45"/><circle cx="46.5" cy="50.5" r="1.4" fill="white"/><circle cx="76.5" cy="50.5" r="1.4" fill="white"/></g>
-              <path class="pip-happy" opacity="0" d="M39 54q6-8 12 0m18 0q6-8 12 0" fill="none" stroke="#173f45" stroke-width="3" stroke-linecap="round"/>
-              <path class="pip-shut" opacity="0" d="M39 52q6 5 12 0m18 0q6 5 12 0" fill="none" stroke="#173f45" stroke-width="3" stroke-linecap="round"/>
-              <path d="m54 68 6-4 6 4-6 5z" fill="#173f45"/>
-              <ellipse class="pip-mouth" opacity="0" cx="60" cy="82" rx="5.5" ry="4.5" fill="#173f45"/>
-              <path d="M60 73v4m0 0c-4 5-9 4-11 1m11-1c4 5 9 4 11 1" fill="none" stroke="#173f45" stroke-width="3" stroke-linecap="round"/>
-            </g>
-          </g></g>
-          <g class="pip-scarf"><g class="pip-flap"><path d="M72 95 97 97 90 103 96 110 77 109z" fill="#19b8d0" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/></g><path d="M39 91c12 7 30 7 42 0l4 10c-15 9-35 9-50 0z" fill="#19b8d0" stroke="#173f45" stroke-width="4" stroke-linejoin="round"/></g>
-          <g class="pip-foot pip-foot-l"><ellipse cx="46" cy="110" rx="8.5" ry="5" fill="#173f45"/></g><g class="pip-foot pip-foot-r"><ellipse cx="73" cy="110" rx="8.5" ry="5" fill="#173f45"/></g>
-          <g transform="translate(46 95)"><g class="pip-leg pip-leg-a" opacity="0"><path d="M-6 0-5 8a5 5 0 0 0 10 0L6 0A6 6 0 0 0-6 0z" fill="#e87b3c" stroke="#173f45" stroke-width="3.5" stroke-linejoin="round"/><g class="pip-wrist"><path d="M-5 8-5.5 14h11L5 8a5 4 0 0 0-10 0z" fill="#173f45"/><ellipse cy="14.5" rx="7.8" ry="7.2" fill="#173f45"/><path d="M-2.4 17.6v2.2m4.8-2.2v2.2" stroke="#4f7d83" stroke-width="1.4" stroke-linecap="round" fill="none"/></g></g></g><g transform="translate(74 95)"><g class="pip-leg pip-leg-b" opacity="0"><path d="M-6 0-5 8a5 5 0 0 0 10 0L6 0A6 6 0 0 0-6 0z" fill="#e87b3c" stroke="#173f45" stroke-width="3.5" stroke-linejoin="round"/><g class="pip-wrist"><path d="M-5 8-5.5 14h11L5 8a5 4 0 0 0-10 0z" fill="#173f45"/><ellipse cy="14.5" rx="7.8" ry="7.2" fill="#173f45"/><path d="M-2.4 17.6v2.2m4.8-2.2v2.2" stroke="#4f7d83" stroke-width="1.4" stroke-linecap="round" fill="none"/></g></g></g>
-        </g>
-      </symbol>
     </defs>
   </svg>
 
@@ -166,7 +140,7 @@
         </div>
       </div>
 
-      <div class="pip-greeting"><div class="speech-bubble" data-i18n="menu.pip">Hoi, ik ben Pip! Zullen we een slim plan maken?</div><svg class="pip-avatar" aria-hidden="true"><use href="#pip-fox"/></svg></div>
+      <div class="pip-greeting"><div class="speech-bubble" data-i18n="menu.pip">Hoi, ik ben Pip! Zullen we een slim plan maken?</div><span class="pip-avatar" aria-hidden="true"><img src="./src/ui/pip/pictures/idle.webp" alt="" draggable="false"></span></div>
 
       <footer class="menu-dock">
         <button id="open-map" class="map-card" type="button"><span class="map-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-map"/></svg></span><span><small data-i18n="menu.map">Eilandenkaart</small><strong id="menu-level-name">Zonnig Begin</strong></span><span id="menu-level-number" class="level-number">01</span><svg class="icon" data-icon="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
@@ -188,7 +162,7 @@
 
     <aside id="game-bottom" class="game-bottom is-hidden" data-i18n-aria="hud.controls" aria-label="Spelstatus en tips">
       <div id="forts-left" class="forts-left"><span class="legend-dot enemy" aria-hidden="true"></span><span>3</span></div>
-      <div class="coach-card"><svg class="pip-avatar small" aria-hidden="true"><use href="#pip-fox"/></svg><p id="coach-text" aria-live="polite" data-i18n="coach.drag">Sleep van een blauw fortje naar een ander fortje.</p><button id="coach-read" class="icon-button" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon" aria-hidden="true"><use href="#icon-read"/></svg></button></div>
+      <div class="coach-card"><span class="pip-avatar small" aria-hidden="true"><img src="./src/ui/pip/pictures/idle.webp" alt="" draggable="false"></span><p id="coach-text" aria-live="polite" data-i18n="coach.drag">Sleep van een blauw fortje naar een ander fortje.</p><button id="coach-read" class="icon-button" type="button" data-i18n-aria="menu.read" aria-label="Voorlezen"><svg class="icon" aria-hidden="true"><use href="#icon-read"/></svg></button></div>
     </aside>
 
     <div id="camera-controls" role="region" data-i18n-aria="camera.label" aria-label="Camera">
@@ -218,7 +192,7 @@
     <section id="unsupported" class="screen unsupported is-hidden"><svg class="brand-mark large" aria-hidden="true"><use href="#fort-mark"/></svg><h1 data-i18n="unsupported.title">Je browser heeft een update nodig</h1><p data-i18n="unsupported.text">Pocket Forts heeft WebGL 2 nodig.</p></section>
     <section id="context-recovery" class="screen recovery-overlay is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="recovery-title" aria-describedby="recovery-text" tabindex="-1">
       <div class="recovery-card">
-        <svg class="pip-avatar recovery-hero" aria-hidden="true"><use href="#pip-fox"/></svg>
+        <span class="pip-avatar recovery-hero" aria-hidden="true"><img src="./src/ui/pip/pictures/think.webp" alt="" draggable="false"></span>
         <h1 id="recovery-title" data-i18n="recovery.title">Je eiland wordt hersteld…</h1>
         <p id="recovery-text" data-i18n="recovery.text">Een klein momentje! Je voortgang is veilig bewaard.</p>
         <div id="recovery-progress" class="loading-track recovery-track" aria-hidden="true"><i></i></div>
@@ -249,7 +223,7 @@
         </div>
       </div>
     </section>
-    <section id="loading" class="loading"><div class="loading-hero" aria-hidden="true"><svg class="loading-fort" aria-hidden="true"><use href="#fort-mark"/></svg><svg class="loading-pip" aria-hidden="true"><use href="#pip-fox"/></svg></div><strong>POCKET FORTS</strong><div class="loading-track"><i></i></div><p data-i18n="loading">Je eiland wordt gebouwd…</p></section>
+    <section id="loading" class="loading"><div class="loading-hero" aria-hidden="true"><svg class="loading-fort" aria-hidden="true"><use href="#fort-mark"/></svg><span class="pip-avatar loading-pip"><img src="./src/ui/pip/pictures/idle.webp" alt="" draggable="false"></span></div><strong>POCKET FORTS</strong><div class="loading-track"><i></i></div><p data-i18n="loading">Je eiland wordt gebouwd…</p></section>
   </div>
   <!-- Classic ES5 compat bootstrap (public/unsupported.js): runs before the
        deferred module bundle and shows a localized unsupported screen on

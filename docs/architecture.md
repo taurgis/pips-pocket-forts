@@ -47,10 +47,10 @@ Productie is een immutable `dist/` die je naar een statische HTTPS-host uploadt.
 - Het manifest ("Pip's Pocket Forts", `display: standalone`, theme `#173f45`, iconen incl.
   maskable) komt uit de VitePWA-config in `vite.config.js`, niet uit een handgeschreven
   root-manifest.
-- Eén `requestAnimationFrame`-loop in `src/render/Engine.js` (Three.js `WebGLRenderer`,
+- Eén `requestAnimationFrame`-loop voor het spel, in `src/render/Engine.js` (Three.js `WebGLRenderer`,
   orthografische camera, dt-clamp 0,1 s, `ResizeObserver`). De simulatie draait in
   `src/main.js` `frame()` op een vaste stap **DT = 1/60** in een accumulator, losgekoppeld
-  van de renderfrequentie.
+  van de renderfrequentie. De levende Pip heeft een eigen kleine loop, alleen terwijl hij te zien is.
 
 ## Modulegrenzen
 
@@ -62,8 +62,11 @@ src/ui/map/island-sketch.js     een level als tekeningetje (kust, forten en wege
 src/ui/map/lands.js             welk land onder welk hoofdstuk ligt en welk level als eiland op de kaart staat
 src/ui/map/places/              GEMAAKT, niet met de hand wijzigen: plaatjes van landen en eilanden (zie "De eilandenkaart")
 src/ui/button-sound.js             één zacht geluid op elke knop zonder eigen geluid (niet op de oudersom)
-src/ui/pip-figure.js            Pip in delen: kopieert <symbol id="pip-fox"> uit index.html in elke Pip op de pagina en zet zijn stemming (data-pip)
-src/ui/features/pip-motion-css.js  hoe die delen bewegen, naar een echte vos (docs/research/fox-motion.md); alleen transform/opacity, stil bij calm-motion
+src/ui/pip/                    Pip op de schermen, de 3D-vos uit pips-engine (zie "Pip op de schermen")
+  pip-figure.js                  kiest per plek: levend, een strook plaatjes of één plaatje, en houdt zijn stemming bij
+  pip-live.js, pip-scene.js      de ene levende Pip op zijn eigen kleine canvas; de scène is ook die van de plaatjes
+  strip.js                       de strook plaatjes naast de tekstregel, verschoven met transforms
+  pictures/                      GEMAAKT met `npm run pip`, niet met de hand wijzigen
 src/ui/i18n.js + src/locales/  t()-dictionary NL/FR/DE/EN (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
 src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore)
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop
@@ -84,7 +87,7 @@ src/core/ai-lookahead.js    tegenstander die plannen eerst vooruit speelt (met a
 src/core/player-model.js    serialiseerbaar speler-skillmodel (skill 0..100) → AI-moeilijkheidsparameters
 src/core/level-runner.js    gedeelde headless runner (profiles, simulateLevel, evaluateLevelGates) voor CLI + oracle + tests
 src/render/render-interpolation.js  presentatie-only interpolatiemodule (fase 1; zie Open werk)
-src/render/Engine.js        renderer, camera, resize, de enige rAF-loop
+src/render/Engine.js        renderer, camera, resize, de rAF-loop van het spel
 src/render/watch-shaders.js   geweigerde shader → `paintfailed`; ui/draw-failed.js vraagt om een grote mens. Geen array-constructors in shaders: Mali-chips weigeren die (tests/shader-rules.test.js)
 src/render/QualityManager.js QUALITY_PRESETS (high/medium/low), ParticleBudget, detectInitialTier, QualityManager
 src/render/PostFX.js        high-tier postprocessing (dynamisch geïmporteerd vanuit main.js)
@@ -332,6 +335,26 @@ Dependency-regels:
   zachtere tonen zijn doffer, speelregels (`express.js`), een brede pad, een drogere kamer en
   een andere mix. Details en metingen: `docs/research/sound.md`.
 
+### Pip op de schermen
+
+Pip is overal de 3D-vos van pips-engine, dezelfde als in de andere Pip-spellen. Het bord is al een zwaar
+3D-beeld, dus hij is alleen echt 3D waar het gevecht stilstaat:
+
+| Plek | Wat er staat |
+|---|---|
+| Kaarten (uitleg, pauze, uitslag, rust, grote mensen), eilandenkaart, begroeting op een breed startscherm | De levende vos: één voor de hele pagina, hij verhuist naar de plek die in beeld is. Hij wordt pas geladen als hij nodig is |
+| De tekstregel in een gevecht | Een strook vooraf getekende plaatjes, verschoven door de browser zelf. Kost het bord geen tekenwerk |
+| Laden, herstellen, draaischerm, de kleine Pip naast een zin in de uitslag | Eén plaatje |
+| Rustige beweging, en als een tweede WebGL-canvas niet lukt | Eén plaatje per stemming |
+
+- Three.js heeft één licht voor de hele pagina en dat is van het bord (`src/render/materials.js`). Pips eigen
+  licht gaat daarom in zijn eigen materialen (`boardLight.aside`, `pip-scene.js`).
+- De plaatjes komen uit dezelfde scène als de levende vos, zodat de een de ander zonder sprong vervangt. Samen
+  hoogstens 700 KB, want ze blijven allemaal offline bewaard. Geen zijde boven 4096 pixels.
+- `pip.css` staat in `main.js` voor `styles.css`: hoe groot hij op een kaart is, zegt `styles.css`.
+- Het app-icoon toont de platte kop van pips-engine, net als de iconen van de andere spellen.
+- De dieren op het bord zijn van het spel zelf en blijven dat.
+
 ### De eilandenkaart
 
 De kaart is één weg over zee, van onder naar boven: twintig eilanden van tien levels, elk een
@@ -406,7 +429,8 @@ pijlers, elk in de code afdwingbaar:
 | `node tools/verify-levels.mjs [--seeds N] [--gate-levels 1-5] [--stalemate-idle 60] [--json]` | Synthetische regelchecks + campaign-oracle op live pariteit; exit 0 = alles groen, 1 = falen, 2 = foutieve opties; env `LEVEL=<id>`, `DEBUG=1` |
 | `npm run verify` | `test && build && lint:compat && node tools/verify-levels.mjs` — de volledige poort |
 | `npm run oracle -- <list\|run\|check\|trace\|script\|sweep> …` (`node tools/level-cli.mjs`) | Headless level-lab op dezelfde gedeelde runner; `--json` draagt `config.parity: 'live'` of `'custom'` (sensitiviteitsas, nooit winbewijs) |
-| `npm run icons` | `python3 tools/make_icons.py` (eenmalig gegenereerde assets) |
+| `npm run icons` | `python3 tools/make_icons.py`: iconen en startplaatjes uit `docs/reference/app-icon*.svg` (ImageMagick met `rsvg-convert`). Pips kop daarin is `pipFaceMarkup()` van pips-engine; `tests/pip-figure.test.js` bewaakt dat |
+| `npm run pip` | `node tools/pip-pictures.mjs`: de plaatjes van Pip opnieuw tekenen, na een pips-engine die Pip verandert |
 | `tests/helpers/pwa-offline-smoke.mjs`, `tools/label-proof.*`, `tools/audio-proof/`, `tools/spacing-*.mjs` | Browser-/bewijs-harnassen (o.a. agent-browser, immutable proof-dists); geen onderdeel van `npm run verify` |
 
 Oracle-gates (`evaluateLevelGates` in `level-runner.js`): **winnable** (elke gesampelde

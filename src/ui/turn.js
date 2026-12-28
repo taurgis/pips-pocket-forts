@@ -5,6 +5,7 @@
 
 import { isSideways } from 'pips-engine/platform/sideways.js';
 import { t } from './i18n.js';
+import { pipPicture } from './pip/pip-figure.js';
 
 /** iOS can give the new size of the page a moment after it says that the phone turned. */
 const LATE_MS = 350;
@@ -15,7 +16,7 @@ const ART = `<svg class="turn-art" viewBox="0 0 200 200" aria-hidden="true">
   <g class="turn-phone">
     <rect class="turn-case" x="62" y="34" width="76" height="140" rx="14" />
     <rect class="turn-glass" x="70" y="48" width="60" height="106" rx="4" />
-    <svg class="turn-pip" x="70" y="72" width="60" height="60" viewBox="0 0 120 120"><use href="#pip-fox" /></svg>
+    <image class="turn-pip" x="58" y="62" width="84" height="84" href="${pipPicture('idle')}" />
     <path class="turn-home" d="M90 164h20" />
   </g>
 </svg>`;

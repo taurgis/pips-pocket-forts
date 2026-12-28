@@ -31,9 +31,13 @@ For Pip's figure. Everything here comes from written sources, not from films or 
 ## Not known, not checked
 How high a fox lifts its rump in a bow, and the timing of a leap in fractions of a second, were not found for foxes. Those numbers were set by eye.
 
-## In this game: a flat drawing
+## In this game
 
-Pip's drawing here is seen from the front only (`#pip-fox` in `index.html`), moved by CSS transforms (`src/ui/features/pip-motion-css.js`). The rows above were followed as far as a flat drawing allows:
+Since December 2026 Pip is the 3D fox of pips-engine here too, and his movements come from there. The first table is what he does. The flat drawing below is gone; what it taught is kept.
+
+### Until then: a flat drawing
+
+Pip's drawing here was seen from the front only (`#pip-fox` in `index.html`), and moved by CSS transforms (`src/ui/features/pip-motion-css.js`). The rows above were followed as far as a flat drawing allows:
 
 | Movement | How it is done |
 | --- | --- |
