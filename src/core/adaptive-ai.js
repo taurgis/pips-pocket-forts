@@ -25,6 +25,7 @@ import {
   toggleStream, towerById, canReach, hasStream, isEnemy, emit, streamRate, regrowthPerSecond,
   MAX_TROOPS, summarizeForces, PLAYER, NEUTRAL, ENEMY_OWNERS,
 } from './simulation.js';
+import { sparesPlayer } from './next-door.js';
 import {
   buildContext, refreshContextStreams, neighborsOf, pressureAt, project, hostileIncoming,
   hostileStreamsAt, hopSeconds,
@@ -549,8 +550,10 @@ function planAttacks(context, ai, diff, persona, budget, actions, chokepoints) {
   for (const intent of ai.pending) if (intent.owner === owner) pendingTargets.add(intent.target);
 
   const plans = [];
+  const spare = sparesPlayer(game); // a calm start: next-door.js
   for (const target of game.towers) {
     if (target.owner === owner || pendingTargets.has(target.id)) continue;
+    if (spare && target.owner === PLAYER) continue;
     if (diff.yieldContested && target.owner === NEUTRAL && hostileStreamsAt(context, target.id) > 0) continue;
     const sources = candidateSources(context, ai, owner, target, persona, lineLimit, reserved);
     if (!sources.length) continue;

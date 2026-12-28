@@ -342,7 +342,7 @@ the computer got the look-ahead and more troops there (sections 9 and 10).
 
 - **One computer fort:** only islands 17 and 197. Both are changed.
 - **Two or more computer colours:** 100 islands, all with a second player fort that is given a road to the computer on
-  purpose (`addMultiEnemyRoutes` in `extra-generator.js`, two fronts). They stay. On them the computer first attacks
+  purpose (`addMultiEnemyRoutes` in `extra-generator.js`, two fronts). They stay (section 12: a calm start there). On them the computer first attacks
   after about 6 s (87% of games within 10 s), on the other islands from 41 after about 18 s.
 - **Island of the day:** never (two years of dates, all progress bands).
 
@@ -374,7 +374,34 @@ forts against two or more computer colours, and never before island 55.
 
 **Not checked:** a real child or iPad.
 
-## 12. Do it again
+## 12. A calm start next door (2026-12-28)
+
+On the 100 two-front islands the computer attacked about 6 s into the battle. The owner chose that it waits 12 s there.
+
+**What was built** (`src/core/next-door.js`): with two or more computer colours, where a road leads from a player's fort to a computer fort at the start,
+neither computer attacks the player for 12 s. It still takes grey forts and fights other computer colours.
+
+**What was tried first:** the computer doing nothing at all for 12 s. Its forts grew instead of spending troops, and on
+some islands with three colours fewer than two bot players could still win, so the level tests failed.
+
+Bot players, three seeds, all 100 islands:
+
+| Colours | Skill | Bots win: before | Now | Slow bots win: before | Now | First attack: before | Now |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 (78 islands) | 30 | 93% | 96% | 93% | 94% | 7 s | 17 s |
+| 2 | 60 | 92% | 96% | 89% | 94% | 5 s | 16 s |
+| 2 | 90 | 88% | 92% | 80% | 89% | 5 s | 16 s |
+| 3 (22 islands) | 30 | 65% | 79% | 49% | 67% | 6 s | 17 s |
+| 3 | 60 | 50% | 70% | 32% | 58% | 5 s | 16 s |
+| 3 | 90 | 47% | 71% | 38% | 59% | 6 s | 16 s |
+
+**The islands with three colours are now clearly easier.** More troops for their computers did not bring it back: two
+more a fort still left 65-71%, and broke a fairness gate on a holdout generator seed. Nothing was tuned. All 200 islands
+have a bot that wins, and every challenge goal is still within reach (`tools/verify-goals.mjs --seeds 2`).
+
+**Not checked:** a real child or iPad.
+
+## 13. Do it again
 ```bash
 cd docs/reference/smarter-opponent
 node built.mjs old 41 200 30               # the opponent that was there before

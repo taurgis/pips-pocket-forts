@@ -11,6 +11,7 @@
  * and what it chose is checked against the island as it is when it is done.
  */
 import { toggleStream, towerById, hasStream, linkKind, emit, ENEMY_OWNERS, PLAYER } from './simulation.js';
+import { sparesPlayer } from './next-door.js';
 import { tickClock, random, queueIntent, publicIntent } from './adaptive-ai.js';
 import { createBoard, copyBoard } from './ai-playout.js';
 import { think, DEFAULTS } from './ai-plans.js';
@@ -150,7 +151,7 @@ function nextTurn(game, ai, skill) {
     }
     const young = new Set();
     for (const [line, at] of mind.born) if (ai.clock - at < YOUNG_SECONDS) young.add(line);
-    mind.turn = { owner, run: think(board, mind.scratch, owner, { ...mindFor(skill), young }, () => random(ai)) };
+    mind.turn = { owner, run: think(board, mind.scratch, owner, { ...mindFor(skill), young, spare: sparesPlayer(game) }, () => random(ai)) };
     return;
   }
 }
