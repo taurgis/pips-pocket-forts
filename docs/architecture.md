@@ -232,7 +232,8 @@ Dependency-regels:
   aankondiging vóór een aanval op de speler, geseede toeval. Zie
   `docs/research/smarter-opponent.md`.
 - `src/core/opponent.js` kiest (`stepOpponent`): de vooruitkijker vanaf eiland 11 (vanaf 41 op elk eiland; daaronder volgens `levels/early-islands.js`)
-  en vanaf skill 25, niet na twee of meer verliezen op rij (Auto); het eiland van de dag kijkt
+  en vanaf skill 25, niet na twee of meer verliezen op rij (Auto). Hij denkt en handelt 1,3 keer zo
+  vaak als het tempo van de moeilijkheid (`PACE`, niet op het eiland van de dag); het eiland van de dag kijkt
   hoe ver het kind in de campagne is. Anders speelt `adaptive-ai.js`.
 - Moeilijkheid komt uit `src/core/player-model.js`: een serialiseerbaar skillmodel
   (0..100, default 30) dat na elk gevecht bijwerkt (`updatePlayerModel`: winst omhoog,

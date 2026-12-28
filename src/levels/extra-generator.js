@@ -48,7 +48,8 @@ const SINGLE_ENEMY_IDS = new Set([101, 105, 107, 109, 110, 111, 112, 114, 116, 1
 
 // Outcome-calibrated like the list above: on these ids the two-or-more-colour islands left only one
 // patient way to win against the opponent that looks ahead, so the first fort starts with 2 more.
-const EXTRA_HELP_IDS = new Set([95, 99, 104, 108, 115]);
+// Island 115 gets 4 since the opponent became quicker.
+const EXTRA_HELP = new Map([[95, 2], [99, 2], [104, 2], [108, 2], [115, 4]]);
 
 // Candidate normalized positions for the optional second start. The level id
 // rotates the deterministic search order; every candidate must pass the same
@@ -328,7 +329,7 @@ function makePlan(spec) {
   return {
     tier,
     enemyColors,
-    help: EXTRA_HELP_IDS.has(spec.id) ? 2 : 0,
+    help: EXTRA_HELP.get(spec.id) || 0,
     // The base plan keeps the alternating late-game schedule. A separate,
     // validated route pass below adds a second start to multi-enemy layouts,
     // including early ones; single-enemy early layouts retain one start.
