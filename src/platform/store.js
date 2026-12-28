@@ -9,7 +9,7 @@ import { createPlayerModel } from '../core/player-model.js';
 import { LEVEL_COUNT } from '../levels/catalog.js';
 import { FEAT_IDS } from '../core/sticker-feats.js';
 import { LIMIT_CHOICES, BREAK_CHOICES } from './play-limits.js';
-import { LOCALE_IDS } from '../ui/locale-list.js';
+import { LOCALE_IDS } from 'pips-engine/i18n/locale-list.js';
 
 const STORAGE_NAME = 'pip-pocket-forts.v2';
 const LEGACY_STORAGE_NAME = 'towertactics.v1';

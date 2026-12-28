@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { numberWords } from '../src/ui/number-words.js';
+import { numberWords } from 'pips-engine/i18n/number-words.js';
 import {
   makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft,
   GATE_COOLDOWN_MS, GATE_MAX_DIGITS,
   toAsciiDigits,
-} from '../src/ui/parental-gate.js';
+} from 'pips-engine/ui/base/parental-gate.js';
 import { pickLoseTip } from '../src/ui/lose-tip.js';
 import {
   localDay, rollDay, addPlayTime, limitReached, registerIsland, restKind, grantExtraTime, minutesToday,

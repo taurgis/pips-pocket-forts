@@ -554,7 +554,9 @@ SOFTWARE.
 ----------------------------------------------------------------------
 pips-engine (MIT) - https://github.com/taurgis/pips-engine
 The code the Pip games share: here parts of the music, the effects' voices,
-Pip's voice and reading aloud. By the same author.
+Pip's voice and reading aloud, the answer to a touch, the sum for grown-ups,
+numbers in words, the list of languages and the guards for taps. By the same
+author.
 ----------------------------------------------------------------------
 MIT License
 

@@ -35,8 +35,8 @@ import { watchButtons } from './ui/button-sound.js';
 import { watchBottomDock } from './ui/bottom-dock.js';
 import './ui/turn.css';
 import { watchTurn } from './ui/turn.js';
-import { guardGhostTaps } from './ui/ghost-taps.js';
-import { countSlidTaps } from './ui/slid-taps.js';
+import { guardGhostTaps } from 'pips-engine/ui/base/ghost-taps.js';
+import { countSlidTaps } from 'pips-engine/ui/base/slid-taps.js';
 import {
   createMenuDemoState,
   setMenuDemoPaused as applyMenuDemoPaused,

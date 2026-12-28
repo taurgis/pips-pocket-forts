@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LOCALE_IDS } from '../src/ui/locale-list.js';
+import { LOCALE_IDS } from 'pips-engine/i18n/locale-list.js';
 
 globalThis.document = { documentElement: { lang: '', dir: '' }, title: '' };
 const { ensureLocale, levelName, levelShortName, setLocale } = await import('../src/ui/i18n.js');

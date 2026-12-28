@@ -23,7 +23,7 @@
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/manrope": "^5.3.2",
     "@sentry/browser": "^11.28.0",
-    "pips-engine": "github:taurgis/pips-engine#0625b61eceffe343c04541711e718847b32122d1",
+    "pips-engine": "github:taurgis/pips-engine#c8b57fa913dee46f62b9a2d007ab2298dd8a9651",
     "three": "^0.187.0"
   },
   "devDependencies": {

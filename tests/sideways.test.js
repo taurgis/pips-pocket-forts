@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSideways } from '../src/platform/sideways.js';
+import { isSideways } from 'pips-engine/platform/sideways.js';
 
 const view = (width, height, screenWidth, screenHeight, coarse = true) => ({ coarse, width, height, screenWidth, screenHeight });
 

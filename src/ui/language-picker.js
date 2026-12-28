@@ -5,7 +5,7 @@
  * flag). Pure HTML builders + a small keyboard binder; the modal lives in ui.js.
  * Research: docs/research/languages.md.
  */
-import { LOCALES } from './locale-list.js';
+import { LOCALES } from 'pips-engine/i18n/locale-list.js';
 
 const displayNames = new Map();
 

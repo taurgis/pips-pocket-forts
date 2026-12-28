@@ -13,7 +13,7 @@ import { exportSave, importSaveDetailed, getStorageHealth } from '../platform/st
 import { LIMIT_CHOICES, BREAK_CHOICES, EXTRA_MINUTES, minutesToday } from '../platform/play-limits.js';
 import {
   makeChallenge, challengeWords, isCorrect, createGateState, registerAttempt, lockSecondsLeft, GATE_MAX_DIGITS, toAsciiDigits,
-} from './parental-gate.js';
+} from 'pips-engine/ui/base/parental-gate.js';
 import { pickLoseTip } from './lose-tip.js';
 import { howAnimation } from './how-anim.js';
 import { enlivenPips, reactPip, restPip, talkPip } from './pip-figure.js';
