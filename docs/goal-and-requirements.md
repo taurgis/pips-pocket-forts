@@ -20,10 +20,11 @@ forten zijn grijs-groen. Veeg (touch) of sleep/tik-tik (muis) van een eigen fort
 verbonden fort opent een lijn waar daarna **één diertje per seconde** langs marcheert; wie
 een fort met meer troepen bereikt, verovert het.
 
-De huidige stand (geverifieerd tegen de code op 2026-12-20): **120 levels** in 6
-hoofdstukken, **vier talen** (NL standaard, FR/DE/EN volledig; op 2026-12-22 zijn het er zestien, zie `src/ui/locale-list.js`), een **eerlijke adaptieve
+De huidige stand (bijgewerkt op 2026-12-29; op 2026-12-20 waren het nog 120 levels en vier
+talen): **200 levels** in 10 hoofdstukken, **zestien talen** (NL als de taal van het apparaat
+ontbreekt), een **eerlijke adaptieve
 AI**, gearticuleerde dierencadetten met vijf habitats, **12 biomes**, procedurele
-WebAudio-score plus voorleesgidsen per taal, adaptieve grafische kwaliteit, en een lokale
+WebAudio-score plus voorlezen met de stemmen van het apparaat, adaptieve grafische kwaliteit, en een lokale
 v2-store. Techniek: **Three.js (WebGL2) + Vite/VitePWA** — geen backend, geen
 runtime-netwerk, geen ads, accounts of tracking (enige uitzondering: optionele crashrapporten, standaard uit, alleen aan te zetten door een volwassene).
 
@@ -52,7 +53,7 @@ kindvriendelijke presentatie en een eerlijke tegenstander.
 
 ## Doelen
 
-- De shipped campaign: core loop + **120 levels** + adaptieve AI + NL/FR/DE/EN, als
+- De shipped campaign: core loop + **200 levels** + adaptieve AI + zestien talen, als
   installeerbare PWA die na de eerste load 100% offline speelt.
 - Elk level is in enkele minuten op te lossen (productiedoel; de oracle-caps van 360/420 s
   zijn stalemate-detectoren, geen duurbelofte).
@@ -76,12 +77,12 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
   verloren forten) en **casual-guard** (casual-profiel wint) op de gate-levels 1–5.
   Gesimuleerd op live pariteit: dt = 1/60, seed `level.id * 1009 + battles * 97`,
   skill 30, aiMode `auto`.
-- Na de eerste load werkt elk scherm — menu, levelgrid, alle 120 levels, overlays — met
+- Na de eerste load werkt elk scherm — menu, eilandenkaart, alle 200 levels, overlays — met
   het netwerk uit (VitePWA-precache; te controleren via de open checklist in
   `docs/research.md`).
 - Installability: geldig manifest (via VitePWA, iconen incl. maskable,
   `display: standalone`) en `beforeinstallprompt` die de app als install-knop toont.
-- De browserfloor (Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 114+) wordt in bron én
+- De browserfloor (Safari/iOS 15+, Chrome/Edge 111+, Firefox 114+) wordt in bron én
   bundle gehandhaafd door `npm run lint:compat`; oudere browsers krijgen een
   gelokaliseerde unsupported-melding in plaats van een eindeloos laadscherm.
 - **Bewijsgrenzen**: headless frictiemetrieken zijn proxy's en meten geen plezier of
@@ -103,11 +104,12 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
   over is (neutralen mogen blijven); verlies als geen enkel blauw fort over is. Overlays
   bieden volgend level / opnieuw / kaart. Sterren: par = `120 + level.id * 4` s; 3 bij 0
   verloren forten binnen par, 2 bij ≤ 2 verloren of binnen 1,5 × par, anders 1.
-- **Campaign**: 120 levels als data — ids 1–40 handgetuned, ids 41–120 deterministisch
-  gegenereerd (`src/levels/generated-levels.js`) — in 6 hoofdstukken van 20, met families
+- **Campaign**: 200 levels als data — ids 1–40 handgetuned, ids 41–120 en 121–200
+  deterministisch gegenereerd (`generated-levels.js`, `master-levels.js`) — in 10
+  hoofdstukken van 20 (7–10 met bruggen, tunnels en ballonboomhutten), met families
   (spiral/ring/web/bridge/star/…), aiStyles en difficulty-banden 1–10. Biomes rouleren
   via `(id - 1) % 12` over 12 thema's (meadow … crystal). Een verslagen level N ontgrendelt
-  N+1; het levelgrid toont hoofdstukken, locks, voltooiing en sterren. Voortgang, taal en
+  N+1; de eilandenkaart toont de eilanden, hun levels, voltooiing en sterren. Voortgang, taal en
   instellingen persisteren alleen lokaal in `localStorage` onder `pip-pocket-forts.v2`
   (legacy-sleutel `towertactics.v1` wordt eenmalig meegelezen).
 - **AI-tegenstander**: utility-based en stream-legale AI (`src/core/adaptive-ai.js`) die
@@ -131,14 +133,15 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
   weather is puur cosmetisch.
 - **Audio** (de score is sindsdien vervangen, zie `docs/research/audio-music-glowup.md`):
   procedurele WebAudio-score (96 BPM, 80 s A/B/A′/B′-variatie, moods
-  menu/battle/celebrate) plus SFX (swipe, mars, capture, win/verlies) en
-  voorleesgidsen per taal (geprecachete mp3's) met ducking; mute-toggle wordt bewaard.
-- **Instellingen (voor ouders)**: taal (NL/FR/DE/EN), computertegenstander
+  menu/battle/celebrate) plus SFX (swipe, mars, capture, win/verlies) en voorlezen per
+  regel met de stemmen van het apparaat (`speechSynthesis`) met ducking; mute-toggle wordt
+  bewaard.
+- **Instellingen (voor ouders)**: taal (zestien), computertegenstander
   (auto/rustig/slim), grafische kwaliteit (auto/hoog/gebalanceerd/batterijbesparing),
   rustige beweging, geluid aan/uit — alles direct bewaard.
 - **PWA-shell**: installeerbaar (standalone, iconen incl. maskable), offline na eerste
   load, responsive in portrait en landscape; onder de browserfloor een gelokaliseerde
-  unsupported-melding (NL/FR/DE/EN) via de ES5-bootstrap.
+  unsupported-melding (zestien talen) via de ES5-bootstrap.
 
 ## Niet-functionele eisen
 
@@ -154,9 +157,9 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
   spelgegevens (zie `docs/research/crash-reports.md`).
 - **Installability**: manifest + service worker via VitePWA (`vite.config.js`); de
   root-`sw.js` is alleen een development-shim.
-- **Compatibiliteit**: floor Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 114+
-  (gebruikerskeuze 2026-12-20); Three.js r187 is WebGL2-only en de ES2022-bundle
-  parseert pas vanaf Safari 16.4. Handhaving en fallback: zie de compatibiliteits-
+- **Compatibiliteit**: floor Safari/iOS 15+, Chrome/Edge 111+, Firefox 114+
+  (gebruikerskeuze 2026-12-21, daarvoor 16.4); Three.js r187 is WebGL2-only en de bundle
+  wordt voor `es2021`/`safari15` gebouwd. Handhaving en fallback: zie de compatibiliteits-
   invariant in `tower-tactics-architecture`.
 - **Touch-doelen en toegankelijkheid**: interactieve doelen ≥ 44 px (WCAG 2.5.5-floor,
   machine-getest in `tests/ui-targets.test.js`; primaire speelknop volgens de 88 px-
@@ -168,20 +171,20 @@ distributie via app stores (alleen PWA); tracking, analytics, loot boxes en FOMO
 
 | Aspect | Keuze | Reden |
 | --- | --- | --- |
-| Build | Vite 8 + `vite-plugin-pwa` 2 (`build.target: 'es2022'`) | Moderne toolchain, immutable `dist/`, gegenereerde service worker + precache |
+| Build | Vite 8 + `vite-plugin-pwa` 2 (`build.target: ['es2021', 'safari15']`) | Moderne toolchain, immutable `dist/`, gegenereerde service worker + precache |
 | Rendering | Three.js ^0.187 (WebGL2), orthografische camera | Echte 3D-eilanden, biomes en gearticuleerde dieren binnen mobiele budgetten |
 | Code | ES-modules, geen UI-framework | Kleine, headless-testbare simulatiekern met een dunne presentatielaag |
 | Fonts | `@fontsource-variable/bricolage-grotesque` + `manrope` (geprecachet) | Consistente typografie offline, in alle talen |
-| Audio | Procedurele WebAudio-score/SFX + geprecachete mp3-voorleesgidsen | Geen streaming; voicebus met ducking; offline |
+| Audio | Procedurele WebAudio-score/SFX + voorlezen met `speechSynthesis` | Geen streaming; voicebus met ducking; offline |
 | Persistentie | `localStorage` (`pip-pocket-forts.v2`, legacy `towertactics.v1`) | Voortgang overleeft sessies zonder account of netwerk |
 | Tests | `node --test tests/*.test.js` + headless runner `src/core/level-runner.js` | Zelfde simulator voor live game, CLI en oracle (live pariteit dt = 1/60) |
 | Hosting | Elke statische HTTPS-host (inhoud van `dist/`) | Geen backend; service worker werkt op HTTPS of localhost |
 
 ## Open werk en bewijsgrenzen (eerlijk, niet als gedaan claimen)
 
-- **Render-interpolatie**: fase 1 (module + 25 tests + metingen) is groen, maar de
-  live-integratie (fase 2) in de frame-loop en batches is **open** — op hoge-refresh-
-  displays is de judder dus nog niet in de app opgelost.
+- **Render-interpolatie**: op 2026-12-20 was alleen de module klaar. *Gewijzigd (gezien op
+  2026-12-29):* de dierenbatches gebruiken haar nu; op een echt 120 Hz-scherm is het niet
+  gemeten.
 - **Burrows** (ondergronds reizen in latere hoofdstukken): alleen een ontwerpvoorstel;
   **niet geïmplementeerd** en niet speelgetest.
 - **Korte-link spacing/clipping**: fundamenteel onderzoek **loopt nog** (o.a. voeten vs.

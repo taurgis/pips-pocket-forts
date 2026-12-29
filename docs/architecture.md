@@ -12,7 +12,8 @@ tags: [pwa, game, architecture]
 
 Systeemtopologie, modulegrenzen en invarianten voor de PWA gedefinieerd in
 `tower-conquest-pwa`. Dit document beschrijft de **huidige** code (geverifieerd tegen de
-working tree op 2026-12-20): **Three.js (WebGL2) + Vite/VitePWA**, 120 levels, NL/FR/DE/EN,
+working tree op 2026-12-20; aantallen levels en talen, de browserfloor en de interpolatie
+bijgewerkt op 2026-12-29): **Three.js (WebGL2) + Vite/VitePWA**, 200 levels, zestien talen,
 een lokale v2-store en een gedeelde vaste simulatiestap van **dt = 1/60**. De eerdere
 beschrijving (vanilla 2D-canvas, geen build-stap, 40 levels, handgeschreven `sw.js`) is
 hiermee vervangen.
@@ -30,15 +31,15 @@ hiermee vervangen.
   VitePWA/workbox geprecachet.
 - Telefoon (touch) en desktop (muis + toetsenbord), portrait en landscape; kindvriendelijk
   ontwerp (~7 jaar): grote doelen, één hoofdgebaar, nooit alleen kleur als informatiekanaal.
-- Browserfloor **Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 114+** (expliciete
-  gebruikerskeuze 2026-12-20; achtergrond in `docs/research/compatibility-audit.md`).
+- Browserfloor **Safari/iOS 15+, Chrome/Edge 111+, Firefox 114+** (gebruikerskeuze
+  2026-12-21; op 2026-12-20 was het nog 16.4, zie `docs/research/compatibility-audit.md`).
 
 ## Topologie
 
 Een Vite-app zonder backend. `index.html` + `src/styles.css` + ES-modules onder `src/`, met
 `public/` voor de ES5-compat-bootstrap (`public/unsupported.js`), en iconen
 (voorlezen gebeurt live met `speechSynthesis`, zie `docs/research/pip-voice-read-aloud.md`). `vite.config.js` zet `base: './'`,
-`build.target: 'es2022'`, `sourcemap: true` en de VitePWA-plugin (manifest + workbox).
+`build.target: ['es2021', 'safari15']`, `sourcemap: true` en de VitePWA-plugin (manifest + workbox).
 Productie is een immutable `dist/` die je naar een statische HTTPS-host uploadt.
 
 - De **root-`sw.js` is alleen een development-shim** (`importScripts('./dev-sw.js?dev-sw')`);
@@ -67,7 +68,7 @@ src/ui/pip/                    Pip op de schermen, de 3D-vos uit pips-engine (zi
   pip-live.js, pip-scene.js      de ene levende Pip op zijn eigen kleine canvas; de scène is ook die van de plaatjes
   strip.js                       de strook plaatjes naast de tekstregel, verschoven met transforms
   pictures/                      GEMAAKT met `npm run pip`, niet met de hand wijzigen
-src/ui/i18n.js + src/locales/  t()-dictionary NL/FR/DE/EN (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
+src/ui/i18n.js + src/ui/locales/  t()-dictionary in zestien talen (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
 src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore)
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop
 src/audio/pip-voice.js            Pip-stem uit pips-engine, hier zachter en met tellers (AudioManager.pipSay)
@@ -76,8 +77,9 @@ node_modules/pips-engine/src/          verder gedeeld: de som voor volwassenen (
                                        de bewaking van tikken (ui/base/slid-taps en ghost-taps), telefoon op zijn kant (platform/sideways),
                                        de ring onder de vinger (feel/touch) en het uiterlijk van de balk voor een nieuwe versie
                                        (ui/update/update.css)
-src/levels/index.js               LEVELS = 120 levels (ids 1..40 handgetuned + 41..120 uit levels-extra.js), hoofdstuk-/familiemetadata
-src/levels/generated-levels.js         deterministische geseede generator voor ids 41..120 (hoofdstukken 3..6)
+src/levels/index.js               LEVELS = 200 levels (1..40 uit catalog.js, 41..120 en 121..200 gegenereerd), hoofdstuk-/familiemetadata
+src/levels/generated-levels.js         ids 41..120 (hoofdstukken 3..6, extra-generator.js, deterministisch geseed)
+src/levels/master-levels.js            ids 121..200 (hoofdstukken 7..10, master-generator.js: bruggen, tunnels, ballonnen)
 src/levels/start-places.js             zet een eenzaam computerfort dat naast de speler begon een weg verder (hoofdstuk 3, 6, 7, 10; eiland 17 staat zo in `catalog.js`)
 src/levels/early-islands.js            van eiland 11: de vooruitkijker en wat meer troepen voor de computer
 src/core/simulation.js          pure simulatie — geen DOM, geen three, geen imports uit andere gamemodules
@@ -159,7 +161,7 @@ Dependency-regels:
   eigen kleur = versterking tot de cap) → `checkEnd`.
 - Events: `stream` (opened/severed), `send`, `capture` (`{tower, by, prev}`), `win`, `lose`.
 - Determinisme: geen RNG in de regels; cosmetische RNG is geseed (`seededRandom`/mulberry32,
-  AI xorshift32). Levelgeneratie in `levels-extra.js` raadpleegt geen engine, AI, klok of
+  AI xorshift32). Levelgeneratie in `extra-generator.js` en `master-generator.js` raadpleegt geen engine, AI, klok of
   netwerk.
 
 ## Simulatie/presentatie-pariteit
@@ -210,13 +212,14 @@ Dependency-regels:
 
 ## Campaign
 
-- `src/levels/index.js` exporteert **`LEVELS` = 120 levels**: ids 1..40 (oorspronkelijke
-  handgetunede grafen, data behouden, metadata toegevoegd) + ids 41..120 uit
-  `src/levels/generated-levels.js` (deterministische geseede generator, hoofdstukken 3..6, 20 per
-  hoofdstuk). Geverifieerd: `LEVELS.length === 120`.
+- `src/levels/index.js` exporteert **`LEVELS` = 200 levels**: ids 1..40 (oorspronkelijke
+  handgetunede grafen in `catalog.js`, data behouden, metadata toegevoegd), ids 41..120 uit
+  `src/levels/generated-levels.js` (hoofdstukken 3..6) en ids 121..200 uit
+  `src/levels/master-levels.js` (hoofdstukken 7..10, met bruggen, tunnels en
+  ballonboomhutten). De generatoren zijn deterministisch geseed; 20 levels per hoofdstuk.
 - Elk level draagt `{ id, name, aiCadence, chapter, variant, family, aiStyle, difficulty,
   towers, links }` met genormaliseerde (0..1) coördinaten. `chapter = ceil(id / 20)`
-  (`CHAPTER_SIZE = 20`, `CHAPTER_COUNT = 6`), `variant` = positie binnen het hoofdstuk,
+  (`CHAPTER_SIZE = 20`, `CHAPTER_COUNT = 10`), `variant` = positie binnen het hoofdstuk,
   `difficulty` uit een bandtabel (`DIFFICULTY_MAX = 10`). Families o.a. spiral/ring/web/
   bridge/star/zigzag/diamond/grid/pincer/maze/crown/snake; `aiStyle` is metadata, geen
   gekalibreerde moeilijkheidsschaal.
@@ -299,7 +302,7 @@ Dependency-regels:
   (`animal-envelope.js`) en als gegenereerde bands geregistreerd in `cadet-spatial.js`.
 - **Labels**: `LabelBatch` = één gedeelde texture-atlas + één draw call voor alle
   troeplabels; eigenaarschap wordt gecodeerd als **vorm + icoon + kleur** (nooit alleen
-  kleur); cap-label default `MAX` (identiek in NL/FR/DE/EN). Met een camera + viewport is
+  kleur); cap-label default `MAX`. Met een camera + viewport is
   placement een deterministische schermruimte-plaatser met leaders/indicatoren en
   collision-statistieken; zonder camera blijft een wereldruimte-fallback voor Node/tools.
   Een getal staat bij het gebouw van zijn eigen fort, of krijgt een kort lijntje; op volle
@@ -394,16 +397,16 @@ met een tekeningetje van zijn eigen kust, forten en wegen (`island-sketch.js`).
 
 ## Compatibiliteitsfloor
 
-**Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 114+** (gebruikerskeuze 2026-12-20). Drie
-pijlers, elk in de code afdwingbaar:
+**Safari/iOS 15+, Chrome/Edge 111+, Firefox 114+** (gebruikerskeuze 2026-12-21, daarvoor
+16.4). Drie pijlers, elk in de code afdwingbaar:
 
-1. **Technische reden**: Three.js r187 is WebGL2-only en de ES2022-productiebundle
-   parseert pas vanaf Safari 16.4 (static initialization blocks). `build.target: 'es2022'`
-   blijft bewust — dat is precies wat de floor ondersteunt.
+1. **Technische reden**: Three.js r187 is WebGL2-only. `build.target: ['es2021', 'safari15']`
+   verlaagt de static blocks en fields van Three.js, en `src/polyfills.js` vult aan wat
+   iOS 15.0 tot 15.3 mist (`.at`, `Object.hasOwn`).
 2. **ES5-bootstrap** `public/unsupported.js` (classic script in `index.html` vóór de
    module): probeert de benodigde syntax (`new Function`) en API's (WebGL2, Pointer
    Events, ResizeObserver, `replaceChildren`, `MediaQueryList.addEventListener`); bij
-   falen toont hij een gelokaliseerde unsupported-melding (NL default + FR/DE/EN) met de
+   falen toont hij een gelokaliseerde unsupported-melding (zestien talen, anders NL) met de
    gefaalde probes, verbergt `#loading` en zet `window.__PIP_UNSUPPORTED__`, waardoor
    `src/main.js` de boot overslaat. `<noscript>` dekt het geen-JS-geval. De volgorde
    bootstrap-vóór-module is gegarandeerd door script-semantiek (parser-blocking classic vs.
@@ -415,7 +418,7 @@ pijlers, elk in de code afdwingbaar:
    bundle: ES5-parse van de bootstrap, post-floor JS-API's/syntax in heel `src/**`
    (incl. `engine/` en `locales/`), `sw.js`, `vite.config.js` en inline scripts/styles,
    post-floor CSS (o.a. nesting 16.5+, text-wrap/light-dark()/@starting-style 17.5+,
-   unprefixed backdrop-filter 18+), `index.html`-structuur, `build.target ≤ es2022`, en
+   unprefixed backdrop-filter 18+), `index.html`-structuur, `build.target`, en
    bundle-checks op `dist/` (acorn op ecmaVersion 2022, geen top-level await,
    dist-integriteit van fallback + manifest). Bewust toegestaan op deze floor o.a.:
    inset, flex/grid-gap, dvh, `:has()`, `@property`, `oklch()`, `color-mix()`,
@@ -493,12 +496,10 @@ frictiemetrieken zijn proxy's, geen plezier-/frustratiemeting.
 
 ## Open werk (bewust NIET als gedaan claimen)
 
-- **Render-interpolatie**: fase 1 is geïmplementeerd en getest
-  (`src/render/render-interpolation.js` + `tests/render-interpolation.test.js`, 25/25 groen;
-  metingen in `docs/reference/render-interpolation-measurements.md`), maar de **fase-2
-  live-integratie in `main.js`/`BoardScene`/`CadetBatch`/`ArticulatedCadetBatch` is open**:
-  op 2026-12-20 importeert geen enkel bestand in `src/` de module. De judder op
-  hoge-refresh-displays is dus nog niet in de live app opgelost.
+- **Render-interpolatie**: op 2026-12-20 was alleen fase 1 klaar (module en tests, metingen
+  in `docs/reference/render-interpolation-measurements.md`). *Gewijzigd (gezien op
+  2026-12-29):* `CadetBatch` en `BalloonFlightBatch` gebruiken
+  `src/render/render-interpolation.js` nu; op een echt 120 Hz-scherm is het niet gemeten.
 - **Burrows**: alleen een ontwerpvoorstel (`docs/research/burrow-mechanic.md`, read-only
   audit — geen code gewijzigd, geen simulatie, geen playtest). `rabbit-burrow` in de
   animal-data is een habitat-id, geen mechanic. Er is geen burrow-implementatie.
@@ -518,7 +519,7 @@ frictiemetrieken zijn proxy's, geen plezier-/frustratiemeting.
   safe areas), kinder-playtests (`docs/research/frustration-metrics.md` Part F — protocol
   bestaat, nog niet uitgevoerd) en menselijke luistertests (`docs/research/audio.md` §10 —
   expliciet OPEN) ontbreken nog. De open checklist staat in `docs/research.md`
-  (o.a. 0 netwerk-requests na eerste load in alle vier talen, langste-string-locale DE op
+  (o.a. 0 netwerk-requests na eerste load in alle talen, langste-string-locale op
   kleinste scherm). Zolang die er niet zijn, claimen we geen echte-apparaatprestaties,
   kindvriendelijkheid of plezier.
 

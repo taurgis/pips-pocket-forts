@@ -1,6 +1,6 @@
 # Working on Pip's Pocket Forts
 
-The game is built and online: 200 islands, 16 languages. A child of about seven joins forts with lines and takes every enemy fort. Read this, then [`docs/DEVELOPER-GUIDE.md`](docs/DEVELOPER-GUIDE.md) for how the parts fit and how to make a change, and [`src/README.md`](src/README.md) for what is in each folder. [`docs/architecture.md`](docs/architecture.md) and [`docs/goal-and-requirements.md`](docs/goal-and-requirements.md) are in Dutch. Parts of these documents describe an earlier state (fewer levels and languages): where a document and the code differ, the code leads.
+The game is built and online: 200 islands, 16 languages. A child of about seven joins forts with lines and takes every enemy fort. Read this, then [`docs/DEVELOPER-GUIDE.md`](docs/DEVELOPER-GUIDE.md) for how the parts fit and how to make a change, and [`src/README.md`](src/README.md) for what is in each folder. [`docs/architecture.md`](docs/architecture.md) and [`docs/goal-and-requirements.md`](docs/goal-and-requirements.md) are in Dutch. The reports in `docs/research/` and `docs/reference/` record earlier states. Where a document and the code differ, the code leads.
 
 ## Set up and commands
 Plain JavaScript (ES modules), Three.js, built with Vite, for Safari/iOS 15.

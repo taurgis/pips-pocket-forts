@@ -58,7 +58,7 @@ Two self-hosted variable fonts (subsetted woff2, bundled in-repo — zero networ
 
 Numbers are always Bricolage 800 and always the biggest thing in their container — the child reads game state from numerals before words. Numerals are locale-formatted (`Intl.NumberFormat`) and pills grow with content so no locale overflows.
 
-**Localization (default Dutch · French · German · English):** all copy is externalized per locale (research/child-ux.md §8). Design with **+30–40% text-expansion headroom** for DE/FR: buttons and pills size to their label, labels may wrap to two lines, and no text sits in a fixed-width box. Font subsets cover NL/FR/DE glyphs (é, ü, ß, ij). Layouts are verified with the longest (German) strings on the smallest supported screen.
+**Localization** (the first four were Dutch, French, German and English; the game now ships in sixteen languages, see research/languages.md)**:** all copy is externalized per locale (research/child-ux.md §8). Design with **+30–40% text-expansion headroom** for DE/FR: buttons and pills size to their label, labels may wrap to two lines, and no text sits in a fixed-width box. Font subsets cover NL/FR/DE glyphs (é, ü, ß, ij). Layouts are verified with the longest (German) strings on the smallest supported screen.
 
 ## 3. Shape language
 
