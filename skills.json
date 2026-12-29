@@ -1,0 +1,16 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/forward-nexus@3/schemas/skills.schema.json",
+  "schemaVersion": 1,
+  "agents": [
+    "antigravity",
+    "claude-code",
+    "mistral-vibe"
+  ],
+  "skills": {
+    "using-pips-engine": {
+      "source": "taurgis/pips-engine"
+    }
+  },
+  "instructions": {},
+  "customAgents": {}
+}
