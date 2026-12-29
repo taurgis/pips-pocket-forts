@@ -53,7 +53,7 @@ To keep performance smooth on phones and tablets, the game avoids creating hundr
 ## Common Tasks Cookbook
 
 ### Add or Edit a Level
-1. Campaign levels 1–20 live in `src/levels/index.js`; levels 21–120 are generated/configured in `src/levels/generated-levels.js`.
+1. The campaign has 200 levels in 10 chapters of 20. Levels 1–40 are written by hand in `src/levels/catalog.js`, 41–120 come from `src/levels/extra-generator.js` and 121–200 from `src/levels/master-generator.js`. `src/levels/index.js` puts them together.
 2. Each level defines `id`, `name`, `biome`, `aiCadence`, `towers` (`{ id, x, y, owner, troops }` with normalized `0..1` coordinates), and `links` (`[[fromId, toId], ...]`).
 3. Verify playability across all difficulty profiles:
    ```bash
@@ -62,13 +62,13 @@ To keep performance smooth on phones and tablets, the game avoids creating hundr
    ```
 
 ### Add a Translation Key
-1. Add the key to **all four** locale files: `src/ui/locales/nl.js` (default), `src/ui/locales/fr.js`, `src/ui/locales/de.js`, and `src/ui/locales/en.js`.
-2. `tests/i18n.test.js` fails automatically if any locale is missing a key or contains an extra mismatched key.
+1. Add the key to **all sixteen** locale files in `src/ui/locales/`. Dutch (`nl.js`) is used when the game has no language of the device. Text of a feature in `src/ui/features/` is different: `nl`, `fr`, `de` and `en` stand next to the feature (`registerFeatureMessages`), the other twelve under `features.<name>` in their locale file.
+2. `tests/i18n.test.js` and `tests/languages.test.js` fail if a language misses a key, has one too many, or has other placeholders.
 3. Reference the key via `t('section.key')` in JS or `data-i18n="section.key"` in `index.html`.
 
 ### Tweak Gameplay Balance Constants
 1. Core tuning constants live at the top of `src/core/simulation.js` (`REGROWTH_INTERVAL`, `NEUTRAL_REGROWTH_INTERVAL`, `TOWER_TIER_2`, `TOWER_TIER_3`, `COMEBACK_REGROWTH_MUL`).
-2. After changing any constant, run `npm run verify` — the oracle will check all 120 levels across 6 player/difficulty profiles (`720` cells).
+2. After changing any constant, run `npm run verify` — the oracle will check all 200 levels across 6 player/difficulty profiles (`1200` cells).
 
 ### Inspect the Game Headlessly
 ```bash
@@ -112,10 +112,11 @@ npm run verify
 
 This runs these checks in order:
 0. **`npm run lint`** — oxlint (see [Code Quality](#code-quality)).
-1. **`npm run test`** — 434+ Node unit, geometry, animation, biome, label, and level-oracle tests.
+1. **`npm run test`** — Node unit, geometry, animation, biome, label, language and level-oracle tests.
 2. **`npm run build`** — Production Vite + VitePWA build into `dist/`.
 3. **`npm run lint:compat`** — Ensures browser compatibility down to **Safari/iOS 15+**, **Chrome/Edge 111+**, and **Firefox 114+** (no CSS nesting, ES5 bootstrap check, paired `-webkit-backdrop-filter`).
-4. **`node tools/verify-levels.mjs`** — Full 120-level campaign oracle check at live parity.
+4. **`npm run lint:licenses`** — Licences of the shipped software and fonts.
+5. **`node tools/verify-levels.mjs`** — Full 200-level campaign oracle check at live parity.
 
 Also keep these repository conventions in mind:
 - Keep **`src/styles.css` strictly 1 CSS rule per line** (enforced by `tests/ui-targets.test.js`).

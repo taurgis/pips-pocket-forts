@@ -129,9 +129,9 @@ Design system: [visual-direction.md](visual-direction.md) · Concept art: [diora
 
 ## Cross-cutting verification checklist
 
-- [ ] Network panel: after first load + sw activation, **0 requests** on reload, offline, airplane mode — in all four languages.
+- [ ] Network panel: after first load + sw activation, **0 requests** on reload, offline, airplane mode — in every language.
 - [ ] `renderer.info` overlay: draw calls within tier budget; memory counters flat across 10 level restarts and 3 tier switches.
 - [ ] Real devices (not just simulators): low/mid Android, iPhone SE-class small screen, recent iPhone, iPad — portrait + landscape, notched safe areas.
-- [ ] Longest-string locale (German) on smallest screen: no clipped labels, no overlapped targets.
+- [ ] Longest strings of any language on the smallest screen: no clipped labels, no overlapped targets.
 - [ ] `prefers-reduced-motion` honored; in-game motion toggle works.
 - [ ] DDA explainer screen matches actual player-model behavior (fixed-seed replay audit).

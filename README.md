@@ -35,7 +35,7 @@ A mobile- and desktop-friendly, offline-playable **3D tactical tower-capture gam
 | **5 Animal Species & Custom Huts** | Articulated squirrels, hedgehogs, foxes, rabbits, and owls marching in and out of matching habitats (treehouses, cottages, fox dens, rabbit burrows, and owl nests) with smooth doorway animations. |
 | **Kid-Friendly Tactical Depth** | Tower Tiers (at **12** and **28** troops for faster player regrowth and stream cadence), mid-road 1:1 troop clashes, heroic comeback courage when trailing, and an adaptive AI director that avoids unfair rushing or snowballing. |
 | **Winding Cobblestone Roads & Juicy Feedback** | Curved brick roads that light up in the owner’s color with animated directional chevrons, magnetic drag snapping, capture shockwaves, confetti bursts, combo toasts, and synthesized audio. |
-| **Offline PWA & Accessibility** | Installable on Android, desktop, and iOS Safari; precached assets, reduced-motion mode, speech read-aloud support, quality presets, and full localization in **NL (default), FR, DE, and EN**. |
+| **Offline PWA & Accessibility** | Installable on Android, desktop, and iOS Safari; precached assets, reduced-motion mode, speech read-aloud support, quality presets, and full localization in **sixteen languages** (see [Languages & Privacy](#languages--privacy)). |
 | **Privacy-First** | Zero analytics, ad networks, accounts, or external runtime CDNs. Progress, language, and settings stay locally in `localStorage` (`pip-pocket-forts.v2`). Crash reports are opt-in for grown-ups only and off by default. |
 
 ## How to Play & Controls
@@ -98,9 +98,9 @@ See [CLI parity and flags](docs/reference/cli-parity-flags.md) and `npm run orac
 - `src/core/level-runner.js` — Shared headless simulation core for CLI and oracle verification.
 - `src/render/board/BoardScene.js`, `FortBatch.js`, `CadetBatch.js`, `ArticulatedCadetBatch.js`, `PathBatch.js`, `LabelBatch.js` — Three.js scene, instanced rendering, curved cobblestone roads, and HUD labels.
 - `src/render/biomes/biome-variants.js`, `biome-geometry.js`, `animal-variants.js`, `animal-rig.js`, `animal-motion.js` — Biomes, landmarks, animal rigs, and doorway/gait animation.
-- `src/engine/` — WebGL engine, procedural textures, quality manager, post-processing, and Web Audio synthesizer.
-- `src/levels/index.js` + `src/levels/generated-levels.js` + `src/levels/master-levels.js` — The 200 campaign levels (10 chapters, including Bridges, Tunnels, and Balloon Treehouses).
-- `src/locales/` — NL / FR / DE / EN translations; `src/ui/i18n.js`, `src/audio/pip-voice.js` (voice and read-aloud come from `pips-engine`), `src/ui/ui.js`, `src/platform/pwa.js`.
+- `src/render/Engine.js`, `QualityManager.js`, `PostFX.js`, `textures.js` — WebGL engine, quality tiers, post-processing and procedural textures; `src/audio/` — Web Audio music and effects.
+- `src/levels/catalog.js` + `generated-levels.js` + `master-levels.js`, together in `index.js` — The 200 campaign levels (10 chapters, including Bridges, Tunnels, and Balloon Treehouses).
+- `src/ui/locales/` — the sixteen translations; `src/ui/i18n.js`, `src/audio/pip-voice.js` (voice and read-aloud come from `pips-engine`), `src/ui/ui.js`, `src/platform/pwa.js`.
 - `tests/` — Unit, geometry, animation, biome, compatibility, and level-oracle regression tests.
 - `tools/` — Level CLI, verification oracle, clearance/animation/label/audio proofs, and asset generators.
 - `docs/DEVELOPER-GUIDE.md` — Onboarding guide and cookbook for junior developers.
