@@ -1,0 +1,22 @@
+{
+  "version": 6,
+  "skills": {
+    "using-pips-engine": {
+      "source": "taurgis/pips-engine",
+      "sourceType": "github",
+      "computedHash": "15a7def2a0713aa3b2d76831851a650a8f76d1b4aafe08697b20af424fc65875",
+      "agents": [
+        "claude-code",
+        "antigravity",
+        "mistral-vibe"
+      ],
+      "repoPath": "skills/using-pips-engine/SKILL.md",
+      "installPath": ".agents/skills/using-pips-engine",
+      "installHash": "5ac0be0c3efba04efc681ac0df6758cd6692f752e47c71bcacbde40ec9223ab7",
+      "sourceHash": "15a7def2a0713aa3b2d76831851a650a8f76d1b4aafe08697b20af424fc65875",
+      "resolvedCommit": "6536d369a63af2ca28629ef5ed0bf3751499fac2"
+    }
+  },
+  "instructions": {},
+  "customAgents": {}
+}

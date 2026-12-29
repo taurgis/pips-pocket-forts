@@ -116,3 +116,8 @@ docs/reference/fort-flicker/*/result.json
 # Agent session context (also self-ignored via .thinkrail/context/.gitignore; explicit
 # here so a fresh clone never picks it up).
 .thinkrail/
+# forward-nexus: the lock sentinel, interrupted writes, and a removal's holding folder
+skills-lock.json.lock
+skills-lock.json.*.tmp
+skills.json.*.tmp
+.forward-nexus-remove-*/
