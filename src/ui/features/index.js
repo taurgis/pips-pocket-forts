@@ -25,7 +25,9 @@ import { createFeature as createReadLine } from './read-line.js';
 /**
  * Events emitted by main.js:
  * - `levelStart` { level, game, index }
- * - `levelEnd`   { result } (result screen data: won, stars, time, …)
+ * - `won`        { game } (the island is won; fires before the save, so that rewards go into it)
+ * - `levelEnd`   { result } (result screen data: won, stars, time, …; the card comes right after)
+ * - `resultDrawn` { result } (the result card was drawn, the first time or again: draw on it here)
  * - `menu`       {}
  * - `pause` / `resume` {}
  * - `select`     { towerId } (player picked a source fort, from GameInput)
@@ -34,7 +36,7 @@ import { createFeature as createReadLine } from './read-line.js';
  * - `locale`     { locale } (active language changed)
  */
 export const EVENTS = Object.freeze([
-  'levelStart', 'levelEnd', 'menu', 'pause', 'resume', 'select',
+  'levelStart', 'won', 'levelEnd', 'resultDrawn', 'menu', 'pause', 'resume', 'select',
   'capture', 'send', 'stream', 'clash', 'tierUp', 'aiIntent', 'idle', 'locale',
 ]);
 

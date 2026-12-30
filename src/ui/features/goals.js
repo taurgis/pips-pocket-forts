@@ -4,7 +4,7 @@
  *   - level start: a small icon card (dismisses itself, a tap on it or on the board closes it);
  *     the clock and the enemy wait while it is up
  *   - during play: a tappable HUD badge with live progress (tap = show the card)
- *   - result screen: medal badge when met (a separate `store.medals` entry)
+ *   - result screen: medal badge when met (a separate `store.medals` entry, kept as soon as the island is won)
  *   - level map: a tiny medal next to the stars (injected at runtime)
  *
  * Rules live in the pure `src/core/goals.js`; this file only draws. Stars and
@@ -197,11 +197,21 @@ export function createFeature(ctx) {
     refresh(game);
   }
 
-  function addResultBadge(result) {
-    if (!goal || !result.won) return;
+  /** The finished island's challenge: met or not. Null before the end and after a lost battle. */
+  let outcome = null;
+
+  // The medal goes into the save with the stars: the card only comes later.
+  function keepMedal(game) {
+    if (!goal || !game) return;
+    tracker.tick(game);
+    if (tracker.result(true, game.time)) awardMedal(ctx.store, levelIdOf);
+  }
+
+  function addResultBadge() {
     const modal = document.getElementById('modal-card');
-    if (!modal || modal.querySelector('.pip-goal-result')) return;
-    const met = tracker.result(true, result.time);
+    if (!goal || !outcome || !modal || modal.querySelector('.pip-goal-result')) return;
+    const { met, shown } = outcome;
+    outcome.shown = true;
     const row = document.createElement('div');
     row.className = `pip-goal-result${met ? '' : ' is-pending'}`;
     const medal = document.createElement('span');
@@ -209,9 +219,11 @@ export function createFeature(ctx) {
     const tier = medalTier(levelIdOf);
     if (met) {
       medal.classList.add('is-medal');
-      medal.innerHTML = medalReveal(medalSVG({ tier, emblem: ICONS[iconKey(goal)], label: ctx.t('features.goals.medal') }));
+      const picture = medalSVG({ tier, emblem: ICONS[iconKey(goal)], label: ctx.t('features.goals.medal') });
+      // It drops in and rings once; a card drawn again has it hanging there.
+      medal.innerHTML = shown ? picture : medalReveal(picture);
       // The bell figure lands with the drop-in (after the win jingle has started).
-      setTimeout(() => ctx.audio?.medal?.(tier), ctx.calmMotion?.() ? 900 : 1650);
+      if (!shown) setTimeout(() => ctx.audio?.medal?.(tier), ctx.calmMotion?.() ? 900 : 1650);
     } else medal.innerHTML = ICONS[iconKey(goal)];
     const text = document.createElement('div');
     const strong = document.createElement('strong');
@@ -224,7 +236,6 @@ export function createFeature(ctx) {
     const anchor = modal.querySelector('.result-stats') || modal.querySelector('.modal-actions');
     if (strip) strip.appendChild(row);
     else if (anchor) anchor.before(row); else modal.appendChild(row);
-    if (met && awardMedal(ctx.store, levelIdOf)) ctx.save();
   }
   let levelIdOf = 0;
 
@@ -265,8 +276,10 @@ export function createFeature(ctx) {
     onEvent(name, payload) {
       if (name === 'levelStart') { levelIdOf = payload.level.id; startLevel(payload.level, payload.game); }
       else if (name === 'capture') tracker?.onCapture(payload);
+      else if (name === 'won') keepMedal(payload.game);
+      else if (name === 'resultDrawn') addResultBadge();
       else if (name === 'levelEnd') {
-        if (payload.result) addResultBadge(payload.result);
+        outcome = goal && payload.result?.won ? { met: tracker.result(true, payload.result.time), shown: false } : null;
         badge.hidden = true; hideCard(); ring.hidden = true; ringShown = false;
       } else if (name === 'menu') { goal = null; badge.hidden = true; hideCard(); ring.hidden = true; ringShown = false; }
       else if (name === 'locale') syncLocale();

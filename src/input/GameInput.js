@@ -675,6 +675,8 @@ export class GameInput {
       if (this.selectedId) this.clearSelection();
       else this.onPause();
       event.preventDefault();
+      // The pause is open now: further on, this same press would close it again.
+      event.stopPropagation();
       return;
     }
     if (this.cameraKey(event)) return; // WASD pan, Q/E rotate, +/- zoom, R reset.

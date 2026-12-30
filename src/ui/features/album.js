@@ -11,7 +11,7 @@
  *   sticker flies small from the fort where it happened into Pip's book in a
  *   corner (`album-flight.js`): no words over the fight. It never blocks taps.
  *   When the battle ends, any sticker still under way is left to the card.
- * - `levelEnd`: new stickers of that battle are listed on the result screen;
+ * - `resultDrawn`: new stickers of that battle are listed on the result screen;
  *   tapping one opens the album on it.
  * - `menu`: a small album button is injected into the existing menu top bar
  *   (robust if the anchor is missing — the feature then simply has no button).
@@ -277,6 +277,7 @@ export function createFeature(ctx) {
       tracker = payload?.game ? createStickerTracker(payload.game, onFeat) : null;
     } else if (name === 'levelEnd') {
       flight.clear();
+    } else if (name === 'resultDrawn') {
       showResultList();
     } else if (name === 'pause') {
       held = true;

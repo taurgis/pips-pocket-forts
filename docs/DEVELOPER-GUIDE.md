@@ -47,7 +47,8 @@ To keep performance smooth on phones and tablets, the game avoids creating hundr
 - `computeDirectorState()` prevents unfair opening rushes and gives heavily outnumbered players breathing room for a comeback.
 
 ### 4. Local-Only Storage & Offline PWA
-- `src/platform/store.js` stores progress, settings, stars, and language under `localStorage` key `pip-pocket-forts.v2`.
+- `src/platform/store.js` stores progress, settings, stars, and language under `localStorage` key `pip-pocket-forts.v2`. Before every write it takes in what another tab stored meanwhile (`syncStore`, the rules in `save-merge.js`): a new field of the save that can grow in two tabs needs a rule there.
+- A reward is saved when it is earned, not when it is shown: features add it on `won`, before the save. They draw on the result card on `resultDrawn`, which comes every time the card is drawn.
 - `vite.config.js` uses `vite-plugin-pwa` (Workbox) to precache code, fonts, audio, icons, and images into `dist/` for full offline play. The root `sw.js` is only a dev shim.
 
 ## Common Tasks Cookbook

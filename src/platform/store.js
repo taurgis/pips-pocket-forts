@@ -11,6 +11,7 @@ import { FEAT_IDS } from '../core/sticker-feats.js';
 import { LIMIT_CHOICES, BREAK_CHOICES } from './play-limits.js';
 import { LOCALE_IDS } from 'pips-engine/i18n/locale-list.js';
 import { cleanLog } from 'pips-engine/platform/play-log.js';
+import { mergeSave } from './save-merge.js';
 
 const STORAGE_NAME = 'pip-pocket-forts.v2';
 const LEGACY_STORAGE_NAME = 'towertactics.v1';
@@ -80,6 +81,14 @@ const DEFAULTS = {
 /** @typedef {'ok'|'recovered'|'sessionOnly'} StorageHealth */
 /** @typedef {'ok'|'invalid'|'storage_failed'} ImportStatus */
 /** @typedef {{ ok: boolean, status: ImportStatus }} ImportResult */
+
+/**
+ * Per save object that a tab holds: the stored text it last read or wrote, and the save as it was then.
+ * Without it a tab that heard nothing of another tab would write its own older save over the newer one.
+ *
+ * @type {WeakMap<SaveStore, { seen: string|null, base: SaveStore }>}
+ */
+const known = new WeakMap();
 
 /** @type {LoadInfo} */
 let lastLoadInfo = { source: 'defaults', recovered: false };
@@ -257,6 +266,8 @@ function sanitizePlayToday(input) {
  * @returns {SaveStore}
  */
 export function resetProgress(store) {
+  // First, or the save after it would bring back what another tab stored meanwhile.
+  syncStore(store);
   const fresh = sanitize({});
   store.unlocked = fresh.unlocked;
   store.beaten = fresh.beaten;
@@ -335,12 +346,46 @@ export function loadStore() {
       const recovered = source === 'backup' || (source === 'legacy' && mainRaw !== null);
       lastLoadInfo = { source, recovered };
       storageHealth = recovered ? 'recovered' : 'ok';
-      return store;
+      return remember(store, mainRaw);
     }
   }
   lastLoadInfo = { source: 'defaults', recovered: false };
   storageHealth = 'ok';
-  return sanitize({});
+  return remember(sanitize({}), mainRaw);
+}
+
+/**
+ * @param {SaveStore} store
+ * @param {string|null} seen - What the main key holds, as far as this tab knows.
+ * @param {SaveStore} [base] - The save that goes with it.
+ * @returns {SaveStore} `store`
+ */
+function remember(store, seen, base = store) {
+  // A copy: the game counts and awards in place, and that has to stay a change against `base`.
+  known.set(store, { seen, base: sanitize(base) });
+  return store;
+}
+
+/**
+ * Take in what another tab or window stored since this one last read or wrote: its save, with what was
+ * changed here on top. Changes `store` itself.
+ *
+ * @param {SaveStore} store - A save from `loadStore()`; any other object is left as it is.
+ * @returns {SaveStore|null} How `store` was before, or null when nothing changed.
+ */
+export function syncStore(store) {
+  const last = known.get(store);
+  if (!last) return null;
+  const raw = readKey(STORAGE_NAME);
+  if (raw === last.seen) return null;
+  const theirs = parseSave(raw);
+  if (!theirs) return null;
+  const before = sanitize(store);
+  const merged = mergeSave(last.base, before, theirs);
+  remember(store, raw, theirs);
+  if (JSON.stringify(sanitize(merged)) === JSON.stringify(before)) return null;
+  Object.assign(store, merged);
+  return before;
 }
 
 /**
@@ -360,7 +405,7 @@ function buildEnvelope(store) {
 }
 
 /**
- * Persist the player's save state to `localStorage`.
+ * Persist the player's save state to `localStorage`, on top of what another tab may have stored.
  * The previous good save is kept as a backup, and the new write is read back
  * and verified. Silently ignores quota/privacy-mode errors so gameplay is
  * never interrupted.
@@ -369,6 +414,7 @@ function buildEnvelope(store) {
  * @returns {boolean} True when the save was written and verified.
  */
 export function saveStore(store) {
+  syncStore(store);
   try {
     const envelope = buildEnvelope(store);
     const previous = readKey(STORAGE_NAME);
@@ -382,6 +428,7 @@ export function saveStore(store) {
     }
     localStorage.setItem(STORAGE_NAME, envelope);
     if (localStorage.getItem(STORAGE_NAME) === envelope) {
+      remember(store, envelope);
       storageHealth = 'ok';
       return true;
     }
@@ -435,17 +482,22 @@ export function importSave(text) {
 }
 
 /**
- * Call `onChange` with the save that another tab or window of the game just
- * wrote. A write that changes nothing is skipped, so tabs cannot ping-pong.
+ * Take over what another tab or window of the game writes, as it happens and when this page comes back
+ * from the page cache, which hears nothing while away. A write that changes nothing is skipped.
  *
  * @param {() => SaveStore} getCurrent - The save this tab holds now.
- * @param {(next: SaveStore) => void} onChange
+ * @param {(before: SaveStore) => void} onChange - After the current save took the other one in.
  * @param {Window|null} [target]
  */
 export function watchStore(getCurrent, onChange, target = typeof window !== 'undefined' ? window : null) {
+  const look = () => {
+    const before = syncStore(getCurrent());
+    if (before) onChange(before);
+  };
   target?.addEventListener('storage', (event) => {
-    if (event.key !== STORAGE_NAME) return;
-    const next = parseSave(event.newValue);
-    if (next && JSON.stringify(next) !== JSON.stringify(sanitize(getCurrent()))) onChange(next);
+    if (event.key === STORAGE_NAME) look();
+  });
+  target?.addEventListener('pageshow', (event) => {
+    if (event.persisted) look();
   });
 }

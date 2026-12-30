@@ -855,3 +855,14 @@ test('the calm rules that stop every animation leave the ring its fade', () => {
   assert.equal(everything.length, 2, 'the system setting and the switch');
   for (const line of everything) assert.match(line, /\*:where\(:not\(\.pip-ring\)\)/);
 });
+
+test('Escape that opens the pause goes no further, so the same press does not close it again', () => {
+  const { canvas, input } = setup();
+  let paused = 0;
+  input.onPause = () => { paused += 1; };
+  const event = canvas.dispatch('keydown', { key: 'Escape' });
+  assert.equal(paused, 1);
+  assert.equal(event.defaultPrevented, true);
+  // What a listener on the document (the dialogs' own Escape) goes by.
+  assert.equal(event.cancelBubble, true);
+});

@@ -8,7 +8,7 @@
  *   streak, no "you missed it", no score. Pure level logic: `levels/daily.js`.
  * - It never touches campaign stars, unlocks or the skill model (main.js treats
  *   a custom level as free play). "Played" stamps live in memory only.
- * - `levelEnd` (daily win): the star row is replaced by a friendly day stamp.
+ * - `resultDrawn` (daily win): the star row is replaced by a friendly day stamp.
  */
 import { registerFeatureMessages, getLocale } from '../i18n.js';
 import { generateDaily, bandForUnlocked } from '../../levels/daily.js';
@@ -211,12 +211,12 @@ export function createFeature(ctx) {
       closeSheet();
       if (payload?.level?.daily) labelHud(payload.level);
       else hudObserver?.disconnect();
-    } else if (name === 'levelEnd') {
+    } else if (name === 'levelEnd' || name === 'resultDrawn') {
       const level = ctx.getLevel?.();
       if (!level?.daily) return;
       const won = Boolean(payload?.result?.won);
-      if (won) played.add(playedKey(level.daily.dayIndex, level.daily.band));
-      dressResult(level, won);
+      if (name === 'resultDrawn') dressResult(level, won);
+      else if (won) played.add(playedKey(level.daily.dayIndex, level.daily.band));
     } else if (name === 'locale') {
       refreshMenuButton();
       if (dialog) renderSheet();

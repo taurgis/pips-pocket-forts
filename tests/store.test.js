@@ -22,7 +22,7 @@ function installStorage() {
   return ls;
 }
 
-const { loadStore, saveStore, getLastLoadInfo, getStorageHealth, exportSave, importSave, importSaveDetailed, watchStore } = await import('../src/platform/store.js');
+const { loadStore, saveStore, getLastLoadInfo, getStorageHealth, exportSave, importSave, importSaveDetailed, syncStore, watchStore } = await import('../src/platform/store.js');
 
 test('round trip save and load via main slot', () => {
   installStorage();
@@ -415,8 +415,12 @@ test('watchStore hands over what another tab wrote, and only real changes', () =
   const target = { addEventListener: (type, fn) => type === 'storage' && listeners.push(fn) };
   const mine = loadStore();
   const seen = [];
-  watchStore(() => mine, (next) => seen.push(next), target);
-  const fire = (key, newValue) => listeners.forEach((fn) => fn({ key, newValue }));
+  watchStore(() => mine, () => seen.push(structuredClone(mine)), target);
+  // As in a browser: the other tab's write is in storage when its event arrives.
+  const fire = (key, newValue) => {
+    if (key === MAIN && newValue !== null) localStorage.setItem(key, newValue);
+    listeners.forEach((fn) => fn({ key, newValue }));
+  };
 
   fire(MAIN, exportSave(mine)); // same data, newer timestamp
   fire('pip-wind-ups.v1', exportSave({ ...mine, beaten: [1] }));
@@ -427,4 +431,113 @@ test('watchStore hands over what another tab wrote, and only real changes', () =
   fire(MAIN, exportSave({ ...mine, beaten: [1, 2], unlocked: 3 }));
   assert.equal(seen.length, 1);
   assert.deepEqual(seen[0].beaten, [1, 2]);
+});
+
+/** The storage events a second tab never heard: each `loadStore()` here is one tab's own save. */
+test('a tab that missed what another tab saved does not write over it', () => {
+  installStorage();
+  saveStore({ ...loadStore(), beaten: [1, 2], unlocked: 3, stars: { 1: 2, 2: 1 }, stickers: { first: 2 } });
+  const stale = loadStore();
+  const other = loadStore();
+  other.beaten.push(3);
+  other.unlocked = 4;
+  other.stars = { ...other.stars, 2: 3, 3: 2 };
+  other.medals = { 3: true };
+  other.stickers = { first: 3, clash: 1 };
+  other.parental = { ...other.parental, limitMin: 30 };
+  saveStore(other);
+
+  stale.leftHanded = true;
+  stale.stars = { ...stale.stars, 2: 2 };
+  stale.stickers = { first: 3 };
+  stale.parental = { ...stale.parental, breakEvery: 5 };
+  saveStore(stale);
+
+  const kept = loadStore();
+  assert.deepEqual(kept.beaten, [1, 2, 3]);
+  assert.equal(kept.unlocked, 4);
+  assert.deepEqual(kept.stars, { 1: 2, 2: 3, 3: 2 }, 'the higher rating stays');
+  assert.deepEqual(kept.medals, { 3: true });
+  assert.deepEqual(kept.stickers, { first: 4, clash: 1 }, 'one earned in each tab counts twice');
+  assert.deepEqual(kept.parental, { limitMin: 30, breakEvery: 5 });
+  assert.equal(kept.leftHanded, true);
+  assert.deepEqual(stale.beaten, [1, 2, 3], 'the tab goes on with what it took over');
+});
+
+test('play time of two tabs adds up', () => {
+  installStorage();
+  const today = { day: '2026-12-30', seconds: 100, bonus: 0, islands: 1, sinceBreak: 1 };
+  saveStore({ ...loadStore(), playToday: today });
+  const stale = loadStore();
+  const other = loadStore();
+  other.playToday = { ...today, seconds: 160, islands: 2, sinceBreak: 2 };
+  saveStore(other);
+  stale.playToday = { ...today, seconds: 130 };
+  saveStore(stale);
+  assert.equal(loadStore().playToday.seconds, 190);
+  assert.equal(loadStore().playToday.islands, 2);
+});
+
+test('progress erased in one tab stays erased, also when an older tab saves', async () => {
+  const { resetProgress } = await import('../src/platform/store.js');
+  installStorage();
+  saveStore({ ...loadStore(), beaten: [1, 2], stars: { 1: 3, 2: 3 }, stickers: { first: 1 } });
+  const stale = loadStore();
+  const other = loadStore();
+  saveStore(resetProgress(other));
+  stale.leftHanded = true;
+  saveStore(stale);
+  assert.deepEqual(loadStore().beaten, []);
+  assert.deepEqual(loadStore().stars, {});
+  assert.deepEqual(loadStore().stickers, {});
+
+  // The other way round: erasing in a tab that is behind erases what it had not seen too.
+  const behind = loadStore();
+  const player = loadStore();
+  player.beaten = [1];
+  saveStore(player);
+  saveStore(resetProgress(behind));
+  assert.deepEqual(loadStore().beaten, []);
+});
+
+test('a backup that is put back replaces the save, it is not laid together with it', () => {
+  installStorage();
+  saveStore({ ...loadStore(), beaten: [1] });
+  const backup = exportSave(loadStore());
+  saveStore({ ...loadStore(), beaten: [1, 2, 3] });
+  assert.equal(importSave(backup), true);
+  assert.deepEqual(loadStore().beaten, [1]);
+});
+
+test('a page that comes back from the page cache takes over what was saved meanwhile', () => {
+  installStorage();
+  const listeners = {};
+  const target = { addEventListener: (type, fn) => { listeners[type] = fn; } };
+  const mine = loadStore();
+  let takenOver = 0;
+  watchStore(() => mine, () => { takenOver += 1; }, target);
+  const other = loadStore();
+  other.beaten = [1, 2];
+  saveStore(other);
+  listeners.pageshow({ persisted: true });
+  assert.equal(takenOver, 1);
+  assert.deepEqual(mine.beaten, [1, 2]);
+});
+
+test('what is changed in place after another tab was taken in still counts as changed here', () => {
+  installStorage();
+  const today = { day: '2026-12-30', seconds: 100, bonus: 0, islands: 1, sinceBreak: 1 };
+  saveStore({ ...loadStore(), playToday: today });
+  const mine = loadStore();
+  const other = loadStore();
+  other.playToday.seconds = 160;
+  saveStore(other);
+  // Heard of it, but nothing to write yet, as after a `storage` event.
+  syncStore(mine);
+  // The game counts and awards in place, as `addPlayTime` and `recordFeat` do.
+  mine.playToday.seconds += 30;
+  other.playToday.seconds += 40;
+  saveStore(other);
+  saveStore(mine);
+  assert.equal(loadStore().playToday.seconds, 230);
 });
