@@ -807,7 +807,8 @@ export class UI {
       ${back ? `<div class="modal-actions"><button id="language-back" class="secondary-button" type="button">${icon('back')}${t('common.back')}</button></div>` : ''}`;
     const leave = () => (back ? this.stepBackModal(back.type, back.data) : this.closeModal());
     bindLanguageGrid(card, async (id) => {
-      if (id !== getLocale()) await this.callbacks.onLocale(id);
+      // The page reloads: closing this window goes back in the history, and that would call the reload off.
+      if (id !== getLocale() && await this.callbacks.onLocale(id) === 'reloads') return;
       if (this.modalType === 'language') leave();
     });
     card.querySelector('#language-back')?.addEventListener('click', leave);

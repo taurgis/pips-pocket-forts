@@ -327,7 +327,8 @@ test('initPWA defers onNeedReload until hidden on a safe screen and never reload
 
 test('main.js gates updates on game state and the update button ignores double taps', () => {
   const main = read('src/main.js');
-  assert.match(main, /canApplyUpdate:\s*\(\)\s*=>\s*state !== 'game' && resultDelay < 0/);
+  assert.match(main, /canApplyUpdate:\s*\(\)\s*=>\s*!inBattle\(\) && !ui\.modalType/);
+  assert.match(main, /const inBattle = \(\) => state === 'game' \|\| .*resultDelay >= 0/);
   assert.doesNotMatch(main, /flushPendingUpdate/);
   const ui = read('src/ui/ui.js');
   assert.match(ui, /if \(applying\) return;/);
@@ -704,4 +705,62 @@ test('an automatic update never reloads once the child is looking again', () => 
   assert.equal(offers.length, 1, 'the Update button appears instead');
   offers[0]();
   assert.equal(reloads, 1, 'a tap reloads at once: the new worker already has control');
+});
+
+/** A page that applied an update while hidden and was stopped before it could reload, with a clock of its own. */
+function stoppedPage({ safe = true } = {}) {
+  const h = makeHarness({ visibilityState: 'hidden' });
+  const listeners = {};
+  const page = { reloads: 0, offers: 0, time: 1_000_000, safe: true };
+  const update = initPWA(
+    { onUpdateReady: () => { page.offers += 1; }, canApplyUpdate: () => page.safe },
+    {
+      registerSW: h.registerSW, win: h.win, doc: h.doc, setIntervalFn: () => {}, setTimeoutFn: () => {}, now: () => page.time,
+      nav: { onLine: true, serviceWorker: { addEventListener: (type, fn) => { listeners[type] = fn; } } },
+      location: { reload: () => { page.reloads += 1; } },
+    },
+  );
+  h.getSwOptions().onNeedRefresh();
+  page.safe = safe;
+  page.see = (state) => {
+    h.doc.visibilityState = state;
+    h.doc.dispatch('visibilitychange');
+  };
+  page.takeOver = () => listeners.controllerchange();
+  page.makeRoom = update.makeRoom;
+  return page;
+}
+
+test('a page that iOS stopped before it could reload does so just after it is seen again', () => {
+  const page = stoppedPage();
+  page.time += 3_600_000;
+  page.see('visible');
+  assert.equal(page.reloads, 0);
+  page.time += 300;
+  page.takeOver();
+  assert.equal(page.reloads, 1);
+  assert.equal(page.offers, 0);
+});
+
+test('that reload never comes over a battle or a dialog, nor once somebody looks at the menu', () => {
+  const battle = stoppedPage({ safe: false });
+  battle.see('visible');
+  battle.takeOver();
+  assert.equal(battle.reloads, 0);
+  assert.equal(battle.offers, 1, 'the Update button is there afterwards');
+  const menu = stoppedPage();
+  menu.see('visible');
+  menu.time += 6000;
+  menu.takeOver();
+  assert.equal(menu.reloads, 0);
+});
+
+test('a page makes room only when a new version has taken over, and stores first', () => {
+  const page = stoppedPage({ safe: false });
+  const done = [];
+  assert.equal(page.makeRoom(() => done.push('stored')), false);
+  page.see('visible');
+  page.takeOver();
+  assert.equal(page.makeRoom(() => done.push('stored', page.reloads)), true);
+  assert.deepEqual([done, page.reloads], [['stored', 0], 1]);
 });

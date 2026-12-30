@@ -63,7 +63,8 @@ jobs:
           path: dist
 
   # The built game in a real browser: a battle starts and runs without an error, in
-  # Chromium and in WebKit, the engine of Safari (tests/e2e/smoke.mjs).
+  # Chromium and in WebKit, the engine of Safari (tests/e2e/smoke.mjs), and an update
+  # comes while the version of before still runs (tests/e2e/update.mjs).
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -88,6 +89,9 @@ jobs:
 
       - name: Play a battle in Chromium
         run: npm run e2e
+
+      - name: Take over an old page with a new version
+        run: npm run e2e:update
 
       - name: Play a battle in WebKit
         run: npm run e2e -- webkit
