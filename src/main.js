@@ -139,6 +139,8 @@ let lastCaptureTime = -10;
 let tierToastCooldown = new Map();
 let lastComebackTime = -30;
 let postFXPromise = null;
+/** What `initPWA` gave: `makeRoom` for a page that a new version took over from. */
+let pwa = null;
 // One caller-owned allocation per quality tier, shared by weather and effects.
 let particleBudget = null;
 
@@ -637,6 +639,9 @@ function syncPostFX(preset) {
   });
 }
 
+/** A battle, its result or the map opened from it: a reload would wipe it. */
+const inBattle = () => state === 'game' || resultDelay >= 0 || (state === 'map' && mapOrigin === 'game');
+
 const callbacks = {
   onPlay: () => startLevel(Math.min(store.unlocked, LEVEL_COUNT) - 1),
   onSelectLevel: startLevel,
@@ -721,7 +726,12 @@ const callbacks = {
     // Lazy languages load first (a few ms from the offline cache) so the UI
     // never flashes raw keys; a newer tap wins over a slower older one.
     const loaded = await ensureLocale(locale);
-    if (request !== localeRequest || !loaded) return;
+    if (request !== localeRequest) return;
+    if (!loaded) {
+      // Its file went with the version before: the new one, which has taken over, starts in this language.
+      const keep = () => { store.locale = locale; store.localeChosen = true; save(); };
+      return !inBattle() && pwa?.makeRoom?.(keep) ? 'reloads' : undefined;
+    }
     store.locale = setLocale(locale);
     store.localeChosen = true;
     save();
@@ -981,7 +991,7 @@ async function boot() {
   ui.setDemoPaused(menuDemo.paused);
   syncReadAloud();
   reader.onVoices(() => { syncReadAloud(); ui.refresh(); });
-  initPWA({
+  pwa = initPWA({
     onInstall: (handler) => ui.setInstallHandler(handler),
     onIOSInstall: () => ui.showInstallGuide(),
     onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
@@ -989,7 +999,7 @@ async function boot() {
     onUpdateReady: (apply) => ui.showUpdate(apply),
     // Never auto-apply during a battle or its result (that would wipe it), nor
     // with a dialog open: a grown-up fetching a backup to paste switches apps.
-    canApplyUpdate: () => state !== 'game' && resultDelay < 0 && !(state === 'map' && mapOrigin === 'game') && !ui.modalType,
+    canApplyUpdate: () => !inBattle() && !ui.modalType,
   });
   canvas.addEventListener('paintfailed', (event) => showDrawFailed(event.detail));
   try {

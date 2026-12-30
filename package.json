@@ -19,7 +19,8 @@
     "deadcode": "fallow dead-code",
     "duplicates": "fallow dupes",
     "prepare": "git config core.hooksPath .githooks || true",
-    "e2e": "node tests/e2e/smoke.mjs"
+    "e2e": "node tests/e2e/smoke.mjs",
+    "e2e:update": "node tests/e2e/update.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
