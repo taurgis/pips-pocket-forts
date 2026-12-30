@@ -70,6 +70,8 @@ src/ui/pip/                    Pip op de schermen, de 3D-vos uit pips-engine (zi
   pictures/                      GEMAAKT met `npm run pip`, niet met de hand wijzigen
 src/ui/i18n.js + src/ui/locales/  t()-dictionary in zestien talen (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
 src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore)
+src/platform/play-limits.js          speeltijd per dag; een dag die voorbij is gaat naar `playLog` (vier weken, pips-engine play-log.js)
+src/ui/progress.js                   "Zo gaat het", het eerste deel van de ouderhoek: tegels uit de save alleen, en wat een tik op een tegel opent
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop
 src/audio/pip-voice.js            Pip-stem uit pips-engine, hier zachter en met tellers (AudioManager.pipSay)
 node_modules/pips-engine/src/audio/ gedeeld met de andere Pip-spellen: voorlezen (createReader), Pips stem, instrumenten, stemmen, galm, frasen, expressie, sequencer, klokbewaking

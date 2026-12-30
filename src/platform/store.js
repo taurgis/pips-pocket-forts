@@ -10,6 +10,7 @@ import { LEVEL_COUNT } from '../levels/catalog.js';
 import { FEAT_IDS } from '../core/sticker-feats.js';
 import { LIMIT_CHOICES, BREAK_CHOICES } from './play-limits.js';
 import { LOCALE_IDS } from 'pips-engine/i18n/locale-list.js';
+import { cleanLog } from 'pips-engine/platform/play-log.js';
 
 const STORAGE_NAME = 'pip-pocket-forts.v2';
 const LEGACY_STORAGE_NAME = 'towertactics.v1';
@@ -40,6 +41,7 @@ const ENVELOPE_VERSION = 2;
  * @property {{ limitMin: number, breakEvery: number }} parental - Grown-ups corner: daily limit in minutes (0 = off) and break reminder every N islands (0 = off).
  * @property {{ day: string, seconds: number, bonus: number, islands: number, sinceBreak: number }} playToday - Play time on one local day (resets itself on a new day).
  * @property {import('../core/player-model.js').PlayerModel} playerModel - Adaptive skill estimate.
+ * @property {import('pips-engine/platform/play-log.js').PlayLog} playLog - The days before today, four weeks: seconds and islands.
  */
 
 const DEFAULTS = {
@@ -220,6 +222,7 @@ function sanitize(input) {
     parental: sanitizeParental(saved.parental),
     playToday: sanitizePlayToday(saved.playToday),
     playerModel,
+    playLog: cleanLog(saved.playLog),
   };
 }
 
@@ -247,8 +250,8 @@ function sanitizePlayToday(input) {
 }
 
 /**
- * Wipe the campaign progress (islands, stars, skill) but keep the grown-ups'
- * settings (language, limits, graphics). Mutates and returns `store`.
+ * Wipe the campaign progress (islands, stars, skill) and the days of play, but keep the
+ * grown-ups' settings (language, limits, graphics) and today's play time. Mutates and returns `store`.
  *
  * @param {SaveStore} store
  * @returns {SaveStore}
@@ -262,6 +265,7 @@ export function resetProgress(store) {
   store.stickers = fresh.stickers;
   store.playerModel = fresh.playerModel;
   store.coachSeen = false;
+  store.playLog = {};
   return store;
 }
 

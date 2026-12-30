@@ -132,7 +132,7 @@ export default {
   settings: {
     on: 'Sì', off: 'No', soundGroup: 'Audio e voce', volume: 'Volume', volumeTitle: 'Quanto forte?', vol_master: 'Tutto', vol_music: 'Musica', vol_sfx: 'Effetti', volMuted: 'L’audio ora è spento.', volTurnOn: 'Accendi l’audio', comfortGroup: 'Gioca in comodità',
     leftHand: 'Comandi per mancini', leftHandHelp: 'Sposta i pulsanti dall’altro lato dello schermo.',
-    title: 'Impostazioni', grownups: 'Angolo dei grandi', grownupsHelp: 'Per i genitori: tempo di gioco, difficoltà, salvataggi.',
+    title: 'Impostazioni', grownups: 'Angolo dei grandi', grownupsHelp: 'Per i genitori: come va, tempo di gioco.',
     language: 'Lingua', ai: 'Avversario computer', auto: 'Auto', relaxed: 'Tranquillo', tactician: 'Furbo',
     aiHelp: 'Auto si regola tra una battaglia e l’altra. Il computer non riceve mai truppe in più.',
     quality: 'Grafica', high: 'Alta', balanced: 'Bilanciata', battery: 'Risparmio batteria',
@@ -203,6 +203,18 @@ export default {
     storageSessionOnly: "Questo browser non riesce a salvare i progressi in questo momento. Copia il testo di backup qui sotto prima di chiudere questa scheda.",
     copyManual: "Impossibile copiare automaticamente. Il testo è selezionato così puoi copiarlo manualmente.",
     importStorageFailed: "Il backup è valido, ma questo browser non è riuscito a salvarlo in questo momento.",
+  },
+  progress: {
+    title: 'Come va', week: 'Ultimi 7 giorni', month: 'Ultime 4 settimane', played: 'Tempo di gioco', noDays: 'Non si è giocato',
+    ask: 'Da fare insieme', here: 'Resta su questo dispositivo', private: 'Tutto resta su questo dispositivo. Guardatelo pure insieme.',
+    islands: 'Isole', ofIslands: 'isole su {of}', now: 'Ora qui',
+    stickers: 'Adesivi',
+    stickersTitle: 'L’album di Pip',
+    stickersHelp: 'Pip li regala per le mosse furbe in battaglia.',
+    challenges: 'Sfide di Pip superate',
+    about: 'Su ogni isola chi gioca sceglie quale fortino prendere per primo.',
+    question: 'Quale fortino prendi per primo, e perché?',
+    together: 'Fai rispondere prima chi gioca, poi provate insieme.',
   },
   gate: {
     title: 'Per i grandi', askMath: 'Risolvi per continuare',    wrong: 'Non proprio. Riprova! (ancora {count})', locked: 'Aspettiamo un momento. Riprova tra {seconds} s.',

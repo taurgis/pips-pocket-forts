@@ -754,6 +754,85 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) { .tile-switch { transition: none; } }
 
+/* How it is going: tiles to see in one look, and what a tap on one opens. One rule per line. */
+.progress-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; margin-top: 10px; }
+.progress-tile { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 64px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--ink); text-align: start; }
+.progress-tile.is-wide { grid-column: 1 / -1; }
+.progress-top { display: flex; align-items: center; min-width: 0; }
+.progress-top > :last-child, .progress-tile.is-ask > :last-child { width: 18px; height: 18px; margin-inline-start: auto; stroke-width: 3; }
+.progress-figure { margin-inline-start: 8px; font-family: var(--display); font-size: 34px; font-weight: 900; line-height: 1.1; }
+.progress-word { min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; }
+.progress-sum { margin-inline: auto 8px; font-size: 15px; }
+.progress-top > .progress-sum + :last-child { margin-inline-start: 0; }
+.progress-amount { white-space: nowrap; }
+.progress-amount + .progress-amount { margin-inline-start: 6px; }
+.progress-sum b { font-family: var(--display); font-size: 26px; font-weight: 900; line-height: 1.1; }
+.progress-none { padding: 14px 0; color: var(--ink-soft); font-size: 15px; font-weight: 700; }
+.progress-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.progress-week > span { display: flex; flex-direction: column; min-width: 0; }
+.progress-room { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 44px; border-bottom: 2px solid var(--ink); }
+.progress-bar { flex: none; width: 24px; max-width: 80%; max-height: 100%; border-radius: 4px 4px 0 0; background: #2b8a7a; }
+.progress-day { overflow: hidden; padding-top: 3px; font-size: 13px; font-weight: 650; line-height: 1.2; text-align: center; white-space: nowrap; }
+.progress-week.is-large .progress-room { height: 120px; }
+.progress-week.is-large .progress-bar { max-height: calc(100% - 20px); }
+.progress-minutes { margin-bottom: 2px; font-family: var(--display); font-size: 14px; font-weight: 800; line-height: 1.2; }
+.progress-road { display: flex; margin-top: 6px; }
+.progress-road span { flex: 1; height: 14px; margin-inline-end: 2px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); }
+.progress-road span:last-child { margin-inline-end: 0; }
+.progress-road .is-done { background: var(--ink); }
+.progress-road .is-busy { background: linear-gradient(to top, #2b8a7a 50%, var(--paper) 50%); }
+.progress-tile.is-ask { flex-direction: row; align-items: center; background: #dff1ec; }
+.progress-say { display: flex; flex-direction: column; min-width: 0; margin-inline: 10px 6px; font-size: 16px; font-weight: 800; line-height: 1.25; overflow-wrap: break-word; }
+.progress-say small { color: var(--ink-soft); font-size: 13px; }
+.progress-private { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 0; color: var(--ink-soft); font-size: 13px; font-weight: 650; line-height: 1.3; }
+.progress-private .icon { width: 18px; height: 18px; }
+.modal-card.corner-card > .progress-detail { flex: 1 1 auto; min-height: 0; margin-top: 8px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.progress-detail > * + * { margin-top: 12px; }
+.progress-rows { margin-bottom: 0; padding: 0; border: 2px solid var(--ink); border-radius: 14px; background: #fff; list-style: none; }
+.progress-row { display: flex; flex-wrap: wrap; align-items: center; min-height: 44px; padding: 6px 12px; font-size: 15px; line-height: 1.3; text-align: start; }
+.progress-row + .progress-row { border-top: 1px solid #d9d3c3; }
+.progress-name { flex: 1 1 90px; min-width: 0; margin-inline-end: 8px; font-weight: 750; overflow-wrap: break-word; }
+.progress-mark { padding: 0 8px; border: 2px solid var(--ink); border-radius: 99px; background: var(--sun); font-size: 13px; font-weight: 800; }
+.progress-end { margin-inline-start: 8px; }
+.progress-row .icon { width: 20px; height: 20px; margin-inline-start: 8px; stroke-width: 3; }
+.progress-question { padding: 16px; border-radius: 16px; background: #dff1ec; font-size: 21px; font-weight: 800; line-height: 1.3; }
+/* The drawing points down: on a tile it points to where the tap leads. */
+.progress-tile svg[data-icon='chevron'] { transform: rotate(-90deg); }
+[dir='rtl'] .progress-tile svg[data-icon='chevron'] { transform: rotate(90deg); }
+/* One row of drawings for the parts on a phone: the name of the open part stands under it. */
+@media (max-width: 899px) {
+  .corner-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .corner-tab { min-height: 48px; padding: 4px 0; }
+  .corner-tab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* A narrow or low screen has no room for Pip and the sentence above the parts. */
+@media (max-width: 700px), (max-height: 520px) {
+  .modal-card.corner-card > .modal-hero, .modal-card.corner-card > .modal-kicker, .modal-card.corner-card > p { display: none; }
+}
+/* The tiles stay on one screen of a phone. */
+@media (max-width: 700px) and (max-height: 700px) {
+  .modal-card.corner-card .modal-actions { margin-top: 8px; }
+  .modal-card.corner-card .modal-actions .primary-button { min-height: 48px; }
+  .corner-pane-title { margin-top: 8px; }
+}
+@media (max-width: 700px) and (max-height: 600px) {
+  .modal-card.corner-card > .modal-actions { display: none; }
+  .progress-tiles { gap: 9px 8px; margin-top: 4px; }
+  .progress-tile { padding: 5px 8px; }
+  .progress-room { height: 28px; }
+  .progress-figure { font-size: 28px; }
+  .progress-private { margin-top: 7px; }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  .progress-tiles { gap: 10px 8px; margin-top: 4px; }
+  .progress-room { height: 38px; }
+  .progress-private { margin-top: 8px; }
+}
+@media (max-width: 360px) {
+  .modal-card.corner-card { padding-left: 9px; padding-right: 9px; }
+  .corner-nav { gap: 2px; }
+  .corner-pane { padding-left: 9px; padding-right: 9px; }
+}
 /* Short viewports (phone landscape & virtual keyboard): switch Grown-ups Corner to whole-card scroll. */
 @media (max-height: 520px) {
   .modal { padding: max(10px, var(--safe-top)) max(10px, var(--safe-right)) max(10px, var(--safe-bottom)) max(10px, var(--safe-left)); }

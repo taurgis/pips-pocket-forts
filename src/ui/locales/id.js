@@ -122,7 +122,7 @@ export default {
   settings: {
     on: 'Nyala', off: 'Mati', soundGroup: 'Bunyi & suara', volume: 'Volume', volumeTitle: 'Seberapa keras?', vol_master: 'Semua', vol_music: 'Musik', vol_sfx: 'Efek', volMuted: 'Suara sedang mati.', volTurnOn: 'Nyalakan suara', comfortGroup: 'Main dengan nyaman',
     leftHand: 'Tata letak kidal', leftHandHelp: 'Memindahkan tombol ke sisi lain layar.',
-    title: 'Pengaturan', grownups: 'Pojok Orang Tua', grownupsHelp: 'Untuk orang tua: batas waktu, kesulitan, simpanan.',
+    title: 'Pengaturan', grownups: 'Pojok Orang Tua', grownupsHelp: 'Untuk orang tua: perkembangan, waktu bermain.',
     language: 'Bahasa', ai: 'Lawan komputer', auto: 'Otomatis', relaxed: 'Santai', tactician: 'Cerdik',
     aiHelp: 'Otomatis menyesuaikan setelah tiap permainan. Komputer tidak pernah dapat pasukan tambahan.',
     quality: 'Grafis', high: 'Tinggi', balanced: 'Seimbang', battery: 'Hemat baterai',
@@ -192,6 +192,18 @@ export default {
     storageSessionOnly: "Browser ini tidak bisa menyimpan progres saat ini. Salin teks cadangan di bawah sebelum menutup tab ini.",
     copyManual: "Tidak bisa menyalin otomatis. Teks sudah dipilih agar kamu bisa menyalinnya sendiri.",
     importStorageFailed: "Cadangan valid, tetapi browser ini tidak bisa menyimpannya saat ini.",
+  },
+  progress: {
+    title: 'Perkembangannya', week: '7 hari terakhir', month: '4 minggu terakhir', played: 'Waktu main', noDays: 'Belum bermain',
+    ask: 'Lakukan bersama', here: 'Tetap di perangkat ini', private: 'Ini tetap di perangkat ini. Silakan lihat bersama anak Anda.',
+    islands: 'Pulau', ofIslands: 'dari {of} pulau', now: 'Sedang di sini',
+    stickers: 'Stiker',
+    stickersTitle: 'Album Pip',
+    stickersHelp: 'Pip memberikannya untuk langkah cerdik dalam pertempuran.',
+    challenges: 'Tantangan Pip yang berhasil',
+    about: 'Di setiap pulau, anak Anda memilih benteng mana yang direbut dulu.',
+    question: 'Benteng mana dulu, dan kenapa?',
+    together: 'Biarkan anak Anda menjawab dulu, lalu coba bersama.',
   },
   gate: {
     title: 'Untuk orang tua', askMath: 'Jawab ini untuk lanjut',    wrong: 'Belum tepat. Coba lagi! (sisa {count})', locked: 'Tunggu sebentar. Coba lagi dalam {seconds} detik.',

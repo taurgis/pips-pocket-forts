@@ -128,7 +128,7 @@ export default {
   settings: {
     on: 'Ligado', off: 'Desligado', soundGroup: 'Som e voz', volume: 'Volume', volumeTitle: 'Que volume?', vol_master: 'Tudo', vol_music: 'Música', vol_sfx: 'Efeitos', volMuted: 'O som está desligado.', volTurnOn: 'Ligar o som', comfortGroup: 'Jogar com conforto',
     leftHand: 'Modo canhoto', leftHandHelp: 'Muda os botões para o outro lado da tela.',
-    title: 'Configurações', grownups: 'Cantinho dos adultos', grownupsHelp: 'Para os pais: tempo de jogo, dificuldade, backups.',
+    title: 'Configurações', grownups: 'Cantinho dos adultos', grownupsHelp: 'Para os pais: como está indo, tempo de jogo.',
     language: 'Idioma', ai: 'Computador adversário', auto: 'Automático', relaxed: 'Bonzinho', tactician: 'Esperto',
     aiHelp: 'O modo automático se ajusta entre as batalhas. O computador nunca ganha tropas extras.',
     quality: 'Gráficos', high: 'Alto', balanced: 'Equilibrado', battery: 'Economia de bateria',
@@ -191,6 +191,18 @@ export default {
     storageSessionOnly: "Este navegador não consegue salvar o progresso agora. Copie o texto de backup abaixo antes de fechar esta aba.",
     copyManual: "Não foi possível copiar automaticamente. O texto está selecionado para você copiar manualmente.",
     importStorageFailed: "O backup é válido, mas este navegador não conseguiu salvá-lo agora.",
+  },
+  progress: {
+    title: 'Como está indo', week: 'Últimos 7 dias', month: 'Últimas 4 semanas', played: 'Tempo de jogo', noDays: 'Não jogou',
+    ask: 'Para fazer juntos', here: 'Fica neste aparelho', private: 'Isto fica neste aparelho. Pode olhar junto com a criança.',
+    islands: 'Ilhas', ofIslands: 'de {of} ilhas', now: 'Aqui agora',
+    stickers: 'Figurinhas',
+    stickersTitle: 'Álbum do Pip',
+    stickersHelp: 'O Pip dá por jogadas espertas numa batalha.',
+    challenges: 'Desafios do Pip cumpridos',
+    about: 'Em cada ilha, a criança escolhe qual forte conquistar primeiro.',
+    question: 'Qual forte você conquista primeiro, e por quê?',
+    together: 'Deixe a criança responder primeiro e depois tentem juntos.',
   },
   gate: {
     title: 'Para adultos', askMath: 'Resolva para continuar',    wrong: { one: 'Quase. Tente de novo! (resta {count})', many: 'Quase. Tente de novo! (restam {count})', other: 'Quase. Tente de novo! (restam {count})' },

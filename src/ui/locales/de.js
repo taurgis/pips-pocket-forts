@@ -72,7 +72,7 @@ export const de = {
   settings: {
     on: 'An', off: 'Aus', soundGroup: 'Ton & Stimme', volume: 'Lautstärke', volumeTitle: 'Wie laut?', vol_master: 'Alles', vol_music: 'Musik', vol_sfx: 'Effekte', volMuted: 'Der Ton ist gerade aus.', volTurnOn: 'Ton einschalten', comfortGroup: 'Angenehm spielen',
     leftHand: 'Linkshänder-Layout', leftHandHelp: 'Legt die Knöpfe auf die andere Seite des Bildschirms.',
-    title: 'Einstellungen', grownups: 'Elternbereich', grownupsHelp: 'Für Eltern: Spielzeit, Schwierigkeit, Sicherung.', language: 'Sprache', ai: 'Computer-Gegner', auto: 'Automatisch', relaxed: 'Sanft', tactician: 'Knifflig',
+    title: 'Einstellungen', grownups: 'Elternbereich', grownupsHelp: 'Für Eltern: so läuft es, Spielzeit.', language: 'Sprache', ai: 'Computer-Gegner', auto: 'Automatisch', relaxed: 'Sanft', tactician: 'Knifflig',
     aiHelp: 'Automatisch passt sich zwischen den Runden an. Der Computer bekommt nie extra Truppen.', quality: 'Grafik', high: 'Hoch', balanced: 'Ausgewogen', battery: 'Energiesparen',
     performance: 'Jetzt: {quality} · {fps} fps', device: 'Vom Gerät', motion: 'Ruhige Bewegung', motionHelp: 'Schaltet Kamerafahrt und Konfetti aus.', sound: 'Ton & Musik', close: 'Fertig', credits: 'Open-Source-Lizenzen', noVoice: 'Dieses Gerät hat keine Stimme für diese Sprache.',
   },
@@ -143,6 +143,18 @@ export const de = {
     supportButton: 'Spendiere mir einen Kaffee',
     back: 'Zurück',
     done: 'Fertig',
+  },
+  progress: {
+    title: 'So läuft es', week: 'Letzte 7 Tage', month: 'Letzte 4 Wochen', played: 'Gespielt', noDays: 'Nicht gespielt',
+    ask: 'Zusammen machen', here: 'Bleibt auf diesem Gerät', private: 'Das bleibt auf diesem Gerät. Schaut es euch gern zusammen an.',
+    islands: 'Inseln', ofIslands: 'von {of} Inseln', now: 'Gerade hier',
+    stickers: 'Sticker',
+    stickersTitle: 'Pips Album',
+    stickersHelp: 'Pip gibt sie für schlaue Züge im Kampf.',
+    challenges: 'Geschaffte Pip-Herausforderungen',
+    about: 'Auf jeder Insel wählt dein Kind, welches Fort zuerst kommt.',
+    question: 'Welches Fort nimmst du zuerst, und warum?',
+    together: 'Lass dein Kind zuerst antworten und probiert es dann zusammen aus.',
   },
   gate: {
     title: 'Für Erwachsene',

@@ -4,8 +4,10 @@
  * Time is counted per LOCAL calendar day, only while a battle is actually
  * being played, and never leaves the device. A limit never interrupts a
  * battle: callers ask `restKind()` only when a battle has ended.
- * Pure functions on the save object (`store.parental`, `store.playToday`).
+ * Pure functions on the save object (`store.parental`, `store.playToday`, `store.playLog`).
  */
+
+import { fileDay } from 'pips-engine/platform/play-log.js';
 
 export const LIMIT_CHOICES = [0, 15, 30, 45, 60];
 export const BREAK_CHOICES = [0, 3, 5, 10];
@@ -19,10 +21,11 @@ export function localDay(now = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Start a fresh counter when the local day changed. @param {object} store @param {Date|number} now */
+/** Start a fresh counter when the local day changed; the day that is over goes into the log. @param {object} store @param {Date|number} now */
 export function rollDay(store, now = new Date()) {
   const day = localDay(now);
   if (!store.playToday || store.playToday.day !== day) {
+    Object.assign(store, fileDay(store, now, 'islands'));
     store.playToday = { day, seconds: 0, bonus: 0, islands: 0, sinceBreak: 0 };
   }
   return store.playToday;

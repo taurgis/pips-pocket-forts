@@ -124,7 +124,7 @@ export default {
   settings: {
     on: 'オン', off: 'オフ', soundGroup: '音と声', volume: '音量', volumeTitle: 'どのくらいの大きさ？', vol_master: 'ぜんぶ', vol_music: '音楽', vol_sfx: '効果音', volMuted: 'いまは音がオフです。', volTurnOn: '音をオンにする', comfortGroup: 'あそびやすく',
     leftHand: '左ききモード', leftHandHelp: 'ボタンをがめんのはんたいがわにうごかすよ。',
-    title: 'せってい', grownups: 'おとなのコーナー', grownupsHelp: 'おうちの方へ：あそぶ時間、むずかしさ、セーブ。',
+    title: 'せってい', grownups: 'おとなのコーナー', grownupsHelp: 'おうちの方へ：あそびのようす、時間。',
     language: 'ことば', ai: 'コンピューターのあいて', auto: 'おまかせ', relaxed: 'やさしい', tactician: 'てごわい',
     aiHelp: '「おまかせ」は、たたかいごとにつよさをかえるよ。コンピューターがずるをして、なかまをふやすことはないよ。',
     quality: 'がしつ', high: 'きれい', balanced: 'ふつう', battery: 'せつでん',
@@ -189,6 +189,18 @@ export default {
     storageSessionOnly: "現在このブラウザでは進行状況を保存できません。このタブを閉じる前に下のバックアップ文字列をコピーしてください。",
     copyManual: "自動でコピーできませんでした。テキストを選択済みなので、手動でコピーしてください。",
     importStorageFailed: "バックアップは有効ですが、現在このブラウザに保存できませんでした。",
+  },
+  progress: {
+    title: 'あそびのようす', week: 'この7日間', month: 'この4週間', played: 'あそんだ時間', noDays: 'あそんでいません',
+    ask: 'いっしょに', here: 'この端末にだけ残ります', private: 'この記録はこの端末にだけ残ります。お子さまといっしょにご覧ください。',
+    islands: 'しま', ofIslands: '{of}しま中', now: 'いまここ',
+    stickers: 'シール',
+    stickersTitle: 'ピップのアルバム',
+    stickersHelp: 'たたかいで かしこい手を うつと、ピップがくれます。',
+    challenges: 'クリアしたピップのチャレンジ',
+    about: 'どのしまでも、どのとりでを先にとるかをお子さんが決めます。',
+    question: 'どのとりでを さいしょに とる？どうして？',
+    together: 'まずお子さまに答えてもらい、それからいっしょに試してみましょう。',
   },
   gate: {
     title: 'おとなの方へ', askMath: '続けるには、この問題を解いてください',    wrong: 'ちがいます。もう一度どうぞ！（残り{count}回）', locked: '少しお待ちください。{seconds}秒後にもう一度お試しください。',

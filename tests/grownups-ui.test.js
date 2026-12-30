@@ -61,11 +61,11 @@ test('child settings: three icon cards with big switch tiles and every existing 
   assert.match(css, /\.tile-switch \{ position: relative; min-height: 88px;/);
 });
 
-test('grown-ups corner: five sections as sidebar/tab nav, danger zone separated, no :has()', () => {
+test('grown-ups corner: six sections as sidebar/tab nav, danger zone separated, no :has()', () => {
   const start = ui.indexOf('renderGrownups(card, close) {');
   const end = ui.indexOf('renderAbout(card) {');
   const corner = ui.slice(start, end);
-  for (const id of ['time', 'game', 'saves', 'access', 'about']) assert.match(corner, new RegExp(`\\['${id}', '`));
+  for (const id of ['progress', 'time', 'game', 'saves', 'access', 'about']) assert.match(corner, new RegExp(`\\['${id}', '`));
   assert.match(corner, /data-corner-tab/);
   assert.match(corner, /role="tablist"/);
   assert.match(corner, /role="tab"/);
