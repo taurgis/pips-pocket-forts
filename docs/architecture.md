@@ -69,7 +69,9 @@ src/ui/pip/                    Pip op de schermen, de 3D-vos uit pips-engine (zi
   strip.js                       de strook plaatjes naast de tekstregel, verschoven met transforms
   pictures/                      GEMAAKT met `npm run pip`, niet met de hand wijzigen
 src/ui/i18n.js + src/ui/locales/  t()-dictionary in zestien talen (fallback: en → key), levelName()-fallback op data-namen, data-i18n-attributen
-src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore)
+src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore, ook bij terugkeer uit de paginacache) en legt voor elke schrijfbeurt de stand van een ander tabblad erbij
+src/platform/save-merge.js           welke wijziging wint als twee tabbladen dezelfde save hebben (createMerge uit pips-engine)
+src/platform/launch-routing.js       de snelkoppelingen van het icoon (`?action=play|map`); tijdens een gevecht doen ze niets
 src/platform/play-limits.js          speeltijd per dag; een dag die voorbij is gaat naar `playLog` (vier weken, pips-engine play-log.js)
 src/ui/progress.js                   "Zo gaat het", het eerste deel van de ouderhoek: tegels uit de save alleen, en wat een tik op een tegel opent
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop

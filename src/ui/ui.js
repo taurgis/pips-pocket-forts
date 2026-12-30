@@ -1248,6 +1248,7 @@ export class UI {
     on('#result-map', () => this.callbacks.onMap('result'));
     on('#result-menu', () => this.callbacks.onMenu());
     on('#result-more', () => this.openGate('extend', { type: 'result', data }));
+    this.callbacks.onResultDrawn?.();
   }
 
   finishLoading() {

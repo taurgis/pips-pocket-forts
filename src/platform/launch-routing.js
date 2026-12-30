@@ -92,6 +92,33 @@ export function routeLaunchAction(action, handlers) {
 }
 
 /**
+ * What the shortcuts and a plain start do.
+ *
+ * @param {Object} game
+ * @param {() => boolean} game.battleOn - A battle is being played. A shortcut must not throw it away: the
+ *   game only comes to the front.
+ * @param {() => boolean} game.resting - Today's play time is used up: "Play now" then gets the rest card,
+ *   which needs the menu under it to close onto.
+ * @param {() => void} game.showMenu
+ * @param {() => void} game.play
+ * @param {() => void} game.openMap
+ * @returns {{ onPlay: () => void, onMap: () => void, onDefault: () => void }}
+ */
+export function createLaunchHandlers({ battleOn, resting, showMenu, play, openMap }) {
+  return {
+    onPlay() {
+      if (battleOn()) return;
+      if (resting()) showMenu();
+      play();
+    },
+    onMap() {
+      if (!battleOn()) openMap();
+    },
+    onDefault: () => showMenu(),
+  };
+}
+
+/**
  * Route the initial page boot and subscribe to `window.launchQueue` for
  * `launch_handler: focus-existing` relaunches.
  *

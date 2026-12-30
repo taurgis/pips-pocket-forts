@@ -47,7 +47,7 @@ import {
   syncMenuDemoCalmMotion,
   shouldStepMenuDemo,
 } from './ui/menu-demo-state.js';
-import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth, watchStore } from './platform/store.js';
+import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth, syncStore, watchStore } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { showDrawFailed } from './ui/draw-failed.js';
@@ -57,7 +57,7 @@ import { isStandaloneMode } from './platform/pwa-core.js';
 import { createBackNavigation } from './platform/back-navigation.js';
 import { createReader } from 'pips-engine/audio/read-aloud.js';
 import { exposeDiagnostics } from './platform/diagnostics.js';
-import { initLaunchRouting } from './platform/launch-routing.js';
+import { createLaunchHandlers, initLaunchRouting } from './platform/launch-routing.js';
 import { crashReportsAvailable, setCrashReports, watchForCrashes } from './platform/crash-reports.js';
 import {
   createRenderView,
@@ -144,8 +144,17 @@ let pwa = null;
 // One caller-owned allocation per quality tier, shared by weather and effects.
 let particleBudget = null;
 
+/** Take in what another tab stored, and let the page, the sound and the picture hear of it. */
+function takeOverSave() {
+  if (saveLocked) return;
+  const before = syncStore(store);
+  // Only after this: a screen may be saving while it is drawn from the save as it was.
+  if (before) queueMicrotask(() => adoptSave(before));
+}
+
 function save() {
   if (saveLocked) return false;
+  takeOverSave();
   const ok = saveStore(store);
   storageHealth = getStorageHealth();
   if (ok) {
@@ -444,6 +453,8 @@ function calculateStars(won) {
 
 function finishBattle(won) {
   if (resultData) return;
+  // Stars, unlocks and the skill are worked out from the save: another tab may have changed it.
+  takeOverSave();
   const level = activeLevel();
   const daily = Boolean(dailyLevel); // free play: never touches stars, unlocks or the skill model
   const previousSkill = store.playerModel.skill;
@@ -474,6 +485,8 @@ function finishBattle(won) {
     audio.setMood('celebrate');
     ui.hideToast(); // no notice over the last fort: this second is for the forts
     board.celebrate(game.towers, lastTakenId);
+    // What was earned besides the stars goes into the same save: the page may close before the card.
+    features.emit('won', { game });
   } else {
     audio.lose();
     audio.setMood('menu');
@@ -501,8 +514,8 @@ function finishBattle(won) {
 
 function showResult() {
   if (!resultData) return;
-  ui.showResult(resultData);
   features.emit('levelEnd', { result: resultData });
+  ui.showResult(resultData);
   resultDelay = -1;
   audio.setPaused(true);
   engine?.suspend('modal');
@@ -668,6 +681,8 @@ const callbacks = {
     }
     engine?.resume('modal');
   },
+  // A card drawn again starts empty: the features put their rewards back.
+  onResultDrawn: () => features.emit('resultDrawn', { result: resultData }),
   onEscape: (type) => {
     if (type === 'result') openMap('result');
     else ui.closeModal();
@@ -709,6 +724,7 @@ const callbacks = {
   onBeforeRestoreReload: () => { saveLocked = true; },
   onExtendTime: () => { grantExtraTime(store); save(); },
   onResetProgress: () => {
+    takeOverSave();
     resetProgress(store);
     lossCounts.clear();
     easierLevelId = null;
@@ -946,10 +962,9 @@ function handleBootFailure(error) {
   }
 }
 
-/** Another tab or window saved: take that save over, or our next write would undo its progress. */
-async function adoptSave(next) {
-  const qualityChanged = next.qualityMode !== store.qualityMode;
-  Object.assign(store, next);
+/** Another tab or window saved and `store` has taken that in: apply what changed. `before`: how it was. */
+async function adoptSave(before) {
+  const qualityChanged = before.qualityMode !== store.qualityMode;
   difficulty = getDifficulty(store.playerModel, store.aiMode);
   audio.setVolumes(store.volumes);
   audio.setMuted(store.muted);
@@ -1110,7 +1125,12 @@ async function boot() {
   watchBottomDock(window);
   window.addEventListener('keydown', () => { if (!store.muted) audio.ensure(); });
   // Hidden: save, and stop the reading voice on every screen (it would read on in another app).
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); stopGuide(); } if (document.hidden && state === 'game') pauseGame(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { takeOverSave(); return; }
+    save();
+    stopGuide();
+    if (state === 'game') pauseGame();
+  });
   // On a phone on its side the game waits: a battle in the pause menu, the island standing still.
   const aloud = () => store.readAloud && !store.muted;
   watchTurn({
@@ -1128,11 +1148,13 @@ async function boot() {
     if (event.persisted) audio.setPaused(state === 'map' || (state === 'game' && paused));
   });
   try { await document.fonts.ready; } catch { /* System fallbacks remain usable. */ }
-  initLaunchRouting(window, {
-    onPlay: () => callbacks.onPlay(),
-    onMap: () => openMap('menu'),
-    onDefault: showMenu,
-  });
+  initLaunchRouting(window, createLaunchHandlers({
+    battleOn: () => game?.phase === 'playing' && (state === 'game' || (state === 'map' && mapOrigin === 'game')),
+    resting: () => limitReached(store),
+    showMenu,
+    play: () => callbacks.onPlay(),
+    openMap: () => openMap('menu'),
+  }));
   engine.start();
   ui.finishLoading();
   // Hydrate heavy optional UI features (album, daily, goals) after first paint.
