@@ -72,7 +72,7 @@ export const fr = {
   settings: {
     on: 'Activé', off: 'Désactivé', soundGroup: 'Son & voix', volume: 'Volume', volumeTitle: 'Quel volume ?', vol_master: 'Tout', vol_music: 'Musique', vol_sfx: 'Effets', volMuted: 'Le son est coupé.', volTurnOn: 'Activer le son', comfortGroup: 'Jouer confortablement',
     leftHand: 'Disposition gaucher', leftHandHelp: 'Place les boutons de l’autre côté de l’écran.',
-    title: 'Réglages', grownups: 'Coin des grands', grownupsHelp: 'Pour les parents : temps de jeu, difficulté, sauvegardes.', language: 'Langue', ai: 'Adversaire ordinateur', auto: 'Auto', relaxed: 'Doux', tactician: 'Malin',
+    title: 'Réglages', grownups: 'Coin des grands', grownupsHelp: 'Pour les parents : les progrès, le temps de jeu.', language: 'Langue', ai: 'Adversaire ordinateur', auto: 'Auto', relaxed: 'Doux', tactician: 'Malin',
     aiHelp: 'Le mode Auto s’ajuste entre les parties. L’ordinateur ne reçoit jamais de troupes en plus.', quality: 'Graphismes', high: 'Élevés', balanced: 'Équilibrés', battery: 'Économie d’énergie',
     performance: 'Actuel : {quality} · {fps} im/s', device: 'Selon l’appareil', motion: 'Mouvement calme', motionHelp: 'Désactive la caméra et les confettis.', sound: 'Son et musique', close: 'Terminé', credits: 'Licences open source', noVoice: 'Cet appareil n’a pas de voix pour cette langue.',
   },
@@ -143,6 +143,18 @@ export const fr = {
     supportButton: 'Offrez-moi un café',
     back: 'Retour',
     done: 'Terminé',
+  },
+  progress: {
+    title: 'Où on en est', week: '7 derniers jours', month: '4 dernières semaines', played: 'Temps joué', noDays: 'Pas joué',
+    ask: 'À faire ensemble', here: 'Reste sur cet appareil', private: 'Tout reste sur cet appareil. Regardez-le volontiers avec votre enfant.',
+    islands: 'Îles', ofIslands: 'sur {of} îles', now: 'En cours',
+    stickers: 'Autocollants',
+    stickersTitle: 'Album de Pip',
+    stickersHelp: 'Pip les donne pour des coups malins pendant une bataille.',
+    challenges: 'Défis de Pip réussis',
+    about: 'Sur chaque île, votre enfant choisit quel fort prendre d’abord.',
+    question: 'Quel fort prends-tu en premier, et pourquoi ?',
+    together: 'Laissez votre enfant répondre d’abord, puis essayez ensemble.',
   },
   gate: {
     title: 'Pour les grands',

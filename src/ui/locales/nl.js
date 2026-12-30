@@ -72,7 +72,7 @@ export const nl = {
   settings: {
     on: 'Aan', off: 'Uit', soundGroup: 'Geluid & stem', volume: 'Volume', volumeTitle: 'Hoe luid?', vol_master: 'Alles', vol_music: 'Muziek', vol_sfx: 'Effecten', volMuted: 'Het geluid staat nu uit.', volTurnOn: 'Geluid aanzetten', comfortGroup: 'Fijn spelen',
     leftHand: 'Linkshandige indeling', leftHandHelp: 'Zet de knoppen aan de andere kant van het scherm.',
-    title: 'Instellingen', grownups: 'Ouderhoek', grownupsHelp: 'Voor ouders: speeltijd, moeilijkheid, bewaren.', language: 'Taal', ai: 'Computertegenstander', auto: 'Automatisch', relaxed: 'Rustig', tactician: 'Slim',
+    title: 'Instellingen', grownups: 'Ouderhoek', grownupsHelp: 'Voor ouders: hoe het gaat, speeltijd.', language: 'Taal', ai: 'Computertegenstander', auto: 'Automatisch', relaxed: 'Rustig', tactician: 'Slim',
     aiHelp: 'Automatisch past tussen gevechten aan. De computer krijgt nooit extra troepen.', quality: 'Grafische kwaliteit', high: 'Hoog', balanced: 'Gebalanceerd', battery: 'Batterijbesparing',
     performance: 'Nu: {quality} · {fps} fps', device: 'Van dit apparaat', motion: 'Rustige beweging', motionHelp: 'Zet camerabeweging en confetti uit.', sound: 'Geluid & muziek', close: 'Klaar', credits: 'Opensourcelicenties', noVoice: 'Dit apparaat heeft geen stem voor deze taal.',
   },
@@ -143,6 +143,18 @@ export const nl = {
     supportButton: 'Trakteer op een koffie',
     back: 'Terug',
     done: 'Klaar',
+  },
+  progress: {
+    title: 'Zo gaat het', week: 'Laatste 7 dagen', month: 'Laatste 4 weken', played: 'Gespeeld', noDays: 'Niet gespeeld',
+    ask: 'Samen doen', here: 'Blijft op dit toestel', private: 'Dit blijft op dit toestel. Kijk gerust samen met je kind.',
+    islands: 'Eilanden', ofIslands: 'van {of} eilanden', now: 'Nu hier',
+    stickers: 'Stickers',
+    stickersTitle: 'Het album van Pip',
+    stickersHelp: 'Pip geeft ze voor slimme zetten in een gevecht.',
+    challenges: 'Uitdagingen van Pip gehaald',
+    about: 'Op elk eiland kiest je kind welk fortje eerst komt.',
+    question: 'Welk fortje verover je eerst, en waarom?',
+    together: 'Laat je kind het eerst zeggen en probeer het dan samen.',
   },
   gate: {
     title: 'Voor volwassenen',

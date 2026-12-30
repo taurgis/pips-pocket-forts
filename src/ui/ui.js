@@ -20,6 +20,7 @@ import { enlivenPips, pipHtml as pip, reactPip, restPip, talkPip } from './pip/p
 import { focusScreen, bindTablist } from './focus-manager.js';
 import { createSettle } from './settle.js';
 import { createIslandMap } from './map/island-map.js';
+import { progressDetail, progressModel, progressTiles } from './progress.js';
 
 const SUPPORT_URL = 'https://www.buymeacoffee.com/taurgis';
 export const RESTART_HOLD_MS = 800;
@@ -827,6 +828,7 @@ export class UI {
   /** Ask the grown-up check; `next` is 'grownups' | 'reset' | 'extend'. */
   openGate(next, back = null) {
     this.gateInput = '';
+    this.lastTile = null;
     this.goto('gate', { next, back, challenge: this.gateQuestion() });
   }
 
@@ -896,11 +898,14 @@ export class UI {
     card.scrollTop = keepScroll;
     if (restoreFocus) requestAnimationFrame(() => {
       // Long pages (grown-ups corner) start at the top: focus the first control, not the last button.
-      const target = this.modalType === 'grownups' ? card.querySelector('.modal-close')
+      // Back from the details: the tile that was tapped has the focus again.
+      const tile = !this.modalData?.detail && this.lastTile ? card.querySelector(`[data-progress="${this.lastTile}"]`) : null;
+      const target = this.modalType === 'grownups' ? tile || card.querySelector('.modal-close')
         : this.modalType === 'language' ? card.querySelector('.lang-tile.is-current')
           : this.modalType === 'gate' ? card.querySelector('.gate-question')
           : (card.querySelector('.primary-button') || card.querySelector('button'));
       target?.focus({ preventScroll: true });
+      if (tile) this.lastTile = null;
     });
     else if (focusKey) {
       const again = card.querySelector(`[id="${focusKey}"], [data-fk="${focusKey}"]`);
@@ -1022,7 +1027,7 @@ export class UI {
         if (data.back?.type === 'result') this.stepBackModal('result', { ...data.back.data, rest: null });
         else this.closeModal();
       } else if (data.next === 'reset') this.goto('reset', {}, { replace: true });
-      else { this.cornerSection = data.section || 'time'; this.goto('grownups', {}, { replace: true }); }
+      else { this.cornerSection = data.section || 'progress'; this.goto('grownups', {}, { replace: true }); }
       return;
     }
     // Calm failure: a new question, no scolding, short cooldown after three misses.
@@ -1047,7 +1052,21 @@ export class UI {
     return button || lines ? `<div class="setting-row"><span class="setting-label">${t('grownups.installApp')}</span>${button}${lines}</div>` : '';
   }
 
+  /** What a tap on a tile of "How it is going" opens: a step deeper, so that Back leads to the tiles. */
+  openProgress(id) {
+    this.lastTile = id;
+    this.renderedType = null; // from the top
+    this.goto('grownups', { detail: id });
+  }
+
+  renderProgressDetail(card) {
+    const { title, html } = progressDetail(progressModel(this.store), this.modalData.detail, icon);
+    card.innerHTML = `<button class="icon-button modal-close" type="button" id="progress-back" aria-label="${t('grownups.back')}">${icon('back')}</button><h2 id="modal-title">${title}</h2><div class="progress-detail">${html}</div>`;
+    card.querySelector('#progress-back').onclick = () => this.stepBackModal('grownups');
+  }
+
   renderGrownups(card, close) {
+    if (this.modalData?.detail) { this.renderProgressDetail(card); return; }
     const p = this.store.parental || { limitMin: 0, breakEvery: 0 };
     const seg = (group, choices, current, label, action) => `<div class="segmented">${choices.map((value) => `<button type="button" data-fk="${group}-${value}" data-${action}="${value}" class="${current === value ? 'active' : ''}" aria-pressed="${current === value}">${label(value)}</button>`).join('')}</div>`;
     const aiButtons = [['auto', 'settings.auto'], ['relaxed', 'settings.relaxed'], ['tactician', 'settings.tactician']].map(([mode, key]) => `<button type="button" data-fk="ai-${mode}" data-ai-mode="${mode}" class="${this.store.aiMode === mode ? 'active' : ''}" aria-pressed="${this.store.aiMode === mode}">${t(key)}</button>`).join('');
@@ -1056,8 +1075,8 @@ export class UI {
     const sw = (id, label, on, help = '', fixed = false) => `<div class="setting-row setting-row--switch"><div class="setting-text"><span class="setting-label">${label}</span>${help ? `<p id="${id}-help" class="setting-help">${help}</p>` : ''}</div><button id="${id}" class="switch" type="button" role="switch" aria-checked="${on || fixed}" aria-label="${fixed ? `${label}: ${t('settings.device')}` : label}"${help ? ` aria-describedby="${id}-help"` : ''}${fixed ? ' disabled' : ''}></button></div>`;
     const noVoice = !this.readAvailable;
     const readHelp = noVoice ? `${t('grownups.readAloudHelp')} ${t('settings.noVoice')}` : t('grownups.readAloudHelp');
-    const sections = [['time', 'clock', t('grownups.time')], ['game', 'spark', t('grownups.game')], ['saves', 'save', t('grownups.saves')], ['access', 'person', t('grownups.access')], ['about', 'info', t('grownups.secAbout')]];
-    if (!sections.some(([id]) => id === this.cornerSection)) this.cornerSection = 'time';
+    const sections = [['progress', 'progress', t('progress.title')], ['time', 'clock', t('grownups.time')], ['game', 'spark', t('grownups.game')], ['saves', 'save', t('grownups.saves')], ['access', 'person', t('grownups.access')], ['about', 'info', t('grownups.secAbout')]];
+    if (!sections.some(([id]) => id === this.cornerSection)) this.cornerSection = 'progress';
     const cur = this.cornerSection;
     const nav = sections.map(([id, ic, label]) => `<button type="button" id="corner-tab-${id}" role="tab" class="corner-tab${cur === id ? ' active' : ''}" data-corner-tab="${id}" data-fk="tab-${id}" aria-selected="${cur === id}" aria-controls="pane-${id}" tabindex="${cur === id ? '0' : '-1'}">${icon(ic)}<span>${label}</span></button>`).join('');
     const pane = (id, title, body) => `<section id="pane-${id}" role="tabpanel" class="corner-pane${cur === id ? ' active' : ''}" aria-labelledby="corner-tab-${id}"${cur === id ? '' : ' hidden'}><h3 id="gs-${id}" class="corner-pane-title">${title}</h3>${body}</section>`;
@@ -1068,6 +1087,7 @@ export class UI {
       : '';
     card.innerHTML = `${close}${pip('modal-hero')}<span class="modal-kicker">${t('grownups.title')}</span><h2 id="modal-title">${t('grownups.title')}</h2><p>${t('grownups.intro')}</p>
       <div class="corner-shell"><div class="corner-nav" role="tablist" aria-label="${t('grownups.sections')}">${nav}</div><div class="corner-panes">
+      ${pane('progress', t('progress.title'), progressTiles(progressModel(this.store), icon))}
       ${pane('time', t('grownups.time'), `<div class="setting-row"><span class="setting-label">${t('grownups.limit')}</span>${seg('limit', LIMIT_CHOICES, p.limitMin, (v) => (v ? t('grownups.minutes', { count: v }) : t('grownups.off')), 'limit')}<p class="setting-help">${t('grownups.limitHelp', { extra: EXTRA_MINUTES })} ${t('grownups.today', { count: minutesToday(this.store) })}</p></div>
         <div class="setting-row"><span class="setting-label">${t('grownups.breakEvery')}</span>${seg('break', BREAK_CHOICES, p.breakEvery, (v) => (v ? t('grownups.every', { count: v }) : t('grownups.off')), 'break')}<p class="setting-help">${t('grownups.breakHelp')}</p></div>`)}
       ${pane('game', t('grownups.game'), `<div class="setting-row"><span class="setting-label">${t('settings.ai')}</span><div class="segmented">${aiButtons}</div><p class="setting-help">${t('settings.aiHelp')}</p></div>
@@ -1096,6 +1116,7 @@ export class UI {
         });
       },
     });
+    card.querySelectorAll('[data-progress]').forEach((button) => { button.onclick = () => this.openProgress(button.dataset.progress); });
     card.querySelectorAll('[data-limit]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('limitMin', Number(button.dataset.limit)); });
     card.querySelectorAll('[data-break]').forEach((button) => { button.onclick = () => this.callbacks.onSetting('breakEvery', Number(button.dataset.break)); });
     card.querySelectorAll('[data-ai-mode]').forEach((button) => { button.onclick = () => this.callbacks.onAIMode(button.dataset.aiMode); });

@@ -135,7 +135,7 @@ export default {
   settings: {
     on: 'Wł.', off: 'Wył.', soundGroup: 'Dźwięk i głos', volume: 'Głośność', volumeTitle: 'Jak głośno?', vol_master: 'Wszystko', vol_music: 'Muzyka', vol_sfx: 'Efekty', volMuted: 'Dźwięk jest teraz wyłączony.', volTurnOn: 'Włącz dźwięk', comfortGroup: 'Wygodna gra',
     leftHand: 'Układ dla leworęcznych', leftHandHelp: 'Przenosi przyciski na drugą stronę ekranu.',
-    title: 'Ustawienia', grownups: 'Kącik dorosłych', grownupsHelp: 'Dla rodziców: limity czasu, trudność, zapisy.',
+    title: 'Ustawienia', grownups: 'Kącik dorosłych', grownupsHelp: 'Dla rodziców: jak idzie, czas gry.',
     language: 'Język', ai: 'Komputer', auto: 'Auto', relaxed: 'Łagodny', tactician: 'Chytry',
     aiHelp: 'Auto dopasowuje się między bitwami. Komputer nigdy nie dostaje dodatkowych zwierzaków.',
     quality: 'Grafika', high: 'Wysoka', balanced: 'Zrównoważona', battery: 'Oszczędzanie baterii',
@@ -204,6 +204,18 @@ export default {
     storageSessionOnly: "Ta przeglądarka nie może teraz zapisać postępów. Skopiuj poniższy tekst kopii zapasowej przed zamknięciem tej karty.",
     copyManual: "Nie udało się skopiować automatycznie. Tekst jest zaznaczony, więc możesz skopiować go ręcznie.",
     importStorageFailed: "Kopia zapasowa jest prawidłowa, ale ta przeglądarka nie mogła jej teraz zapisać.",
+  },
+  progress: {
+    title: 'Jak idzie', week: 'Ostatnie 7 dni', month: 'Ostatnie 4 tygodnie', played: 'Czas gry', noDays: 'Bez grania',
+    ask: 'Zróbcie razem', here: 'Zostaje na tym urządzeniu', private: 'To zostaje na tym urządzeniu. Śmiało obejrzyjcie to razem.',
+    islands: 'Wyspy', ofIslands: 'z {of} wysp', now: 'Tu teraz',
+    stickers: 'Naklejki',
+    stickersTitle: 'Album Pipa',
+    stickersHelp: 'Pip daje je za sprytne ruchy w bitwie.',
+    challenges: 'Zaliczone wyzwania Pipa',
+    about: 'Na każdej wyspie dziecko wybiera, który fort zdobyć najpierw.',
+    question: 'Który fort zdobywasz najpierw i dlaczego?',
+    together: 'Niech dziecko najpierw odpowie, a potem sprawdźcie to razem.',
   },
   gate: {
     title: 'Dla dorosłych', askMath: 'Rozwiąż, aby przejść dalej',    wrong: {

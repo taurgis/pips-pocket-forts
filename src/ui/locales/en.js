@@ -41,7 +41,7 @@ export const en = {
   settings: {
     on: 'On', off: 'Off', soundGroup: 'Sound & voice', volume: 'Volume', volumeTitle: 'How loud?', vol_master: 'Everything', vol_music: 'Music', vol_sfx: 'Effects', volMuted: 'Sound is off right now.', volTurnOn: 'Turn sound on', comfortGroup: 'Play comfortably',
     leftHand: 'Left-handed layout', leftHandHelp: 'Moves the buttons to the other side of the screen.',
-    title: 'Settings', grownups: 'Grown-ups corner', grownupsHelp: 'For parents: time limits, difficulty, saves.', language: 'Language', ai: 'Computer opponent', auto: 'Auto', relaxed: 'Gentle', tactician: 'Tricky',
+    title: 'Settings', grownups: 'Grown-ups corner', grownupsHelp: 'For parents: how it is going, play time.', language: 'Language', ai: 'Computer opponent', auto: 'Auto', relaxed: 'Gentle', tactician: 'Tricky',
     aiHelp: 'Auto adjusts between battles. The computer never gets extra troops.', quality: 'Graphics', high: 'High', balanced: 'Balanced', battery: 'Battery saver',
     performance: 'Now: {quality} · {fps} fps', device: 'Set by this device', motion: 'Calm motion', motionHelp: 'Turns off camera drift and confetti.', sound: 'Sound & music', close: 'Done', credits: 'Open-source licences', noVoice: 'This device has no voice for this language.',
   },
@@ -112,6 +112,18 @@ export const en = {
     supportButton: 'Buy me a coffee',
     back: 'Back',
     done: 'Done',
+  },
+  progress: {
+    title: 'How it is going', week: 'Last 7 days', month: 'Last 4 weeks', played: 'Played', noDays: 'Not played',
+    ask: 'Do together', here: 'Stays on this device', private: 'This stays on this device. Feel free to look at it with your child.',
+    islands: 'Islands', ofIslands: 'of {of} islands', now: 'Here now',
+    stickers: 'Stickers',
+    stickersTitle: 'Pip\'s album',
+    stickersHelp: 'Pip gives these for clever moves in a battle.',
+    challenges: 'Pip’s challenges done',
+    about: 'On every island your child chooses which fort to take first.',
+    question: 'Which fort do you take first, and why?',
+    together: 'Let your child say it first, and then try it together.',
   },
   gate: {
     title: 'For grown-ups',

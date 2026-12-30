@@ -122,7 +122,7 @@ export default {
   settings: {
     on: '켬', off: '끔', soundGroup: '소리와 목소리', volume: '음량', volumeTitle: '얼마나 크게?', vol_master: '전체', vol_music: '음악', vol_sfx: '효과음', volMuted: '지금은 소리가 꺼져 있어요.', volTurnOn: '소리 켜기', comfortGroup: '편하게 놀기',
     leftHand: '왼손잡이 배치', leftHandHelp: '버튼을 화면 반대쪽으로 옮겨요.',
-    title: '설정', grownups: '어른 코너', grownupsHelp: '부모님용: 시간 제한, 난이도, 저장.',
+    title: '설정', grownups: '어른 코너', grownupsHelp: '부모님용: 진행 상황, 놀이 시간.',
     language: '언어', ai: '컴퓨터 상대', auto: '자동', relaxed: '순하게', tactician: '까다롭게',
     aiHelp: '자동은 판마다 난이도를 맞춰요. 컴퓨터는 절대 동물을 더 받지 않아요.',
     quality: '그래픽', high: '높음', balanced: '균형', battery: '배터리 절약',
@@ -190,6 +190,18 @@ export default {
     storageSessionOnly: "지금은 이 브라우저에 진행 상황을 저장할 수 없습니다. 탭을 닫기 전에 아래 백업 텍스트를 복사해 두세요.",
     copyManual: "자동으로 복사하지 못했습니다. 텍스트가 선택되어 있으니 직접 복사해 주세요.",
     importStorageFailed: "올바른 백업이지만 지금은 이 브라우저에 저장할 수 없습니다.",
+  },
+  progress: {
+    title: '어떻게 하고 있나', week: '최근 7일', month: '최근 4주', played: '논 시간', noDays: '놀지 않음',
+    ask: '함께 해 보기', here: '이 기기에만 남아요', private: '이 기록은 이 기기에만 남아요. 아이와 함께 보셔도 좋아요.',
+    islands: '섬', ofIslands: '{of}개 섬 중', now: '지금 여기',
+    stickers: '스티커',
+    stickersTitle: 'Pip의 앨범',
+    stickersHelp: '전투에서 똑똑한 수를 두면 Pip이 줘요.',
+    challenges: '해낸 Pip의 도전',
+    about: '섬마다 아이가 어느 요새를 먼저 차지할지 정해요.',
+    question: '어느 요새를 먼저 차지할까? 왜?',
+    together: '아이가 먼저 말하게 한 뒤 함께 해 보세요.',
   },
   gate: {
     title: '어른용', askMath: '계속하려면 문제를 푸세요',    wrong: '아쉬워요. 다시 해 보세요! (남은 기회: {count})',

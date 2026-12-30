@@ -113,7 +113,7 @@ Product requirements live in [docs/goal-and-requirements.md](docs/goal-and-requi
 
 The game ships in sixteen languages: Arabic, Chinese (Simplified), Dutch, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish and Turkish. It follows the device language. After the first successful load, all code, fonts, audio, visuals, and level data are precached for offline play.
 
-No analytics, ads, user accounts, or external runtime CDNs are used. Reading aloud only uses voices that are on the device. Everything is stored locally under `localStorage` key `pip-pocket-forts.v2`.
+No analytics, ads, user accounts, or external runtime CDNs are used. Reading aloud only uses voices that are on the device. Everything is stored locally under `localStorage` key `pip-pocket-forts.v2`. That includes the play time of the last four weeks, which a grown-up sees under *How it is going* in the grown-ups corner.
 
 The full [privacy page](https://taurgis.github.io/pips-pocket-forts/privacy.html) (source: [public/privacy.html](public/privacy.html)) says who is responsible and what leaves the device, in all sixteen languages.
 

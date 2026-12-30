@@ -121,7 +121,7 @@ export default {
   settings: {
     on: 'Açık', off: 'Kapalı', soundGroup: 'Ses ve konuşma', volume: 'Ses düzeyi', volumeTitle: 'Ne kadar yüksek?', vol_master: 'Hepsi', vol_music: 'Müzik', vol_sfx: 'Efektler', volMuted: 'Ses şu an kapalı.', volTurnOn: 'Sesi aç', comfortGroup: 'Rahat oyna',
     leftHand: 'Solak düzeni', leftHandHelp: 'Düğmeleri ekranın öbür tarafına taşır.',
-    title: 'Ayarlar', grownups: 'Büyükler köşesi', grownupsHelp: 'Ebeveynler için: süre sınırı, zorluk, kayıtlar.',
+    title: 'Ayarlar', grownups: 'Büyükler köşesi', grownupsHelp: 'Ebeveynler için: gidişat, oyun süresi.',
     language: 'Dil', ai: 'Bilgisayar rakip', auto: 'Otomatik', relaxed: 'Nazik', tactician: 'Kurnaz',
     aiHelp: 'Otomatik, her savaştan sonra kendini ayarlar. Bilgisayar asla fazladan asker almaz.',
     quality: 'Grafik', high: 'Yüksek', balanced: 'Dengeli', battery: 'Pil tasarrufu',
@@ -186,6 +186,18 @@ export default {
     storageSessionOnly: "Bu tarayıcı şu anda ilerlemeyi kaydedemiyor. Bu sekmeyi kapatmadan önce aşağıdaki yedek metnini kopyalayın.",
     copyManual: "Otomatik kopyalanamadı. Kendiniz kopyalayabilmeniz için metin seçili bırakıldı.",
     importStorageFailed: "Yedek geçerli, ancak bu tarayıcı şu anda kaydedemedi.",
+  },
+  progress: {
+    title: 'Nasıl gidiyor', week: 'Son 7 gün', month: 'Son 4 hafta', played: 'Oynanan süre', noDays: 'Oynanmadı',
+    ask: 'Birlikte yapın', here: 'Bu cihazda kalır', private: 'Bunlar bu cihazda kalır. Çocuğunuzla birlikte bakabilirsiniz.',
+    islands: 'Adalar', ofIslands: '{of} adadan', now: 'Şimdi burada',
+    stickers: 'Çıkartmalar',
+    stickersTitle: 'Pip’in albümü',
+    stickersHelp: 'Pip bunları savaşta akıllıca hamleler için verir.',
+    challenges: 'Tamamlanan Pip görevleri',
+    about: 'Her adada çocuğunuz önce hangi kalenin alınacağını seçer.',
+    question: 'Önce hangi kaleyi alırsın, neden?',
+    together: 'Önce çocuğunuz söylesin, sonra birlikte deneyin.',
   },
   gate: {
     title: 'Büyükler için', askMath: 'Devam etmek için bunu çözün',    wrong: 'Olmadı. Tekrar deneyin! (Kalan hak: {count})', locked: 'Biraz bekleyelim. {seconds} sn sonra tekrar deneyin.',

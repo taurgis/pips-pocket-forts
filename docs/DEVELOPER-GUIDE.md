@@ -79,6 +79,9 @@ npm run oracle -- check --profiles all --json
 ```
 See [docs/reference/cli-parity-flags.md](reference/cli-parity-flags.md) for all flags.
 
+### How it is going (the grown-ups corner)
+The first part of the corner, behind the sum: the same page as in the other Pip games (pips-engine `docs/parents.md`), drawn here by `src/ui/progress.js`. It reads the save only: the minutes of the last seven days, how far on the 200 islands, the album's stickers, and a question to ask the child. No score, percentage or time per island. `playLog` keeps four weeks of days on this device (`src/platform/play-limits.js` files a day when a later one begins); starting again empties it, and today's time stays, so that the daily limit holds. The privacy page names the four weeks.
+
 ## Code Quality
 
 Three small tools keep the code tidy. You do not need to configure anything: `npm install` sets them up.
