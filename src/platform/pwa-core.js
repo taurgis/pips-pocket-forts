@@ -8,6 +8,8 @@
 
 /** After tapping Update, reload at the latest after this long (ms). */
 const UPDATE_RELOAD_FALLBACK_MS = 2500;
+/** An app that came back in sight less than this ago is only just being taken up. */
+const JUST_BACK_MS = 5000;
 /** How often an open app checks GitHub Pages for a new version. */
 export const UPDATE_CHECK_MS = 30 * 60 * 1000;
 
@@ -88,7 +90,9 @@ export async function requestPersistentStorage(nav = typeof navigator !== 'undef
  * @param {Navigator|null} [deps.nav] - Navigator implementation.
  * @param {typeof setInterval|null} [deps.setIntervalFn] - Interval scheduler.
  * @param {number} [deps.updateCheckMs] - Periodic update check interval in ms.
- * @returns {(reloadPage?: boolean) => Promise<void>} Service-worker update handle from VitePWA.
+ * @param {() => number} [deps.now] - The clock, in ms.
+ * @returns {((reloadPage?: boolean) => Promise<void>) & { makeRoom?: (before?: () => void) => boolean }}
+ *   Service-worker update handle from VitePWA. `makeRoom` reloads when a new version has taken over from this page.
  */
 export function initPWA(
   { onInstall, onIOSInstall, onOfflineReady, onInstalled, onUpdateReady, canApplyUpdate } = {},
@@ -101,6 +105,7 @@ export function initPWA(
     setIntervalFn = typeof setInterval === 'function' ? setInterval : null,
     setTimeoutFn = typeof setTimeout === 'function' ? setTimeout : null,
     updateCheckMs = UPDATE_CHECK_MS,
+    now = Date.now,
   } = deps;
   const nav = 'nav' in deps
     ? deps.nav
@@ -114,11 +119,19 @@ export function initPWA(
   // canApplyUpdate() says no battle is in progress, so the next time they look
   // the fresh version is simply there. While visible, only the banner offers it:
   // the page never reloads under a child's eyes without them tapping.
+  // One exception: an iPad may stop a hidden page between the change of worker
+  // and the reload. That page goes on when the app is taken up again, while the
+  // languages it still has to fetch are gone with the version before. So it
+  // reloads just after it is seen again, on a safe screen, before anything is begun.
   const canApply = () => (typeof canApplyUpdate === 'function' ? Boolean(canApplyUpdate()) : true);
   const isHidden = () => doc?.visibilityState === 'hidden';
   const location = 'location' in deps ? deps.location : (win?.location ?? null);
   let updatePending = false;
   let reloadPending = false;
+  let applying = false;
+  let wasHidden = isHidden();
+  let backAt = -Infinity;
+  const maySwap = () => (isHidden() || now() - backAt < JUST_BACK_MS) && canApply();
   let registrationRef = null;
   // Apply a waiting version. VitePWA's update(true) only reloads on workbox's
   // 'controlling' event, which an iOS home-screen app (standalone) can miss,
@@ -128,13 +141,14 @@ export function initPWA(
   const applyUpdate = (tapped = false) => {
     let done = false;
     let controlled = false;
+    applying = true;
     const reload = () => {
       if (done) return;
       done = true;
       // An automatic update may only reload while the app is still hidden and
       // safe: the child can be back before the new worker takes over (iOS even
       // freezes hidden pages, so the fallback timer fires on return).
-      if (tapped || (isHidden() && canApply())) {
+      if (tapped || maySwap()) {
         location?.reload();
         return;
       }
@@ -150,6 +164,19 @@ export function initPWA(
     try { registrationRef?.waiting?.postMessage({ type: 'SKIP_WAITING' }); } catch { /* worker gone */ }
     if (typeof setTimeoutFn === 'function') setTimeoutFn(reload, UPDATE_RELOAD_FALLBACK_MS);
   };
+  // A new worker took control that this page did not ask for (another tab applied it): reload only when safe.
+  const takenOver = () => {
+    if (applying || reloadPending) return;
+    updatePending = false;
+    if (maySwap()) location?.reload();
+    else reloadPending = true;
+  };
+  // The plugin does not tell of every change. The first worker of all takes over a page of its own version.
+  let had = Boolean(nav?.serviceWorker?.controller);
+  nav?.serviceWorker?.addEventListener?.('controllerchange', () => {
+    if (had) takenOver();
+    had = true;
+  });
   const update = registerSW({
     immediate: true,
     onNeedRefresh() {
@@ -164,12 +191,7 @@ export function initPWA(
         });
       }
     },
-    // A new worker took control (another tab applied it): reload only when safe.
-    onNeedReload() {
-      updatePending = false;
-      if (isHidden() && canApply()) location?.reload();
-      else reloadPending = true;
-    },
+    onNeedReload: () => takenOver(),
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
       registrationRef = registration;
@@ -189,12 +211,20 @@ export function initPWA(
     onRegisterError() { /* HTTP LAN preview can still be played online. */ },
   });
 
+  // A new version has taken over from this page: `before` is the last thing it does. Says whether it reloads.
+  update.makeRoom = (before) => {
+    if (!reloadPending) return false;
+    reloadPending = false;
+    before?.();
+    location?.reload();
+    return true;
+  };
+
   doc?.addEventListener('visibilitychange', () => {
-    if (!isHidden() || !canApply()) return;
-    if (reloadPending) {
-      reloadPending = false;
-      location?.reload();
-    } else if (updatePending) {
+    if (!isHidden() && wasHidden) backAt = now();
+    wasHidden = isHidden();
+    if (!maySwap() || update.makeRoom()) return;
+    if (updatePending && isHidden()) {
       updatePending = false;
       applyUpdate();
     }
