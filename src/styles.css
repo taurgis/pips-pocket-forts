@@ -796,6 +796,12 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 .progress-end { margin-inline-start: 8px; }
 .progress-row .icon { width: 20px; height: 20px; margin-inline-start: 8px; stroke-width: 3; }
 .progress-question { padding: 16px; border-radius: 16px; background: #dff1ec; font-size: 21px; font-weight: 800; line-height: 1.3; }
+.progress-top > .progress-word { margin-inline-end: 8px; }
+/* A long title breaks beside the close or back button, never under it. */
+.modal-card.corner-card > h2 { padding-inline-start: 54px; padding-inline-end: 54px; overflow-wrap: break-word; }
+@media (max-width: 480px) {
+  .modal-card.corner-card > h2 { padding-inline-start: 4px; padding-inline-end: 56px; font-size: 24px; letter-spacing: -.5px; text-align: start; }
+}
 /* The drawing points down: on a tile it points to where the tap leads. */
 .progress-tile svg[data-icon='chevron'] { transform: rotate(-90deg); }
 [dir='rtl'] .progress-tile svg[data-icon='chevron'] { transform: rotate(90deg); }
