@@ -117,9 +117,10 @@ export default {
     speech: 'Este aparelho não tem voz de leitura para este idioma.',
     offlineReady: 'Tudo pronto para jogar sem internet!', installed: 'Pocket Forts está na sua tela inicial!',
     balloon: 'Forte de balão! Voe por cima de tudo!', tunnel: 'Túnel secreto aberto! Superrápido!',
-    saveSessionOnly: "Não é possível salvar o progresso neste navegador. Ele ficará apenas nesta sessão.",
+   
     saveRecovered: "Seu progresso salvo foi restaurado a partir de um backup.",
   },
+  unsaved: { text: 'Para um adulto: este aparelho não consegue guardar nada agora. O que for jogado agora se perde ao fechar o jogo.', ok: 'Entendi' },
   pause: {
     title: 'Uma pausinha', subtitle: 'Sua ilha vai esperar por você.', resume: 'Continuar jogando',
     restart: 'Recomeçar', map: 'Mapa das ilhas', menu: 'Menu principal',

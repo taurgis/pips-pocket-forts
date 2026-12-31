@@ -111,9 +111,10 @@ export default {
     installed: 'Pocket Forts ada di layar utamamu!',
     balloon: 'Benteng balon! Terbang di atas semua jalan!',
     tunnel: 'Terowongan rahasia terbuka! Super cepat!',
-    saveSessionOnly: "Progres tidak bisa disimpan di browser ini dan hanya bertahan untuk sesi ini.",
+   
     saveRecovered: "Progres tersimpanmu berhasil dipulihkan dari cadangan.",
   },
+  unsaved: { text: 'Untuk orang dewasa: perangkat ini sedang tidak bisa menyimpan apa pun. Yang dimainkan sekarang akan hilang jika permainan ditutup.', ok: 'Mengerti' },
   pause: {
     title: 'Istirahat sebentar', subtitle: 'Pulaumu akan menunggumu.', resume: 'Lanjut main',
     restart: 'Ulangi', map: 'Peta pulau', menu: 'Menu utama',

@@ -121,9 +121,10 @@ export default {
     installed: 'Pocket Forts è nella tua schermata Home!',
     balloon: 'Fortino mongolfiera! Vola sopra tutte le strade!',
     tunnel: 'Tunnel segreto aperto! Velocissimo!',
-    saveSessionOnly: "Impossibile salvare i progressi su questo browser. Resteranno solo per questa sessione.",
+   
     saveRecovered: "I tuoi progressi salvati sono stati ripristinati da un backup.",
   },
+  unsaved: { text: 'Per un adulto: ora questo dispositivo non può salvare nulla. Quello che si gioca adesso va perso chiudendo il gioco.', ok: 'Ho capito' },
   pause: {
     title: 'Facciamo una pausa', subtitle: 'La tua isola ti aspetta.', resume: 'Continua a giocare',
     restart: 'Ricomincia', map: 'Mappa delle isole', menu: 'Menu principale',

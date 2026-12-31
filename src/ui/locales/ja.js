@@ -113,9 +113,10 @@ export default {
     speech: 'このきかいには、このことばの読みあげの声がないよ。',
     offlineReady: 'オフラインであそべるよ！', installed: 'Pocket Forts がホームがめんに入ったよ！',
     balloon: 'ききゅうのとりで！どの道もひとっとび！', tunnel: 'ひみつのトンネルがひらいた！とってもはやい！',
-    saveSessionOnly: "このブラウザでは進行状況を保存できません。このセッションの間だけ残ります。",
+   
     saveRecovered: "バックアップから進行状況を復元しました。",
   },
+  unsaved: { text: '大人の方へ：この端末は今、何も保存できません。今あそんだ分は、ゲームを閉じると消えます。', ok: 'わかりました' },
   pause: {
     title: 'ちょっとひとやすみ', subtitle: 'しまはまっていてくれるよ。', resume: 'つづける',
     restart: 'さいしょから', map: 'しまのちず', menu: 'メインメニュー',

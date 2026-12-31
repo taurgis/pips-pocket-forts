@@ -72,7 +72,7 @@ src/ui/i18n.js + src/ui/locales/  t()-dictionary in zestien talen (fallback: en 
 src/platform/store.js                localStorage-sleutel 'pip-pocket-forts.v2' (legacy 'towertactics.v1' wordt gelezen); neemt een save van een ander tabblad over (watchStore, ook bij terugkeer uit de paginacache) en legt voor elke schrijfbeurt de stand van een ander tabblad erbij
 src/platform/save-merge.js           welke wijziging wint als twee tabbladen dezelfde save hebben (createMerge uit pips-engine)
 src/platform/launch-routing.js       de snelkoppelingen van het icoon (`?action=play|map`); tijdens een gevecht doen ze niets
-src/platform/play-limits.js          speeltijd per dag; een dag die voorbij is gaat naar `playLog` (vier weken, pips-engine play-log.js)
+src/platform/play-limits.js          speeltijd per dag; een dag die voorbij is gaat naar `playLog` (de laatste 28 speeldagen, pips-engine play-log.js)
 src/ui/progress.js                   "Zo gaat het", het eerste deel van de ouderhoek: tegels uit de save alleen, en wat een tik op een tegel opent
 src/platform/pwa.js                  registerSW ('virtual:pwa-register') + beforeinstallprompt → install-knop
 src/audio/pip-voice.js            Pip-stem uit pips-engine, hier zachter en met tellers (AudioManager.pipSay)
@@ -80,7 +80,7 @@ node_modules/pips-engine/src/audio/ gedeeld met de andere Pip-spellen: voorlezen
 node_modules/pips-engine/src/          verder gedeeld: de som voor volwassenen (ui/base/parental-gate), getallen in woorden en de talenlijst (i18n/),
                                        de bewaking van tikken (ui/base/slid-taps en ghost-taps), telefoon op zijn kant (platform/sideways),
                                        de ring onder de vinger (feel/touch) en het uiterlijk van de balk voor een nieuwe versie
-                                       (ui/update/update.css)
+                                       (ui/update/update.css) en de terugknop (platform/back-navigation)
 src/levels/index.js               LEVELS = 200 levels (1..40 uit catalog.js, 41..120 en 121..200 gegenereerd), hoofdstuk-/familiemetadata
 src/levels/generated-levels.js         ids 41..120 (hoofdstukken 3..6, extra-generator.js, deterministisch geseed)
 src/levels/master-levels.js            ids 121..200 (hoofdstukken 7..10, master-generator.js: bruggen, tunnels, ballonnen)

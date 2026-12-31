@@ -8,7 +8,7 @@
 import { createPlayerModel } from '../core/player-model.js';
 import { LEVEL_COUNT } from '../levels/catalog.js';
 import { FEAT_IDS } from '../core/sticker-feats.js';
-import { LIMIT_CHOICES, BREAK_CHOICES } from './play-limits.js';
+import { LIMIT_CHOICES, BREAK_CHOICES, localDay } from './play-limits.js';
 import { LOCALE_IDS } from 'pips-engine/i18n/locale-list.js';
 import { cleanLog } from 'pips-engine/platform/play-log.js';
 import { mergeSave } from './save-merge.js';
@@ -16,6 +16,7 @@ import { mergeSave } from './save-merge.js';
 const STORAGE_NAME = 'pip-pocket-forts.v2';
 const LEGACY_STORAGE_NAME = 'towertactics.v1';
 const BACKUP_STORAGE_NAME = 'pip-pocket-forts.v2.backup';
+const PROBE_NAME = 'pip-pocket-forts.v2.probe';
 const ENVELOPE_VERSION = 2;
 
 /**
@@ -42,7 +43,7 @@ const ENVELOPE_VERSION = 2;
  * @property {{ limitMin: number, breakEvery: number }} parental - Grown-ups corner: daily limit in minutes (0 = off) and break reminder every N islands (0 = off).
  * @property {{ day: string, seconds: number, bonus: number, islands: number, sinceBreak: number }} playToday - Play time on one local day (resets itself on a new day).
  * @property {import('../core/player-model.js').PlayerModel} playerModel - Adaptive skill estimate.
- * @property {import('pips-engine/platform/play-log.js').PlayLog} playLog - The days before today, four weeks: seconds and islands.
+ * @property {import('pips-engine/platform/play-log.js').PlayLog} playLog - The days before today, the last 28 with play: seconds and islands.
  */
 
 const DEFAULTS = {
@@ -444,6 +445,23 @@ export function saveStore(store) {
 }
 
 /**
+ * Whether this browser keeps the progress: the last write did not fail and a write works now.
+ * It writes a key of its own and takes it away again, so no save changes.
+ *
+ * @returns {boolean}
+ */
+export function storageWorks() {
+  if (storageHealth === 'sessionOnly') return false;
+  try {
+    localStorage.setItem(PROBE_NAME, 'x');
+    localStorage.removeItem(PROBE_NAME);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Export a save as text a parent can copy somewhere safe.
  * Uses the provided live `store` when given, or falls back to `loadStore()`.
  *
@@ -464,8 +482,11 @@ export function exportSave(store) {
 export function importSaveDetailed(text) {
   const store = parseSave(text);
   if (!store) return { ok: false, status: 'invalid' };
+  const current = parseSave(readKey(STORAGE_NAME)) ?? parseSave(readKey(BACKUP_STORAGE_NAME));
   // A backup never switches crash reports on: a grown-up chooses that on this device.
-  store.crashReports = store.crashReports && parseSave(readKey(STORAGE_NAME))?.crashReports === true;
+  store.crashReports = store.crashReports && current?.crashReports === true;
+  // Nor does it give back the time that was played today: what this device counted today stays.
+  if (current?.playToday.day === localDay()) store.playToday = current.playToday;
   if (!saveStore(store)) return { ok: false, status: 'storage_failed' };
   return { ok: true, status: 'ok' };
 }

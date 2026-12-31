@@ -64,6 +64,8 @@ export class UI {
     this.readAvailable = true; // false when the device has no voice for the current language
     this.demoPaused = false;
     this.inviteEl = null;
+    /** A notice that waits for the invitation to go. */
+    this.laterToast = null;
     this.inviteTimer = null;
     this.renderedType = null;
     this.recoveryTimer = null;
@@ -477,6 +479,15 @@ export class UI {
     this.inviteEl?.remove();
     this.inviteEl = null;
     document.getElementById('menu-sound')?.classList.remove('invite-wiggle');
+    const waiting = this.laterToast;
+    this.laterToast = null;
+    if (waiting) this.showToast(...waiting);
+  }
+
+  /** A notice that can wait: not over the invitation to hear Pip, but after it. */
+  showToastAfterInvite(...notice) {
+    if (this.inviteEl) this.laterToast = notice;
+    else this.showToast(...notice);
   }
 
   setInstallHandler(handler) {
@@ -884,6 +895,8 @@ export class UI {
       this.renderReset(card);
     } else if (this.modalType === 'rest') {
       this.renderRest(card);
+    } else if (this.modalType === 'unsaved') {
+      this.renderUnsaved(card);
     } else if (this.modalType === 'language') {
       this.renderLanguage(card, close);
     } else if (this.modalType === 'volume') {
@@ -1205,6 +1218,13 @@ export class UI {
       this.closeModal();
       this.showToast(t('grownups.resetDone'), 2400, 'success');
     };
+  }
+
+  /** Said once when the device can save nothing: to a grown-up, what is played now is gone on closing. */
+  renderUnsaved(card) {
+    card.innerHTML = `${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><p id="modal-title">${t('unsaved.text')}</p>
+      <div class="modal-actions"><button id="unsaved-ok" class="primary-button" type="button">${t('unsaved.ok')}</button></div>`;
+    card.querySelector('#unsaved-ok').onclick = () => this.closeModal();
   }
 
   /** "Pip is tired" screen: no shaming, a clear next step, a grown-up can add time. */

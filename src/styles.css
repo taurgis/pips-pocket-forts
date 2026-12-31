@@ -220,6 +220,7 @@ body[data-screen='game'] #camera-controls { display: flex; pointer-events: auto;
 .modal-kicker .icon { margin-inline-end: 8px; vertical-align: middle; }
 .modal-card h2 { margin: 7px 0 10px; padding: 0 20px; font-family: var(--display); font-size: 36px; font-weight: 850; letter-spacing: -1.2px; line-height: 1.05; text-align: center; }
 .modal-card > p { margin: 0 auto 18px; color: var(--ink-soft); font-size: 14px; font-weight: 650; line-height: 1.5; text-align: center; }
+.modal-card > .modal-kicker + p { margin-top: 12px; }
 .modal-actions { display: grid; gap: 12px; margin-top: 22px; }
 .modal-actions .primary-button, .modal-actions .secondary-button { width: 100%; }
 .modal-actions .button-arrow { margin-left: auto; }

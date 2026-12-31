@@ -149,9 +149,10 @@ export default {
     installed: '¡Pocket Forts ya está en tu pantalla de inicio!',
     balloon: '¡Fuerte con globo! ¡Vuela sobre todos los caminos!',
     tunnel: '¡Túnel secreto abierto! ¡Superrápido!',
-    saveSessionOnly: "No se puede guardar el progreso en este navegador. Solo se conservará durante esta sesión.",
+   
     saveRecovered: "Tu progreso guardado se recuperó desde una copia de seguridad.",
   },
+  unsaved: { text: 'Para un adulto: este aparato no puede guardar nada ahora. Lo que se juegue ahora se perderá al cerrar el juego.', ok: 'Entendido' },
   pause: {
     title: 'Tómate un descanso',
     subtitle: 'Tu isla te espera.',
