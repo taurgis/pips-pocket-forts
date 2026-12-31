@@ -18,6 +18,9 @@ import './ui/map/places/places.css';
 import './ui/map/map.css';
 import 'pips-engine/feel/touch.css';
 import { createTouchMarks } from 'pips-engine/feel/touch.js';
+import 'pips-engine/feel/passage.css';
+import { createPassage } from 'pips-engine/feel/passage.js';
+import { LOOK } from './ui/passage.js';
 import { LEVEL_COUNT, ORIGINAL_LEVELS, getLevel } from './levels/catalog.js';
 import { createGame, step, on, isEnemy } from './core/simulation.js';
 import { createAdaptiveAI, stepAdaptiveAI } from './core/adaptive-ai.js';
@@ -88,6 +91,8 @@ let localeRequest = 0;
 const syncReadAloud = () => ui?.setReadAvailable(reader.canSpeak());
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const calmMotion = () => store.reducedMotion || motionQuery.matches;
+/** From a menu or a result into an island, behind a bank of clouds. */
+const passage = createPassage({ look: LOOK, calm: calmMotion });
 
 let engine;
 let quality;
@@ -254,6 +259,7 @@ function applyMotion() {
 }
 
 function showMenu(focusTarget = null) {
+  passage.drop();
   features.emit('menu');
   state = 'menu';
   paused = false;
@@ -308,8 +314,16 @@ function pushGameBackEntry() {
   });
 }
 
+const canStart = (index, custom) => Boolean(custom) || (index >= 0 && index < LEVEL_COUNT && index + 1 <= store.unlocked);
+
+/** A new island comes in behind the clouds; a restart and the rest card come at once. */
+function sailTo(index, custom = null) {
+  if (!canStart(index, custom) || limitReached(store)) startLevel(index, custom);
+  else passage.go(() => startLevel(index, custom));
+}
+
 function startLevel(index, custom = null) {
-  if (!custom && (index < 0 || index >= LEVEL_COUNT || index + 1 > store.unlocked)) return;
+  if (!canStart(index, custom)) return;
   // Today's play time is used up: a kind rest screen instead of a new island.
   if (limitReached(store)) { ui.showRest(); return; }
   unregisterMapBack = null;
@@ -550,6 +564,7 @@ function openSettings() {
 }
 
 function openMap(origin = 'menu') {
+  passage.drop();
   mapOrigin = origin;
   const menuEl = document.getElementById('menu');
   const active = document.activeElement;
@@ -660,10 +675,10 @@ function syncPostFX(preset) {
 const inBattle = () => state === 'game' || resultDelay >= 0 || (state === 'map' && mapOrigin === 'game');
 
 const callbacks = {
-  onPlay: () => startLevel(Math.min(store.unlocked, LEVEL_COUNT) - 1),
-  onSelectLevel: startLevel,
+  onPlay: () => sailTo(Math.min(store.unlocked, LEVEL_COUNT) - 1),
+  onSelectLevel: sailTo,
   onRestart: () => startLevel(currentLevelIndex, dailyLevel),
-  onNext: () => startLevel(currentLevelIndex + 1),
+  onNext: () => sailTo(currentLevelIndex + 1),
   onPause: pauseGame,
   onSettings: openSettings,
   onMap: openMap,
@@ -1107,7 +1122,7 @@ async function boot() {
     audio,
     read: readGuide,
     plan: { setFrozen: (frozen) => { planFrozen = frozen; }, setIntercept: (fn) => { planIntercept = fn; } },
-    startCustomLevel: (level) => startLevel(currentLevelIndex, level),
+    startCustomLevel: (level) => sailTo(currentLevelIndex, level),
     registerOverlay: (id, onBack) => backNav.push(`overlay:${id}`, onBack),
   });
   for (const button of document.querySelectorAll('[data-camera]')) {
