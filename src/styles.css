@@ -729,8 +729,8 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 @media (min-width: 900px) {
   .corner-shell { grid-template-columns: 220px 1fr; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 18px; }
   .corner-nav { align-content: start; }
-  .corner-nav { grid-template-columns: 1fr; position: sticky; top: 0; }
-  .corner-tab { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 56px; padding: 6px 14px; font-size: 14px; text-align: start; }
+  .corner-nav { display: flex; flex-direction: column; position: sticky; top: 0; min-height: 0; overflow-y: auto; padding: 7px; margin: -7px; }
+  .corner-tab { flex: 1 1 56px; flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 44px; max-height: 56px; padding: 4px 14px; font-size: 14px; text-align: start; }
   .corner-pane-title { font-size: 13px; }
 }
 @media (max-width: 700px) {
@@ -801,7 +801,7 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 /* A long title breaks beside the close or back button, never under it. */
 .modal-card.corner-card > h2 { padding-inline-start: 54px; padding-inline-end: 54px; overflow-wrap: break-word; }
 @media (max-width: 480px) {
-  .modal-card.corner-card > h2 { padding-inline-start: 4px; padding-inline-end: 56px; font-size: 24px; letter-spacing: -.5px; text-align: start; }
+  .modal-card.corner-card > h2 { min-height: 32px; padding-inline-start: 4px; padding-inline-end: 56px; font-size: 24px; letter-spacing: -.5px; text-align: start; }
 }
 /* The drawing points down: on a tile it points to where the tap leads. */
 .progress-tile svg[data-icon='chevron'] { transform: rotate(-90deg); }
@@ -815,6 +815,13 @@ body.layout-left .how-card-sheet .modal-actions .primary-button { order: -1; }
 /* A narrow or low screen has no room for Pip and the sentence above the parts. */
 @media (max-width: 700px), (max-height: 520px) {
   .modal-card.corner-card > .modal-hero, .modal-card.corner-card > .modal-kicker, .modal-card.corner-card > p { display: none; }
+}
+/* A wide screen with the browser's bars has no room for Pip: the six parts would run into the Done button. */
+@media (min-width: 900px) and (max-height: 760px) {
+  .modal-card.corner-card > .modal-hero, .modal-card.corner-card > .modal-kicker { display: none; }
+}
+@media (min-width: 900px) and (max-height: 600px) {
+  .corner-nav { gap: 4px; }
 }
 /* The tiles stay on one screen of a phone. */
 @media (max-width: 700px) and (max-height: 700px) {
