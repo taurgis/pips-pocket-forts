@@ -1013,7 +1013,7 @@ async function boot() {
   pwa = initPWA({
     onInstall: (handler) => ui.setInstallHandler(handler),
     onIOSInstall: () => ui.showInstallGuide(),
-    onOfflineReady: () => ui.showToast(t('toast.offlineReady'), 2600, 'success'),
+    onOfflineReady: () => ui.showToastAfterInvite(t('toast.offlineReady'), 2600, 'success'),
     onInstalled: () => ui.showToast(t('toast.installed'), 2800, 'success'),
     onUpdateReady: (apply) => ui.showUpdate(apply),
     // Never auto-apply during a battle or its result (that would wipe it), nor

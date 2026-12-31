@@ -64,6 +64,8 @@ export class UI {
     this.readAvailable = true; // false when the device has no voice for the current language
     this.demoPaused = false;
     this.inviteEl = null;
+    /** A notice that waits for the invitation to go. */
+    this.laterToast = null;
     this.inviteTimer = null;
     this.renderedType = null;
     this.recoveryTimer = null;
@@ -477,6 +479,15 @@ export class UI {
     this.inviteEl?.remove();
     this.inviteEl = null;
     document.getElementById('menu-sound')?.classList.remove('invite-wiggle');
+    const waiting = this.laterToast;
+    this.laterToast = null;
+    if (waiting) this.showToast(...waiting);
+  }
+
+  /** A notice that can wait: not over the invitation to hear Pip, but after it. */
+  showToastAfterInvite(...notice) {
+    if (this.inviteEl) this.laterToast = notice;
+    else this.showToast(...notice);
   }
 
   setInstallHandler(handler) {
