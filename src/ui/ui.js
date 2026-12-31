@@ -884,6 +884,8 @@ export class UI {
       this.renderReset(card);
     } else if (this.modalType === 'rest') {
       this.renderRest(card);
+    } else if (this.modalType === 'unsaved') {
+      this.renderUnsaved(card);
     } else if (this.modalType === 'language') {
       this.renderLanguage(card, close);
     } else if (this.modalType === 'volume') {
@@ -1205,6 +1207,13 @@ export class UI {
       this.closeModal();
       this.showToast(t('grownups.resetDone'), 2400, 'success');
     };
+  }
+
+  /** Said once when the device can save nothing: to a grown-up, what is played now is gone on closing. */
+  renderUnsaved(card) {
+    card.innerHTML = `${pip('modal-hero')}<span class="modal-kicker">Pip’s Pocket Forts</span><p id="modal-title">${t('unsaved.text')}</p>
+      <div class="modal-actions"><button id="unsaved-ok" class="primary-button" type="button">${t('unsaved.ok')}</button></div>`;
+    card.querySelector('#unsaved-ok').onclick = () => this.closeModal();
   }
 
   /** "Pip is tired" screen: no shaming, a clear next step, a grown-up can add time. */

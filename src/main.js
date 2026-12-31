@@ -47,7 +47,7 @@ import {
   syncMenuDemoCalmMotion,
   shouldStepMenuDemo,
 } from './ui/menu-demo-state.js';
-import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth, syncStore, watchStore } from './platform/store.js';
+import { loadStore, saveStore, resetProgress, getLastLoadInfo, getStorageHealth, storageWorks, syncStore, watchStore } from './platform/store.js';
 import { addPlayTime, limitReached, registerIsland, restKind, grantExtraTime } from './platform/play-limits.js';
 import { setLocale, ensureLocale, detectBrowserLocale, getLocale, t } from './ui/i18n.js';
 import { showDrawFailed } from './ui/draw-failed.js';
@@ -75,7 +75,8 @@ setCrashReports(store.crashReports);
 if (typeof window !== 'undefined') window.addEventListener('online', () => setCrashReports(store.crashReports));
 const initialLoadInfo = getLastLoadInfo();
 let storageHealth = getStorageHealth();
-let saveWarningShown = false;
+/** It was said that nothing can be saved: once a visit is enough. */
+let unsavedTold = false;
 let saveLocked = false;
 // The player's own choice wins; otherwise follow the device language.
 setLocale(store.locale || detectBrowserLocale());
@@ -157,15 +158,16 @@ function save() {
   takeOverSave();
   const ok = saveStore(store);
   storageHealth = getStorageHealth();
-  if (ok) {
-    saveWarningShown = false;
-    return true;
-  }
-  if (!saveWarningShown) {
-    saveWarningShown = true;
-    ui?.showToast(t('toast.saveSessionOnly'), 4200);
-  }
-  return false;
+  // A save that fails is told on the menu, not over a battle.
+  if (!ok) queueMicrotask(warnUnsaved);
+  return ok;
+}
+
+/** A card for a grown-up, on the menu and over nothing else. */
+function warnUnsaved() {
+  if (unsavedTold || !ui || state !== 'menu' || ui.modalType || storageWorks()) return;
+  unsavedTold = true;
+  ui.openModal('unsaved');
 }
 function stopGuide() { reader.stop(); audio.setDucked(false); }
 
@@ -280,6 +282,8 @@ function showMenu(focusTarget = null) {
   }
   ui.setDemoPaused(menuDemo.paused);
   ui.showMenu(focusTarget);
+  // After whatever opens with the menu, so that the card is not wiped away unseen.
+  queueMicrotask(warnUnsaved);
   audio.setMood('menu');
   audio.setPaused(false);
   if (menuDemo.paused) {

@@ -124,9 +124,10 @@ export default {
     installed: 'Pocket Forts jest na ekranie głównym!',
     balloon: 'Balonowy fort! Leć nad wszystkimi drogami!',
     tunnel: 'Tajny tunel otwarty! Ekstra szybko!',
-    saveSessionOnly: "Nie można zapisać postępów w tej przeglądarce. Pozostaną tylko w tej sesji.",
+   
     saveRecovered: "Zapisane postępy zostały przywrócone z kopii zapasowej.",
   },
+  unsaved: { text: 'Dla dorosłych: to urządzenie nie może teraz niczego zapisać. To, co teraz zostanie rozegrane, przepadnie po zamknięciu gry.', ok: 'Rozumiem' },
   pause: {
     title: 'Mała przerwa', subtitle: 'Twoja wyspa na ciebie poczeka.', resume: 'Graj dalej',
     restart: 'Zacznij od nowa', map: 'Mapa wysp', menu: 'Menu główne',

@@ -22,7 +22,8 @@ function installStorage() {
   return ls;
 }
 
-const { loadStore, saveStore, getLastLoadInfo, getStorageHealth, exportSave, importSave, importSaveDetailed, syncStore, watchStore } = await import('../src/platform/store.js');
+const { loadStore, saveStore, getLastLoadInfo, getStorageHealth, storageWorks, exportSave, importSave, importSaveDetailed, syncStore, watchStore } = await import('../src/platform/store.js');
+const { localDay } = await import('../src/platform/play-limits.js');
 
 test('round trip save and load via main slot', () => {
   installStorage();
@@ -540,4 +541,42 @@ test('what is changed in place after another tab was taken in still counts as ch
   saveStore(other);
   saveStore(mine);
   assert.equal(loadStore().playToday.seconds, 230);
+});
+
+test('a restored copy leaves the time that was played today', () => {
+  installStorage();
+  const old = loadStore();
+  const copy = exportSave(old);
+  const now = loadStore();
+  const day = localDay();
+  now.playToday = { day, seconds: 900, bonus: 0, islands: 2, sinceBreak: 2 };
+  saveStore(now);
+  assert.equal(importSave(copy), true);
+  assert.deepEqual(loadStore().playToday, { day, seconds: 900, bonus: 0, islands: 2, sinceBreak: 2 });
+});
+
+test('a restored copy takes its own count when this device played nothing today', () => {
+  installStorage();
+  const theirs = loadStore();
+  theirs.playToday = { day: localDay(), seconds: 60, bonus: 0, islands: 1, sinceBreak: 1 };
+  const copy = exportSave(theirs);
+  installStorage();
+  assert.equal(importSave(copy), true);
+  assert.equal(loadStore().playToday.seconds, 60);
+});
+
+test('storageWorks says whether a write is kept, and leaves the save as it is', () => {
+  const ls = installStorage();
+  const s = loadStore();
+  assert.equal(storageWorks(), true);
+  assert.equal(ls.getItem(MAIN), null, 'the check stores no save of its own');
+  s.beaten = [1];
+  saveStore(s);
+  const kept = ls.getItem(MAIN);
+  assert.equal(storageWorks(), true);
+  assert.equal(ls.getItem(MAIN), kept);
+  ls.failWrites = true;
+  assert.equal(storageWorks(), false, 'also before anything was saved in this visit');
+  ls.failWrites = false;
+  assert.equal(storageWorks(), true);
 });

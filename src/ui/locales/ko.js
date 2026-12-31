@@ -111,9 +111,10 @@ export default {
     installed: 'Pocket Forts가 홈 화면에 생겼어요!',
     balloon: '풍선 요새! 모든 길 위로 날아가요!',
     tunnel: '비밀 터널이 열렸어요! 엄청 빨라요!',
-    saveSessionOnly: "이 브라우저에서는 진행 상황을 저장할 수 없습니다. 이번 세션 동안만 유지됩니다.",
+   
     saveRecovered: "저장된 진행 상황을 백업에서 복구했습니다.",
   },
+  unsaved: { text: '어른께: 지금 이 기기에는 아무것도 저장할 수 없어요. 지금 하는 놀이는 게임을 닫으면 사라져요.', ok: '알겠어요' },
   pause: {
     title: '잠깐 쉬어요', subtitle: '섬이 기다려 줄 거예요.', resume: '계속하기',
     restart: '다시 시작', map: '섬 지도', menu: '처음 화면',

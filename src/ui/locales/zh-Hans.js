@@ -143,9 +143,10 @@ export default {
     installed: 'Pocket Forts 已经在你的主屏幕上了！',
     balloon: '气球城堡！飞过所有的路！',
     tunnel: '秘密地道打开了！超快！',
-    saveSessionOnly: "当前浏览器无法保存进度，进度仅在本次游玩期间保留。",
+   
     saveRecovered: "已从备份恢复你的游戏进度。",
   },
+  unsaved: { text: '给大人：这台设备现在什么都保存不了。现在玩的内容，关闭游戏后就没了。', ok: '知道了' },
   pause: {
     title: '休息一下吧',
     subtitle: '你的小岛会等你。',

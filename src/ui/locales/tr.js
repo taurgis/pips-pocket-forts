@@ -110,9 +110,10 @@ export default {
     speech: 'Bu cihazda bu dil için sesli okuma yok.', offlineReady: 'İnternetsiz oynamaya hazır!',
     installed: 'Pocket Forts ana ekranında!', balloon: 'Balon kale! Bütün yolların üstünden uç!',
     tunnel: 'Gizli tünel açık! Çok hızlı!',
-    saveSessionOnly: "İlerleme bu tarayıcıda kaydedilemiyor. Yalnızca bu oturum boyunca kalacak.",
+   
     saveRecovered: "İlerlemen yedekten geri yüklendi.",
   },
+  unsaved: { text: 'Büyükler için: bu cihaz şu anda hiçbir şey kaydedemiyor. Şimdi oynananlar oyun kapatılınca kaybolur.', ok: 'Anladım' },
   pause: {
     title: 'Biraz mola ver', subtitle: 'Adan seni bekleyecek.', resume: 'Oynamaya devam et',
     restart: 'Yeniden başla', map: 'Ada haritası', menu: 'Ana menü',
