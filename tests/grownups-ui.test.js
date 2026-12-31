@@ -82,6 +82,12 @@ test('grown-ups corner: six sections as sidebar/tab nav, danger zone separated, 
   assert.match(ui, /grownups\.resetAsk/);
 });
 
+test('on a wide screen the six parts shrink and never run into the Done button', () => {
+  // A tablet with the browser's bars is some 700px high: six parts of 56px did not fit and covered Done.
+  assert.match(css, /\.corner-nav \{ display: flex; flex-direction: column;[^}]*min-height: 0; overflow-y: auto;/);
+  assert.match(css, /\.corner-tab \{ flex: 1 1 56px;[^}]*min-height: 44px;/);
+});
+
 test('phone menu top bar: language picker and install fold away so the gear is never clipped', () => {
   assert.match(css, /\.topbar-actions \.lang-entry--bar, #install-button \{ display: none; \}/);
   assert.match(html, /id="menu-settings"/);
