@@ -113,4 +113,6 @@ test('the full screen has a button in the menu and a tile in the settings, both 
   // Hidden until the browser has said that it offers the whole screen: an iPhone never does.
   assert.match(html, /id="menu-fullscreen" class="icon-button is-hidden"/);
   assert.match(ui, /canFill\(\) \? tile\('fullscreen-switch'/);
+  // An iPad gets a line about the home screen instead.
+  assert.match(ui, /\$\{homeScreenNote\(\)\}<\/section>/);
 });
