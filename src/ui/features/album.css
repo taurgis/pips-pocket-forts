@@ -37,7 +37,7 @@
 
 /* A new sticker in battle: small, from its fort into Pip's book in a corner.
    Nothing here takes a tap and nothing is written over the island. */
-.pa-badge { position: absolute; z-index: 1; right: max(18px, env(safe-area-inset-right)); top: calc(96px + env(safe-area-inset-top)); display: grid; place-items: center; width: 60px; height: 60px; border: 3px solid var(--ink); border-radius: 18px; background: var(--warm-card); box-shadow: 0 4px 0 var(--ink); color: var(--ink); opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+.pa-badge { position: absolute; z-index: 1; right: max(18px, env(safe-area-inset-right)); top: calc(96px + var(--safe-top)); display: grid; place-items: center; width: 60px; height: 60px; border: 3px solid var(--ink); border-radius: 18px; background: var(--warm-card); box-shadow: 0 4px 0 var(--ink); color: var(--ink); opacity: 0; transition: opacity .25s ease; pointer-events: none; }
 .pa-badge[hidden], .pa-fly[hidden] { display: none; }
 .pa-badge.is-on { opacity: 1; }
 .pa-badge .icon { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: opacity .2s ease; }
@@ -67,11 +67,11 @@ body.layout-left .pa-badge { right: auto; left: max(18px, env(safe-area-inset-le
 }
 /* The island card reaches further down on the narrowest phones. */
 @media (max-width: 340px) and (orientation: portrait) {
-  .pa-badge { top: calc(132px + env(safe-area-inset-top)); }
+  .pa-badge { top: calc(132px + var(--safe-top)); }
 }
 /* A phone on its side: the camera button has that corner, the challenge clock the other. */
 @media (max-height: 520px) and (orientation: landscape) {
-  .pa-badge { right: auto; left: max(10px, env(safe-area-inset-left)); top: calc(120px + env(safe-area-inset-top)); }
+  .pa-badge { right: auto; left: max(10px, env(safe-area-inset-left)); top: calc(120px + var(--safe-top)); }
   body.layout-left .pa-badge { left: auto; right: max(10px, env(safe-area-inset-right)); }
 }
 

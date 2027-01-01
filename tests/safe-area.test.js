@@ -123,12 +123,12 @@ test(':root defines --safe-top, --safe-right, --safe-bottom, and --safe-left bac
   const rootRule = stylesRules.find((r) => r.selector === ':root' && r.media.length === 0);
   assert.ok(rootRule, ':root rule exists in src/styles.css');
   const decls = new Map(parseDeclarations(rootRule.body).map((d) => [d.prop, d.value]));
+  // In full screen an iPad lays its close button over the top left corner: the top keeps clear of that too.
+  const backed = (edge) => (edge === 'top'
+    ? 'max(env(safe-area-inset-top, 0px), env(fullscreen-inset-top, 0px))'
+    : `env(safe-area-inset-${edge}, 0px)`);
   for (const edge of ['top', 'right', 'bottom', 'left']) {
-    assert.equal(
-      decls.get(`--safe-${edge}`),
-      `env(safe-area-inset-${edge}, 0px)`,
-      `:root must define --safe-${edge}: env(safe-area-inset-${edge}, 0px)`,
-    );
+    assert.equal(decls.get(`--safe-${edge}`), backed(edge), `:root must define --safe-${edge}: ${backed(edge)}`);
   }
 });
 

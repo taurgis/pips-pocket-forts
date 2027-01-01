@@ -19,6 +19,7 @@ import { howAnimation } from './how-anim.js';
 import { enlivenPips, pipHtml as pip, reactPip, restPip, talkPip } from './pip/pip-figure.js';
 import { focusScreen, bindTablist } from './focus-manager.js';
 import { createSettle } from './settle.js';
+import { canFill, fullscreen, fullscreenName, syncFullscreenButton } from './fullscreen.js';
 import { createIslandMap } from './map/island-map.js';
 import { progressDetail, progressModel, progressTiles } from './progress.js';
 
@@ -113,6 +114,12 @@ export class UI {
     });
     on('settings-button', 'click', () => this.callbacks.onSettings());
     on('menu-settings', 'click', () => this.callbacks.onSettings());
+    on('menu-fullscreen', 'click', () => fullscreen.toggle());
+    // Also when the browser's own way out was taken: Escape, Back, or a swipe down on an iPad.
+    fullscreen.onChange(() => {
+      syncFullscreenButton();
+      if (this.modalType === 'settings') this.renderModal();
+    });
     on('menu-sound', 'click', () => this.callbacks.onToggleSound());
     on('menu-demo-pause', 'click', () => this.callbacks.onToggleDemoPause?.());
     on('game-sound', 'click', () => this.callbacks.onToggleSound());
@@ -241,6 +248,7 @@ export class UI {
     applyTranslations(document);
     this.syncLanguageEntry();
     this.setSound(this.store.muted);
+    syncFullscreenButton();
     this.setDemoPaused(this.demoPaused);
     document.body.classList.toggle('layout-left', Boolean(this.store.leftHanded));
     for (const id of ['menu-read', 'coach-read']) document.getElementById(id)?.classList.toggle('is-hidden', !this.store.readAloud);
@@ -941,9 +949,9 @@ export class UI {
         ${tile('read-switch', 'read', t('grownups.readAloud'), this.store.readAloud && !noVoice)}
         <button id="settings-volume" class="tile-switch tile-switch--nav" type="button" aria-haspopup="dialog">${icon('sliders', 'tile-icon')}<span class="tile-label">${t('settings.volume')}</span><span class="tile-state" aria-hidden="true">${icon('chevron', 'small')}</span></button>
       </div>${noVoice ? `<p class="set-note" id="read-note">${t('settings.noVoice')}</p>` : ''}</section>
-      <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row">
+      <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row${canFill() ? ' tile-row--3' : ''}">
         ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion, deviceAsksCalm())}
-        ${tile('left-switch', 'hand', t('settings.leftHand'), this.store.leftHanded)}
+        ${tile('left-switch', 'hand', t('settings.leftHand'), this.store.leftHanded)}${canFill() ? tile('fullscreen-switch', fullscreen.on() ? 'fullscreen-exit' : 'fullscreen', fullscreenName(), fullscreen.on()) : ''}
       </div></section>
       <section class="set-card" aria-labelledby="sc-lang"><h3 id="sc-lang">${icon('globe', 'small')}${t('settings.language')}</h3>${languageEntry}</section>
       </div><button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
@@ -959,6 +967,7 @@ export class UI {
     card.querySelector('#sound-switch').onclick = () => this.callbacks.onToggleSound();
     card.querySelector('#read-switch').onclick = () => this.callbacks.onSetting('readAloud', !this.store.readAloud);
     card.querySelector('#left-switch').onclick = () => this.callbacks.onSetting('leftHanded', !this.store.leftHanded);
+    if (canFill()) card.querySelector('#fullscreen-switch').onclick = () => fullscreen.toggle();
     card.querySelector('#open-grownups').onclick = () => this.openGate('grownups', { type: 'settings', data: {} });
     card.querySelector('#settings-done').onclick = () => this.closeModal();
   }
