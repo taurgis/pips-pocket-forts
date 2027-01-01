@@ -19,7 +19,7 @@ import { howAnimation } from './how-anim.js';
 import { enlivenPips, pipHtml as pip, reactPip, restPip, talkPip } from './pip/pip-figure.js';
 import { focusScreen, bindTablist } from './focus-manager.js';
 import { createSettle } from './settle.js';
-import { canFill, fullscreen, fullscreenName, syncFullscreenButton } from './fullscreen.js';
+import { canFill, fullscreen, fullscreenName, homeScreenNote, syncFullscreenButton } from './fullscreen.js';
 import { createIslandMap } from './map/island-map.js';
 import { progressDetail, progressModel, progressTiles } from './progress.js';
 
@@ -952,7 +952,7 @@ export class UI {
       <section class="set-card" aria-labelledby="sc-comfort"><h3 id="sc-comfort">${t('settings.comfortGroup')}</h3><div class="tile-row${canFill() ? ' tile-row--3' : ''}">
         ${tile('motion-switch', 'motion', t('settings.motion'), this.store.reducedMotion, deviceAsksCalm())}
         ${tile('left-switch', 'hand', t('settings.leftHand'), this.store.leftHanded)}${canFill() ? tile('fullscreen-switch', fullscreen.on() ? 'fullscreen-exit' : 'fullscreen', fullscreenName(), fullscreen.on()) : ''}
-      </div></section>
+      </div>${homeScreenNote()}</section>
       <section class="set-card" aria-labelledby="sc-lang"><h3 id="sc-lang">${icon('globe', 'small')}${t('settings.language')}</h3>${languageEntry}</section>
       </div><button id="open-grownups" class="grownups-entry" type="button">${icon('lock')}<span><strong>${t('settings.grownups')}</strong><small>${t('settings.grownupsHelp')}</small></span></button>
       <div class="modal-actions"><button id="settings-done" class="primary-button" type="button">${t('settings.close')}${icon('check', 'button-arrow')}</button></div>`;

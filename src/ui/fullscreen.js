@@ -14,6 +14,9 @@ export const canFill = () => fullscreen.offered() && !fullscreen.filled();
 
 export const fullscreenName = () => (words[getLocale()] ?? words.en).name;
 
+/** An iPad is offered no button, as a drag would leave the full screen there: the settings name the home screen instead. */
+export const homeScreenNote = () => (fullscreen.fromHomeScreen() ? `<p class="set-note">${(words[getLocale()] ?? words.en).homeScreen}</p>` : '');
+
 /** The button in the menu shows how the screen is now. */
 export function syncFullscreenButton(button = document.getElementById('menu-fullscreen')) {
   if (!button) return;
