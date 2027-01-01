@@ -23,7 +23,7 @@
   --focus-halo: var(--yellow);
   --focus-width: 4px;
   --focus-offset: 2px;
-  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-top: max(env(safe-area-inset-top, 0px), env(fullscreen-inset-top, 0px));
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -1116,6 +1116,12 @@ body.no-voice .line-read, body.no-voice .line-read-btn { display: none !importan
 @media (max-width: 400px) {
   .menu-topbar .brand-mark { display: none; }
   .menu-topbar .brand span { letter-spacing: 1px; }
+}
+
+/* A phone held upright has no room for a sixth menu button beside the name: there the
+   whole screen is in the settings only. */
+@media (max-width: 440px) {
+  #menu-fullscreen { display: none; }
 }
 
 /* Start screen on a phone: a message below the top bar covers the headline. */

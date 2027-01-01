@@ -106,3 +106,11 @@ test('saves pane uses live export, shows storage notice, manual copy status, and
   assert.match(corner, /button\.disabled = true/);
   assert.match(corner, /onBeforeRestoreReload/);
 });
+
+test('the full screen has a button in the menu and a tile in the settings, both only where it can be had', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const ui = readFileSync(new URL('../src/ui/ui.js', import.meta.url), 'utf8');
+  // Hidden until the browser has said that it offers the whole screen: an iPhone never does.
+  assert.match(html, /id="menu-fullscreen" class="icon-button is-hidden"/);
+  assert.match(ui, /canFill\(\) \? tile\('fullscreen-switch'/);
+});
