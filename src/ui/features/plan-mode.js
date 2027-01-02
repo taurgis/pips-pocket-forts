@@ -66,7 +66,9 @@ export function createFeature(ctx) {
   let drawn = 0;
 
   function label() {
-    button.setAttribute('aria-label', ctx.t(planning ? 'features.plan.resume' : 'features.plan.think'));
+    const words = ctx.t(planning ? 'features.plan.resume' : 'features.plan.think');
+    // The number of planned lines is on the button, so its name says it too.
+    button.setAttribute('aria-label', planning && queue.size > 0 ? `${words}, ${queue.size}` : words);
     button.setAttribute('aria-pressed', planning ? 'true' : 'false');
   }
   function paintCount() {
@@ -75,6 +77,7 @@ export function createFeature(ctx) {
     banner.textContent = queue.size > 0
       ? `${ctx.t('features.plan.banner')} · ${ctx.t('features.plan.queued', { n: queue.size })}`
       : ctx.t('features.plan.banner');
+    label();
   }
   function hideGhosts() {
     for (let i = 0; i < drawn; i++) {

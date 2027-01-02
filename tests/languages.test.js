@@ -143,6 +143,8 @@ test('shared picker: endonym tiles with own lang/dir, current one marked, no fla
   assert.match(html, /data-lang="ar" data-fk="lang-ar" aria-current="true"/);
   assert.match(html, /lang="ar" dir="rtl">العربية</);
   assert.match(html, /lang="zh-Hans" dir="ltr">简体中文</);
+  assert.ok(!/class="lang-tile[^>]*aria-label=/.test(html), 'a tile is named by the words on it');
+  assert.equal((html.match(/<\/span> <small class="lang-tile-sub">/g) || []).length, LOCALES.length, 'and its two names are two words');
   assert.ok(!/[\u{1F1E6}-\u{1F1FF}]/u.test(html), 'no flag emoji');
   const entry = picker.languageEntryHtml('hi', { id: 'x', label: 'L', globe: 'G', chevron: 'C' });
   assert.match(entry, /aria-haspopup="dialog"/);

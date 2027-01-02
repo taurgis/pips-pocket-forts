@@ -90,6 +90,7 @@ export function createFeature(ctx) {
   badgeMark.className = 'pip-goal-mark';
   badge.append(badgeIcon, badgeNum, badgeMark);
 
+  // The card is named by the words on it; the badge also says its number.
   const card = document.createElement('div');
   card.className = 'pip-goal-card';
   card.hidden = true;
@@ -149,7 +150,14 @@ export function createFeature(ctx) {
       badge.dataset.state = state;
       badgeMark.innerHTML = state === 'ok' && goal.type !== 'timer' && goal.type !== 'home' ? MARK_OK : state === 'failed' ? MARK_FAIL : '';
     }
-    if (num !== shownNum) { shownNum = num; badgeNum.textContent = num; }
+    if (num !== shownNum) { shownNum = num; badgeNum.textContent = num; nameBadge(); }
+  }
+
+  // A number on the badge is part of its name, so it can be said aloud.
+  function nameBadge() {
+    if (!goal) return;
+    const words = `${ctx.t('features.goals.title')}: ${caption(goal)}`;
+    badge.setAttribute('aria-label', shownNum ? `${words}, ${shownNum}` : words);
   }
 
   function placeRing(game) {
@@ -167,8 +175,7 @@ export function createFeature(ctx) {
   function syncLocale() {
     if (goal) {
       const text = caption(goal);
-      badge.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
-      card.setAttribute('aria-label', `${ctx.t('features.goals.title')}: ${text}`);
+      nameBadge();
       cardKicker.textContent = `${ctx.t('features.goals.title')} · ${ctx.t('features.goals.optional')}`;
       cardLine.textContent = text;
     }

@@ -61,8 +61,9 @@ export function languageGridHtml(current, { chosenLabel, check }) {
     const chosen = locale.id === current;
     const local = languageNameIn(locale.id, current);
     const sub = chosen ? chosenLabel : local;
-    return `<li><button type="button" class="lang-tile${chosen ? ' is-current' : ''}" data-lang="${locale.id}" data-fk="lang-${locale.id}"${chosen ? ' aria-current="true"' : ''} aria-label="${esc(locale.name)}${local !== locale.name ? `, ${esc(local)}` : ''}${chosen ? `, ${esc(chosenLabel)}` : ''}">`
-      + `<span class="lang-tile-name" lang="${locale.id}" dir="${locale.dir || 'ltr'}">${esc(locale.name)}</span>`
+    return `<li><button type="button" class="lang-tile${chosen ? ' is-current' : ''}" data-lang="${locale.id}" data-fk="lang-${locale.id}"${chosen ? ' aria-current="true"' : ''}>`
+      // The words on the tile are its name; the space keeps the two apart.
+      + `<span class="lang-tile-name" lang="${locale.id}" dir="${locale.dir || 'ltr'}">${esc(locale.name)}</span> `
       + `<small class="lang-tile-sub">${esc(sub)}</small>${chosen ? `<span class="lang-tile-check" aria-hidden="true">${check}</span>` : ''}</button></li>`;
   }).join('');
   return `<ul class="lang-grid" role="list">${tiles}</ul>`;
